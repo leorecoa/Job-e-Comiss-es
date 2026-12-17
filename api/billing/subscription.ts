@@ -1,0 +1,280 @@
+import {
+  AsaasError,
+  createAsaasClient,
+  getAsaasConfig,
+  type AsaasBillingType
+} from './_asaas.js';
+import {
+  authenticateOwner,
+  callBillingRpc,
+  jsonResponse,
+  normalizeCpfCnpj,
+  readJsonBody
+} from './_shared.js';
+
+/**
+ * Assinatura do dono (etapa E2): assinar, trocar de plano e cancelar.
+ *
+ * Segurança:
+ * - Sessão Supabase validada no servidor; tenant derivado do perfil do dono
+ *   (billing_owner_context), nunca de um id enviado pelo navegador.
+ * - Preço/limite/teste vêm de commercial_plans no banco (billing_get_plan);
+ *   qualquer valor enviado pelo frontend é ignorado/rejeitado.
+ * - CPF/CNPJ é exigido pelo Asaas para criar o cliente: vai só para o Asaas,
+ *   nunca é gravado no nosso banco nem logado.
+ * - Sem ASAAS_API_KEY: 503 BILLING_UNAVAILABLE, sem tocar em nada.
+ * - Teste de 14 dias: primeira cobrança (nextDueDate) só no fim do teste.
+ *   O teste é uma vez por barbearia: quem já teve assinatura (mesmo
+ *   cancelada) assina com primeira cobrança imediata e status pending
+ *   até o webhook confirmar o pagamento.
+ */
+
+const MAX_BODY_BYTES = 4_096;
+const PLAN_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+
+type PaymentMethod = 'pix' | 'credit_card';
+
+type SubscriptionPayload = {
+  action: 'subscribe' | 'change_plan' | 'cancel';
+  planCode?: string;
+  paymentMethod?: PaymentMethod;
+  cpfCnpj?: string;
+};
+
+type OwnerContext = {
+  barbershop_id: string;
+  barbershop_name: string;
+  owner_name: string | null;
+  active_barbers: number;
+  subscription: {
+    status: string;
+    plan_code: string;
+    payment_method: PaymentMethod | null;
+    asaas_customer_id: string | null;
+    asaas_subscription_id: string | null;
+    trial_started_at: string | null;
+    trial_ends_at: string | null;
+    current_period_started_at: string | null;
+    current_period_ends_at: string | null;
+  } | null;
+};
+
+type Plan = {
+  code: string;
+  name: string;
+  price_cents: number | null;
+  max_barbers: number | null;
+  trial_days: number | null;
+};
+
+const ALLOWED_KEYS = new Set(['action', 'planCode', 'paymentMethod', 'cpfCnpj']);
+
+const isValidPayload = (value: unknown): value is SubscriptionPayload => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const payload = value as Record<string, unknown>;
+  if (Object.keys(payload).some((key) => !ALLOWED_KEYS.has(key))) return false;
+  if (!['subscribe', 'change_plan', 'cancel'].includes(String(payload.action))) return false;
+  if (payload.action !== 'cancel') {
+    if (typeof payload.planCode !== 'string' || !PLAN_CODE_PATTERN.test(payload.planCode)) {
+      return false;
+    }
+  }
+  if (payload.paymentMethod !== undefined
+    && payload.paymentMethod !== 'pix'
+    && payload.paymentMethod !== 'credit_card') return false;
+  if (payload.action === 'subscribe' && payload.paymentMethod === undefined) return false;
+  if (payload.cpfCnpj !== undefined && typeof payload.cpfCnpj !== 'string') return false;
+  return true;
+};
+
+const billingTypeFor = (method: PaymentMethod): AsaasBillingType => (
+  method === 'pix' ? 'PIX' : 'CREDIT_CARD'
+);
+
+const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
+
+const rpcFailure = (errorCode: string): Response => {
+  if (errorCode === 'BILLING_BARBER_LIMIT_EXCEEDED') {
+    return jsonResponse({ code: errorCode }, 422);
+  }
+  if (errorCode === 'BILLING_PLAN_NOT_SELLABLE') {
+    return jsonResponse({ code: errorCode }, 422);
+  }
+  if (errorCode === 'BILLING_SUBSCRIPTION_NOT_FOUND') {
+    return jsonResponse({ code: errorCode }, 409);
+  }
+  return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
+};
+
+export async function POST(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ code: 'METHOD_NOT_ALLOWED' }, 405);
+  }
+
+  const body = await readJsonBody(request, MAX_BODY_BYTES);
+  if (!body.ok) return body.response;
+  if (!isValidPayload(body.value)) {
+    return jsonResponse({ code: 'BILLING_INVALID_INPUT' }, 400);
+  }
+  const payload = body.value;
+
+  const config = getAsaasConfig();
+  if (!config) return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
+
+  const user = await authenticateOwner(request);
+  if (!user) return jsonResponse({ code: 'BILLING_UNAUTHORIZED' }, 401);
+
+  const contextResult = await callBillingRpc<OwnerContext>('billing_owner_context', {
+    p_user_id: user.id
+  });
+  if (contextResult.errorCode) return rpcFailure(contextResult.errorCode);
+  const context = contextResult.data;
+  if (!context) return jsonResponse({ code: 'BILLING_FORBIDDEN' }, 403);
+
+  const client = createAsaasClient(config);
+  const current = context.subscription;
+
+  try {
+    if (payload.action === 'cancel') {
+      if (!current) return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
+      if (current.status === 'canceled') {
+        return jsonResponse({ status: 'canceled', planCode: current.plan_code }, 200);
+      }
+      if (current.asaas_subscription_id) {
+        await client.cancelSubscription(current.asaas_subscription_id);
+      }
+      const canceled = await callBillingRpc<{ status: string; plan_code: string }>(
+        'billing_cancel_subscription',
+        { p_barbershop_id: context.barbershop_id }
+      );
+      if (canceled.errorCode || !canceled.data) {
+        return rpcFailure(canceled.errorCode || 'BILLING_UNAVAILABLE');
+      }
+      return jsonResponse(
+        { status: canceled.data.status, planCode: canceled.data.plan_code },
+        200
+      );
+    }
+
+    const planResult = await callBillingRpc<Plan>('billing_get_plan', {
+      p_plan_code: payload.planCode
+    });
+    if (planResult.errorCode) return rpcFailure(planResult.errorCode);
+    const plan = planResult.data;
+    if (!plan || plan.price_cents === null || plan.price_cents <= 0) {
+      return jsonResponse({ code: 'BILLING_PLAN_NOT_SELLABLE' }, 422);
+    }
+    if (plan.max_barbers !== null && context.active_barbers > plan.max_barbers) {
+      return jsonResponse({ code: 'BILLING_BARBER_LIMIT_EXCEEDED' }, 422);
+    }
+    const value = plan.price_cents / 100;
+
+    if (payload.action === 'change_plan') {
+      if (!current || current.status === 'canceled' || !current.asaas_subscription_id
+        || !current.asaas_customer_id) {
+        return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
+      }
+      const paymentMethod = payload.paymentMethod || current.payment_method || 'pix';
+      await client.updateSubscription(current.asaas_subscription_id, {
+        billingType: billingTypeFor(paymentMethod),
+        value
+      });
+      const updated = await callBillingRpc<{ status: string; plan_code: string }>(
+        'billing_upsert_subscription',
+        {
+          p_barbershop_id: context.barbershop_id,
+          p_plan_code: plan.code,
+          p_status: current.status,
+          p_trial_started_at: current.trial_started_at,
+          p_trial_ends_at: current.trial_ends_at,
+          p_current_period_started_at: current.current_period_started_at,
+          p_current_period_ends_at: current.current_period_ends_at,
+          p_payment_method: paymentMethod,
+          p_asaas_customer_id: current.asaas_customer_id,
+          p_asaas_subscription_id: current.asaas_subscription_id
+        }
+      );
+      if (updated.errorCode || !updated.data) {
+        return rpcFailure(updated.errorCode || 'BILLING_UNAVAILABLE');
+      }
+      return jsonResponse({
+        status: updated.data.status,
+        planCode: updated.data.plan_code,
+        paymentMethod,
+        priceCents: plan.price_cents
+      }, 200);
+    }
+
+    // subscribe
+    if (current && current.status !== 'canceled') {
+      return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
+    }
+    const paymentMethod = payload.paymentMethod as PaymentMethod;
+
+    let customerId = current?.asaas_customer_id || null;
+    if (!customerId) {
+      const cpfCnpj = normalizeCpfCnpj(payload.cpfCnpj);
+      if (!cpfCnpj) return jsonResponse({ code: 'BILLING_CPF_CNPJ_INVALID' }, 422);
+      const customer = await client.createCustomer({
+        name: (context.owner_name || context.barbershop_name).slice(0, 120),
+        cpfCnpj,
+        email: user.email,
+        externalReference: context.barbershop_id
+      });
+      customerId = customer.id;
+    }
+
+    const now = new Date();
+    const trialDays = current ? 0 : (plan.trial_days ?? 0);
+    const trialEndsAt = trialDays > 0
+      ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1_000)
+      : null;
+    const nextDueDate = isoDate(trialEndsAt || now);
+
+    const subscription = await client.createSubscription({
+      customerId,
+      billingType: billingTypeFor(paymentMethod),
+      value,
+      nextDueDate,
+      description: `Job e Comissões — plano ${plan.name} (${context.barbershop_name})`,
+      externalReference: context.barbershop_id
+    });
+
+    const saved = await callBillingRpc<{ status: string; plan_code: string }>(
+      'billing_upsert_subscription',
+      {
+        p_barbershop_id: context.barbershop_id,
+        p_plan_code: plan.code,
+        p_status: trialEndsAt ? 'trialing' : 'pending',
+        p_trial_started_at: trialEndsAt ? now.toISOString() : null,
+        p_trial_ends_at: trialEndsAt ? trialEndsAt.toISOString() : null,
+        p_current_period_started_at: null,
+        p_current_period_ends_at: null,
+        p_payment_method: paymentMethod,
+        p_asaas_customer_id: customerId,
+        p_asaas_subscription_id: subscription.id
+      }
+    );
+    if (saved.errorCode || !saved.data) {
+      // Não deixa assinatura órfã cobrando no Asaas sem registro nosso.
+      await client.cancelSubscription(subscription.id).catch(() => undefined);
+      return rpcFailure(saved.errorCode || 'BILLING_UNAVAILABLE');
+    }
+
+    const invoiceUrl = await client.firstInvoiceUrl(subscription.id);
+    return jsonResponse({
+      status: saved.data.status,
+      planCode: saved.data.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents,
+      trialEndsAt: trialEndsAt ? trialEndsAt.toISOString() : null,
+      nextDueDate,
+      invoiceUrl
+    }, 201);
+  } catch (error) {
+    if (error instanceof AsaasError) {
+      return jsonResponse({ code: 'BILLING_PROVIDER_ERROR' }, 502);
+    }
+    return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
+  }
+}

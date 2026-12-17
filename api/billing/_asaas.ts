@@ -1,0 +1,231 @@
+/**
+ * Cliente Asaas — SOMENTE servidor (Vercel Functions).
+ *
+ * Fontes oficiais (docs.asaas.com, conferidas na etapa E2):
+ * - Autenticação: chave de API no header `access_token` (+ `User-Agent`
+ *   obrigatório para contas novas). Nunca expor a chave no frontend/logs.
+ *   https://docs.asaas.com/docs/authentication-2
+ * - Base URL: sandbox `https://api-sandbox.asaas.com/v3`,
+ *   produção `https://api.asaas.com/v3` (chaves diferentes por ambiente).
+ * - Cliente: `POST /v3/customers` (name + cpfCnpj obrigatórios,
+ *   externalReference liga ao nosso tenant).
+ *   https://docs.asaas.com/docs/creating-customers
+ * - Assinatura: `POST /v3/subscriptions` (customer, billingType, value,
+ *   nextDueDate = primeira cobrança, cycle MONTHLY, externalReference);
+ *   `PUT /v3/subscriptions/{id}` troca valor/forma; `DELETE
+ *   /v3/subscriptions/{id}` encerra a recorrência;
+ *   `GET /v3/subscriptions/{id}/payments` lista as cobranças (invoiceUrl).
+ *   https://docs.asaas.com/docs/creating-a-subscription
+ * - Cartão sem dado de cartão aqui: billingType CREDIT_CARD gera a cobrança
+ *   e o pagador informa o cartão na fatura hospedada do Asaas (invoiceUrl).
+ *   https://docs.asaas.com/docs/payments-via-credit-card
+ *
+ * Sem ASAAS_API_KEY (ou ASAAS_ENV inválido) a configuração é null e os
+ * endpoints respondem indisponível — nada quebra no app atual.
+ */
+
+const ASAAS_TIMEOUT_MS = 15_000;
+const ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+
+export type AsaasEnvironment = 'sandbox' | 'production';
+
+export type AsaasConfig = {
+  apiKey: string;
+  environment: AsaasEnvironment;
+  baseUrl: string;
+};
+
+export const ASAAS_BASE_URLS: Record<AsaasEnvironment, string> = {
+  sandbox: 'https://api-sandbox.asaas.com/v3',
+  production: 'https://api.asaas.com/v3'
+};
+
+/**
+ * Lê a configuração só de variáveis de servidor (nunca VITE_).
+ * ASAAS_ENV ausente = sandbox (seguro por padrão); valor inválido = null
+ * (fail-closed, em vez de adivinhar o ambiente e cobrar de verdade).
+ */
+export const getAsaasConfig = (
+  env: Record<string, string | undefined> = process.env
+): AsaasConfig | null => {
+  const apiKey = env.ASAAS_API_KEY?.trim();
+  if (!apiKey) return null;
+  const rawEnvironment = env.ASAAS_ENV?.trim().toLowerCase();
+  if (rawEnvironment && rawEnvironment !== 'sandbox' && rawEnvironment !== 'production') {
+    return null;
+  }
+  const environment: AsaasEnvironment = rawEnvironment === 'production' ? 'production' : 'sandbox';
+  return { apiKey, environment, baseUrl: ASAAS_BASE_URLS[environment] };
+};
+
+/** Erro sanitizado: só o status HTTP, nunca corpo/chave/payload do Asaas. */
+export class AsaasError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super('ASAAS_PROVIDER_ERROR');
+    this.name = 'AsaasError';
+    this.status = status;
+  }
+}
+
+export type AsaasCustomerInput = {
+  name: string;
+  cpfCnpj: string;
+  email?: string | null;
+  /** barbershop_id: liga o cliente Asaas ao tenant sem depender de CPF/e-mail. */
+  externalReference: string;
+};
+
+export type AsaasBillingType = 'PIX' | 'CREDIT_CARD';
+
+export type AsaasSubscriptionInput = {
+  customerId: string;
+  billingType: AsaasBillingType;
+  /** Valor mensal em reais, vindo de commercial_plans.price_cents no banco. */
+  value: number;
+  /** Primeira cobrança (AAAA-MM-DD): fim do teste de 14 dias, se houver. */
+  nextDueDate: string;
+  description: string;
+  externalReference: string;
+};
+
+export type AsaasSubscriptionUpdate = {
+  billingType: AsaasBillingType;
+  value: number;
+};
+
+export type AsaasClient = {
+  createCustomer: (input: AsaasCustomerInput) => Promise<{ id: string }>;
+  createSubscription: (input: AsaasSubscriptionInput) => Promise<{ id: string }>;
+  updateSubscription: (id: string, input: AsaasSubscriptionUpdate) => Promise<{ id: string }>;
+  cancelSubscription: (id: string) => Promise<void>;
+  firstInvoiceUrl: (subscriptionId: string) => Promise<string | null>;
+};
+
+const readId = (body: unknown): string => {
+  const id = (body as { id?: unknown } | null)?.id;
+  if (typeof id !== 'string' || !ID_PATTERN.test(id)) throw new AsaasError(502);
+  return id;
+};
+
+/** Só aceita fatura hospedada do próprio Asaas (https, domínio asaas.com). */
+export const sanitizeInvoiceUrl = (value: unknown): string | null => {
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:') return null;
+    if (url.hostname !== 'asaas.com' && !url.hostname.endsWith('.asaas.com')) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+};
+
+export const createAsaasClient = (
+  config: AsaasConfig,
+  fetchFn: typeof fetch = fetch
+): AsaasClient => {
+  const request = async (
+    method: string,
+    path: string,
+    body?: Record<string, unknown>
+  ): Promise<unknown> => {
+    let response: Response;
+    try {
+      response = await fetchFn(`${config.baseUrl}${path}`, {
+        method,
+        headers: {
+          access_token: config.apiKey,
+          'user-agent': 'Job-e-Comissoes/1.0',
+          'content-type': 'application/json'
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(ASAAS_TIMEOUT_MS)
+      });
+    } catch {
+      throw new AsaasError(0);
+    }
+    if (!response.ok) {
+      // Corpo de erro do provedor nunca é propagado nem logado.
+      throw new AsaasError(response.status);
+    }
+    return response.json().catch(() => null);
+  };
+
+  return {
+    createCustomer: async (input) => {
+      const body = await request('POST', '/customers', {
+        name: input.name,
+        cpfCnpj: input.cpfCnpj,
+        ...(input.email ? { email: input.email } : {}),
+        externalReference: input.externalReference,
+        notificationDisabled: false
+      });
+      return { id: readId(body) };
+    },
+
+    createSubscription: async (input) => {
+      const body = await request('POST', '/subscriptions', {
+        customer: input.customerId,
+        billingType: input.billingType,
+        value: input.value,
+        nextDueDate: input.nextDueDate,
+        cycle: 'MONTHLY',
+        description: input.description.slice(0, 500),
+        externalReference: input.externalReference
+      });
+      return { id: readId(body) };
+    },
+
+    updateSubscription: async (id, input) => {
+      if (!ID_PATTERN.test(id)) throw new AsaasError(400);
+      const body = await request('PUT', `/subscriptions/${encodeURIComponent(id)}`, {
+        billingType: input.billingType,
+        value: input.value,
+        cycle: 'MONTHLY'
+      });
+      return { id: readId(body) };
+    },
+
+    cancelSubscription: async (id) => {
+      if (!ID_PATTERN.test(id)) throw new AsaasError(400);
+      try {
+        await request('DELETE', `/subscriptions/${encodeURIComponent(id)}`);
+      } catch (error) {
+        // Já removida no Asaas = cancelamento cumprido (idempotente).
+        if (error instanceof AsaasError && error.status === 404) return;
+        throw error;
+      }
+    },
+
+    firstInvoiceUrl: async (subscriptionId) => {
+      if (!ID_PATTERN.test(subscriptionId)) return null;
+      try {
+        const body = await request(
+          'GET',
+          `/subscriptions/${encodeURIComponent(subscriptionId)}/payments?limit=1`
+        ) as { data?: Array<{ invoiceUrl?: unknown }> } | null;
+        return sanitizeInvoiceUrl(body?.data?.[0]?.invoiceUrl);
+      } catch {
+        // A fatura é conveniência; a assinatura já existe e o Asaas notifica
+        // o pagador. Falha aqui não desfaz a assinatura.
+        return null;
+      }
+    }
+  };
+};
+
+/**
+ * Comparação de token em tempo (quase) constante, sem vazar o tamanho útil:
+ * percorre sempre o maior comprimento e acumula diferenças.
+ */
+export const timingSafeTokenEqual = (received: string, expected: string): boolean => {
+  if (!received || !expected) return false;
+  const length = Math.max(received.length, expected.length);
+  let difference = received.length ^ expected.length;
+  for (let index = 0; index < length; index += 1) {
+    difference |= (received.charCodeAt(index) || 0) ^ (expected.charCodeAt(index) || 0);
+  }
+  return difference === 0;
+};
