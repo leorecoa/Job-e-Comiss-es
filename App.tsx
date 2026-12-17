@@ -1,8 +1,8 @@
 
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React from 'react';
 import { ClientType } from './types';
 import { formatCurrency, formatTime, generateId } from './utils';
-import { addCalendarDays, formatFinancialTime } from './utils/financialTimezone';
+import { formatFinancialTime } from './utils/financialTimezone';
 import { StatsCard } from './components/StatsCard';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
@@ -16,7 +16,9 @@ import { useAppointments } from './hooks/useAppointments';
 import { useAppDataState } from './hooks/useAppDataState';
 import { useClientsValesFinancial } from './hooks/useClientsValesFinancial';
 import { useSplashScreen } from './hooks/useSplashScreen';
-import type { TourStep } from './components/tourUtils';
+import { useAppTour } from './hooks/useAppTour';
+import { useOwnerNavigation } from './hooks/useOwnerNavigation';
+import { useDashboardIdentity } from './hooks/useDashboardIdentity';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import { canDeleteClientHistory, getClientHistoryEditLabel } from './clientEditing';
 import type { AuthSession } from './services/authRepository';
@@ -68,19 +70,11 @@ import {
   ViewFallback
 } from './components/lazyViews';
 import {
-  getOwnerNavigationHash,
-  getOwnerNavigationRoute,
-  type ManagementSectionHash,
-  type OwnerMainSection
-} from './utils/ownerNavigation';
-import {
   getInternalAuthView,
   getOperationalBlockingMessage,
   getPublicBookingSlugFromPath,
-  getResolvedDashboardShopName,
   isOwnerOnboardingPath,
-  normalizeSettings,
-  TOUR_STORAGE_KEY
+  normalizeSettings
 } from './utils/appBootstrap';
 
 // Re-exportados para manter compatibilidade com os testes que importam do App.
@@ -165,8 +159,10 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Seleção de data/mês operacional e financeiro — hooks/useOwnerDateSelection.ts
   const {
     selectedDate, setSelectedDate, financialTimezone,
-    financialDate, selectedMonth, setFinancialDate, setSelectedMonth
+    financialDate, selectedMonth, setFinancialDate, setSelectedMonth,
+    changeDate
   } = useOwnerDateSelection({
+    activeTab,
     shouldUseLocalFallback,
     authRole: authSession?.role,
     authBarbershopId: authSession?.barbershopId,
@@ -193,114 +189,31 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     addToast
   });
 
-  // -- Effects --
-  useEffect(() => {
-    const syncOwnerNavigationFromHash = () => {
-      const route = getOwnerNavigationRoute(window.location.hash);
-      setActiveManagementSection(route.managementSection);
-      if (route.mainSection === 'reports') {
-        setViewMode('monthly');
-        return;
-      }
-      setViewMode('daily');
-      setActiveTab(route.mainSection);
-    };
+  // Navegação do dono (hash/redirect e handlers) — hooks/useOwnerNavigation.ts
+  const {
+    activeOwnerSection, handleOwnerNavigation, handleManagementNavigation
+  } = useOwnerNavigation({
+    viewMode, setViewMode, activeTab, setActiveTab,
+    activeManagementSection, setActiveManagementSection,
+    authSession, isAuthLoading,
+    isPublicBookingRoute, isAuthCallbackRoute, isOnboardingRoute
+  });
 
-    window.addEventListener('hashchange', syncOwnerNavigationFromHash);
-    window.addEventListener('popstate', syncOwnerNavigationFromHash);
-    return () => {
-      window.removeEventListener('hashchange', syncOwnerNavigationFromHash);
-      window.removeEventListener('popstate', syncOwnerNavigationFromHash);
-    };
-  }, []);
+  // Tour guiado (abertura, conclusão e reabertura) — hooks/useAppTour.ts
+  const {
+    tourSteps, handleTourComplete, handleReopenTour
+  } = useAppTour({
+    userProfile, isPublicBookingRoute,
+    authRole: authSession?.role, viewMode,
+    isTourOpen, setTourOpen, isTourReopenRequested, setTourReopenRequested,
+    setViewMode
+  });
 
-  useEffect(() => {
-    if (!isSupabaseConfigured || isAuthLoading || isPublicBookingRoute || isAuthCallbackRoute || !authSession) return;
-
-    if (!authSession.barbershopId && !isOnboardingRoute && authSession.role === 'owner') {
-      window.location.replace('/onboarding');
-      return;
-    }
-
-    if (authSession.barbershopId && isOnboardingRoute) {
-      window.location.replace('/');
-    }
-  }, [authSession, isAuthCallbackRoute, isAuthLoading, isOnboardingRoute, isPublicBookingRoute]);
-
-  // Check for First Time Tour
-  useEffect(() => {
-    const shouldAutoOpen = Boolean(userProfile && !localStorage.getItem(TOUR_STORAGE_KEY));
-    const shouldOpen = Boolean(
-      userProfile
-      && !isPublicBookingRoute
-      && authSession?.role !== 'barber'
-      && viewMode === 'daily'
-      && !isTourOpen
-      && (shouldAutoOpen || isTourReopenRequested)
-    );
-
-    if (!shouldOpen) return;
-
-    let cancelled = false;
-    let attempts = 0;
-    let timeoutId: number | undefined;
-
-    const tryOpenTour = async () => {
-      if (cancelled) return;
-
-      const { areTourTargetsReady } = await import('./components/tourUtils');
-      if (cancelled) return;
-
-      if (areTourTargetsReady()) {
-        setTourOpen(true);
-        setTourReopenRequested(false);
-        return;
-      }
-
-      attempts += 1;
-      if (attempts < 30) {
-        timeoutId = window.setTimeout(tryOpenTour, 100);
-        return;
-      }
-
-      setTourReopenRequested(false);
-    };
-
-    timeoutId = window.setTimeout(tryOpenTour, 0);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [authSession?.role, isPublicBookingRoute, isTourOpen, isTourReopenRequested, userProfile, viewMode]);
-
-  const handleTourComplete = () => {
-    setTourOpen(false);
-    setTourReopenRequested(false);
-    localStorage.setItem(TOUR_STORAGE_KEY, 'true');
-  };
-
-  const handleReopenTour = useCallback(() => {
-    setViewMode('daily');
-    setTourOpen(false);
-    setTourReopenRequested(true);
-  }, []);
-
-  // -- Derived State --
-  const roleBadgeLabel = useMemo(() => {
-    if (authSession?.role === 'owner') return 'OWNER';
-    if (authSession?.role === 'barber') return 'BARBER';
-    return isSupabaseConfigured ? 'OPERACIONAL' : 'LOCAL';
-  }, [authSession?.role]);
-
-  const activeShopName = useMemo(() => (
-    getResolvedDashboardShopName({
-      ownerBarbershop,
-      userProfile,
-      settings,
-      supabaseConfigured: isSupabaseConfigured
-    })
-  ), [ownerBarbershop, settings, userProfile]);
+  // -- Derived State -- (rótulo do papel e nome da barbearia:
+  // hooks/useDashboardIdentity.ts)
+  const { roleBadgeLabel, activeShopName } = useDashboardIdentity({
+    authRole: authSession?.role, ownerBarbershop, userProfile, settings
+  });
 
   // Clientes, vales e financeiro (derivados e handlers)
   // — hooks/useClientsValesFinancial.ts
@@ -325,71 +238,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
     { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
     { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> }
-  ];
-  const activeOwnerSection = viewMode === 'monthly' ? 'reports' : activeTab;
-  const applyOwnerNavigation = (
-    section: OwnerMainSection,
-    managementSection: ManagementSectionHash = activeManagementSection
-  ) => {
-    const nextHash = getOwnerNavigationHash(section, managementSection);
-    setActiveManagementSection(managementSection);
-    if (section === 'reports') {
-      setViewMode('monthly');
-    } else {
-      setViewMode('daily');
-      setActiveTab(section);
-    }
-
-    if (window.location.hash === nextHash) return;
-    if (nextHash) {
-      window.location.hash = nextHash;
-    } else {
-      window.history.pushState(null, '', `${window.location.pathname}${window.location.search}`);
-    }
-  };
-  const handleOwnerNavigation = (sectionId: string) => {
-    applyOwnerNavigation(sectionId as OwnerMainSection);
-  };
-  const handleManagementNavigation = (section: ManagementSectionHash) => {
-    applyOwnerNavigation('management', section);
-  };
-
-  const changeDate = (days: number) => {
-    if (activeTab === 'clients' && !shouldUseLocalFallback) {
-      setFinancialDate(addCalendarDays(financialDate, days));
-      return;
-    }
-    if (!selectedDate) return;
-    const [year, month, day] = selectedDate.split('-').map(Number);
-    const d = new Date(year, month - 1, day);
-    d.setDate(d.getDate() + days);
-    
-    const newYear = d.getFullYear();
-    const newMonth = String(d.getMonth() + 1).padStart(2, '0');
-    const newDay = String(d.getDate()).padStart(2, '0');
-    setSelectedDate(`${newYear}-${newMonth}-${newDay}`);
-  };
-
-  // TOUR STEPS CONFIG
-  const tourSteps: TourStep[] = [
-    {
-        targetId: 'tour-stats',
-        title: 'Resumo do dia',
-        content: 'Aqui aparecem os principais numeros e atendimentos do periodo selecionado.',
-        position: 'bottom'
-    },
-    {
-        targetId: 'tour-actions',
-        title: 'Acoes rapidas',
-        content: 'Use esta area para agendar, registrar vales e abrir funcoes operacionais.',
-        position: 'bottom'
-    },
-    {
-        targetId: 'tour-filters',
-        title: 'Relatorios',
-        content: 'Aqui voce consulta resultados e gera relatorios do periodo.',
-        position: 'bottom'
-    }
   ];
 
   // Public Booking Route

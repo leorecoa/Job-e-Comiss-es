@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  addCalendarDays,
   financialMonthKey,
   financialToday,
   resolveFinancialTimezone
@@ -11,6 +12,7 @@ import {
 } from '../utils/appBootstrap';
 
 interface UseOwnerDateSelectionParams {
+  activeTab: string;
   shouldUseLocalFallback: boolean;
   authRole: string | undefined;
   authBarbershopId: string | undefined;
@@ -26,6 +28,7 @@ interface UseOwnerDateSelectionParams {
  * financeira por contexto (tenant + timezone financeiro).
  */
 export const useOwnerDateSelection = ({
+  activeTab,
   shouldUseLocalFallback,
   authRole,
   authBarbershopId,
@@ -60,6 +63,24 @@ export const useOwnerDateSelection = ({
     if (shouldUseLocalFallback) setLocalSelectedMonth(month);
     else setFinancialSelection({ ...currentFinancialSelection, context: financialContext, month });
   };
+  // Avança/volta um dia: na aba de clientes (online) mexe na data financeira
+  // de conclusão; nas demais, na data operacional selecionada.
+  // Movido do App.tsx sem mudança de comportamento (etapa 13).
+  const changeDate = (days: number) => {
+    if (activeTab === 'clients' && !shouldUseLocalFallback) {
+      setFinancialDate(addCalendarDays(financialDate, days));
+      return;
+    }
+    if (!selectedDate) return;
+    const [year, month, day] = selectedDate.split('-').map(Number);
+    const d = new Date(year, month - 1, day);
+    d.setDate(d.getDate() + days);
+
+    const newYear = d.getFullYear();
+    const newMonth = String(d.getMonth() + 1).padStart(2, '0');
+    const newDay = String(d.getDate()).padStart(2, '0');
+    setSelectedDate(`${newYear}-${newMonth}-${newDay}`);
+  };
 
   return {
     selectedDate,
@@ -70,6 +91,7 @@ export const useOwnerDateSelection = ({
     financialDate,
     selectedMonth,
     setFinancialDate,
-    setSelectedMonth
+    setSelectedMonth,
+    changeDate
   };
 };
