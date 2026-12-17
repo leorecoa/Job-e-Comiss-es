@@ -138,7 +138,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const summary = state ? subscriptionStateSummary(state, now) : null;
 
   return (
-    <Surface aria-label="Plano da barbearia" aria-busy={loading}>
+    <Surface aria-label="Plano da barbearia" aria-busy={loading} className="p-5">
       <h2 className="text-xl font-bold text-foreground">Plano da barbearia</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.
