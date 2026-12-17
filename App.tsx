@@ -1,13 +1,12 @@
 
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
-import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile, Appointment, AppointmentStatus, BarberOption, Service, Barbershop } from './types';
+import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile, Appointment, AppointmentStatus } from './types';
 import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey, resolveOwnerScopedBarbershopId } from './utils';
 import { addCalendarDays, financialDateKey, formatCalendarDate, formatFinancialTime, inFinancialRange } from './utils/financialTimezone';
 import { 
   BarbershopBrandingImageType,
   BarbershopBrandingInput,
   createBarbershopForCurrentOwner,
-  getBarbershopById,
   getBarbershopBySlug,
   getBarbershopPublicBookingPath,
   updateCurrentBarbershopBranding,
@@ -31,14 +30,15 @@ import { useAppUiState } from './hooks/useAppUiState';
 import { useOwnerViewState } from './hooks/useOwnerViewState';
 import { useOwnerDateSelection } from './hooks/useOwnerDateSelection';
 import { useAuthSession } from './hooks/useAuthSession';
+import { useOwnerBarbershopCatalog } from './hooks/useOwnerBarbershopCatalog';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from './services/appointmentRepository';
 import { completeAppointmentWithFinancialRecord, listFinancialRecords, mapFinancialRecordToClient } from './services/financialRecordRepository';
 import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from './clientEditing';
-import { createBarber, listBarbers, removeBarber, updateBarber, uploadBarberPhoto } from './services/barberRepository';
-import { createService, listPublicServices, listServices, removeService, updateService } from './services/serviceRepository';
+import { listBarbers } from './services/barberRepository';
+import { listPublicServices, listServices } from './services/serviceRepository';
 import { AuthSession, canAccessInternalPanel, getCurrentAuthSession } from './services/authRepository';
 import { 
   Scissors, 
@@ -182,7 +182,22 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     authSession, setAuthSession, isAuthLoading, authError,
     handleLogin, handleAuthProfile, handleAuthSignIn, handleAuthSignUp, handleLogout
   } = useAuthSession({ initialAuthSession, setUserProfile, setSettings, addToast });
-  const [ownerBarbershop, setOwnerBarbershop] = useState<Barbershop | null>(null);
+  // Barbearia do dono e catálogo (barbeiros/serviços) — hooks/useOwnerBarbershopCatalog.ts
+  const {
+    ownerBarbershop, setOwnerBarbershop, isOwnerBarbershopLoading,
+    ownerBarbershopError, setOwnerBarbershopError,
+    ownerBarbershopSuccess, setOwnerBarbershopSuccess,
+    isSavingOwnerBarbershop, setSavingOwnerBarbershop,
+    ownerCatalogBarbers, ownerCatalogServices,
+    isOwnerCatalogLoading, ownerCatalogError,
+    getOwnerCatalogBarbershopId,
+    handleCreateOwnerBarber, handleUpdateOwnerBarber,
+    handleUploadOwnerBarberPhoto, handleRemoveOwnerBarber,
+    handleCreateOwnerService, handleUpdateOwnerService, handleRemoveOwnerService
+  } = useOwnerBarbershopCatalog({
+    authSession, isAuthLoading, isPublicBookingRoute,
+    setSettings, setUserProfile, addToast
+  });
   // Seleção de data/mês operacional e financeiro — hooks/useOwnerDateSelection.ts
   const {
     selectedDate, setSelectedDate, financialTimezone,
@@ -194,25 +209,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     ownerOperationalTimezone: ownerBarbershop?.operationalTimezone,
     ownerFinancialTimezone: ownerBarbershop?.financialTimezone
   });
-  const [isOwnerBarbershopLoading, setOwnerBarbershopLoading] = useState(false);
-  const [ownerBarbershopError, setOwnerBarbershopError] = useState<string | null>(null);
-  const [ownerBarbershopSuccess, setOwnerBarbershopSuccess] = useState<string | null>(null);
-  const [isSavingOwnerBarbershop, setSavingOwnerBarbershop] = useState(false);
-  const [ownerCatalogBarbers, setOwnerCatalogBarbers] = useState<BarberOption[]>([]);
-  const [ownerCatalogServices, setOwnerCatalogServices] = useState<Service[]>([]);
-  const [isOwnerCatalogLoading, setOwnerCatalogLoading] = useState(false);
-  const [ownerCatalogError, setOwnerCatalogError] = useState<string | null>(null);
-
-  const syncActiveCatalogIntoSettings = (
-    barbers: BarberOption[],
-    services: Service[]
-  ) => {
-    setSettings(prev => normalizeSettings({
-      ...prev,
-      barbers: barbers.filter((barber) => barber.active !== false),
-      services: services.filter((service) => service.active !== false)
-    }));
-  };
 
   // -- Effects --
   useEffect(() => {
@@ -264,111 +260,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       localStorage.setItem('barbearia_settings', JSON.stringify(settings));
     }
   }, [settings]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadOwnerBarbershop = async () => {
-      if (authSession?.role === 'barber') {
-        setOwnerBarbershop(null);
-        return;
-      }
-
-      const barbershopId = authSession?.barbershopId || (shouldUseLocalFallback ? 'local-barbershop' : undefined);
-
-      if (!barbershopId) {
-        setOwnerBarbershop(null);
-        return;
-      }
-
-      setOwnerBarbershopLoading(true);
-      setOwnerBarbershopError(null);
-
-      try {
-        const currentBarbershop = await getBarbershopById(barbershopId);
-        if (!active) return;
-        setOwnerBarbershop(currentBarbershop);
-      } catch (error) {
-        if (!active) return;
-        logOperationalError('owner:load-barbershop', error);
-        setOwnerBarbershopError(getOperationalErrorMessage(
-          error,
-          'Nao foi possivel carregar os dados da sua barbearia. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar sua barbearia.' }
-        ));
-      } finally {
-        if (active) setOwnerBarbershopLoading(false);
-      }
-    };
-
-    loadOwnerBarbershop();
-
-    return () => {
-      active = false;
-    };
-  }, [authSession]);
-
-  useEffect(() => {
-    if (!ownerBarbershop?.name?.trim()) return;
-
-    setSettings(prev => normalizeSettings({
-      ...prev,
-      shopName: ownerBarbershop.name
-    }));
-
-    setUserProfile(prev => (
-      prev
-        ? {
-            ...prev,
-            shopName: ownerBarbershop.name
-          }
-        : prev
-    ));
-  }, [ownerBarbershop]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadOwnerCatalog = async () => {
-      if (isPublicBookingRoute) return;
-      if (authSession?.role === 'barber') return;
-      if (isSupabaseConfigured && (isAuthLoading || !authSession?.barbershopId)) return;
-
-      const catalogBarbershopId = authSession?.barbershopId || (shouldUseLocalFallback ? 'local-barbershop' : undefined);
-
-      if (!catalogBarbershopId) return;
-
-      setOwnerCatalogLoading(true);
-      setOwnerCatalogError(null);
-
-      try {
-        const [catalogBarbers, catalogServices] = await Promise.all([
-          listBarbers(catalogBarbershopId, { includeInactive: true }),
-          listServices(catalogBarbershopId, { includeInactive: true })
-        ]);
-
-        if (!active) return;
-        setOwnerCatalogBarbers(catalogBarbers);
-        setOwnerCatalogServices(catalogServices);
-        syncActiveCatalogIntoSettings(catalogBarbers, catalogServices);
-      } catch (error) {
-        if (!active) return;
-        logOperationalError('owner:load-catalog', error);
-        setOwnerCatalogError(getOperationalErrorMessage(
-          error,
-          'Nao foi possivel carregar barbeiros e servicos. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar o catalogo.' }
-        ));
-      } finally {
-        if (active) setOwnerCatalogLoading(false);
-      }
-    };
-
-    loadOwnerCatalog();
-    return () => {
-      active = false;
-    };
-  }, [authSession, isAuthLoading, isPublicBookingRoute]);
 
   useEffect(() => {
     if (!isSupabaseConfigured || isAuthLoading || isPublicBookingRoute || isAuthCallbackRoute || !authSession) return;
@@ -732,202 +623,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
   const handleCompleteOwnerBarbershopOnboarding = () => {
     window.location.assign('/');
-  };
-
-  const getOwnerCatalogBarbershopId = (): string | undefined => (
-    resolveOwnerScopedBarbershopId({
-      authBarbershopId: authSession?.barbershopId,
-      fallbackBarbershopId: ownerBarbershop?.id,
-      supabaseConfigured: isSupabaseConfigured,
-      allowLocalFallback: shouldUseLocalFallback
-    })
-  );
-
-  const handleOwnerCatalogOperationError = (
-    context: string,
-    error: unknown,
-    fallbackMessage: string
-  ) => {
-    logOperationalError(context, error);
-    const message = getOperationalErrorMessage(error, fallbackMessage, {
-      authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-      networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o catalogo.'
-    });
-    setOwnerCatalogError(message);
-    addToast(message, 'error');
-  };
-
-  const handleCreateOwnerBarber = async (name: string) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para cadastrar barbeiro.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const created = await createBarber({ name, barbershopId, active: true });
-      const nextBarbers = [...ownerCatalogBarbers.filter((barber) => barber.id !== created.id), created]
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      setOwnerCatalogBarbers(nextBarbers);
-      syncActiveCatalogIntoSettings(nextBarbers, ownerCatalogServices);
-      addToast('Barbeiro cadastrado!', 'success');
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:create-barber', error, 'Não foi possível cadastrar o barbeiro. Tente novamente.');
-    }
-  };
-
-  const handleUpdateOwnerBarber = async (
-    barberId: string,
-    patch: { name?: string; active?: boolean }
-  ) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para atualizar barbeiro.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const updated = await updateBarber(barberId, patch, barbershopId);
-      const nextBarbers = ownerCatalogBarbers
-        .map((barber) => (barber.id === barberId ? updated : barber))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      setOwnerCatalogBarbers(nextBarbers);
-      syncActiveCatalogIntoSettings(nextBarbers, ownerCatalogServices);
-      addToast(updated.active === false ? 'Barbeiro desativado.' : 'Barbeiro atualizado.', 'success');
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:update-barber', error, 'Não foi possível atualizar o barbeiro. Tente novamente.');
-    }
-  };
-
-  const handleUploadOwnerBarberPhoto = async (barberId: string, file: File) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-    if (!barbershopId) throw new Error('Barbearia não encontrada para atualizar a foto.');
-    const updated = await uploadBarberPhoto(barberId, barbershopId, file);
-    setOwnerCatalogBarbers(current => current.map(barber => barber.id === updated.id ? updated : barber));
-    setSettings(current => ({ ...current, barbers: current.barbers.map(barber => barber.id === updated.id ? updated : barber) }));
-  };
-
-  const handleRemoveOwnerBarber = async (barberId: string) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para remover barbeiro.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const result = await removeBarber(barberId, barbershopId);
-      const nextBarbers = result.action === 'deleted'
-        ? ownerCatalogBarbers.filter((barber) => barber.id !== barberId)
-        : ownerCatalogBarbers.map((barber) => (
-            barber.id === barberId
-              ? { ...barber, active: false }
-              : barber
-          ));
-
-      setOwnerCatalogBarbers(nextBarbers);
-      syncActiveCatalogIntoSettings(nextBarbers, ownerCatalogServices);
-      addToast(
-        result.action === 'deleted'
-          ? 'Barbeiro removido.'
-          : 'Barbeiro com histórico foi desativado para preservar a agenda.',
-        'success'
-      );
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:remove-barber', error, 'Não foi possível remover ou desativar o barbeiro. Tente novamente.');
-    }
-  };
-
-  const handleCreateOwnerService = async (input: {
-    name: string;
-    price: number;
-    durationMinutes: number;
-    commissionRate?: number;
-  }) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para cadastrar serviço.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const created = await createService({
-        ...input,
-        barbershopId,
-        active: true
-      });
-      const nextServices = [...ownerCatalogServices.filter((service) => service.id !== created.id), created]
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      setOwnerCatalogServices(nextServices);
-      syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
-      addToast('Servico cadastrado!', 'success');
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:create-service', error, 'Não foi possível cadastrar o serviço. Tente novamente.');
-    }
-  };
-
-  const handleUpdateOwnerService = async (
-    serviceId: string,
-    patch: { name?: string; price?: number; durationMinutes?: number; commissionRate?: number; active?: boolean }
-  ) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para atualizar serviço.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const updated = await updateService(serviceId, patch, barbershopId);
-      const nextServices = ownerCatalogServices
-        .map((service) => (service.id === serviceId ? updated : service))
-        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-      setOwnerCatalogServices(nextServices);
-      syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
-      addToast(updated.active === false ? 'Serviço desativado.' : 'Serviço atualizado.', 'success');
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:update-service', error, 'Não foi possível atualizar o serviço. Tente novamente.');
-    }
-  };
-
-  const handleRemoveOwnerService = async (serviceId: string) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-
-    if (!barbershopId) {
-      setOwnerCatalogError('Sua conta não possui uma barbearia válida para remover serviço.');
-      return;
-    }
-
-    setOwnerCatalogError(null);
-    try {
-      const result = await removeService(serviceId, barbershopId);
-      const nextServices = result.action === 'deleted'
-        ? ownerCatalogServices.filter((service) => service.id !== serviceId)
-        : ownerCatalogServices.map((service) => (
-            service.id === serviceId
-              ? { ...service, active: false }
-              : service
-          ));
-
-      setOwnerCatalogServices(nextServices);
-      syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
-      addToast(
-        result.action === 'deleted'
-          ? 'Servico removido.'
-          : 'Serviço com histórico foi desativado para preservar os agendamentos.',
-        'success'
-      );
-    } catch (error) {
-      handleOwnerCatalogOperationError('owner-catalog:remove-service', error, 'Não foi possível remover ou desativar o serviço. Tente novamente.');
-    }
   };
 
   const handleSaveOwnerBarbershopBranding = async (input: BarbershopBrandingInput) => {
