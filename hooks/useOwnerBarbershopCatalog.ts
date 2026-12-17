@@ -182,10 +182,13 @@ export const useOwnerBarbershopCatalog = ({
     fallbackMessage: string
   ) => {
     logOperationalError(context, error);
-    const message = getOperationalErrorMessage(error, fallbackMessage, {
-      authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-      networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o catalogo.'
-    });
+    const rawMessage = (error as { message?: string })?.message || '';
+    const message = rawMessage.includes('BILLING_BARBER_LIMIT_EXCEEDED')
+      ? 'Sua equipe atingiu o limite de barbeiros ativos do plano. Troque para o plano Equipe na tela de planos para cadastrar mais um.'
+      : getOperationalErrorMessage(error, fallbackMessage, {
+        authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
+        networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o catalogo.'
+      });
     setOwnerCatalogError(message);
     addToast(message, 'error');
   };

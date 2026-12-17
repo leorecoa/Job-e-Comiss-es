@@ -19,6 +19,9 @@ interface DailyScheduleProps {
   onCancel: (appointment: Appointment) => void;
   remoteOwner?: boolean;
   operationalTimezone?: string | null;
+  /** Bloqueio suave (E3): agenda visível, sem novos agendamentos. */
+  newAppointmentDisabled?: boolean;
+  newAppointmentDisabledReason?: string;
 }
 
 export const appointmentStatusLabels: Record<AppointmentStatus, string> = {
@@ -45,7 +48,9 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
   onStatusChange,
   onCancel,
   remoteOwner = false,
-  operationalTimezone
+  operationalTimezone,
+  newAppointmentDisabled = false,
+  newAppointmentDisabledReason
 }) => {
   const displayTime = (iso: string) => remoteOwner
     ? operationalTimezone ? operationalTime(iso, operationalTimezone) : '--:--'
@@ -76,7 +81,9 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
                 : <option key={barber.id} value={barber.id}>{barber.name}</option>)}
             </select>
           </div>
-          <Button type="button" onClick={onNew} className="ui-schedule-primary-action">Agendar</Button>
+          <Button type="button" onClick={onNew} disabled={newAppointmentDisabled}
+            title={newAppointmentDisabled ? newAppointmentDisabledReason : undefined}
+            className="ui-schedule-primary-action">Agendar</Button>
         </div>
       </Surface>
 
@@ -91,7 +98,8 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
               description={selectedBarber === 'TODOS'
                 ? 'Quando clientes agendarem pelo booking publico ou voce criar um agendamento manual, eles aparecerao aqui.'
                 : `Quando ${barberOptions.map(barber => typeof barber === 'string' ? { id: barber, name: barber } : barber).find(barber => barber.id === selectedBarber)?.name || 'o barbeiro'} tiver agendamentos nesta data, eles aparecerao aqui.`}
-              action={<Button type="button" className="mt-5" onClick={onNew}>Criar agendamento</Button>}
+              action={<Button type="button" className="mt-5" onClick={onNew} disabled={newAppointmentDisabled}
+                title={newAppointmentDisabled ? newAppointmentDisabledReason : undefined}>Criar agendamento</Button>}
             />
           </Surface>
         ) : orderedAppointments.map((appointment) => {

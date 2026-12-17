@@ -19,6 +19,9 @@ import {
   Scissors
 } from 'lucide-react';
 import { AppointmentModal } from './AppointmentModal';
+import { SubscriptionNoticeBanner } from './SubscriptionNoticeBanner';
+import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from '../utils/subscription';
+import type { SubscriptionAccess } from '../hooks/useTenantSubscription';
 import { Button, InlineNotice, Surface } from './ui';
 
 type BarberDashboardProps = {
@@ -27,6 +30,8 @@ type BarberDashboardProps = {
   appointments: Appointment[];
   settings: AppSettings;
   onCreateAppointment: (appointment: Appointment) => Promise<void> | void;
+  /** Bloqueio suave (E3); ausente/nulo = sem aviso (grandfather ou leitura indisponível). */
+  subscriptionAccess?: SubscriptionAccess | null;
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   onSignOut: (confirmLogout?: boolean) => Promise<void>;
 };
@@ -47,7 +52,8 @@ const BARBER_AVAILABILITY_ERRORS = new Map([
   ['APPOINTMENT_OUTSIDE_WORKING_HOURS', 'Esse horário não pertence mais à jornada disponível. Consulte os horários novamente.'],
   ['APPOINTMENT_INVALID_TIME', 'Esse horário não é mais válido. Consulte os horários novamente.'],
   ['BARBER_APPOINTMENT_INVALID_TIME', 'Esse horário não é mais válido. Consulte os horários novamente.'],
-  ['BARBER_APPOINTMENT_INVALID_SERVICE', 'Esse serviço não está mais disponível. Selecione outro serviço.']
+  ['BARBER_APPOINTMENT_INVALID_SERVICE', 'Esse serviço não está mais disponível. Selecione outro serviço.'],
+  ['BILLING_SUBSCRIPTION_BLOCKED', SUBSCRIPTION_BLOCKED_MESSAGE]
 ]);
 
 export const buildBarberOwnedAppointment = ({
@@ -85,6 +91,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
   appointments,
   settings,
   onCreateAppointment,
+  subscriptionAccess = null,
   addToast,
   onSignOut
 }) => {
@@ -150,7 +157,15 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
     barbers: currentBarber ? [currentBarber] : []
   }), [currentBarber, settings]);
 
+  const subscriptionBlocking = Boolean(
+    subscriptionAccess && isSubscriptionBlocking(subscriptionAccess.effectiveStatus)
+  );
+
   const handleOpenNewAppointment = () => {
+    if (subscriptionBlocking) {
+      addToast(SUBSCRIPTION_BLOCKED_MESSAGE, 'error');
+      return;
+    }
     setAppointmentModalOpen(true);
   };
 
@@ -296,6 +311,13 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
       </header>
 
       <main className="max-w-6xl mx-auto px-4 pt-6 relative z-20">
+        {subscriptionAccess && (
+          <SubscriptionNoticeBanner
+            effectiveStatus={subscriptionAccess.effectiveStatus}
+            trialEndsAt={subscriptionAccess.trialEndsAt}
+            graceUntil={subscriptionAccess.graceUntil}
+          />
+        )}
         {remote && !operationalTimezone && <InlineNotice>
           {zone?.context !== context ? 'Carregando configuração da agenda...' : zone.error || 'Fuso operacional não configurado. Peça ao owner para configurar a agenda.'}
         </InlineNotice>}
@@ -304,7 +326,9 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             <button
               type="button"
               onClick={handleOpenNewAppointment}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-600 text-black px-4 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-gold-500/20 active:scale-95"
+              disabled={subscriptionBlocking}
+              title={subscriptionBlocking ? SUBSCRIPTION_BLOCKED_MESSAGE : undefined}
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-600 text-black px-4 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-gold-500/20 active:scale-95 disabled:opacity-50"
             >
               <Plus size={18} />
               Agendar

@@ -6,7 +6,7 @@ vi.mock('../../lib/supabase', () => ({
   get shouldUseLocalFallback() { return mocks.local; },
   get supabase() { return mocks.client ? { rpc: mocks.rpc, from: mocks.from } : null; }
 }));
-import { getTenantSubscriptionState } from '../../services/tenantCommercialRepository';
+import { getTenantSubscriptionAccess, getTenantSubscriptionState } from '../../services/tenantCommercialRepository';
 import { OperationalError } from '../../utils/operationalError';
 
 const unassigned = {
@@ -77,5 +77,47 @@ describe('tenant subscription repository (E1)', () => {
     mocks.online = false;
     await expect(getTenantSubscriptionState()).rejects.toBeInstanceOf(OperationalError);
     expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});
+
+describe('tenant subscription access (E3, dono e barbeiro)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks(); mocks.online = true; mocks.local = false; mocks.client = true;
+  });
+
+  it('lê só estado efetivo/pode-agendar, sem plano nem preço', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      effective_status: 'blocked', can_create_new_appointments: false,
+      trial_ends_at: null, grace_until: '2027-02-04T00:00:00Z',
+      plan_code: 'essencial', price_cents: 4990
+    }], error: null });
+    const access = await getTenantSubscriptionAccess();
+    expect(access).toEqual({
+      effectiveStatus: 'blocked', canCreateNewAppointments: false,
+      trialEndsAt: null, graceUntil: '2027-02-04T00:00:00Z'
+    });
+    expect(access).not.toHaveProperty('planCode');
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_tenant_subscription_access');
+  });
+
+  it('tolerância pode agendar; grandfather também', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      effective_status: 'past_due', can_create_new_appointments: true,
+      trial_ends_at: null, grace_until: '2027-02-04T00:00:00Z'
+    }], error: null });
+    expect((await getTenantSubscriptionAccess()).canCreateNewAppointments).toBe(true);
+    mocks.rpc.mockResolvedValue({ data: [{
+      effective_status: 'unassigned', can_create_new_appointments: true,
+      trial_ends_at: null, grace_until: null
+    }], error: null });
+    expect((await getTenantSubscriptionAccess()).effectiveStatus).toBe('unassigned');
+  });
+
+  it('rejeita resultado inválido em vez de inventar acesso', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      effective_status: 'trial_expired', can_create_new_appointments: true,
+      trial_ends_at: null, grace_until: null
+    }], error: null });
+    await expect(getTenantSubscriptionAccess()).rejects.toBeInstanceOf(OperationalError);
   });
 });

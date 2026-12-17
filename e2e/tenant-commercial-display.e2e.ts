@@ -13,15 +13,19 @@ test.beforeAll(async () => {
     plugins: [{ name: 'commercial-integration', enforce: 'pre', resolveId(id) {
       if (id.endsWith('commercial-integration.tsx')) return '/commercial-integration.tsx';
       if (id.includes('tenantCommercialRepository')) return '\0commercial-mock';
+      if (id.includes('billingRepository')) return '\0billing-mock';
     },
-      load(id) { if (id === '\0commercial-mock') return 'export const getTenantCommercialState=()=>new Promise((resolve,reject)=>window.requests.push({resolve,reject}));';
+      load(id) { if (id === '\0commercial-mock') return 'export const getTenantCommercialState=()=>new Promise((resolve,reject)=>window.requests.push({resolve,reject})); export const getTenantSubscriptionState=async()=>({status:"unassigned",effectiveStatus:"unassigned",planCode:null,planName:null,priceCents:null,maxBarbers:null,trialEndsAt:null,currentPeriodEnd:null,graceUntil:null,paymentMethod:null,canCreateNewAppointments:true,evaluatedAt:new Date().toISOString()});';
+        if (id === '\0billing-mock') return 'export class BillingError extends Error { constructor(code,status,message){ super(message); this.code=code; this.httpStatus=status; } } export const postBillingAction=async()=>{ throw new BillingError("BILLING_UNAVAILABLE",503,"A cobrança ainda não está ativada nesta barbearia."); };';
         if (id === '/commercial-integration.tsx') return `
         import React from 'react'; import {createRoot} from 'react-dom/client';
         import {SettingsWorkspace} from '/components/SettingsWorkspace.tsx';
         import {TenantCommercialStateCard} from '/components/TenantCommercialStateCard.tsx';
+        import {OwnerBillingPanel} from '/components/OwnerBillingPanel.tsx';
         window.requests=[]; const root=createRoot(document.getElementById('root'));
         window.renderWorkspace=({isSupabaseConfigured=true,shouldUseLocalFallback=false,isAuthLoading=false,
-          authSession={role:'owner',userId:'owner',barbershopId:'tenant'},activeOwnerSection='management'}={})=>root.render(
+          authSession={role:'owner',userId:'owner',barbershopId:'tenant'},activeOwnerSection='management',
+          ownerCatalogBarbers=[],refreshSubscription=()=>{}}={})=>root.render(
           <SettingsWorkspace ${slot} publicPresence={<button onClick={()=>window.operationalClicks++}>Operational action</button>}
             readiness={<p>Readiness</p>} team={<p>Team</p>} catalog={<p>Catalog</p>}
             activeSection="#management-team" onNavigate={()=>{}} />);
@@ -46,6 +50,9 @@ test.describe('commercial App slot and workspace integration', () => {
       }
       await page.evaluate(() => (window as any).renderWorkspace());
       await page.waitForFunction(() => (window as any).requests.length === 1);
+      await page.getByRole('heading', { name: 'Plano da barbearia' }).waitFor();
+      await page.waitForFunction(() => document.body.innerText.includes('R$ 49,90')
+        && document.body.innerText.includes('14 dias grátis para testar, sem cartão.'));
       await page.evaluate(() => (window as any).requests[0].reject(new Error('private SQL')));
       await page.getByText('Estado comercial indisponível', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Operational action' }).click();
