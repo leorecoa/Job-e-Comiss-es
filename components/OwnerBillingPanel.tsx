@@ -73,7 +73,7 @@ export const subscriptionStateSummary = (
     case 'past_due': {
       const grace = formatBillingDate(state.graceUntil);
       return {
-        title: `Plano ${planName} — pagamento pendente`,
+        title: `Plano ${planName} — pagamento pendente, em tolerância`,
         detail: `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando; regularize para não pausar os novos agendamentos.`
       };
     }
@@ -138,7 +138,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const summary = state ? subscriptionStateSummary(state, now) : null;
 
   return (
-    <Surface aria-label="Plano da barbearia" aria-busy={loading} className="p-5">
+    <Surface aria-label="Plano da barbearia" aria-busy={loading}>
       <h2 className="text-xl font-bold text-foreground">Plano da barbearia</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.
