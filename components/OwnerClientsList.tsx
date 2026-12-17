@@ -1,0 +1,150 @@
+import React from 'react';
+import { Clock, Pencil, Scissors, Trash2, User } from 'lucide-react';
+import { ClientType, type Appointment, type Client } from '../types';
+import { formatCurrency } from '../utils';
+import { formatFinancialTime } from '../utils/financialTimezone';
+import { canDeleteClientHistory, getClientHistoryEditLabel } from '../clientEditing';
+
+interface OwnerClientsListProps {
+  clients: Client[];
+  appointments: Appointment[];
+  selectedBarberFilter: string;
+  selectedBarberLabel: string | undefined;
+  financialTimezone: string | undefined;
+  useLocalFallback: boolean;
+  onEditClient: (client: Client) => void;
+  onDeleteClient: (id: string) => void;
+}
+
+// Lista de clientes do painel do dono (estado vazio, cards no mobile e tabela
+// no desktop), extraida do App.tsx na etapa 15 da organizacao, sem mudar
+// textos, classes nem handlers.
+export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
+  clients: filteredClients,
+  appointments,
+  selectedBarberFilter,
+  selectedBarberLabel,
+  financialTimezone,
+  useLocalFallback: shouldUseLocalFallback,
+  onEditClient: handleEditClient,
+  onDeleteClient: handleDeleteClient
+}) => {
+  return (
+                        <>
+                           {filteredClients.length === 0 ? (
+                            <div className="ui-owner-empty m-4 text-center">
+                              <p className="font-bold text-foreground">
+                                {selectedBarberFilter === 'TODOS' ? 'Nenhum atendimento registrado ainda.' : `Nenhum atendimento para ${selectedBarberLabel}.`}
+                              </p>
+                              <p className="mx-auto mt-2 max-w-md text-sm">
+                                Quando voce registrar um atendimento manual ou concluir agendamentos, o historico de clientes aparecera aqui.
+                              </p>
+                              <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-300">Use o botao Agendar para criar o primeiro agendamento.</p>
+                            </div>
+                           ) : (
+                                <>
+                                    {/* Mobile View: Cards */}
+                                    <div className="md:hidden p-4 space-y-3">
+                                        {filteredClients.map(c => (
+                                            <div key={c.id} className={`ui-owner-record-card relative transition-colors ${c.clientType === ClientType.NEW ? 'border-l-4 border-l-green-600' : 'border-l-4 border-l-gold-700'}`}>
+                                                
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
+                                                            <Clock size={12}/> {formatFinancialTime(c.timestamp, financialTimezone)}
+                                                        </span>
+                                                        <span className={`text-[10px] font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-green-900/30 text-green-400' : 'bg-gold-500/10 text-gold-500'}`}>
+                                                            {c.clientType === ClientType.NEW ? 'NOVO' : 'CASA'}
+                                                        </span>
+                                                    </div>
+                                                    <span className="text-lg font-bold text-foreground">
+                                                        {formatCurrency(c.totalValue)}
+                                                    </span>
+                                                </div>
+
+                                                <div className="mb-4">
+                                                    <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                                                        {c.name}
+                                                    </h3>
+                                                    <p className="mt-1 flex items-center gap-1 text-sm text-foreground">
+                                                        <Scissors size={14} className="text-muted-foreground"/>
+                                                        {c.serviceType}
+                                                        {c.extraValue > 0 && <span className="ml-1 text-xs text-muted-foreground">(+Adic)</span>}
+                                                    </p>
+                                                    {c.products && c.products.length > 0 && (
+                                                        <div className="flex flex-wrap gap-1 mt-2">
+                                                            {c.products.map(p => (
+                                                                <span key={p.id} className="ui-owner-badge rounded px-2 py-0.5 text-[10px]">
+                                                                    + {p.name}
+                                                                </span>
+                                                            ))}
+                                                        </div>
+                                                    )}
+                                                    <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+                                                        <User size={12}/> Barbeiro: {c.barberName}
+                                                    </p>
+                                                </div>
+
+                                                <div className="flex gap-3 border-t border-border pt-3">
+                                                    <button 
+                                                        onClick={() => handleEditClient(c)} 
+                                                        aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`}
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-blue-500/10 text-blue-400 py-2.5 rounded-lg text-sm font-bold active:bg-blue-500/20 transition-colors"
+                                                    >
+                                                        <Pencil size={16}/> {getClientHistoryEditLabel(c, appointments)}
+                                                    </button>
+                                                    {canDeleteClientHistory(c, shouldUseLocalFallback) && <button
+                                                        onClick={() => handleDeleteClient(c.id)} 
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-red-500/10 text-red-400 py-2.5 rounded-lg text-sm font-bold active:bg-red-500/20 transition-colors"
+                                                    >
+                                                        <Trash2 size={16}/> Excluir
+                                                    </button>}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* Desktop View: Table */}
+                                    <div className="hidden md:block overflow-x-auto">
+                                        <table className="w-full text-left">
+                                            <thead className="ui-owner-table-head text-xs uppercase">
+                                                <tr>
+                                                    <th className="p-4">Hora</th>
+                                                    <th className="p-4">Cliente</th>
+                                                    <th className="p-4">Servico</th>
+                                                    <th className="p-4 text-right">Valor</th>
+                                                    <th className="p-4 w-20"></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {filteredClients.map(c => (
+                                                    <tr key={c.id} className="ui-owner-table-row group">
+                                                        <td className="p-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{formatFinancialTime(c.timestamp, financialTimezone)}</td>
+                                                        <td className="min-w-[100px] p-4 font-medium text-foreground">
+                                                            {c.name}
+                                                            <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-green-400' : 'text-gold-500'}`}>{c.clientType}</span>
+                                                        </td>
+                                                        <td className="p-4 text-sm whitespace-nowrap text-foreground">
+                                                            {c.serviceType}
+                                                            {c.products && c.products.length > 0 && (
+                                                                <span className="text-green-400 text-xs block">
+                                                                    + {c.products.length} Prod.
+                                                                </span>
+                                                            )}
+                                                            {c.extraValue > 0 && <span className="ml-1 text-xs text-muted-foreground">+{c.extraValue}</span>}
+                                                        </td>
+                                                        <td className="p-4 text-right font-bold text-foreground whitespace-nowrap">{formatCurrency(c.totalValue)}</td>
+                                                        <td className="p-4 flex justify-end gap-2">
+                                                            <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-blue-400 hover:bg-blue-500/10 p-2 rounded"><Pencil size={16}/></button>
+                                                            {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => handleDeleteClient(c.id)} aria-label={`Excluir atendimento de ${c.name}`} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </>
+                           )}
+                        </>
+  );
+};
