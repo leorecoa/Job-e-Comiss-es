@@ -28,6 +28,7 @@ import { StatsCard } from './components/StatsCard';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
+import { useOwnerViewState } from './hooks/useOwnerViewState';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from './services/appointmentRepository';
@@ -223,23 +224,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     getInitialAppSettings(localStorage, shouldUseLocalFallback)
   ));
 
-  // -- View State --
-  const initialOwnerNavigation = getOwnerNavigationRoute(window.location.hash);
-  const [viewMode, setViewMode] = useState<'daily' | 'monthly'>(() => (
-    initialOwnerNavigation.mainSection === 'reports' ? 'monthly' : 'daily'
-  ));
-  const [activeTab, setActiveTab] = useState<'appointments' | 'clients' | 'vales' | 'management'>(() => (
-    initialOwnerNavigation.mainSection === 'reports' ? 'appointments' : initialOwnerNavigation.mainSection
-  ));
-  const [activeManagementSection, setActiveManagementSection] = useState<ManagementSectionHash>(
-    initialOwnerNavigation.managementSection
-  );
+  // -- View State -- (navegação e filtros: hooks/useOwnerViewState.ts)
+  const {
+    viewMode, setViewMode, activeTab, setActiveTab,
+    activeManagementSection, setActiveManagementSection,
+    selectedBarberFilter, setSelectedBarberFilter,
+    selectedScheduleBarber, setSelectedScheduleBarber
+  } = useOwnerViewState();
   const [localSelectedDate, setLocalSelectedDate] = useState<string>(getTodayString());
   const [operationalSelection, setOperationalSelection] = useState<{ tenantId: string | undefined; day: string } | null>(null);
   const [localSelectedMonth, setLocalSelectedMonth] = useState<string>(getCurrentMonthString());
   const [financialSelection, setFinancialSelection] = useState<{ context: string; day?: string; month?: string }>({ context: '' });
-  const [selectedBarberFilter, setSelectedBarberFilter] = useState<string>('TODOS');
-  const [selectedScheduleBarber, setSelectedScheduleBarber] = useState<string>('');
   
   // Estado de interface (modais, tour e notificações) — hooks/useAppUiState.ts
   const {
