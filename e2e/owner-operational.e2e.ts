@@ -1425,7 +1425,7 @@ test.describe('owner operational dashboard e2e', () => {
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
     await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
-    await expect(page.getByText(/\/book\/barbearia-atomic/)).toBeVisible();
+    await expect(page.locator('code', { hasText: '/book/barbearia-atomic' })).toBeVisible();
     await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
     expect(network.onboardingRequests).toHaveLength(1);
