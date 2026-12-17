@@ -304,6 +304,7 @@ describe('billing subscription endpoint', () => {
       .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
     expect(deleteCall?.[1]?.method).toBe('DELETE');
 
+    vi.mocked(fetch).mockClear();
     routeFetch({
       ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'canceled' }))
     });
