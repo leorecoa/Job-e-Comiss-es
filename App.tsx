@@ -1,8 +1,8 @@
 
-import React, { useCallback, useState, useEffect, useMemo } from 'react';
-import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile } from './types';
-import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey } from './utils';
-import { addCalendarDays, financialDateKey, formatCalendarDate, formatFinancialTime, inFinancialRange } from './utils/financialTimezone';
+import React, { useCallback, useEffect, useMemo } from 'react';
+import { ClientType } from './types';
+import { formatCurrency, formatTime, generateId } from './utils';
+import { addCalendarDays, formatFinancialTime } from './utils/financialTimezone';
 import { StatsCard } from './components/StatsCard';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
@@ -13,10 +13,12 @@ import { useAuthSession } from './hooks/useAuthSession';
 import { useOwnerBarbershopCatalog } from './hooks/useOwnerBarbershopCatalog';
 import { useOwnerBarbershopSetup } from './hooks/useOwnerBarbershopSetup';
 import { useAppointments } from './hooks/useAppointments';
+import { useAppDataState } from './hooks/useAppDataState';
+import { useClientsValesFinancial } from './hooks/useClientsValesFinancial';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
-import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from './clientEditing';
+import { canDeleteClientHistory, getClientHistoryEditLabel } from './clientEditing';
 import type { AuthSession } from './services/authRepository';
 import { 
   Scissors, 
@@ -37,7 +39,6 @@ import {
   FileText,
   Clock
 } from 'lucide-react';
-import { logOperationalError } from './utils/errorHandling';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
 import { InlineNotice, LoadingState, Surface } from './components/ui';
@@ -73,15 +74,10 @@ import {
   type OwnerMainSection
 } from './utils/ownerNavigation';
 import {
-  getInitialAppSettings,
-  getInitialClients,
-  getInitialUserProfile,
-  getInitialVales,
   getInternalAuthView,
   getOperationalBlockingMessage,
   getPublicBookingSlugFromPath,
   getResolvedDashboardShopName,
-  getTodayString,
   isOwnerOnboardingPath,
   normalizeSettings,
   TOUR_STORAGE_KEY
@@ -110,23 +106,12 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Tela de abertura (splash) — hooks/useSplashScreen.ts
   useSplashScreen();
 
-  // -- Auth & Profile State --
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => (
-    getInitialUserProfile(localStorage, shouldUseLocalFallback)
-  ));
-
-  // -- Data State --
-  const [clients, setClients] = useState<Client[]>(() => (
-    getInitialClients(localStorage, shouldUseLocalFallback)
-  ));
-
-  const [vales, setVales] = useState<Vale[]>(() => (
-    getInitialVales(localStorage, shouldUseLocalFallback)
-  ));
-
-  const [settings, setSettings] = useState<AppSettings>(() => (
-    getInitialAppSettings(localStorage, shouldUseLocalFallback)
-  ));
+  // Perfil, clientes, vales e configurações (estado e persistência local)
+  // — hooks/useAppDataState.ts
+  const {
+    userProfile, setUserProfile, clients, setClients,
+    vales, setVales, settings, setSettings
+  } = useAppDataState();
 
   // -- View State -- (navegação e filtros: hooks/useOwnerViewState.ts)
   const {
@@ -230,30 +215,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   }, []);
 
   useEffect(() => {
-    if (shouldUseLocalFallback) {
-      localStorage.setItem('barbearia_profile', JSON.stringify(userProfile));
-    }
-  }, [userProfile]);
-
-  useEffect(() => {
-    if (shouldUseLocalFallback) {
-      localStorage.setItem('barbearia_clients', JSON.stringify(clients));
-    }
-  }, [clients]);
-
-  useEffect(() => {
-    if (shouldUseLocalFallback) {
-      localStorage.setItem('barbearia_vales', JSON.stringify(vales));
-    }
-  }, [vales]);
-
-  useEffect(() => {
-    if (shouldUseLocalFallback) {
-      localStorage.setItem('barbearia_settings', JSON.stringify(settings));
-    }
-  }, [settings]);
-
-  useEffect(() => {
     if (!isSupabaseConfigured || isAuthLoading || isPublicBookingRoute || isAuthCallbackRoute || !authSession) return;
 
     if (!authSession.barbershopId && !isOnboardingRoute && authSession.role === 'owner') {
@@ -341,254 +302,22 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     })
   ), [ownerBarbershop, settings, userProfile]);
 
-  const operationalVales = useMemo(
-    () => getOperationalVales(vales, shouldUseLocalFallback),
-    [vales]
-  );
-
-  const barberFilterOptions = useMemo(() => {
-    const options = new Map<string, string>();
-    (settings.barbers || []).forEach(barber => {
-      if (barber.name?.trim()) options.set(getFinancialBarberKey({
-        barberId: shouldUseLocalFallback ? undefined : barber.id,
-        barberName: barber.name
-      }), barber.name);
-    });
-
-    clients.forEach(client => {
-      if (client.barberName?.trim()) options.set(getFinancialBarberKey(client), client.barberName);
-    });
-    operationalVales.forEach(vale => {
-      if (vale.barberName?.trim()) options.set(getFinancialBarberKey(vale), vale.barberName);
-    });
-    return [{ id: 'TODOS', name: 'Todos os barbeiros' }, ...Array.from(options, ([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))];
-  }, [settings.barbers, clients, operationalVales]);
-
-  const selectedBarberLabel = barberFilterOptions.find(barber => barber.id === selectedBarberFilter)?.name;
-
-  const chartClients = useMemo(() => {
-    if (selectedBarberFilter === 'TODOS') return clients;
-    return clients.filter(client => getFinancialBarberKey(client) === selectedBarberFilter);
-  }, [clients, selectedBarberFilter]);
-
-  useEffect(() => {
-    if (selectedBarberFilter !== 'TODOS' && !barberFilterOptions.some(barber => barber.id === selectedBarberFilter)) {
-      setSelectedBarberFilter('TODOS');
-    }
-  }, [selectedBarberFilter, barberFilterOptions]);
-
-  // -- Filtering (Only for Daily View) --
-  const filteredClients = useMemo(() => {
-    const filtered = clients.filter(client => {
-      if (!client.timestamp) return false;
-      if (financialDateKey(client.timestamp, financialTimezone) !== financialDate) return false;
-      if (selectedBarberFilter !== 'TODOS' && getFinancialBarberKey(client) !== selectedBarberFilter) return false;
-      return true;
-    });
-    return filtered.sort((a, b) => b.timestamp - a.timestamp);
-  }, [clients, financialDate, financialTimezone, selectedBarberFilter]);
-
-  const filteredVales = useMemo(() => {
-    const filtered = operationalVales.filter(vale => {
-      if (!vale.timestamp) return false;
-      const d = new Date(vale.timestamp);
-      if (isNaN(d.getTime())) return false;
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dateString = `${year}-${month}-${day}`;
-      if (dateString !== selectedDate) return false;
-      if (selectedBarberFilter !== 'TODOS' && getFinancialBarberKey(vale) !== selectedBarberFilter) return false;
-      return true;
-    });
-    return filtered.sort((a, b) => b.timestamp - a.timestamp);
-  }, [operationalVales, selectedDate, selectedBarberFilter]);
-
-  // -- Calculations --
-  const stats = useMemo(() => {
-    const totalSales = filteredClients.reduce((acc, curr) => acc + curr.totalValue, 0);
-    
-    // Calculate Commission strictly using centralized logic
-    const grossCommission = filteredClients.reduce((acc, curr) => {
-        return acc + calculateClientCommission(curr, settings.commissionRate);
-    }, 0);
-
-    const totalVales = filteredVales.reduce((acc, curr) => acc + curr.value, 0);
-    const netCommission = grossCommission - totalVales;
-
-    return {
-      totalClients: filteredClients.length,
-      totalSales,
-      grossCommission,
-      totalVales,
-      netCommission
-    };
-  }, [filteredClients, filteredVales, settings.commissionRate]);
-
-  // -- Handlers --
-  const handleSaveClient = (data: ClientFormData) => {
-    const { timeStr, ...clientInfo } = data;
-    const [year, month, day] = selectedDate.split('-').map(Number);
-    const [hours, minutes] = timeStr ? timeStr.split(':').map(Number) : [new Date().getHours(), new Date().getMinutes()];
-    const timestamp = new Date(year, month - 1, day, hours, minutes).getTime();
-
-    // Force commission to 0 if it is a PRODUCT type, regardless of what the form sent
-    const sanitizedCommission = clientInfo.serviceType === ServiceType.PRODUCT ? 0 : clientInfo.commissionValue;
-
-    const sanitizedClient = { 
-        ...clientInfo, 
-        commissionValue: sanitizedCommission 
-    };
-
-    if (editingClient) {
-      setClients(prev => prev.map(c => c.id === editingClient.id ? { ...sanitizedClient, id: c.id, timestamp } : c));
-      setEditingClient(null);
-      addToast('Atendimento atualizado!', 'success');
-    } else {
-      const newClient: Client = { ...sanitizedClient, id: generateId(), timestamp };
-      setClients(prev => [newClient, ...prev]);
-      addToast('Novo atendimento salvo!', 'success');
-    }
-  };
-
-  const handleEditClient = (client: Client) => {
-    const target = resolveClientEditTarget(client, appointments);
-    if (target.type === 'missing-appointment') {
-      addToast('Nao foi possivel localizar o agendamento deste atendimento.', 'error');
-      return;
-    }
-
-    if (target.type === 'appointment') {
-      setEditingClient(null);
-      setAppointmentReadOnly(target.readOnly);
-      setEditingAppointment(target.appointment);
-      setAppointmentModalOpen(true);
-      return;
-    }
-
-    setEditingClient(client);
-    setClientModalOpen(true);
-  };
-
-  const handleAddVale = (data: ValeFormData) => {
-    if (!shouldUseLocalFallback) {
-      addToast('Vales ainda nao estao disponiveis no ambiente online.', 'info');
-      return;
-    }
-
-    let timestamp = Date.now();
-    const todayStr = getTodayString();
-    if (selectedDate !== todayStr) {
-        const [year, month, day] = selectedDate.split('-').map(Number);
-        const now = new Date();
-        const d = new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds());
-        timestamp = d.getTime();
-    }
-    const newVale: Vale = { ...data, id: generateId(), timestamp: timestamp };
-    setVales(prev => [newVale, ...prev]);
-    addToast('Vale registrado!', 'success');
-  };
-
-  const handleDeleteClient = (id: string) => {
-    if(window.confirm('Tem certeza que deseja excluir este cliente?')) {
-      setClients(prev => prev.filter(c => c.id !== id));
-      addToast('Cliente removido.', 'info');
-    }
-  };
-
-  const handleDeleteVale = (id: string) => {
-    if (!shouldUseLocalFallback) {
-      addToast('Vales ainda nao estao disponiveis no ambiente online.', 'info');
-      return;
-    }
-
-    if(window.confirm('Tem certeza que deseja excluir este vale?')) {
-      setVales(prev => prev.filter(v => v.id !== id));
-      addToast('Vale removido.', 'info');
-    }
-  };
-
-  const handleDownloadRange = async (startDate: string, endDate: string, format: 'pdf' | 'csv') => {
-    try {
-        if (startDate > endDate) {
-            addToast('A data inicial deve ser anterior ou igual à data final.', 'error');
-            return;
-        }
-
-        // Validate calendar inputs even when the tenant has no financial records.
-        addCalendarDays(startDate, 0); addCalendarDays(endDate, 0);
-        const rangeClients = clients.filter(c => inFinancialRange(c.timestamp, startDate, endDate, financialTimezone));
-        const rangeVales = operationalVales.filter(v => inFinancialRange(v.timestamp, startDate, endDate, financialTimezone));
-        
-        // Safe filename
-        const dateLabel = startDate === endDate 
-            ? startDate 
-            : `De ${startDate} a ${endDate}`; // This is fine, just a string for filename
-        const safeName = `Relatorio_${dateLabel.replace(/\//g, '-').replace(/ /g, '_')}`;
-
-        if (format === 'csv') {
-            generateAndDownloadCSV(safeName, rangeClients, rangeVales, financialTimezone);
-            addToast('Planilha Excel (CSV) gerada!', 'success');
-            return;
-        }
-
-        // PDF Logic (Strict Service Commission Only)
-        const totalSales = rangeClients.reduce((acc, curr) => acc + curr.totalValue, 0);
-        
-        // Use centralized commission logic
-        const grossCommission = rangeClients.reduce((acc, curr) => {
-             return acc + calculateClientCommission(curr, settings.commissionRate);
-        }, 0);
-
-        const totalVales = rangeVales.reduce((acc, curr) => acc + curr.value, 0);
-        const netCommission = grossCommission - totalVales;
-
-        const rangeStats = {
-            totalClients: rangeClients.length,
-            totalSales,
-            grossCommission,
-            totalVales,
-            netCommission
-        };
-
-        const displayLabel = startDate === endDate 
-            ? startDate // This is fine, just a string for display
-            : `De ${formatCalendarDate(startDate)} a ${formatCalendarDate(endDate)}`;
-
-        const { generateReportPDF } = await import('./services/pdfService');
-        generateReportPDF(
-            activeShopName,
-            displayLabel,
-            rangeStats,
-            rangeClients,
-            rangeVales,
-            financialTimezone
-        );
-        addToast('Relatório PDF gerado!', 'success');
-    } catch (e) {
-        logOperationalError('reports:download-range', e);
-        addToast('Nao foi possivel gerar o relatorio do periodo. Tente novamente.', 'error');
-    }
-  };
-
-  const handleDownloadDaily = async () => {
-    try {
-      const { generateReportPDF } = await import('./services/pdfService');
-      generateReportPDF(
-        activeShopName,
-        financialDate,
-        stats,
-        filteredClients,
-        filteredVales,
-        financialTimezone
-      );
-      addToast('Relatório do dia baixado!', 'success');
-    } catch (e) {
-      logOperationalError('reports:download-daily', e);
-      addToast('Nao foi possivel gerar o relatorio do dia. Tente novamente.', 'error');
-    }
-  };
+  // Clientes, vales e financeiro (derivados e handlers)
+  // — hooks/useClientsValesFinancial.ts
+  const {
+    operationalVales, barberFilterOptions, selectedBarberLabel, chartClients,
+    filteredClients, filteredVales, stats,
+    handleSaveClient, handleEditClient, handleAddVale,
+    handleDeleteClient, handleDeleteVale,
+    handleDownloadRange, handleDownloadDaily
+  } = useClientsValesFinancial({
+    clients, setClients, vales, setVales, settings,
+    selectedDate, financialDate, financialTimezone,
+    selectedBarberFilter, setSelectedBarberFilter,
+    editingClient, setEditingClient, setClientModalOpen,
+    appointments, setEditingAppointment, setAppointmentModalOpen, setAppointmentReadOnly,
+    activeShopName, addToast
+  });
 
   const ownerNavigationItems: DashboardNavigationItem[] = [
     { id: 'appointments', label: 'Agenda', description: 'Acompanhe horarios e operacao do dia.', icon: <Calendar size={18} /> },
