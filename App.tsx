@@ -73,6 +73,7 @@ import {
   getCurrentMonthString,
   getInitialAppSettings,
   getInitialUserProfile,
+  getInternalAuthView,
   getOperationalBlockingMessage,
   getPublicBookingSlugFromPath,
   getResolvedDashboardShopName,
