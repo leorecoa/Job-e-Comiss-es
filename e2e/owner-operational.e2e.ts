@@ -1218,10 +1218,10 @@ test.describe('owner operational dashboard e2e', () => {
           id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
         }, barbershops: [] });
         await signInAsOwner(page);
-        await expect(page.getByLabel('Timezone operacional IANA (opcional)')).toHaveValue('America/New_York');
+        await expect(page.getByLabel('Fuso horário da agenda (opcional)')).toHaveValue('America/New_York');
         expect(network.onboardingRequests).toHaveLength(0);
         await page.getByLabel('Nome da barbearia').fill('Operational Shop');
-        if (confirmed) await page.getByLabel('Confirmo a timezone operacional da barbearia').check();
+        if (confirmed) await page.getByLabel('Confirmo o fuso horário da agenda da barbearia').check();
         await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
         await page.waitForURL(url => url.pathname === '/');
         await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
@@ -1277,10 +1277,10 @@ test.describe('owner operational dashboard e2e', () => {
           id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
         }, barbershops: [] });
         await signInAsOwner(page);
-        await expect(page.getByLabel('Timezone financeira IANA (opcional)')).toHaveValue('America/New_York');
+        await expect(page.getByLabel('Fuso horário dos relatórios financeiros (opcional)')).toHaveValue('America/New_York');
         expect(network.onboardingRequests).toHaveLength(0);
         await page.getByLabel('Nome da barbearia').fill('Timezone Shop');
-        if (confirmed) await page.getByLabel('Confirmo a timezone financeira da barbearia').check();
+        if (confirmed) await page.getByLabel('Confirmo o fuso horário financeiro da barbearia').check();
         const financialLoaded = page.waitForResponse(response => response.url().includes('/rest/v1/financial_records'));
         await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
         await page.waitForURL(url => url.pathname === '/');
@@ -1419,7 +1419,7 @@ test.describe('owner operational dashboard e2e', () => {
     await signInAsOwner(page);
     await expect(page.getByRole('heading', { name: 'Crie sua barbearia' })).toBeVisible();
     await page.getByLabel('Nome da barbearia').fill('Barbearia Atomic');
-    await page.getByLabel('Slug').fill('barbearia-atomic');
+    await page.getByLabel('Endereço do seu link de agendamento').fill('barbearia-atomic');
     await page.getByLabel('Telefone').fill('81999999999');
     await page.getByLabel('WhatsApp').fill('81999999999');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
@@ -1451,7 +1451,7 @@ test.describe('owner operational dashboard e2e', () => {
 
     await signInAsOwner(page);
     await page.getByLabel('Nome da barbearia').fill('Duplicate Shop');
-    await page.getByLabel('Slug').fill('duplicate-shop');
+    await page.getByLabel('Endereço do seu link de agendamento').fill('duplicate-shop');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
     await expect(page.getByText('Este slug ja esta em uso. Escolha outro.')).toBeVisible();

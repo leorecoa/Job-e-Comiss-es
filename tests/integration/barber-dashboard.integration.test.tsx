@@ -1428,7 +1428,7 @@ describe('Owner onboarding UI helpers', () => {
 
     expect(html).toContain('Crie sua barbearia');
     expect(html).toContain('Criar barbearia');
-    expect(html).toContain('Preview do link');
+    expect(html).toContain('Seu link vai ficar assim');
   });
 
   it('slug preview uses the normalized public booking path', () => {
