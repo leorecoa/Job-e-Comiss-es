@@ -1,0 +1,101 @@
+# Cobrança — fundação (etapa E1)
+
+Modelo de dados e estados da assinatura, **sem integração Asaas ainda**
+(nenhum checkout, webhook, cobrança ou chave). Migração:
+`supabase/migrations/20260809004300_billing_foundation.sql` (aplicação remota
+manual, como as demais).
+
+## O que já existia e foi reaproveitado
+
+- `commercial_plans` + `tenant_subscriptions` (035): uma assinatura atual por
+  barbearia, RLS ligada sem políticas e sem CRUD direto do navegador.
+- Leitor do dono `get_tenant_commercial_state()` (037) e writer administrativo
+  `private.set_tenant_subscription(...)` (038/041), inalterados.
+- Resolver `private.resolve_tenant_entitlements(uuid)` (040) e enforcement do
+  booking público (042): a E1 só faz o resolver usar o estado efetivo novo.
+
+## Planos aprovados
+
+| Plano | Código | Preço | Barbeiros | Teste |
+| --- | --- | --- | --- | --- |
+| Essencial | `essencial` | R$ 49,90/mês (`price_cents=4990`) | 1–2 (`max_barbers=2`) | 14 dias sem cartão |
+| Equipe | `equipe` | R$ 79,90/mês (`price_cents=7990`) | 3–5 (`max_barbers=5`) | 14 dias sem cartão |
+
+`commercial_plans` ganhou `price_cents`, `max_barbers` e `trial_days`
+(anuláveis para planos legados como `founding_partner`). Plano pré-existente
+divergente faz a migração falhar com `BILLING_PLAN_CONFLICT`, nunca é
+sobrescrito em silêncio.
+
+## Assinatura (`tenant_subscriptions`)
+
+Campos novos, todos anuláveis até a E2 preencher: `grace_until`,
+`canceled_at`, `data_retention_until` (cancelamento + 30 dias),
+`payment_method` (`pix` ou `credit_card`), `asaas_customer_id` e
+`asaas_subscription_id` (únicos quando presentes, nunca expostos ao
+navegador). Estados gravados ganham `past_due` e `blocked`, mantendo os
+legados `pending`, `trialing`, `active`, `paused`, `canceled`.
+
+## Estado efetivo (calculado das datas)
+
+Fonte única no banco: `private.effective_subscription_status(...)`, espelhada
+em `utils/subscription.ts` para a interface. Fronteiras `[início, fim)`:
+
+| Situação | Efetivo | Novos agendamentos |
+| --- | --- | --- |
+| Sem assinatura (`unassigned`) | `unassigned` | Sim (grandfather) |
+| Teste dentro da janela | `trial` | Sim |
+| Ativo dentro do período | `active` | Sim |
+| Vencido (teste ou período) há até 3 dias | `past_due` (tolerância) | Sim |
+| Vencido além da tolerância, `blocked` ou `paused` | `blocked` | Não — agenda visível, sem novos até pagar |
+| Aguardando ativação/teste futuro | `pending` | Não |
+| Cancelado | `canceled` | Não — dados mantidos por 30 dias |
+
+Pagou = status volta a `active` com novo `current_period_ends_at` e libera na
+hora, sem transição gravada por relógio. `grace_until` gravado manda sobre o
+cálculo padrão (vencimento + 72h).
+
+## Barbearias existentes: grandfather (decisão da E1)
+
+**Sem backfill.** Barbearia sem linha de assinatura continua `unassigned` e
+funcionando como hoje; aplicar a migração não bloqueia ninguém nem inicia
+teste de 14 dias para quem já usa. O teste só começa quando a assinatura for
+criada explicitamente — na E2 (cadastro/checkout) ou por atribuição
+administrativa. É a opção menos disruptiva e mantém a política das migrações
+035–042 ("ausência não é negação").
+
+## Leitura do dono
+
+`public.get_tenant_subscription_state()` (RPC, dono ativo, tenant derivado de
+`auth.uid()`) retorna status gravado, estado efetivo, plano/preço/limite,
+fim do teste/período/tolerância, método e `can_create_new_appointments`.
+No frontend: `getTenantSubscriptionState()` em
+`services/tenantCommercialRepository.ts`, com validação estrita da resposta.
+
+## Variáveis futuras (E2)
+
+Documentadas só em `.env.example`, sem valores e **somente no servidor**
+(Vercel), nunca com prefixo `VITE_` nem no chat: `ASAAS_API_KEY`,
+`ASAAS_WEBHOOK_TOKEN`, `ASAAS_ENV` (`sandbox` ou `production`).
+
+## O que a E2 vai ligar
+
+1. Conta Asaas + chaves na Vercel (sandbox primeiro) e checkout Pix/cartão.
+2. Criação da assinatura no cadastro: `trialing` por 14 dias sem cartão,
+   plano conforme o tamanho da equipe; depois, assinatura recorrente Asaas
+   gravando `asaas_customer_id`/`asaas_subscription_id`/`payment_method`.
+3. Webhook Asaas (token validado, idempotente): pagamento aprovado →
+   `active` + novo período; vencido → `past_due`/`grace_until`; cancelado →
+   `canceled` + `canceled_at`/`data_retention_until` (+30 dias).
+4. Tela de planos/assinatura do dono usando `getTenantSubscriptionState()`,
+   avisos de tolerância/bloqueio e limite de barbeiros por plano
+   (`isWithinBarberLimit`) ao cadastrar barbeiro.
+5. Bloqueio suave também no agendamento interno (hoje o enforcement é só o
+   booking público, via 042 + estado efetivo).
+
+## Validação
+
+- Unitários: `tests/unit/subscription.test.ts` (estado efetivo, fronteiras,
+  limite de barbeiros) e `tests/integration/tenant-subscription-repository.test.ts`.
+- pgTAP manual em banco local descartável (001–043):
+  `supabase/tests/billing_foundation_test.sql`, mais os contratos comerciais
+  035/037/038/039/040/041/042 atualizados para a tolerância.

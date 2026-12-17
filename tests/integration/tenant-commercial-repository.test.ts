@@ -34,7 +34,7 @@ describe('tenant commercial repository', () => {
     });
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_tenant_commercial_state');
   });
-  it.each(['pending', 'trialing', 'active', 'paused', 'canceled'])('preserves %s and literal past timestamps', async status => {
+  it.each(['pending', 'trialing', 'active', 'past_due', 'blocked', 'paused', 'canceled'])('preserves %s and literal past timestamps', async status => {
     const dates = {
       trial_started_at: '2000-01-01T00:00:00.123456+03:00', trial_ends_at: '2000-01-15T00:00:00+03:00',
       current_period_start: '2000-02-01T00:00:00Z', current_period_end: '2000-03-01T00:00:00Z'

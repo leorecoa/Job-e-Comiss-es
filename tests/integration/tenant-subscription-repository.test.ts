@@ -1,0 +1,81 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), online: true, local: false, client: true }));
+vi.mock('../../lib/supabase', () => ({
+  get isSupabaseConfigured() { return mocks.online; },
+  get shouldUseLocalFallback() { return mocks.local; },
+  get supabase() { return mocks.client ? { rpc: mocks.rpc, from: mocks.from } : null; }
+}));
+import { getTenantSubscriptionState } from '../../services/tenantCommercialRepository';
+import { OperationalError } from '../../utils/operationalError';
+
+const unassigned = {
+  status: 'unassigned', effective_status: 'unassigned', plan_code: null, plan_name: null,
+  price_cents: null, max_barbers: null, trial_ends_at: null, current_period_end: null,
+  grace_until: null, payment_method: null, can_create_new_appointments: true,
+  evaluated_at: '2027-01-01T00:00:00Z'
+};
+const pastDue = {
+  status: 'active', effective_status: 'past_due', plan_code: 'essencial', plan_name: 'Essencial',
+  price_cents: 4990, max_barbers: 2, trial_ends_at: null,
+  current_period_end: '2027-02-01T00:00:00Z', grace_until: '2027-02-04T00:00:00Z',
+  payment_method: 'pix', can_create_new_appointments: true, evaluated_at: '2027-02-02T00:00:00Z'
+};
+
+describe('tenant subscription repository (E1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks(); mocks.online = true; mocks.local = false; mocks.client = true;
+  });
+  afterEach(() => {
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it('lê unassigned (grandfather) sem seletores e sem expor IDs do Asaas', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ ...unassigned, asaas_subscription_id: 'sub_x' }], error: null });
+    const state = await getTenantSubscriptionState();
+    expect(state).toEqual({
+      status: 'unassigned', effectiveStatus: 'unassigned', planCode: null, planName: null,
+      priceCents: null, maxBarbers: null, trialEndsAt: null, currentPeriodEnd: null,
+      graceUntil: null, paymentMethod: null, canCreateNewAppointments: true,
+      evaluatedAt: unassigned.evaluated_at
+    });
+    expect(state).not.toHaveProperty('asaasSubscriptionId');
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_tenant_subscription_state');
+  });
+
+  it('mapeia past_due com plano, preço, limite e método Pix', async () => {
+    mocks.rpc.mockResolvedValue({ data: [pastDue], error: null });
+    expect(await getTenantSubscriptionState()).toMatchObject({
+      status: 'active', effectiveStatus: 'past_due', planCode: 'essencial',
+      priceCents: 4990, maxBarbers: 2, paymentMethod: 'pix', canCreateNewAppointments: true
+    });
+  });
+
+  it.each([null, [], [unassigned, unassigned], unassigned,
+    [{ ...pastDue, effective_status: 'trial_expired' }],
+    [{ ...pastDue, payment_method: 'boleto' }],
+    [{ ...pastDue, price_cents: 49.9 }],
+    [{ ...pastDue, can_create_new_appointments: 'yes' }],
+    [{ ...unassigned, plan_code: 'essencial' }],
+    [{ ...unassigned, can_create_new_appointments: false }]])(
+    'rejeita resultado inválido %# em vez de inventar estado', async data => {
+      mocks.rpc.mockResolvedValue({ data, error: null });
+      await expect(getTenantSubscriptionState()).rejects.toBeInstanceOf(OperationalError);
+    });
+
+  it('preserva só o código de autorização conhecido', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: {
+      code: 'P0001', message: 'TENANT_SUBSCRIPTION_STATE_FORBIDDEN', details: 'private'
+    } });
+    const error = await getTenantSubscriptionState().catch(e => e);
+    expect(error).toBeInstanceOf(OperationalError);
+    expect(error).toMatchObject({ publicCode: 'TENANT_SUBSCRIPTION_STATE_FORBIDDEN' });
+    expect(JSON.stringify(error)).not.toContain('private');
+  });
+
+  it('sem Supabase configurado não chama RPC nem usa fallback local', async () => {
+    mocks.online = false;
+    await expect(getTenantSubscriptionState()).rejects.toBeInstanceOf(OperationalError);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+  });
+});

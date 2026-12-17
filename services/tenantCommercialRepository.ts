@@ -1,7 +1,8 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { OperationalError } from '../utils/operationalError';
+import type { EffectiveSubscriptionStatus } from '../utils/subscription';
 
-const statuses = ['unassigned', 'pending', 'trialing', 'active', 'paused', 'canceled'] as const;
+const statuses = ['unassigned', 'pending', 'trialing', 'active', 'past_due', 'blocked', 'paused', 'canceled'] as const;
 export type TenantCommercialStatus = typeof statuses[number];
 export type TenantCommercialState = {
   status: TenantCommercialStatus;
@@ -46,6 +47,86 @@ export const getTenantCommercialState = async (): Promise<TenantCommercialState>
     const forbidden = (error as { message?: unknown } | null)?.message === FORBIDDEN;
     throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar o estado comercial.' : GENERIC_ERROR, {
       publicCode: forbidden ? FORBIDDEN : undefined
+    });
+  }
+};
+
+/**
+ * Cobrança (E1): estado da assinatura do dono já com o estado efetivo
+ * calculado no banco (trial/tolerância/bloqueio). IDs do Asaas nunca vêm
+ * para o navegador. Sem assinatura = unassigned (grandfather), não bloqueio.
+ */
+const effectiveStatuses = ['unassigned', 'pending', 'trial', 'active', 'past_due', 'blocked', 'canceled'] as const;
+const paymentMethods = ['pix', 'credit_card'] as const;
+export type SubscriptionPaymentMethod = typeof paymentMethods[number];
+export type TenantSubscriptionState = {
+  status: TenantCommercialStatus;
+  effectiveStatus: EffectiveSubscriptionStatus;
+  planCode: string | null;
+  planName: string | null;
+  priceCents: number | null;
+  maxBarbers: number | null;
+  trialEndsAt: string | null;
+  currentPeriodEnd: string | null;
+  graceUntil: string | null;
+  paymentMethod: SubscriptionPaymentMethod | null;
+  canCreateNewAppointments: boolean;
+  evaluatedAt: string;
+};
+
+const SUBSCRIPTION_GENERIC_ERROR = 'Estado da assinatura indisponivel. Tente novamente.';
+const SUBSCRIPTION_FORBIDDEN = 'TENANT_SUBSCRIPTION_STATE_FORBIDDEN';
+const nullableNonNegativeInt = (value: unknown): value is number | null =>
+  value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
+
+export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionState> => {
+  if (!isSupabaseConfigured || shouldUseLocalFallback || !supabase) {
+    throw new OperationalError(SUBSCRIPTION_GENERIC_ERROR);
+  }
+  try {
+    const { data, error } = await supabase.rpc('get_tenant_subscription_state');
+    if (error) throw error;
+    const row: unknown = Array.isArray(data) && data.length === 1 ? data[0] : null;
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error();
+    const record = row as Record<string, unknown>;
+    const {
+      status, effective_status, plan_code, plan_name, price_cents, max_barbers,
+      trial_ends_at, current_period_end, grace_until, payment_method,
+      can_create_new_appointments, evaluated_at
+    } = record;
+    if (typeof status !== 'string' || !statuses.includes(status as TenantCommercialStatus)
+      || typeof effective_status !== 'string'
+      || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
+      || !nullableString(plan_code) || !nullableString(plan_name)
+      || !nullableNonNegativeInt(price_cents) || !nullableNonNegativeInt(max_barbers)
+      || !nullableString(trial_ends_at) || !nullableString(current_period_end)
+      || !nullableString(grace_until)
+      || !(payment_method === null
+        || (typeof payment_method === 'string' && paymentMethods.includes(payment_method as SubscriptionPaymentMethod)))
+      || typeof can_create_new_appointments !== 'boolean'
+      || typeof evaluated_at !== 'string') throw new Error();
+    if (status === 'unassigned' && (effective_status !== 'unassigned' || plan_code !== null
+      || plan_name !== null || price_cents !== null || max_barbers !== null
+      || trial_ends_at !== null || current_period_end !== null || grace_until !== null
+      || payment_method !== null || can_create_new_appointments !== true)) throw new Error();
+    return {
+      status: status as TenantCommercialStatus,
+      effectiveStatus: effective_status as EffectiveSubscriptionStatus,
+      planCode: plan_code,
+      planName: plan_name,
+      priceCents: price_cents,
+      maxBarbers: max_barbers,
+      trialEndsAt: trial_ends_at,
+      currentPeriodEnd: current_period_end,
+      graceUntil: grace_until,
+      paymentMethod: payment_method as SubscriptionPaymentMethod | null,
+      canCreateNewAppointments: can_create_new_appointments,
+      evaluatedAt: evaluated_at
+    };
+  } catch (error) {
+    const forbidden = (error as { message?: unknown } | null)?.message === SUBSCRIPTION_FORBIDDEN;
+    throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
+      publicCode: forbidden ? SUBSCRIPTION_FORBIDDEN : undefined
     });
   }
 };
