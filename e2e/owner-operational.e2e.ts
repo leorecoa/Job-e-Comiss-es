@@ -645,7 +645,7 @@ const signInAsOwner = async (page: Page, initialUrl = '/') => {
   await page.goto(initialUrl);
   await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
-  await page.locator('label').filter({ hasText: 'Senha' }).locator('xpath=following-sibling::input').fill(OWNER_PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
 };
 

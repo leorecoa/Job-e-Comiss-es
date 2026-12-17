@@ -40,18 +40,18 @@ test.describe('authentication visual QA', () => {
       await page.goto('/');
       await expect(page.getByRole('heading', { name: 'Painel interno' })).toBeVisible();
       await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
-      await expect(page.getByLabel('Senha')).toHaveAttribute('autocomplete', 'current-password');
+      await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
       await expect(page.getByRole('button', { name: 'Esqueci minha senha' })).toBeVisible();
-      await page.getByLabel('Senha').fill('segredo1');
+      await page.getByLabel('Senha', { exact: true }).fill('segredo1');
       await page.getByRole('button', { name: 'Mostrar senha' }).click();
-      await expect(page.getByLabel('Senha')).toHaveAttribute('type', 'text');
+      await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('type', 'text');
       await page.getByRole('button', { name: 'Ocultar senha' }).click();
-      await expect(page.getByLabel('Senha')).toHaveAttribute('type', 'password');
+      await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('type', 'password');
       await assertNoHorizontalOverflow(page);
 
       await page.getByRole('button', { name: 'Criar acesso' }).click();
       await expect(page.getByLabel('Nome')).toHaveAttribute('autocomplete', 'name');
-      await expect(page.getByLabel('Senha')).toHaveAttribute('autocomplete', 'new-password');
+      await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
       await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
       await expect(page.getByText('Mínimo 6 caracteres.')).toBeVisible();
       await assertNoHorizontalOverflow(page);

@@ -435,7 +435,7 @@ const signInAsBarber = async (page: Page) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(BARBER_EMAIL);
-  await page.locator('label').filter({ hasText: 'Senha' }).locator('xpath=following-sibling::input').fill(BARBER_PASSWORD);
+  await page.getByLabel('Senha', { exact: true }).fill(BARBER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
 };
 
