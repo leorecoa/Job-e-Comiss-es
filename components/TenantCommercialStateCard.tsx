@@ -6,7 +6,8 @@ type Props = { active: boolean; userId: string; barbershopId: string };
 type State = { kind: 'idle' | 'loading' | 'error' } | { kind: 'success'; data: TenantCommercialState };
 const labels: Record<TenantCommercialStatus, string> = {
   unassigned: 'Não atribuído', pending: 'Pendente', trialing: 'Em período de teste',
-  active: 'Ativo', paused: 'Pausado', canceled: 'Cancelado'
+  active: 'Ativo', past_due: 'Pagamento pendente', blocked: 'Bloqueado',
+  paused: 'Pausado', canceled: 'Cancelado'
 };
 const dates = {
   trialStartedAt: 'Início do período de teste', trialEndsAt: 'Fim do período de teste',

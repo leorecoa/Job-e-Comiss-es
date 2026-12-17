@@ -261,3 +261,17 @@ operational regressions and the following against disposable local 001-042 only:
 ```powershell
 scripts/test-public-booking-entitlement-concurrency.ps1 -Database validation_<name>
 ```
+
+## Billing foundation (043, etapa E1)
+
+043 seeds the approved `essencial` (R$ 49,90, up to 2 barbers) and `equipe`
+(R$ 79,90, up to 5 barbers) plans with a 14-day trial, adds grace/cancelation/
+retention/payment-method/Asaas-id columns to `tenant_subscriptions`, and
+computes the effective status (`trial`/`active`/`past_due` during the 3-day
+grace/`blocked` after it) in `private.effective_subscription_status(...)`.
+Resolver 040 now uses that effective status, so public booking enforcement
+(042) allows the grace period and denies only after it. Existing tenants are
+grandfathered: no backfill, missing subscription remains `unassigned`.
+Owner read: `public.get_tenant_subscription_state()`. No Asaas integration
+yet; see [billing-foundation.md](billing-foundation.md) for the full contract
+and what stage E2 connects.

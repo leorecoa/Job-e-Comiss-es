@@ -21,7 +21,7 @@ from (values
  (2,'pending',interval '0',interval '0'),
  (3,'trialing',interval '1 day',interval '2 days'),
  (4,'trialing',interval '-1 day',interval '1 day'),
- (5,'trialing',interval '-2 days',interval '-1 day'),
+ (5,'trialing',interval '-18 days',interval '-4 days'),
  (6,'active',interval '0',interval '0'),
  (7,'paused',interval '0',interval '0'),
  (8,'canceled',interval '0',interval '0')
@@ -39,7 +39,7 @@ select lives_ok('select pg_temp.book(1)','unassigned allowed');
 select throws_ok('select pg_temp.book(2)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','pending denied without commercial details');
 select throws_ok('select pg_temp.book(3)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','trial_not_started denied');
 select lives_ok('select pg_temp.book(4)','trial_valid allowed');
-select throws_ok('select pg_temp.book(5)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','trial_expired denied');
+select throws_ok('select pg_temp.book(5)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','trial expired past grace (blocked) denied');
 select lives_ok('select pg_temp.book(6)','active allowed');
 select throws_ok('select pg_temp.book(7)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','paused denied');
 select throws_ok('select pg_temp.book(8)','P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','canceled denied');

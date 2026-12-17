@@ -17,13 +17,13 @@ insert into expected values
   (2,'pending','pending',false,'COMMERCIAL_PENDING'),
   (3,'trialing','trial_valid',true,'TRIAL_VALID'),
   (4,'trialing','trial_not_started',false,'TRIAL_NOT_STARTED'),
-  (5,'trialing','trial_expired',false,'TRIAL_EXPIRED'),
-  (6,'active','active',true,'COMMERCIAL_ACTIVE'),
-  (7,'paused','paused',false,'COMMERCIAL_PAUSED'),
+  (5,'trialing','blocked',false,'COMMERCIAL_BLOCKED'),
+  (6,'active','past_due',true,'COMMERCIAL_PAST_DUE'),
+  (7,'paused','blocked',false,'COMMERCIAL_PAUSED'),
   (8,'canceled','canceled',false,'COMMERCIAL_CANCELED');
 select private.set_tenant_subscription(pg_temp.entitlement_id(n),'resolver_040',status,
-  case n when 3 then now()-interval '1 day' when 4 then now()+interval '1 day' when 5 then now()-interval '2 days' end,
-  case n when 3 then now()+interval '1 day' when 4 then now()+interval '2 days' when 5 then now()-interval '1 day' end,
+  case n when 3 then now()-interval '1 day' when 4 then now()+interval '1 day' when 5 then now()-interval '5 days' end,
+  case n when 3 then now()+interval '1 day' when 4 then now()+interval '2 days' when 5 then now()-interval '4 days' end,
   case n when 6 then now()-interval '2 days' end,
   case n when 6 then now()-interval '1 day' end)
 from expected where n<>1;
@@ -60,7 +60,7 @@ select ok((select evaluated_at<s.trial_started_at from observed o join public.te
 select ok((select evaluated_at>=s.trial_ends_at from observed o join public.tenant_subscriptions s on s.barbershop_id=pg_temp.entitlement_id(o.n) where n=5),'expired trial is at or after end');
 -- Wall-clock calls cannot deterministically hit the same microsecond as a fixture.
 -- Inspect equality operators as supplemental coverage, not a mocked clock test.
-select ok((select prosrc like '%evaluated_at < v_state.trial_started_at%' and prosrc like '%evaluated_at >= v_state.trial_ends_at%' from pg_proc where oid='private.resolve_tenant_entitlements(uuid)'::regprocedure),'boundary operators include start and exclude end');
+select ok((select prosrc like '%p_at < p_trial_started_at%' and prosrc like '%p_at < p_trial_ends_at%' and prosrc like '%p_at < v_grace%' from pg_proc where oid='private.effective_subscription_status(text,timestamptz,timestamptz,timestamptz,timestamptz,timestamptz)'::regprocedure),'boundary operators include start and exclude end/grace (043)');
 select is((select regexp_count(prosrc,'pg_catalog\.clock_timestamp\(\)') from pg_proc where oid='private.resolve_tenant_entitlements(uuid)'::regprocedure),1,'database clock is captured once');
 select throws_ok($$select * from private.resolve_tenant_entitlements(NULL)$$,'P0001','COMMERCIAL_ENTITLEMENT_TENANT_REQUIRED','NULL tenant is not unassigned');
 select throws_ok($$select * from private.resolve_tenant_entitlements(pg_temp.entitlement_id(999))$$,'P0001','COMMERCIAL_ENTITLEMENT_TENANT_NOT_FOUND','missing tenant is not unassigned');

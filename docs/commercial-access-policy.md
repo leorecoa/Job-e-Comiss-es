@@ -12,8 +12,13 @@ See [tenant plan foundation](tenant-plan-foundation.md) for persisted contracts.
 ## Commercial state versus entitlement
 
 Commercial state comes from `tenant_subscriptions` and represents the persisted
-commercial relationship: `pending`, `trialing`, `active`, `paused` or `canceled`.
+commercial relationship: `pending`, `trialing`, `active`, `past_due`, `blocked`,
+`paused` or `canceled` (`past_due`/`blocked` added by billing foundation 043).
 Only absence of a subscription for a valid, authorized tenant means `unassigned`.
+Since 043 the derived condition also applies the approved soft block: an expired
+trial or paid period is `past_due` (still allowed) during a 3-day grace, then
+`blocked` (no new demand, agenda/history preserved) until payment. See
+[billing-foundation.md](billing-foundation.md).
 
 Entitlement is a separate derived decision about which capabilities may
 execute. Reading that decision must not modify the commercial state. Commercial
