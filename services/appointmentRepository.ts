@@ -515,7 +515,8 @@ export const createPublicAppointment = async (
         endAt: appointment.endAt,
         notes: appointment.notes?.trim() || null,
         website: appointment.publicBookingAntiSpam?.website || '',
-        formStartedAt: appointment.publicBookingAntiSpam?.formStartedAt ?? null
+        formStartedAt: appointment.publicBookingAntiSpam?.formStartedAt ?? null,
+        turnstileToken: appointment.publicBookingAntiSpam?.turnstileToken || null
       })
     });
   } catch (error) {

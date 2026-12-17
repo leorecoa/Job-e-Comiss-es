@@ -5,7 +5,9 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 const ALLOWED_KEYS = new Set([
   'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'startAt', 'endAt', 'notes',
   // Camada 1 anti-robô: campo-armadilha (honeypot) e instante em que o formulário foi exibido.
-  'website', 'formStartedAt'
+  'website', 'formStartedAt',
+  // Camada 2 anti-robô: token do Cloudflare Turnstile (só exigido se a secret estiver configurada).
+  'turnstileToken'
 ]);
 
 // Envio humano leva alguns segundos para escolher barbeiro, serviço, horário e digitar os dados.
@@ -24,6 +26,7 @@ type CreatePayload = {
   notes?: string | null;
   website?: string | null;
   formStartedAt?: number | null;
+  turnstileToken?: string | null;
 };
 
 /**
@@ -86,7 +89,35 @@ const isValidPayload = (value: unknown): value is CreatePayload => {
     && typeof payload.endAt === 'string' && !Number.isNaN(Date.parse(payload.endAt))
     && (payload.notes === undefined || payload.notes === null || (typeof payload.notes === 'string' && payload.notes.length <= 500))
     && (payload.website === undefined || payload.website === null || (typeof payload.website === 'string' && payload.website.length <= 200))
-    && (payload.formStartedAt === undefined || payload.formStartedAt === null || typeof payload.formStartedAt === 'number');
+    && (payload.formStartedAt === undefined || payload.formStartedAt === null || typeof payload.formStartedAt === 'number')
+    && (payload.turnstileToken === undefined || payload.turnstileToken === null || (typeof payload.turnstileToken === 'string' && payload.turnstileToken.length <= 2048));
+};
+
+/**
+ * Camada 2: valida o token do Cloudflare Turnstile.
+ * Só exige quando TURNSTILE_SECRET_KEY está configurada no servidor; sem a secret,
+ * o fluxo atual continua igual (não quebra produção antes de as chaves existirem).
+ * Com a secret, é fail-closed: token ausente, inválido ou erro de rede recusam o envio.
+ * Token e secret nunca são logados.
+ */
+const passesTurnstileCheck = async (payload: CreatePayload): Promise<boolean> => {
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  if (!secret) return true;
+  const token = typeof payload.turnstileToken === 'string' ? payload.turnstileToken.trim() : '';
+  if (!token) return false;
+  try {
+    const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ secret, response: token }),
+      signal: AbortSignal.timeout(5_000)
+    });
+    if (!response.ok) return false;
+    const result = await response.json().catch(() => null) as { success?: unknown } | null;
+    return result?.success === true;
+  } catch {
+    return false;
+  }
 };
 
 export async function POST(request: Request): Promise<Response> {
@@ -114,6 +145,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!isValidPayload(payload)) return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
   // Mesma resposta genérica dos dados inválidos: não ensina o robô a contornar a proteção.
   if (!passesAntiSpamChecks(payload, Date.now())) {
+    return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
+  }
+  if (!(await passesTurnstileCheck(payload))) {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
   }
 
