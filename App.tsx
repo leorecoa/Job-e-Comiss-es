@@ -73,8 +73,11 @@ import {
 } from './utils/ownerNavigation';
 import {
   getCurrentMonthString,
+  getInitialAppointments,
   getInitialAppSettings,
+  getInitialClients,
   getInitialUserProfile,
+  getInitialVales,
   getInternalAuthView,
   getOperationalBlockingMessage,
   getPublicBookingSlugFromPath,
@@ -169,56 +172,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   ));
 
   // -- Data State --
-  const [clients, setClients] = useState<Client[]>(() => {
-    if (!shouldUseLocalFallback) {
-      return [];
-    }
+  const [clients, setClients] = useState<Client[]>(() => (
+    getInitialClients(localStorage, shouldUseLocalFallback)
+  ));
 
-    try {
-      const saved = localStorage.getItem('barbearia_clients');
-      const parsed = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(parsed)) return [];
-      return parsed.map((c: any) => ({
-          ...c,
-          clientType: c.clientType || ClientType.RETURNING,
-          products: c.products || [], // Ensure backward compatibility
-          commissionValue: c.commissionValue // Keep existing or undefined
-      }));
-    } catch (e) {
-      logOperationalError('local-storage:load-clients', e);
-      return [];
-    }
-  });
+  const [vales, setVales] = useState<Vale[]>(() => (
+    getInitialVales(localStorage, shouldUseLocalFallback)
+  ));
 
-  const [vales, setVales] = useState<Vale[]>(() => {
-    if (!shouldUseLocalFallback) {
-      return [];
-    }
-
-    try {
-      const saved = localStorage.getItem('barbearia_vales');
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      logOperationalError('local-storage:load-vales', e);
-      return [];
-    }
-  });
-
-  const [appointments, setAppointments] = useState<Appointment[]>(() => {
-    if (!shouldUseLocalFallback) {
-      return [];
-    }
-
-    try {
-      const saved = localStorage.getItem(APPOINTMENT_STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      logOperationalError('local-storage:load-appointments', e);
-      return [];
-    }
-  });
+  const [appointments, setAppointments] = useState<Appointment[]>(() => (
+    getInitialAppointments(localStorage, shouldUseLocalFallback)
+  ));
 
   const [settings, setSettings] = useState<AppSettings>(() => (
     getInitialAppSettings(localStorage, shouldUseLocalFallback)

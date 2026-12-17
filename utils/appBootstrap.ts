@@ -1,4 +1,6 @@
-import { AppSettings, Appointment, Barbershop, DEFAULT_SETTINGS, Service, UserProfile } from '../types';
+import { AppSettings, Appointment, Barbershop, Client, ClientType, DEFAULT_SETTINGS, Service, UserProfile, Vale } from '../types';
+import { APPOINTMENT_STORAGE_KEY } from '../scheduling';
+import { logOperationalError } from './errorHandling';
 import { PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE } from '../lib/supabase';
 import { AuthSession, canAccessInternalPanel } from '../services/authRepository';
 
@@ -81,6 +83,66 @@ export const getInitialAppSettings = (
     return normalizeSettings(parsed);
   } catch {
     return DEFAULT_SETTINGS;
+  }
+};
+
+export const getInitialClients = (
+  storage: Pick<Storage, 'getItem'>,
+  allowLocalFallback: boolean
+): Client[] => {
+  if (!allowLocalFallback) {
+    return [];
+  }
+
+  try {
+    const saved = storage.getItem('barbearia_clients');
+    const parsed = saved ? JSON.parse(saved) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((c: any) => ({
+        ...c,
+        clientType: c.clientType || ClientType.RETURNING,
+        products: c.products || [], // Ensure backward compatibility
+        commissionValue: c.commissionValue // Keep existing or undefined
+    }));
+  } catch (e) {
+    logOperationalError('local-storage:load-clients', e);
+    return [];
+  }
+};
+
+export const getInitialVales = (
+  storage: Pick<Storage, 'getItem'>,
+  allowLocalFallback: boolean
+): Vale[] => {
+  if (!allowLocalFallback) {
+    return [];
+  }
+
+  try {
+    const saved = storage.getItem('barbearia_vales');
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    logOperationalError('local-storage:load-vales', e);
+    return [];
+  }
+};
+
+export const getInitialAppointments = (
+  storage: Pick<Storage, 'getItem'>,
+  allowLocalFallback: boolean
+): Appointment[] => {
+  if (!allowLocalFallback) {
+    return [];
+  }
+
+  try {
+    const saved = storage.getItem(APPOINTMENT_STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    logOperationalError('local-storage:load-appointments', e);
+    return [];
   }
 };
 
