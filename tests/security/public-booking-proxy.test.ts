@@ -134,4 +134,55 @@ describe('public booking Vercel proxy', () => {
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({ code: 'PUBLIC_BOOKING_UNAVAILABLE' });
   });
+
+  it('rejects a filled honeypot without calling the RPC', async () => {
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, website: 'https://spam.example', formStartedAt: Date.now() - 60_000 })
+    }));
+    expect(response.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects submissions faster than a human could fill the form', async () => {
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, website: '', formStartedAt: Date.now() - 500 })
+    }));
+    expect(response.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects future or stale form timestamps', async () => {
+    for (const formStartedAt of [Date.now() + 60_000, Date.now() - 3 * 60 * 60 * 1000]) {
+      const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...validPayload, website: '', formStartedAt })
+      }));
+      expect(response.status).toBe(400);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejects invalid Brazilian phones', async () => {
+    for (const clientPhone of ['123', 'abcdefghij', '10999990000', '81899990000', '999990000']) {
+      const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...validPayload, clientPhone })
+      }));
+      expect(response.status).toBe(400);
+    }
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('accepts formatted Brazilian phones and normalizes before the RPC', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, clientPhone: '+55 (81) 99999-0000', website: '', formStartedAt: Date.now() - 60_000 })
+    }));
+    expect(response.status).toBe(201);
+    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body));
+    expect(rpcBody.p_client_phone).toBe('81999990000');
+  });
 });
