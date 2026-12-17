@@ -1,13 +1,5 @@
 import { expect, test, type Page, type Route } from 'playwright/test';
 
-// TEMP-DIAG etapa C: surface failure as a GitHub annotation (removed before merge).
-test.afterEach(async ({}, testInfo) => {
-  if (testInfo.status !== testInfo.expectedStatus) {
-    const detail = testInfo.errors.map(e => (e.message || '').replace(/\s+/g, ' ')).join(' | ').slice(0, 600);
-    console.log(`::error title=E2EFAIL::${testInfo.title} :: ${detail}`);
-  }
-});
-
 const SUPABASE_URL = 'https://e2e.supabase.test';
 const BARBERSHOP_ID = '0aaf2f1b-6e5d-4a4a-a90d-fd2008d397ce';
 const OTHER_BARBERSHOP_ID = '11111111-1111-4111-8111-111111111111';

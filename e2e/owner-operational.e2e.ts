@@ -1,13 +1,5 @@
 import { expect, test, type Page, type Route } from 'playwright/test';
 
-// TEMP-DIAG etapa C: surface failure as a GitHub annotation (removed before merge).
-test.afterEach(async ({}, testInfo) => {
-  if (testInfo.status !== testInfo.expectedStatus) {
-    const detail = testInfo.errors.map(e => (e.message || '').replace(/\s+/g, ' ')).join(' | ').slice(0, 600);
-    console.log(`::error title=E2EFAIL::${testInfo.title} :: ${detail}`);
-  }
-});
-
 const SUPABASE_URL = 'https://e2e.supabase.test';
 const OWNER_BARBERSHOP_ID = '0aaf2f1b-6e5d-4a4a-a90d-fd2008d397ce';
 const OTHER_BARBERSHOP_ID = '11111111-1111-4111-8111-111111111111';
@@ -622,7 +614,8 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
       };
       profile.barbershop_id = created.id;
       barbershops.push(created);
-      await fulfillJson(route, 200, [created]);
+      const accept = request.headers()['accept'] || '';
+      await fulfillJson(route, 200, accept.includes('application/vnd.pgrst.object+json') ? created : [created]);
       return;
     }
 
@@ -1433,7 +1426,6 @@ test.describe('owner operational dashboard e2e', () => {
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
     await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
-    console.log(`::error title=TEMP-DIAG-PAGE::${(await page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 600)}`);
     await expect(page.locator('code', { hasText: '/book/barbearia-atomic' })).toBeVisible();
     await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();

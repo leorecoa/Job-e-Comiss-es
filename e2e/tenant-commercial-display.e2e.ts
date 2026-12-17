@@ -1,12 +1,5 @@
 import { expect, test } from 'playwright/test';
 
-// TEMP-DIAG etapa C: surface failure as a GitHub annotation (removed before merge).
-test.afterEach(async ({}, testInfo) => {
-  if (testInfo.status !== testInfo.expectedStatus) {
-    const detail = testInfo.errors.map(e => (e.message || '').replace(/\s+/g, ' ')).join(' | ').slice(0, 600);
-    console.log(`::error title=E2EFAIL::${testInfo.title} :: ${detail}`);
-  }
-});
 import { build } from 'vite';
 import { readFileSync } from 'node:fs';
 
