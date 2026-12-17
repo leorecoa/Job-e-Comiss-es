@@ -1,19 +1,9 @@
 
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile, Appointment, AppointmentStatus } from './types';
-import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey, resolveOwnerScopedBarbershopId } from './utils';
+import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey } from './utils';
 import { addCalendarDays, financialDateKey, formatCalendarDate, formatFinancialTime, inFinancialRange } from './utils/financialTimezone';
-import { 
-  BarbershopBrandingImageType,
-  BarbershopBrandingInput,
-  createBarbershopForCurrentOwner,
-  getBarbershopBySlug,
-  getBarbershopPublicBookingPath,
-  updateCurrentBarbershopBranding,
-  updateBarbershopFinancialTimezone,
-  updateBarbershopOperationalTimezone,
-  uploadBarbershopBrandingImage
-} from './services/barbershopRepository';
+import { getBarbershopBySlug } from './services/barbershopRepository';
 import {
   APPOINTMENT_STORAGE_KEY,
   completeAppointmentFinancialRecord,
@@ -31,6 +21,7 @@ import { useOwnerViewState } from './hooks/useOwnerViewState';
 import { useOwnerDateSelection } from './hooks/useOwnerDateSelection';
 import { useAuthSession } from './hooks/useAuthSession';
 import { useOwnerBarbershopCatalog } from './hooks/useOwnerBarbershopCatalog';
+import { useOwnerBarbershopSetup } from './hooks/useOwnerBarbershopSetup';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
@@ -39,7 +30,7 @@ import { completeAppointmentWithFinancialRecord, listFinancialRecords, mapFinanc
 import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from './clientEditing';
 import { listBarbers } from './services/barberRepository';
 import { listPublicServices, listServices } from './services/serviceRepository';
-import { AuthSession, canAccessInternalPanel, getCurrentAuthSession } from './services/authRepository';
+import { AuthSession, canAccessInternalPanel } from './services/authRepository';
 import { 
   Scissors, 
   Users, 
@@ -196,6 +187,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     handleCreateOwnerService, handleUpdateOwnerService, handleRemoveOwnerService
   } = useOwnerBarbershopCatalog({
     authSession, isAuthLoading, isPublicBookingRoute,
+    setSettings, setUserProfile, addToast
+  });
+  // Onboarding e branding da barbearia do dono — hooks/useOwnerBarbershopSetup.ts
+  const {
+    handleCreateOwnerBarbershop, handleCompleteOwnerBarbershopOnboarding,
+    handleSaveOwnerBarbershopBranding, handleUploadOwnerBarbershopBrandingImage,
+    handleSaveOwnerFinancialTimezone, handleSaveOwnerOperationalTimezone
+  } = useOwnerBarbershopSetup({
+    authSession, setAuthSession, handleAuthProfile,
+    ownerBarbershop, setOwnerBarbershop,
+    setOwnerBarbershopError, setOwnerBarbershopSuccess, setSavingOwnerBarbershop,
     setSettings, setUserProfile, addToast
   });
   // Seleção de data/mês operacional e financeiro — hooks/useOwnerDateSelection.ts
@@ -571,122 +573,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   }, [filteredClients, filteredVales, settings.commissionRate]);
 
   // -- Handlers --
-  const handleCreateOwnerBarbershop = async (input: {
-    name: string;
-    financialTimezone?: string;
-    slug: string;
-    phone?: string | null;
-    address?: string | null;
-    whatsapp?: string | null;
-    description?: string | null;
-  }) => {
-    const createdBarbershop = await createBarbershopForCurrentOwner(input).catch((error) => {
-      logOperationalError('owner:create-barbershop', error);
-      throw error;
-    });
-    const refreshedSession = await getCurrentAuthSession().catch((error) => {
-      logOperationalError('owner:refresh-profile-after-onboarding', error);
-      return null;
-    });
-
-    setOwnerBarbershop(createdBarbershop);
-    setSettings(prev => normalizeSettings({
-      ...prev,
-      shopName: createdBarbershop.name
-    }));
-
-    if (refreshedSession) {
-      handleAuthProfile(refreshedSession);
-    } else if (authSession) {
-      const fallbackSession: AuthSession = {
-        ...authSession,
-        role: 'owner',
-        barbershopId: createdBarbershop.id
-      };
-      setAuthSession(fallbackSession);
-      handleAuthProfile(fallbackSession);
-    }
-
-    setUserProfile(prev => ({
-      ownerName: refreshedSession?.displayName || authSession?.displayName || prev?.ownerName || createdBarbershop.name,
-      shopName: createdBarbershop.name,
-      email: refreshedSession?.email || authSession?.email || prev?.email || '',
-      startDate: prev?.startDate || Date.now(),
-      isPro: true,
-      planType: 'trial'
-    }));
-
-    addToast(`Barbearia criada. Link público: ${getBarbershopPublicBookingPath(createdBarbershop.slug)}`, 'success');
-
-    return createdBarbershop;
-  };
-
-  const handleCompleteOwnerBarbershopOnboarding = () => {
-    window.location.assign('/');
-  };
-
-  const handleSaveOwnerBarbershopBranding = async (input: BarbershopBrandingInput) => {
-    if (authSession?.role === 'barber') return;
-
-    const barbershopId = resolveOwnerScopedBarbershopId({
-      authBarbershopId: authSession?.barbershopId,
-      fallbackBarbershopId: ownerBarbershop?.id,
-      supabaseConfigured: isSupabaseConfigured,
-      allowLocalFallback: shouldUseLocalFallback
-    });
-
-    if (!barbershopId) {
-      setOwnerBarbershopError('Barbearia não encontrada para atualizar.');
-      return;
-    }
-
-    setSavingOwnerBarbershop(true);
-    setOwnerBarbershopError(null);
-    setOwnerBarbershopSuccess(null);
-
-    try {
-      const updatedBarbershop = await updateCurrentBarbershopBranding(barbershopId, input);
-      setOwnerBarbershop(updatedBarbershop);
-      setSettings(prev => normalizeSettings({
-        ...prev,
-        shopName: updatedBarbershop.name
-      }));
-      setOwnerBarbershopSuccess('Aparência pública salva com sucesso.');
-      addToast('Aparência pública salva.', 'success');
-    } catch (error) {
-      logOperationalError('owner:save-barbershop-settings', error);
-      setOwnerBarbershopError(getOperationalErrorMessage(
-        error,
-        'Não foi possível salvar as configurações da barbearia.',
-        {
-          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de salvar.',
-          networkMessage: 'Não foi possível conectar ao Supabase para salvar as configurações.'
-        }
-      ));
-    } finally {
-      setSavingOwnerBarbershop(false);
-    }
-  };
-
-  const handleUploadOwnerBarbershopBrandingImage = async (file: File, type: BarbershopBrandingImageType): Promise<string> => {
-    if (authSession?.role === 'barber') {
-      throw new Error('Barbeiro não pode alterar a identidade da barbearia.');
-    }
-
-    const barbershopId = resolveOwnerScopedBarbershopId({
-      authBarbershopId: authSession?.barbershopId,
-      fallbackBarbershopId: ownerBarbershop?.id,
-      supabaseConfigured: isSupabaseConfigured,
-      allowLocalFallback: shouldUseLocalFallback
-    });
-
-    if (!barbershopId) {
-      throw new Error('Barbearia não encontrada para upload.');
-    }
-
-    return uploadBarbershopBrandingImage({ barbershopId, file, type });
-  };
-
   const handleSaveClient = (data: ClientFormData) => {
     const { timeStr, ...clientInfo } = data;
     const [year, month, day] = selectedDate.split('-').map(Number);
@@ -1295,17 +1181,11 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                 />
                 {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
                   <FinancialTimezoneSettings key={ownerBarbershop.id} barbershop={ownerBarbershop}
-                    onSave={async timezone => {
-                      const updated = await updateBarbershopFinancialTimezone(ownerBarbershop.id, timezone);
-                      setOwnerBarbershop(updated);
-                    }} />
+                    onSave={handleSaveOwnerFinancialTimezone} />
                 )}
                 {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
                   <OperationalTimezoneSettings key={`operational:${ownerBarbershop.id}`} barbershop={ownerBarbershop}
-                    onSave={async timezone => {
-                      const updated = await updateBarbershopOperationalTimezone(ownerBarbershop.id, timezone);
-                      setOwnerBarbershop(updated);
-                    }} />
+                    onSave={handleSaveOwnerOperationalTimezone} />
                 )}
                 </>
               )}
