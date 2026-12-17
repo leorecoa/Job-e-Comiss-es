@@ -1,4 +1,4 @@
-# Cobrança Asaas — integração preparada (etapa E2)
+# Cobrança Asaas — integração e telas do dono (etapas E2 + E3)
 
 Assinatura recorrente via Asaas (Pix ou cartão), ligada à fundação da E1
 (`docs/billing-foundation.md`). **Sem as chaves configuradas, nada muda:**
@@ -14,6 +14,8 @@ já usa continua no grandfather (`unassigned`).
 | Webhook do Asaas (token + idempotente) | `POST /api/billing/webhook` |
 | RPCs `service_role` + registro de eventos | `supabase/migrations/20260809004400_billing_asaas_integration.sql` |
 | Testes com mocks | `tests/security/billing-asaas.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
+| Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
+| Bloqueio suave interno + limite de barbeiros | `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql` |
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
 barbearia do perfil → preço/limite/teste vêm de `commercial_plans` no banco
@@ -35,12 +37,14 @@ Webhook (token validado, cada evento aplicado uma única vez):
 > Nunca cole chave ou token no chat, no GitHub ou em print. Chave vai só
 > direto no painel da Vercel.
 
-### 1. Aplicar as migrações E1 + E2 no Supabase (se ainda não aplicou)
+### 1. Aplicar as migrações E1 + E2 + E3 no Supabase (se ainda não aplicou)
 
-No painel do Supabase → **SQL Editor**, rode o conteúdo de
-`supabase/migrations/20260809004300_billing_foundation.sql` e depois o de
-`supabase/migrations/20260809004400_billing_asaas_integration.sql`
-(nessa ordem). Sem isso, os endpoints de cobrança respondem indisponível.
+No painel do Supabase → **SQL Editor**, rode, nessa ordem, o conteúdo de
+`supabase/migrations/20260809004300_billing_foundation.sql`, depois o de
+`supabase/migrations/20260809004400_billing_asaas_integration.sql` e por
+fim o de `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql`.
+Sem isso, os endpoints de cobrança respondem indisponível e a tela de
+planos mostra o estado como indisponível — a agenda segue funcionando.
 
 ### 2. Criar a conta Asaas de teste (sandbox)
 
@@ -125,3 +129,41 @@ variáveis valerem.
   https://docs.asaas.com/docs/create-new-webhook-via-web-application
 - Eventos de cobrança: https://docs.asaas.com/docs/payment-events
 - Eventos de assinatura: https://docs.asaas.com/docs/subscription-events
+
+## Tela do dono e bloqueio suave (etapa E3)
+
+Em **Gestão → Plano**, o dono vê o estado atual (teste grátis com dias
+restantes, ativo com próxima cobrança, tolerância com data limite,
+bloqueado, cancelado ou aguardando pagamento) e os dois planos:
+**Essencial R$ 49,90/mês (1–2 barbeiros)** e **Equipe R$ 79,90/mês
+(3–5 barbeiros)**, com **14 dias grátis sem cartão** na primeira
+assinatura. Assinar, trocar de plano/forma de pagamento e cancelar chamam
+`POST /api/billing/subscription`; Pix ou cartão são escolhidos na tela, o
+cartão é digitado só na fatura hospedada do Asaas (link exibido quando o
+servidor retorna `invoiceUrl`) e o **CPF/CNPJ é pedido só no ato de
+assinar**, enviado só ao endpoint e apagado da tela em seguida — nunca
+gravado no cliente. Sem as chaves configuradas, a tentativa responde
+`503 BILLING_UNAVAILABLE` e a tela avisa que a cobrança ainda não está
+ativada, sem cobrar nada e sem bloquear quem já usa (grandfather).
+
+Avisos no painel (dono e barbeiro): teste acabando (faltam até 3 dias),
+pagamento pendente na tolerância de 3 dias com a data limite, e novos
+agendamentos pausados quando bloqueado/cancelado — com botão para o dono
+regularizar na tela de planos.
+
+Bloqueio suave completo (migração 045): além do booking público (042), o
+agendamento interno do dono (`create_owner_appointment`) e do barbeiro
+(`create_barber_appointment`) recusa com `BILLING_SUBSCRIPTION_BLOCKED`
+quando o estado efetivo é bloqueado/cancelado/pendente. Na tolerância
+(`past_due`) agenda normalmente. A agenda continua visível e editar,
+concluir ou cancelar agendamento existente não é afetado. O barbeiro lê
+só o acesso mínimo (`get_tenant_subscription_access`: estado efetivo +
+pode-agendar), sem plano/preço.
+
+Limite de barbeiros por plano: a tela de catálogo mostra a contagem
+(ex.: "2 de 2 barbeiros ativos no plano Essencial"), desabilita adicionar/
+reativar no limite com mensagem de upgrade para o Equipe, e o banco
+recusa cadastrar/reativar acima do limite com
+`BILLING_BARBER_LIMIT_EXCEEDED`. Barbearia sem assinatura (grandfather) e
+plano legado sem limite não têm trava, e editar barbeiro já ativo nunca
+trava.

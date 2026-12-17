@@ -130,3 +130,47 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
     });
   }
 };
+
+/**
+ * Cobrança (E3): leitura mínima de acesso para dono E barbeiro (banner e
+ * bloqueio suave na agenda). Não expõe plano/preço/método ao barbeiro —
+ * só o estado efetivo e se novos agendamentos estão liberados.
+ * Sem assinatura = unassigned (grandfather), liberado.
+ */
+export type TenantSubscriptionAccess = {
+  effectiveStatus: EffectiveSubscriptionStatus;
+  canCreateNewAppointments: boolean;
+  trialEndsAt: string | null;
+  graceUntil: string | null;
+};
+
+const ACCESS_FORBIDDEN = 'TENANT_SUBSCRIPTION_ACCESS_FORBIDDEN';
+
+export const getTenantSubscriptionAccess = async (): Promise<TenantSubscriptionAccess> => {
+  if (!isSupabaseConfigured || shouldUseLocalFallback || !supabase) {
+    throw new OperationalError(SUBSCRIPTION_GENERIC_ERROR);
+  }
+  try {
+    const { data, error } = await supabase.rpc('get_tenant_subscription_access');
+    if (error) throw error;
+    const row: unknown = Array.isArray(data) && data.length === 1 ? data[0] : null;
+    if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error();
+    const record = row as Record<string, unknown>;
+    const { effective_status, can_create_new_appointments, trial_ends_at, grace_until } = record;
+    if (typeof effective_status !== 'string'
+      || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
+      || typeof can_create_new_appointments !== 'boolean'
+      || !nullableString(trial_ends_at) || !nullableString(grace_until)) throw new Error();
+    return {
+      effectiveStatus: effective_status as EffectiveSubscriptionStatus,
+      canCreateNewAppointments: can_create_new_appointments,
+      trialEndsAt: trial_ends_at,
+      graceUntil: grace_until
+    };
+  } catch (error) {
+    const forbidden = (error as { message?: unknown } | null)?.message === ACCESS_FORBIDDEN;
+    throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
+      publicCode: forbidden ? ACCESS_FORBIDDEN : undefined
+    });
+  }
+};

@@ -68,3 +68,27 @@ describe('daily scheduling workspace', () => {
     expect(html).toContain('Criar agendamento');
   });
 });
+
+describe('bloqueio suave na agenda (E3)', () => {
+  it('agenda visível, mas Agendar desabilitado com o motivo', () => {
+    const html = renderToStaticMarkup(
+      <DailySchedule
+        appointments={[makeAppointment('scheduled', 9)]}
+        selectedDate="2026-08-12"
+        selectedBarber="Leo Barber"
+        barberOptions={['Leo Barber']}
+        onDateChange={vi.fn()}
+        onBarberChange={vi.fn()}
+        onNew={vi.fn()}
+        onEdit={vi.fn()}
+        onStatusChange={vi.fn()}
+        onCancel={vi.fn()}
+        newAppointmentDisabled
+        newAppointmentDisabledReason="Novos agendamentos estão pausados porque a assinatura não está em dia."
+      />
+    );
+    expect(html).toContain('Cliente scheduled');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Agendar<\/button>/);
+    expect(html).toContain('assinatura não está em dia');
+  });
+});

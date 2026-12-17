@@ -19,6 +19,7 @@ import { canAccessInternalPanel, type AuthSession } from '../services/authReposi
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import { operationalDate } from '../utils/operationalTime';
+import { SUBSCRIPTION_BLOCKED_MESSAGE } from '../utils/subscription';
 import {
   getInitialAppointments,
   normalizeSettings,
@@ -300,6 +301,8 @@ export const useAppointments = ({
         error,
         (error as { message?: string })?.message === OWNER_CREATE_UNCONFIRMED_MESSAGE
           ? OWNER_CREATE_UNCONFIRMED_MESSAGE
+          : (error as { message?: string })?.message?.includes('BILLING_SUBSCRIPTION_BLOCKED')
+          ? SUBSCRIPTION_BLOCKED_MESSAGE
           : (error as { message?: string })?.message?.includes('APPOINTMENT_HISTORY_PROTECTED')
           ? 'Este atendimento possui histórico financeiro e não pode ser alterado.'
           : 'Nao foi possivel salvar o agendamento. Tente novamente.',

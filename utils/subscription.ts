@@ -126,3 +126,117 @@ export const resolveEffectiveSubscriptionStatus = (
 /** Bloqueio suave: só blocked/canceled/pending impedem novos agendamentos. */
 export const canCreateNewAppointments = (effective: EffectiveSubscriptionStatus): boolean =>
   effective === 'unassigned' || effective === 'trial' || effective === 'active' || effective === 'past_due';
+
+/** Mensagem humana única do bloqueio suave (dono e barbeiro). */
+export const SUBSCRIPTION_BLOCKED_MESSAGE =
+  'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
+  + 'A agenda continua visível; regularize o pagamento para voltar a agendar.';
+
+/** true quando o estado efetivo impede novos agendamentos (bloqueio suave). */
+export const isSubscriptionBlocking = (effective: EffectiveSubscriptionStatus): boolean =>
+  !canCreateNewAppointments(effective);
+
+/** Preço do plano em centavos para exibição: 4990 -> "R$ 49,90". */
+export const formatPlanPrice = (priceCents: number): string =>
+  `R$ ${(priceCents / 100).toFixed(2).replace('.', ',')}`;
+
+/** Dias inteiros restantes até `untilIso` (arredonda para cima; 0 se já passou/inválido). */
+export const daysRemainingUntil = (untilIso: string | null, now: Date): number => {
+  const until = toTime(untilIso);
+  if (until === null) return 0;
+  return Math.max(0, Math.ceil((until - now.getTime()) / DAY_MS));
+};
+
+export type SubscriptionNoticeKind = 'trial-ending' | 'past-due' | 'blocked' | 'canceled' | 'pending';
+
+export type SubscriptionNotice = {
+  kind: SubscriptionNoticeKind;
+  tone: 'info' | 'warning' | 'error';
+  title: string;
+  message: string;
+  actionLabel: string;
+  /** Data limite relevante (fim do teste/tolerância), para a tela formatar. */
+  until: string | null;
+  daysRemaining: number | null;
+};
+
+export type SubscriptionNoticeInput = {
+  effectiveStatus: EffectiveSubscriptionStatus;
+  trialEndsAt: string | null;
+  graceUntil: string | null;
+};
+
+/**
+ * Aviso do painel para o estado atual, ou null quando está tudo em dia
+ * (grandfather, teste com folga ou ativo). Teste acabando = faltam até
+ * 3 dias. Tolerância (past_due) agenda normalmente, mas avisa a data limite.
+ */
+export const getSubscriptionNotice = (
+  input: SubscriptionNoticeInput,
+  now: Date = new Date()
+): SubscriptionNotice | null => {
+  switch (input.effectiveStatus) {
+    case 'trial': {
+      const days = daysRemainingUntil(input.trialEndsAt, now);
+      if (days > GRACE_DAYS) return null;
+      return {
+        kind: 'trial-ending',
+        tone: 'warning',
+        title: 'Seu teste grátis está acabando',
+        message: days <= 1
+          ? 'Falta 1 dia de teste grátis. Assine para a agenda não pausar quando ele terminar.'
+          : `Faltam ${days} dias de teste grátis. Assine para a agenda não pausar quando ele terminar.`,
+        actionLabel: 'Assinar agora',
+        until: input.trialEndsAt,
+        daysRemaining: days
+      };
+    }
+    case 'past_due':
+      return {
+        kind: 'past-due',
+        tone: 'warning',
+        title: 'Pagamento pendente — você está na tolerância',
+        message: 'A agenda continua funcionando por enquanto. Regularize dentro da tolerância de 3 dias para não pausar os novos agendamentos.',
+        actionLabel: 'Regularizar agora',
+        until: input.graceUntil,
+        daysRemaining: daysRemainingUntil(input.graceUntil, now)
+      };
+    case 'blocked':
+      return {
+        kind: 'blocked',
+        tone: 'error',
+        title: 'Novos agendamentos pausados',
+        message: SUBSCRIPTION_BLOCKED_MESSAGE,
+        actionLabel: 'Regularizar agora',
+        until: null,
+        daysRemaining: null
+      };
+    case 'canceled':
+      return {
+        kind: 'canceled',
+        tone: 'error',
+        title: 'Assinatura cancelada',
+        message: 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.',
+        actionLabel: 'Assinar um plano',
+        until: null,
+        daysRemaining: null
+      };
+    case 'pending':
+      return {
+        kind: 'pending',
+        tone: 'info',
+        title: 'Assinatura aguardando pagamento',
+        message: 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.',
+        actionLabel: 'Ver planos',
+        until: null,
+        daysRemaining: null
+      };
+    default:
+      return null;
+  }
+};
+
+/** Mensagem de upgrade quando a equipe atinge o limite do plano. */
+export const barberLimitMessage = (planName: string | null, maxBarbers: number): string =>
+  `Seu plano ${planName || 'atual'} permite até ${maxBarbers} barbeiros ativos. `
+  + 'Para cadastrar mais um, troque para o plano Equipe na tela de planos.';

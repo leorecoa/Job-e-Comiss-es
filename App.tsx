@@ -41,6 +41,10 @@ import { DashboardShell, type DashboardNavigationItem } from './components/Dashb
 import { InlineNotice, LoadingState, Surface } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
+import { OwnerBillingPanel } from './components/OwnerBillingPanel';
+import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
+import { useTenantSubscription } from './hooks/useTenantSubscription';
+import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
 import { FinancialTimezoneSettings } from './components/FinancialTimezoneSettings';
 import { OperationalTimezoneSettings } from './components/OperationalTimezoneSettings';
 import {
@@ -195,6 +199,27 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     isPublicBookingRoute, isAuthCallbackRoute, isOnboardingRoute
   });
 
+  // Assinatura (E3): banner, bloqueio suave e limite de barbeiros.
+  // Leitura indisponível = sem banner/bloqueio de tela (servidor manda).
+  const { subscriptionAccess, refreshSubscription } = useTenantSubscription({
+    enabled: isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading && !isPublicBookingRoute,
+    role: authSession?.role,
+    userId: authSession?.userId,
+    barbershopId: authSession?.barbershopId
+  });
+  const subscriptionBlocking = Boolean(
+    subscriptionAccess && isSubscriptionBlocking(subscriptionAccess.effectiveStatus)
+  );
+  const goToBillingPlans = () => handleManagementNavigation('#management-billing');
+  const handleOpenAppointmentGuarded = () => {
+    if (subscriptionBlocking) {
+      addToast(SUBSCRIPTION_BLOCKED_MESSAGE, 'error');
+      goToBillingPlans();
+      return;
+    }
+    handleOpenAppointment();
+  };
+
   // Tour guiado (abertura, conclusão e reabertura) — hooks/useAppTour.ts
   const {
     tourSteps, handleTourComplete, handleReopenTour
@@ -333,6 +358,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
             appointments={appointments}
             settings={settings}
             onCreateAppointment={handleCreateBarberAppointment}
+            subscriptionAccess={subscriptionAccess}
             addToast={addToast}
             onSignOut={handleLogout}
           />
@@ -385,13 +411,30 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         )}
       >
         
+        {subscriptionAccess && !(activeOwnerSection === 'management' && activeManagementSection === '#management-billing') && (
+          <SubscriptionNoticeBanner
+            effectiveStatus={subscriptionAccess.effectiveStatus}
+            trialEndsAt={subscriptionAccess.trialEndsAt}
+            graceUntil={subscriptionAccess.graceUntil}
+            onAction={goToBillingPlans}
+          />
+        )}
+
         <div hidden={activeOwnerSection !== 'management'}>
           <React.Suspense fallback={<SectionFallback />}>
             <SettingsWorkspace
               commercialStateContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
                 && authSession?.role === 'owner' && authSession.userId && authSession.barbershopId ? (
-                  <TenantCommercialStateCard active={activeOwnerSection === 'management'}
-                    userId={authSession.userId} barbershopId={authSession.barbershopId} />
+                  <>
+                    <OwnerBillingPanel active={activeOwnerSection === 'management'}
+                      userId={authSession.userId} barbershopId={authSession.barbershopId}
+                      activeBarberCount={ownerCatalogBarbers.filter((barber) => barber.active !== false).length}
+                      onSubscriptionChange={refreshSubscription} />
+                    <div className="mt-6">
+                      <TenantCommercialStateCard active={activeOwnerSection === 'management'}
+                        userId={authSession.userId} barbershopId={authSession.barbershopId} />
+                    </div>
+                  </>
                 ) : undefined}
               publicPresence={(
                 <>
@@ -439,6 +482,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                   services={ownerCatalogServices}
                   loading={isOwnerCatalogLoading}
                   error={ownerCatalogError}
+                  barberLimit={subscriptionAccess?.maxBarbers ?? null}
+                  planName={subscriptionAccess?.planName ?? null}
+                  onUpgradePlan={goToBillingPlans}
                   onCreateBarber={handleCreateOwnerBarber}
                   onUpdateBarber={handleUpdateOwnerBarber}
                   onRemoveBarber={handleRemoveOwnerBarber}
@@ -458,7 +504,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
           <div className="animate-slide-in">
              <div className="ui-owner-toolbar flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
                  <div id="tour-actions" className="flex gap-2 w-full md:w-auto">
-                    <button onClick={handleOpenAppointment} className="ui-button ui-button-secondary flex-1 md:flex-none">
+                    <button onClick={handleOpenAppointmentGuarded} disabled={subscriptionBlocking}
+                      title={subscriptionBlocking ? SUBSCRIPTION_BLOCKED_MESSAGE : undefined}
+                      className="ui-button ui-button-secondary flex-1 md:flex-none">
                         <Calendar size={18} /> Agendar
                     </button>
                     <button
@@ -566,7 +614,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                           barberOptions={scheduleBarberOptions}
                           onDateChange={setSelectedDate}
                           onBarberChange={setSelectedScheduleBarber}
-                          onNew={handleOpenAppointment}
+                          onNew={handleOpenAppointmentGuarded}
+                          newAppointmentDisabled={subscriptionBlocking}
+                          newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
                           onEdit={handleEditAppointment}
                           onStatusChange={handleAppointmentStatusChange}
                           onCancel={handleCancelAppointment}

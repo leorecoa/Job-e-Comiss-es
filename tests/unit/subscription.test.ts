@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canCreateNewAppointments, dataRetentionUntil, graceUntil, isWithinBarberLimit,
-  maxBarbersForPlan, planForBarberCount, resolveEffectiveSubscriptionStatus,
-  SUBSCRIPTION_PLANS, trialEndsAt, type SubscriptionDates
+  barberLimitMessage, canCreateNewAppointments, dataRetentionUntil, daysRemainingUntil,
+  formatPlanPrice, getSubscriptionNotice, graceUntil, isSubscriptionBlocking,
+  isWithinBarberLimit, maxBarbersForPlan, planForBarberCount,
+  resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS, trialEndsAt,
+  type SubscriptionDates
 } from '../../utils/subscription';
 
 const base: SubscriptionDates = {
@@ -90,5 +92,54 @@ describe('estado efetivo da assinatura', () => {
     expect(resolveEffectiveSubscriptionStatus({ ...base, status: 'canceled' }, at('2027-02-04T00:00:00Z'))).toBe('canceled');
     expect(canCreateNewAppointments('pending')).toBe(false);
     expect(canCreateNewAppointments('canceled')).toBe(false);
+  });
+});
+
+describe('avisos e bloqueio suave na tela (E3)', () => {
+  const now = at('2027-01-10T12:00:00Z');
+
+  it('formata preço e dias restantes', () => {
+    expect(formatPlanPrice(4990)).toBe('R$ 49,90');
+    expect(formatPlanPrice(7990)).toBe('R$ 79,90');
+    expect(daysRemainingUntil('2027-01-13T12:00:00Z', now)).toBe(3);
+    expect(daysRemainingUntil('2027-01-09T12:00:00Z', now)).toBe(0);
+    expect(daysRemainingUntil(null, now)).toBe(0);
+    expect(daysRemainingUntil('invalida', now)).toBe(0);
+  });
+
+  it('grandfather, ativo e teste com folga não mostram aviso', () => {
+    expect(getSubscriptionNotice({ effectiveStatus: 'unassigned', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
+    expect(getSubscriptionNotice({ effectiveStatus: 'active', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
+    expect(getSubscriptionNotice({ effectiveStatus: 'trial', trialEndsAt: '2027-01-20T12:00:00Z', graceUntil: null }, now)).toBeNull();
+  });
+
+  it('teste acabando (até 3 dias) avisa com dias restantes', () => {
+    const notice = getSubscriptionNotice(
+      { effectiveStatus: 'trial', trialEndsAt: '2027-01-12T12:00:00Z', graceUntil: null }, now);
+    expect(notice).toMatchObject({ kind: 'trial-ending', tone: 'warning', daysRemaining: 2, actionLabel: 'Assinar agora' });
+    expect(notice?.message).toContain('Faltam 2 dias');
+  });
+
+  it('tolerância avisa a data limite e continua agendando', () => {
+    const notice = getSubscriptionNotice(
+      { effectiveStatus: 'past_due', trialEndsAt: null, graceUntil: '2027-01-13T12:00:00Z' }, now);
+    expect(notice).toMatchObject({ kind: 'past-due', until: '2027-01-13T12:00:00Z', actionLabel: 'Regularizar agora' });
+    expect(isSubscriptionBlocking('past_due')).toBe(false);
+  });
+
+  it('bloqueado, cancelado e pendente pausam novos agendamentos com mensagem humana', () => {
+    for (const effectiveStatus of ['blocked', 'canceled', 'pending'] as const) {
+      expect(isSubscriptionBlocking(effectiveStatus)).toBe(true);
+      expect(getSubscriptionNotice({ effectiveStatus, trialEndsAt: null, graceUntil: null }, now)?.message)
+        .toMatch(/agendamento/i);
+    }
+    expect(isSubscriptionBlocking('unassigned')).toBe(false);
+    expect(isSubscriptionBlocking('trial')).toBe(false);
+    expect(isSubscriptionBlocking('active')).toBe(false);
+  });
+
+  it('mensagem de limite sugere upgrade para o Equipe', () => {
+    expect(barberLimitMessage('Essencial', 2)).toContain('até 2 barbeiros ativos');
+    expect(barberLimitMessage('Essencial', 2)).toContain('plano Equipe');
   });
 });

@@ -2,7 +2,8 @@ export const MANAGEMENT_SECTION_HASHES = [
   '#management-public-presence',
   '#management-readiness',
   '#management-team',
-  '#management-catalog'
+  '#management-catalog',
+  '#management-billing'
 ] as const;
 
 export type ManagementSectionHash = typeof MANAGEMENT_SECTION_HASHES[number];

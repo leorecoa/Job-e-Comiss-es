@@ -3,6 +3,7 @@ import { CheckCircle2, Package, Plus, RotateCcw, Save, Scissors, Trash2 } from '
 import { BarberOption, Service } from '../types';
 import { BarberPhoto } from './BarberPhoto';
 import { validateBarberPhoto } from '../services/barberPhoto';
+import { barberLimitMessage } from '../utils/subscription';
 
 type OwnerCatalogManagerProps = {
   barbers: BarberOption[];
@@ -13,6 +14,10 @@ type OwnerCatalogManagerProps = {
   onUpdateBarber: (barberId: string, patch: { name?: string; active?: boolean }) => Promise<void> | void;
   onRemoveBarber: (barberId: string) => Promise<void> | void;
   onUploadBarberPhoto?: (barberId: string, file: File) => Promise<void>;
+  /** Limite de barbeiros ativos do plano (E3); null/ausente = sem limite (grandfather). */
+  barberLimit?: number | null;
+  planName?: string | null;
+  onUpgradePlan?: () => void;
   onCreateService: (input: { name: string; price: number; durationMinutes: number; commissionRate?: number }) => Promise<void> | void;
   onUpdateService: (serviceId: string, patch: { name?: string; price?: number; durationMinutes?: number; commissionRate?: number; active?: boolean }) => Promise<void> | void;
   onRemoveService: (serviceId: string) => Promise<void> | void;
@@ -35,6 +40,9 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
   onUpdateBarber,
   onRemoveBarber,
   onUploadBarberPhoto,
+  barberLimit = null,
+  planName = null,
+  onUpgradePlan,
   onCreateService,
   onUpdateService,
   onRemoveService
@@ -69,9 +77,12 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
     [barbers, services]
   );
 
+  const activeBarberCount = activeSnapshot.barbers.length;
+  const barberLimitReached = barberLimit !== null && activeBarberCount >= barberLimit;
+
   const handleCreateBarber = async () => {
     const trimmedName = newBarberName.trim();
-    if (!trimmedName) return;
+    if (!trimmedName || barberLimitReached) return;
 
     setCreatingBarber(true);
     try {
@@ -136,6 +147,24 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
               <h3 className="font-bold text-foreground">Barbeiros</h3>
             </div>
 
+            {barberLimit !== null && (
+              <div className="ui-owner-empty" role="status">
+                <p className="font-bold text-foreground">
+                  {activeBarberCount} de {barberLimit} barbeiros ativos no plano {planName || 'atual'}.
+                </p>
+                {barberLimitReached && (
+                  <>
+                    <p className="mt-1">{barberLimitMessage(planName, barberLimit)}</p>
+                    {onUpgradePlan && (
+                      <button type="button" onClick={onUpgradePlan} className="ui-button ui-button-primary mt-3">
+                        Ver planos e trocar para o Equipe
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             <div className="flex gap-2">
               <input
                 value={newBarberName}
@@ -146,7 +175,9 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
               <button
                 type="button"
                 onClick={handleCreateBarber}
-                disabled={isCreatingBarber}
+                disabled={isCreatingBarber || barberLimitReached}
+                title={barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit) : undefined}
+                aria-label="Adicionar barbeiro"
                 className="ui-button ui-button-primary"
               >
                 <Plus size={18} />
@@ -199,7 +230,8 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                             setPendingBarberId(null);
                           }
                         }}
-                        disabled={pendingBarberId === barber.id}
+                        disabled={pendingBarberId === barber.id || (barber.active === false && barberLimitReached)}
+                        title={barber.active === false && barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit) : undefined}
                         className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
                           barber.active === false
                             ? 'ui-button ui-button-secondary'

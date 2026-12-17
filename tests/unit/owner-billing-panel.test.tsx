@@ -1,0 +1,199 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import {
+  OwnerBillingPanelView,
+  subscriptionStateSummary,
+  type OwnerBillingPanelViewProps
+} from '../../components/OwnerBillingPanel';
+import { SubscriptionNoticeBanner } from '../../components/SubscriptionNoticeBanner';
+import type { TenantSubscriptionState } from '../../services/tenantCommercialRepository';
+
+const now = new Date('2027-01-10T12:00:00Z');
+const baseState: TenantSubscriptionState = {
+  status: 'unassigned', effectiveStatus: 'unassigned', planCode: null, planName: null,
+  priceCents: null, maxBarbers: null, trialEndsAt: null, currentPeriodEnd: null,
+  graceUntil: null, paymentMethod: null, canCreateNewAppointments: true,
+  evaluatedAt: now.toISOString()
+};
+const state = (patch: Partial<TenantSubscriptionState>): TenantSubscriptionState => ({
+  ...baseState, ...patch
+});
+const essencial = {
+  planCode: 'essencial', planName: 'Essencial', priceCents: 4990, maxBarbers: 2,
+  paymentMethod: 'pix' as const
+};
+
+const viewProps = (patch: Partial<OwnerBillingPanelViewProps> = {}): OwnerBillingPanelViewProps => ({
+  state: baseState,
+  loading: false,
+  loadError: false,
+  activeBarberCount: 2,
+  selectedPlan: 'essencial',
+  paymentMethod: 'pix',
+  cpfCnpj: '',
+  busyAction: null,
+  confirmingCancel: false,
+  feedback: null,
+  invoiceUrl: null,
+  onSelectPlan: () => undefined,
+  onPaymentMethodChange: () => undefined,
+  onCpfCnpjChange: () => undefined,
+  onSubscribe: () => undefined,
+  onChangePlan: () => undefined,
+  onRequestCancel: () => undefined,
+  onConfirmCancel: () => undefined,
+  onDismissCancel: () => undefined,
+  onRetry: () => undefined,
+  now,
+  ...patch
+});
+const render = (patch: Partial<OwnerBillingPanelViewProps> = {}) =>
+  renderToStaticMarkup(<OwnerBillingPanelView {...viewProps(patch)} />);
+
+describe('tela de planos do dono (E3)', () => {
+  it('grandfather vê os dois planos, teste de 14 dias sem cartão e campo de CPF só no ato', () => {
+    const html = render();
+    expect(html).toContain('Plano da barbearia');
+    expect(html).toContain('Você ainda não tem assinatura');
+    expect(html).toContain('Essencial');
+    expect(html).toContain('R$ 49,90');
+    expect(html).toContain('1 ou 2 barbeiros');
+    expect(html).toContain('Equipe');
+    expect(html).toContain('R$ 79,90');
+    expect(html).toContain('3 a 5 barbeiros');
+    expect(html).toContain('14 dias grátis para testar, sem cartão');
+    expect(html).toContain('Assinar Essencial — começar 14 dias grátis');
+    expect(html).toContain('CPF ou CNPJ do responsável');
+    expect(html).toContain('não fica gravado aqui no painel');
+    expect(html).toContain('Pix');
+    expect(html).toContain('Cartão de crédito');
+  });
+
+  it('equipe maior que o plano desabilita o Essencial e recomenda o Equipe', () => {
+    const html = render({ activeBarberCount: 4, selectedPlan: 'equipe' });
+    expect(html).toContain('Sua equipe tem 4 barbeiros ativos — esse plano não comporta.');
+    expect(html).toContain('Para sua equipe');
+    expect(html).toContain('Assinar Equipe — começar 14 dias grátis');
+  });
+
+  it('trial mostra dias restantes; ativo mostra próxima cobrança; sem campo de CPF', () => {
+    const trial = render({
+      state: state({
+        ...essencial, status: 'trialing', effectiveStatus: 'trial',
+        trialEndsAt: '2027-01-13T12:00:00Z'
+      })
+    });
+    expect(trial).toContain('Teste grátis do plano Essencial — faltam 3 dias');
+    expect(trial).toContain('Plano atual');
+    expect(trial).not.toContain('CPF ou CNPJ do responsável');
+    expect(trial).toContain('Cancelar assinatura');
+
+    const active = render({
+      state: state({
+        ...essencial, status: 'active', effectiveStatus: 'active',
+        currentPeriodEnd: '2027-02-01T12:00:00Z'
+      }),
+      selectedPlan: 'equipe'
+    });
+    expect(active).toContain('Plano Essencial ativo');
+    expect(active).toContain('Trocar para o plano Equipe');
+  });
+
+  it('tolerância, bloqueado, cancelado e pendente têm resumo próprio', () => {
+    expect(subscriptionStateSummary(state({
+      ...essencial, status: 'active', effectiveStatus: 'past_due',
+      graceUntil: '2027-01-13T12:00:00Z'
+    }), now).title).toContain('tolerância');
+    expect(subscriptionStateSummary(state({
+      ...essencial, status: 'active', effectiveStatus: 'blocked',
+      canCreateNewAppointments: false
+    }), now).detail).toContain('agenda continua visível');
+    expect(subscriptionStateSummary(state({
+      ...essencial, status: 'canceled', effectiveStatus: 'canceled',
+      canCreateNewAppointments: false
+    }), now).detail).toContain('30 dias');
+    expect(subscriptionStateSummary(state({
+      ...essencial, status: 'pending', effectiveStatus: 'pending',
+      canCreateNewAppointments: false
+    }), now).title).toContain('aguardando pagamento');
+  });
+
+  it('cancelado assina de novo sem prometer teste; fatura retornada vira link', () => {
+    const html = render({
+      state: state({
+        ...essencial, status: 'canceled', effectiveStatus: 'canceled',
+        canCreateNewAppointments: false
+      }),
+      invoiceUrl: 'https://www.asaas.com/i/abc'
+    });
+    expect(html).toContain('Assinatura cancelada');
+    expect(html).toContain('>Assinar Essencial</button>');
+    expect(html).not.toContain('começar 14 dias grátis');
+    expect(html).toContain('href="https://www.asaas.com/i/abc"');
+    expect(html).toContain('Abrir fatura para pagar');
+  });
+
+  it('indisponível sem chaves e erro de leitura são elegantes, planos continuam visíveis', () => {
+    const html = render({
+      loadError: true,
+      state: null,
+      feedback: {
+        tone: 'info',
+        message: 'A cobrança ainda não está ativada nesta barbearia. Nada foi cobrado e a agenda segue funcionando normalmente.'
+      }
+    });
+    expect(html).toContain('Não foi possível carregar o estado da assinatura agora');
+    expect(html).toContain('ainda não está ativada');
+    expect(html).toContain('R$ 49,90');
+    expect(html).toContain('Tentar novamente');
+  });
+
+  it('confirmação de cancelamento explica o efeito antes de cancelar', () => {
+    const html = render({
+      state: state({ ...essencial, status: 'active', effectiveStatus: 'active' }),
+      confirmingCancel: true
+    });
+    expect(html).toContain('Cancelar mesmo?');
+    expect(html).toContain('Sim, cancelar');
+  });
+});
+
+describe('banner de avisos (E3)', () => {
+  const banner = (patch: Partial<React.ComponentProps<typeof SubscriptionNoticeBanner>>) =>
+    renderToStaticMarkup(
+      <SubscriptionNoticeBanner
+        effectiveStatus="unassigned" trialEndsAt={null} graceUntil={null} now={now} {...patch}
+      />
+    );
+
+  it('em dia não mostra nada', () => {
+    expect(banner({})).toBe('');
+    expect(banner({ effectiveStatus: 'active' })).toBe('');
+  });
+
+  it('trial acabando, tolerância e bloqueado avisam com botão para o dono', () => {
+    const trial = banner({
+      effectiveStatus: 'trial', trialEndsAt: '2027-01-12T12:00:00Z', onAction: () => undefined
+    });
+    expect(trial).toContain('Seu teste grátis está acabando');
+    expect(trial).toContain('Assinar agora');
+
+    const grace = banner({
+      effectiveStatus: 'past_due', graceUntil: '2027-01-13T12:00:00Z', onAction: () => undefined
+    });
+    expect(grace).toContain('tolerância');
+    expect(grace).toContain('Regularize até');
+    expect(grace).toContain('Regularizar agora');
+
+    const blocked = banner({ effectiveStatus: 'blocked', onAction: () => undefined });
+    expect(blocked).toContain('Novos agendamentos pausados');
+    expect(blocked).toContain('agenda continua visível');
+  });
+
+  it('barbeiro vê o aviso sem botão e com orientação de pedir ao dono', () => {
+    const html = banner({ effectiveStatus: 'blocked' });
+    expect(html).toContain('Peça ao dono da barbearia para regularizar');
+    expect(html).not.toContain('Regularizar agora');
+  });
+});

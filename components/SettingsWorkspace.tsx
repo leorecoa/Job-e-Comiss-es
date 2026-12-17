@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BookOpen, Globe2, Scissors, Users } from 'lucide-react';
+import { BookOpen, CreditCard, Globe2, Scissors, Users } from 'lucide-react';
 import { PageHeader, Surface } from './ui';
 import type { ManagementSectionHash } from '../utils/ownerNavigation';
 
@@ -17,7 +17,8 @@ const workspaceLinks = [
   { href: '#management-public-presence', label: 'Presença pública', icon: Globe2 },
   { href: '#management-readiness', label: 'Prontidão', icon: BookOpen },
   { href: '#management-team', label: 'Equipe', icon: Users },
-  { href: '#management-catalog', label: 'Catálogo', icon: Scissors }
+  { href: '#management-catalog', label: 'Catálogo', icon: Scissors },
+  { href: '#management-billing', label: 'Plano', icon: CreditCard }
 ];
 
 export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
@@ -62,7 +63,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
     </Surface>
 
     <div className="ui-settings-content">
-      {commercialStateContent && <div className="ui-settings-group">{commercialStateContent}</div>}
+      {commercialStateContent && <div id="management-billing" className="ui-settings-group" tabIndex={-1}>{commercialStateContent}</div>}
       <div id="management-public-presence" className="ui-settings-group" tabIndex={-1}>{publicPresence}</div>
       <div id="management-readiness" className="ui-settings-group" tabIndex={-1}>{readiness}</div>
       <div id="management-team" className="ui-settings-group" tabIndex={-1}>{team}</div>

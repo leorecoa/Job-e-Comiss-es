@@ -12,7 +12,8 @@ describe('owner settings workspace', () => {
     expect(without).not.toContain('Commercial');
     expect(withCard).toContain('<section>Commercial</section>');
     expect(withCard).toContain('tabindex="-1">Readiness</div>');
-    expect(withCard.replace('<div class="ui-settings-group"><section>Commercial</section></div>', '')).toBe(without);
+    expect(withCard).toContain('id="management-billing"');
+    expect(withCard.replace('<div id="management-billing" class="ui-settings-group" tabindex="-1"><section>Commercial</section></div>', '')).toBe(without);
   });
   it('groups existing administrative content under labelled navigation', () => {
     const html = renderToStaticMarkup(
@@ -29,6 +30,8 @@ describe('owner settings workspace', () => {
     expect(html).toContain('Gestão da barbearia');
     expect(html).toContain('aria-label="Grupos da gestão"');
     expect(html).toContain('href="#management-public-presence"');
+    expect(html).toContain('href="#management-billing"');
+    expect(html).toContain('Plano');
     expect(html).toContain('href="#management-team"');
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('Configurações da barbearia');
