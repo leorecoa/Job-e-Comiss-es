@@ -30,6 +30,7 @@ import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
 import { useOwnerViewState } from './hooks/useOwnerViewState';
 import { useOwnerDateSelection } from './hooks/useOwnerDateSelection';
+import { useAuthSession } from './hooks/useAuthSession';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
@@ -38,7 +39,7 @@ import { completeAppointmentWithFinancialRecord, listFinancialRecords, mapFinanc
 import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from './clientEditing';
 import { createBarber, listBarbers, removeBarber, updateBarber, uploadBarberPhoto } from './services/barberRepository';
 import { createService, listPublicServices, listServices, removeService, updateService } from './services/serviceRepository';
-import { AppRole, AuthSession, canAccessInternalPanel, getCurrentAuthSession, signInWithPassword, signOut as signOutAuth, signUpWithPassword } from './services/authRepository';
+import { AuthSession, canAccessInternalPanel, getCurrentAuthSession } from './services/authRepository';
 import { 
   Scissors, 
   Users, 
@@ -176,9 +177,11 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   } = useAppUiState();
   const [isAppointmentsLoading, setAppointmentsLoading] = useState(false);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
-  const [authSession, setAuthSession] = useState<AuthSession | null>(null);
-  const [isAuthLoading, setAuthLoading] = useState(isSupabaseConfigured);
-  const [authError, setAuthError] = useState<string | null>(null);
+  // Autenticação (sessão, entrada/cadastro e saída) — hooks/useAuthSession.ts
+  const {
+    authSession, setAuthSession, isAuthLoading, authError,
+    handleLogin, handleAuthProfile, handleAuthSignIn, handleAuthSignUp, handleLogout
+  } = useAuthSession({ initialAuthSession, setUserProfile, setSettings, addToast });
   const [ownerBarbershop, setOwnerBarbershop] = useState<Barbershop | null>(null);
   // Seleção de data/mês operacional e financeiro — hooks/useOwnerDateSelection.ts
   const {
@@ -237,52 +240,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       localStorage.setItem('barbearia_profile', JSON.stringify(userProfile));
     }
   }, [userProfile]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadAuthSession = async () => {
-      if (!isSupabaseConfigured) {
-        setAuthLoading(false);
-        return;
-      }
-
-      setAuthLoading(true);
-      try {
-        const session = initialAuthSession ?? await getCurrentAuthSession();
-        if (!active) return;
-        setAuthSession(session);
-        if (session) {
-          setUserProfile(prev => ({
-            ownerName: session.displayName,
-            shopName: prev?.shopName || '',
-            email: session.email,
-            startDate: prev?.startDate || Date.now(),
-            isPro: true,
-            planType: 'trial'
-          }));
-        }
-      } catch (error) {
-        if (!active) return;
-        logOperationalError('auth:load-session', error);
-        setAuthError(getOperationalErrorMessage(
-          error,
-          'Nao foi possivel validar sua sessao. Entre novamente.',
-          {
-            authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-            networkMessage: 'Nao foi possivel conectar ao Supabase para validar sua sessao.'
-          }
-        ));
-      } finally {
-        if (active) setAuthLoading(false);
-      }
-    };
-
-    loadAuthSession();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (shouldUseLocalFallback) {
@@ -723,72 +680,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   }, [filteredClients, filteredVales, settings.commissionRate]);
 
   // -- Handlers --
-  const handleLogin = (profile: UserProfile) => {
-    setUserProfile(prev => ({
-      ...prev,
-      ...profile
-    }));
-    setSettings(prev => ({ ...prev, shopName: profile.shopName }));
-    addToast(`Bem-vindo, ${profile.ownerName}!`, 'success');
-  };
-
-  const handleAuthProfile = (session: AuthSession) => {
-    setAuthSession(session);
-    setUserProfile(prev => ({
-      ownerName: session.displayName,
-      shopName: prev?.shopName || '',
-      email: session.email,
-      startDate: prev?.startDate || Date.now(), // Preserve existing startDate if available
-      isPro: true,
-      planType: 'trial',
-      barberId: session.barberId, // Propagate barberId from AuthSession to UserProfile
-    }));
-  };
-
-  const handleAuthSignIn = async (email: string, password: string) => {
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const session = await signInWithPassword(email, password);
-      handleAuthProfile(session);
-      addToast(`Bem-vindo, ${session.displayName}!`, 'success');
-    } catch (error) {
-      logOperationalError('auth:sign-in', error);
-      setAuthError(getOperationalErrorMessage(
-        error,
-        'Email ou senha invalidos.',
-        {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para entrar.'
-        }
-      ));
-    } finally {
-      setAuthLoading(false);
-    }
-  };
-
-  const handleAuthSignUp = async (email: string, password: string, displayName: string, role: AppRole) => {
-    setAuthLoading(true);
-    setAuthError(null);
-    try {
-      const session = await signUpWithPassword(email, password, displayName, role);
-      if (session) {
-        handleAuthProfile(session); // This will update userProfile and settings
-        addToast(`Bem-vindo, ${session.displayName}!`, 'success');
-      } else {
-        setAuthError('Cadastro criado. Confirme seu email antes de entrar.');
-      }
-    } catch (error) {
-      logOperationalError('auth:sign-up', error);
-      setAuthError(getOperationalErrorMessage(
-        error,
-        'Nao foi possivel criar o acesso. Revise os dados e tente novamente.',
-        { networkMessage: 'Nao foi possivel conectar ao Supabase para criar o acesso.' }
-      ));
-    } finally {
-      setAuthLoading(false);
-    }
-  };
   const handleCreateOwnerBarbershop = async (input: {
     name: string;
     financialTimezone?: string;
@@ -1468,22 +1359,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       logOperationalError('reports:download-daily', e);
       addToast('Nao foi possivel gerar o relatorio do dia. Tente novamente.', 'error');
     }
-  };
-
-  const handleLogout = async (confirmLogout = true) => {
-    if (confirmLogout && !window.confirm('Deseja sair?')) return;
-
-    if (isSupabaseConfigured) {
-      try {
-        await signOutAuth();
-      } catch (error) {
-        logOperationalError('auth:sign-out', error);
-        throw error;
-      }
-    }
-
-    setAuthSession(null);
-    setUserProfile(null);
   };
 
   const ownerNavigationItems: DashboardNavigationItem[] = [
