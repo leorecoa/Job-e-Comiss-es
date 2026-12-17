@@ -513,7 +513,9 @@ export const createPublicAppointment = async (
         clientPhone: appointment.clientPhone || '',
         startAt: appointment.startAt,
         endAt: appointment.endAt,
-        notes: appointment.notes?.trim() || null
+        notes: appointment.notes?.trim() || null,
+        website: appointment.publicBookingAntiSpam?.website || '',
+        formStartedAt: appointment.publicBookingAntiSpam?.formStartedAt ?? null
       })
     });
   } catch (error) {

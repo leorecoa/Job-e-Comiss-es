@@ -517,6 +517,9 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [notes, setNotes] = useState('');
+  // Camada 1 anti-robô: campo-armadilha invisível e instante em que o formulário foi exibido.
+  const [website, setWebsite] = useState('');
+  const formStartedAtRef = useRef(Date.now());
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [loadingBarbershop, setLoadingBarbershop] = useState(false);
   const [barbershopError, setBarbershopError] = useState<string | null>(null);
@@ -860,7 +863,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     return;
   }
 
-  const appointment = createPublicAppointment(input, generateId());
+  const appointment = { ...createPublicAppointment(input, generateId()), publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current } };
 
   
 
@@ -897,6 +900,8 @@ const handleSubmit = async (event: React.FormEvent) => {
     setClientName('');
     setClientPhone('');
     setNotes('');
+    setWebsite('');
+    formStartedAtRef.current = Date.now();
   };
 
   if (loadingBarbershop) {
@@ -1209,6 +1214,13 @@ const handleSubmit = async (event: React.FormEvent) => {
               </div>
             </div>
 
+            {/* Campo-armadilha anti-robô: invisível para pessoas, fora da tela e fora da navegação por teclado. */}
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label>
+                Website
+                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
             <div>
               <label className="ui-label mb-1.5 block">Observações</label>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Opcional: detalhe alguma preferência para o atendimento" className="ui-textarea w-full" />

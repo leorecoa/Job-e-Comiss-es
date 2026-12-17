@@ -3,8 +3,15 @@ import { callBookingRpc, jsonResponse, statusForPublicCode } from './_shared.js'
 const MAX_BODY_BYTES = 8_192;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_KEYS = new Set([
-  'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'startAt', 'endAt', 'notes'
+  'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'startAt', 'endAt', 'notes',
+  // Camada 1 anti-robô: campo-armadilha (honeypot) e instante em que o formulário foi exibido.
+  'website', 'formStartedAt'
 ]);
+
+// Envio humano leva alguns segundos para escolher barbeiro, serviço, horário e digitar os dados.
+const MIN_FORM_FILL_MS = 3_000;
+// Formulário aberto há mais de 2h provavelmente é replay de payload antigo.
+const MAX_FORM_AGE_MS = 2 * 60 * 60 * 1_000;
 
 type CreatePayload = {
   barbershopId: string;
@@ -15,6 +22,53 @@ type CreatePayload = {
   startAt: string;
   endAt: string;
   notes?: string | null;
+  website?: string | null;
+  formStartedAt?: number | null;
+};
+
+/**
+ * Valida e normaliza um telefone brasileiro.
+ * Aceita formatos comuns: "(81) 99999-9999", "+55 81 99999-9999", "81999999999", "81 3333-4444".
+ * Retorna só os dígitos com DDD (10 ou 11 dígitos, sem o 55) ou null se inválido.
+ */
+export const normalizeBrazilianPhone = (value: string): string | null => {
+  const trimmed = value.trim();
+  // Só dígitos e os separadores usuais; qualquer letra invalida.
+  if (!/^\+?[\d\s().-]+$/.test(trimmed)) return null;
+
+  let digits = trimmed.replace(/\D/g, '');
+  // Remove o código do país quando presente (55 + DDD + número).
+  if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+    digits = digits.slice(2);
+  }
+  if (digits.length !== 10 && digits.length !== 11) return null;
+
+  const ddd = Number(digits.slice(0, 2));
+  if (ddd < 11 || ddd > 99) return null;
+
+  // Celular (11 dígitos) precisa começar com 9 depois do DDD.
+  if (digits.length === 11 && digits[2] !== '9') return null;
+
+  return digits;
+};
+
+/**
+ * Checagens anti-robô da Camada 1.
+ * Compatibilidade: clientes antigos que não enviam website/formStartedAt não são bloqueados;
+ * as regras só valem quando os campos vêm preenchidos. O telefone, porém, é sempre validado.
+ */
+const passesAntiSpamChecks = (payload: CreatePayload, now: number): boolean => {
+  // Honeypot: humano não vê o campo, então ele chega vazio. Preenchido = robô.
+  if (typeof payload.website === 'string' && payload.website.trim().length > 0) return false;
+
+  if (payload.formStartedAt !== undefined && payload.formStartedAt !== null) {
+    if (typeof payload.formStartedAt !== 'number' || !Number.isFinite(payload.formStartedAt)) return false;
+    const elapsed = now - payload.formStartedAt;
+    // Futuro, rápido demais (< 3s) ou velho demais (> 2h) = envio suspeito.
+    if (elapsed < MIN_FORM_FILL_MS || elapsed > MAX_FORM_AGE_MS) return false;
+  }
+
+  return true;
 };
 
 const isValidPayload = (value: unknown): value is CreatePayload => {
@@ -27,9 +81,12 @@ const isValidPayload = (value: unknown): value is CreatePayload => {
   ))
     && typeof payload.clientName === 'string' && payload.clientName.trim().length >= 2 && payload.clientName.length <= 120
     && typeof payload.clientPhone === 'string' && payload.clientPhone.length <= 30
+    && normalizeBrazilianPhone(payload.clientPhone as string) !== null
     && typeof payload.startAt === 'string' && !Number.isNaN(Date.parse(payload.startAt))
     && typeof payload.endAt === 'string' && !Number.isNaN(Date.parse(payload.endAt))
-    && (payload.notes === undefined || payload.notes === null || (typeof payload.notes === 'string' && payload.notes.length <= 500));
+    && (payload.notes === undefined || payload.notes === null || (typeof payload.notes === 'string' && payload.notes.length <= 500))
+    && (payload.website === undefined || payload.website === null || (typeof payload.website === 'string' && payload.website.length <= 200))
+    && (payload.formStartedAt === undefined || payload.formStartedAt === null || typeof payload.formStartedAt === 'number');
 };
 
 export async function POST(request: Request): Promise<Response> {
@@ -55,13 +112,18 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'INVALID_JSON' }, 400, 'no-store');
   }
   if (!isValidPayload(payload)) return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
+  // Mesma resposta genérica dos dados inválidos: não ensina o robô a contornar a proteção.
+  if (!passesAntiSpamChecks(payload, Date.now())) {
+    return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
+  }
 
   const result = await callBookingRpc<string>('create_public_appointment', {
     p_barbershop_id: payload.barbershopId,
     p_barber_id: payload.barberId,
     p_service_id: payload.serviceId,
     p_client_name: payload.clientName.trim(),
-    p_client_phone: payload.clientPhone,
+    // Telefone normalizado (só dígitos com DDD), mesmo formato que o front já enviava.
+    p_client_phone: normalizeBrazilianPhone(payload.clientPhone) as string,
     p_start_at: payload.startAt,
     p_end_at: payload.endAt,
     p_notes: payload.notes?.trim() || null
