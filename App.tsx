@@ -1,18 +1,8 @@
 
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
-import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile, Appointment, AppointmentStatus } from './types';
+import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile } from './types';
 import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey } from './utils';
 import { addCalendarDays, financialDateKey, formatCalendarDate, formatFinancialTime, inFinancialRange } from './utils/financialTimezone';
-import { getBarbershopBySlug } from './services/barbershopRepository';
-import {
-  APPOINTMENT_STORAGE_KEY,
-  completeAppointmentFinancialRecord,
-  createAppointmentConflictError,
-  getAppointmentDateInput,
-  hasAppointmentConflict,
-  isAppointmentConflictError,
-  PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE
-} from './scheduling';
 import { StatsCard } from './components/StatsCard';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
@@ -22,15 +12,12 @@ import { useOwnerDateSelection } from './hooks/useOwnerDateSelection';
 import { useAuthSession } from './hooks/useAuthSession';
 import { useOwnerBarbershopCatalog } from './hooks/useOwnerBarbershopCatalog';
 import { useOwnerBarbershopSetup } from './hooks/useOwnerBarbershopSetup';
+import { useAppointments } from './hooks/useAppointments';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
-import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from './services/appointmentRepository';
-import { completeAppointmentWithFinancialRecord, listFinancialRecords, mapFinancialRecordToClient } from './services/financialRecordRepository';
 import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from './clientEditing';
-import { listBarbers } from './services/barberRepository';
-import { listPublicServices, listServices } from './services/serviceRepository';
-import { AuthSession, canAccessInternalPanel } from './services/authRepository';
+import type { AuthSession } from './services/authRepository';
 import { 
   Scissors, 
   Users, 
@@ -50,8 +37,7 @@ import {
   FileText,
   Clock
 } from 'lucide-react';
-import { getOperationalErrorMessage, logOperationalError } from './utils/errorHandling';
-import { operationalDate } from './utils/operationalTime';
+import { logOperationalError } from './utils/errorHandling';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
 import { InlineNotice, LoadingState, Surface } from './components/ui';
@@ -87,7 +73,6 @@ import {
   type OwnerMainSection
 } from './utils/ownerNavigation';
 import {
-  getInitialAppointments,
   getInitialAppSettings,
   getInitialClients,
   getInitialUserProfile,
@@ -99,8 +84,6 @@ import {
   getTodayString,
   isOwnerOnboardingPath,
   normalizeSettings,
-  SAFE_PUBLIC_BOOKING_SHOP_NAME,
-  scopeOwnerAppointmentToTenant,
   TOUR_STORAGE_KEY
 } from './utils/appBootstrap';
 
@@ -141,10 +124,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     getInitialVales(localStorage, shouldUseLocalFallback)
   ));
 
-  const [appointments, setAppointments] = useState<Appointment[]>(() => (
-    getInitialAppointments(localStorage, shouldUseLocalFallback)
-  ));
-
   const [settings, setSettings] = useState<AppSettings>(() => (
     getInitialAppSettings(localStorage, shouldUseLocalFallback)
   ));
@@ -166,8 +145,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     isTourOpen, setTourOpen, isTourReopenRequested, setTourReopenRequested,
     toasts, addToast, removeToast
   } = useAppUiState();
-  const [isAppointmentsLoading, setAppointmentsLoading] = useState(false);
-  const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   // Autenticação (sessão, entrada/cadastro e saída) — hooks/useAuthSession.ts
   const {
     authSession, setAuthSession, isAuthLoading, authError,
@@ -212,6 +189,25 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     ownerFinancialTimezone: ownerBarbershop?.financialTimezone
   });
 
+  // Agenda/agendamentos (estado, carregamento e handlers) — hooks/useAppointments.ts
+  const {
+    appointments, isAppointmentsLoading, appointmentsError,
+    scheduleBarberOptions, filteredAppointments,
+    handleOpenAppointment, handleSaveAppointment, handleCreateBarberAppointment,
+    handleCreatePublicAppointment, handleEditAppointment,
+    handleAppointmentStatusChange, handleCancelAppointment
+  } = useAppointments({
+    authSession, isAuthLoading, isPublicBookingRoute, publicBookingSlug,
+    settings, clients, setClients, setSettings,
+    ownerOperationalTimezone: ownerBarbershop?.operationalTimezone,
+    getOwnerCatalogBarbershopId,
+    selectedDate, setSelectedDate,
+    selectedScheduleBarber, setSelectedScheduleBarber,
+    editingAppointment, setEditingAppointment,
+    setAppointmentModalOpen, setAppointmentReadOnly, setSettingsModalOpen,
+    addToast
+  });
+
   // -- Effects --
   useEffect(() => {
     const syncOwnerNavigationFromHash = () => {
@@ -253,12 +249,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
   useEffect(() => {
     if (shouldUseLocalFallback) {
-      localStorage.setItem(APPOINTMENT_STORAGE_KEY, JSON.stringify(appointments));
-    }
-  }, [appointments]);
-
-  useEffect(() => {
-    if (shouldUseLocalFallback) {
       localStorage.setItem('barbearia_settings', JSON.stringify(settings));
     }
   }, [settings]);
@@ -275,101 +265,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       window.location.replace('/');
     }
   }, [authSession, isAuthCallbackRoute, isAuthLoading, isOnboardingRoute, isPublicBookingRoute]);
-
-  useEffect(() => {
-    let active = true;
-
-    const loadRemoteData = async () => {
-      if (!isSupabaseConfigured) return;
-      if (!isPublicBookingRoute && (isAuthLoading || !canAccessInternalPanel(authSession, true))) return;
-
-      setAppointmentsLoading(true);
-      setAppointmentsError(null);
-      try {
-        // Determine barbershopId for filtering remote data
-        let currentBarbershopId: string | undefined;
-        let currentShopName: string | undefined;
-        if (isPublicBookingRoute) {
-          if (!publicBookingSlug) {
-            if (!active) return;
-            setAppointments([]);
-            setSettings(prev => normalizeSettings({
-              ...prev,
-              shopName: SAFE_PUBLIC_BOOKING_SHOP_NAME,
-              barbers: [],
-              services: []
-            }));
-            return;
-          }
-
-          const publicBarbershop = await getBarbershopBySlug(publicBookingSlug);
-          if (!publicBarbershop) {
-            if (!active) return;
-            setAppointments([]);
-            setSettings(prev => normalizeSettings({
-              ...prev,
-              shopName: SAFE_PUBLIC_BOOKING_SHOP_NAME,
-              barbers: [],
-              services: []
-            }));
-            return;
-          }
-          currentBarbershopId = publicBarbershop?.id;
-          currentShopName = publicBarbershop.name;
-        } else if (authSession?.barbershopId) { // For internal dashboards
-          currentBarbershopId = authSession.barbershopId;
-        }
-
-        if (isPublicBookingRoute && !currentBarbershopId) {
-          throw new Error('Barbearia nao encontrada ou indisponivel.');
-        }
-
-        const [remoteAppointments, remoteBarbers, remoteServices] = await Promise.all([ //
-          isPublicBookingRoute ? Promise.resolve([]) : listInternalAppointments(currentBarbershopId, authSession?.barberId),
-          listBarbers(currentBarbershopId),
-          isPublicBookingRoute
-            ? listPublicServices(publicBookingSlug!, currentBarbershopId)
-            : listServices(currentBarbershopId)
-        ]);
-
-        const remoteFinancialRecords = isPublicBookingRoute
-          ? []
-          : await listFinancialRecords(currentBarbershopId || '');
-
-        if (!active) return;
-        setAppointments(remoteAppointments);
-        if (!isPublicBookingRoute) {
-          setClients(remoteFinancialRecords.flatMap((record) => {
-            const appointment = remoteAppointments.find((item) => item.id === record.appointment_id);
-            return appointment ? [mapFinancialRecordToClient(record, appointment)] : [];
-          }));
-        }
-        setSettings(prev => normalizeSettings({
-          ...prev,
-          ...(isPublicBookingRoute ? { shopName: currentShopName || SAFE_PUBLIC_BOOKING_SHOP_NAME } : {}),
-          barbers: remoteBarbers,
-          services: remoteServices
-        }));
-      } catch (error) {
-        if (!active) return;
-        logOperationalError(isPublicBookingRoute ? 'public-booking:load-data' : 'dashboard:load-appointments', error);
-        setAppointmentsError(getOperationalErrorMessage(
-          error,
-          isPublicBookingRoute
-            ? 'Nao foi possivel carregar a disponibilidade da barbearia. Tente novamente.'
-            : 'Nao foi possivel carregar os agendamentos. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar os agendamentos.' }
-        ));
-      } finally {
-        if (active) setAppointmentsLoading(false);
-      }
-    };
-
-    loadRemoteData();
-    return () => {
-      active = false;
-    };
-  }, [authSession, isAuthLoading, isPublicBookingRoute, publicBookingSlug]);
 
   // Check for First Time Tour
   useEffect(() => {
@@ -472,29 +367,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
   const selectedBarberLabel = barberFilterOptions.find(barber => barber.id === selectedBarberFilter)?.name;
 
-  const scheduleBarberOptions = useMemo(() => {
-    if (!shouldUseLocalFallback) {
-      const options = new Map<string, string>();
-      (settings.barbers || []).forEach(barber => options.set(barber.id, barber.name));
-      appointments.forEach(appointment => {
-        if (appointment.barberId && !options.has(appointment.barberId)) options.set(appointment.barberId, appointment.barberName);
-      });
-      return Array.from(options, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
-    }
-    const names = new Set<string>();
-    // Extract names from BarberOption[]
-    (settings.barbers || []).forEach(barber => {
-      if (barber.name?.trim()) names.add(barber.name.trim());
-    });
-    appointments.forEach(appointment => {
-      if (appointment.barberName?.trim()) names.add(appointment.barberName.trim());
-    });
-    clients.forEach(client => {
-      if (client.barberName?.trim()) names.add(client.barberName.trim());
-    });
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'pt-BR')).map(name => ({ id: name, name }));
-  }, [settings.barbers, appointments, clients]);
-
   const chartClients = useMemo(() => {
     if (selectedBarberFilter === 'TODOS') return clients;
     return clients.filter(client => getFinancialBarberKey(client) === selectedBarberFilter);
@@ -505,13 +377,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       setSelectedBarberFilter('TODOS');
     }
   }, [selectedBarberFilter, barberFilterOptions]);
-
-  useEffect(() => {
-    if (scheduleBarberOptions.length === 0) return;
-    if (!selectedScheduleBarber || !scheduleBarberOptions.some(barber => barber.id === selectedScheduleBarber)) {
-      setSelectedScheduleBarber(scheduleBarberOptions[0].id);
-    }
-  }, [selectedScheduleBarber, scheduleBarberOptions]);
 
   // -- Filtering (Only for Daily View) --
   const filteredClients = useMemo(() => {
@@ -539,17 +404,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     });
     return filtered.sort((a, b) => b.timestamp - a.timestamp);
   }, [operationalVales, selectedDate, selectedBarberFilter]);
-
-  const filteredAppointments = useMemo(() => {
-    return appointments.filter(appointment => {
-      if (!selectedScheduleBarber || (shouldUseLocalFallback ? appointment.barberName : appointment.barberId) !== selectedScheduleBarber) return false;
-      if (!shouldUseLocalFallback) {
-        // Without a configured calendar, show history without inventing a browser-local day.
-        return !ownerBarbershop?.operationalTimezone || operationalDate(appointment.startAt, ownerBarbershop.operationalTimezone) === selectedDate;
-      }
-      return getAppointmentDateInput(appointment) === selectedDate;
-    });
-  }, [appointments, selectedDate, selectedScheduleBarber, ownerBarbershop?.operationalTimezone]);
 
   // -- Calculations --
   const stats = useMemo(() => {
@@ -596,212 +450,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       setClients(prev => [newClient, ...prev]);
       addToast('Novo atendimento salvo!', 'success');
     }
-  };
-
-  const handleOpenAppointment = () => {
-    if (scheduleBarberOptions.length === 0) {
-      addToast('Cadastre um barbeiro antes de agendar.', 'error');
-      setSettingsModalOpen(true);
-      return;
-    }
-    setEditingAppointment(null);
-    setAppointmentReadOnly(false);
-    setAppointmentModalOpen(true);
-  };
-
-  const handleSaveAppointment = async (appointment: Appointment) => {
-    const barbershopId = getOwnerCatalogBarbershopId();
-    if (!barbershopId) {
-      addToast('Sua conta não possui uma barbearia válida para agendar.', 'error');
-      return;
-    }
-
-    const scopedAppointment = scopeOwnerAppointmentToTenant(appointment, barbershopId);
-    const editingId = editingAppointment?.id;
-    if (shouldUseLocalFallback && hasAppointmentConflict(appointments, scopedAppointment, editingId)) {
-      addToast('Horario indisponivel para este barbeiro.', 'error');
-      return;
-    }
-
-    try {
-      const creation = editingId ? null : await createAppointmentRecord(scopedAppointment, appointments);
-      const savedAppointment = editingId
-        ? await updateAppointmentRecord(editingId, scopedAppointment)
-        : creation?.mode === 'local' ? creation.appointment : undefined;
-
-      let agendaReloadFailed = false;
-      if (creation?.mode === 'remote') {
-        // The receipt is not an appointment snapshot; only the canonical read populates the agenda.
-        try {
-          setAppointments(await listInternalAppointments());
-        } catch (error) {
-          agendaReloadFailed = true;
-          logOperationalError('dashboard:reload-created-appointment', error);
-        }
-      } else if (savedAppointment) {
-        setAppointments(prev => editingId
-          ? prev.map(item => item.id === editingId ? savedAppointment : item)
-          : [savedAppointment, ...prev]);
-      }
-
-      const navigation = savedAppointment ?? scopedAppointment;
-      if (shouldUseLocalFallback) setSelectedDate(getAppointmentDateInput(navigation));
-      else if (ownerBarbershop?.operationalTimezone) setSelectedDate(operationalDate(navigation.startAt, ownerBarbershop.operationalTimezone));
-      setSelectedScheduleBarber(shouldUseLocalFallback ? navigation.barberName : navigation.barberId || '');
-      setAppointmentModalOpen(false);
-      setEditingAppointment(null);
-      setAppointmentReadOnly(false);
-      addToast(agendaReloadFailed ? 'Agendamento criado. Atualize a página para recarregar a agenda.' : editingId ? 'Agendamento atualizado!' : 'Agendamento criado!', 'success');
-    } catch (error) {
-      logOperationalError('dashboard:save-appointment', error);
-      addToast(getOperationalErrorMessage(
-        error,
-        (error as { message?: string })?.message === OWNER_CREATE_UNCONFIRMED_MESSAGE
-          ? OWNER_CREATE_UNCONFIRMED_MESSAGE
-          : (error as { message?: string })?.message?.includes('APPOINTMENT_HISTORY_PROTECTED')
-          ? 'Este atendimento possui histórico financeiro e não pode ser alterado.'
-          : 'Nao foi possivel salvar o agendamento. Tente novamente.',
-        {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de salvar.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para salvar o agendamento.'
-        }
-      ), 'error');
-    }
-  };
-
-  // Function for barber to create appointments
-  const handleCreateBarberAppointment = async (appointment: Appointment) => {
-    if (shouldUseLocalFallback && hasAppointmentConflict(appointments, appointment)) {
-      throw createAppointmentConflictError('Horario indisponivel para este barbeiro.');
-    }
-
-    const savedAppointment = await createBarberAppointment(appointment, appointments);
-
-    setAppointments(prev => [savedAppointment, ...prev]);
-    setSelectedDate(getAppointmentDateInput(savedAppointment));
-    setSelectedScheduleBarber(savedAppointment.barberName);
-  };
-
-  const handleCreatePublicAppointment = async (appointment: Appointment) => {
-    if (shouldUseLocalFallback && hasAppointmentConflict(appointments, appointment)) {
-      throw createAppointmentConflictError(PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE);
-    }
-
-    try {
-      const savedAppointment = await createPublicAppointment(appointment, appointments); //
-      setAppointments(prev => [savedAppointment, ...prev]);
-    } catch (error) {
-      logOperationalError('public-booking:create-appointment', error);
-      if (isAppointmentConflictError(error)) {
-        addToast(PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE, 'error');
-      } else {
-        addToast(getOperationalErrorMessage(
-          error,
-          'Nao foi possivel confirmar este horario. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para confirmar o agendamento.' }
-        ), 'error');
-      }
-      throw error;
-    }
-  };
-
-  const handleEditAppointment = (appointment: Appointment) => {
-    setAppointmentReadOnly(!shouldUseLocalFallback && (appointment.status === 'completed' || Boolean(appointment.financialRecordId)));
-    setEditingAppointment(appointment);
-    setAppointmentModalOpen(true);
-  };
-
-  const handleAppointmentStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
-    const updatedAppointment: Appointment = {
-      ...appointment,
-      status,
-      updatedAt: new Date().toISOString()
-    };
-
-    if (status === 'completed' && !shouldUseLocalFallback) {
-      try {
-        const completion = await completeAppointmentWithFinancialRecord(appointment.id);
-        const completedAppointment = {
-          ...updatedAppointment,
-          status: 'completed' as const,
-          financialRecordId: completion.financialRecordId
-        };
-        setAppointments(prev => prev.map(item => item.id === appointment.id ? completedAppointment : item));
-        try {
-          if (!appointment.barbershopId) throw new Error('Financial record tenant unavailable.');
-          const records = await listFinancialRecords(appointment.barbershopId);
-          const record = records.find(item => item.id === completion.financialRecordId && item.appointment_id === appointment.id);
-          if (!record || !Number.isFinite(Date.parse(record.completed_at))) {
-            throw new Error('Persisted financial completion time unavailable.');
-          }
-          const client = mapFinancialRecordToClient(record, completedAppointment);
-          setClients(prev => prev.some(item => item.appointmentId === appointment.id)
-            ? prev.map(item => item.appointmentId === appointment.id ? client : item)
-            : [client, ...prev]);
-        } catch (error) {
-          logOperationalError('dashboard:load-completed-financial-record', error);
-          addToast('Atendimento concluido, mas nao foi possivel atualizar o financeiro. Atualize a pagina.', 'error');
-          return;
-        }
-        addToast(appointment.financialRecordId
-          ? 'Agendamento concluido sem duplicar financeiro.'
-          : 'Agendamento concluido e financeiro lancado!', 'success');
-      } catch (error) {
-        logOperationalError('dashboard:complete-appointment', error);
-        addToast(getOperationalErrorMessage(
-          error,
-          'Nao foi possivel concluir o agendamento e salvar o financeiro.',
-          {
-            authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de concluir.',
-            networkMessage: 'Nao foi possivel conectar ao Supabase para concluir o agendamento.'
-          }
-        ), 'error');
-      }
-      return;
-    }
-
-    let patch: Partial<Appointment> = updatedAppointment;
-    let createdFinancialRecord = false;
-    if (status === 'completed' && !appointment.financialRecordId) {
-      setClients(prev => {
-        const result = completeAppointmentFinancialRecord(updatedAppointment, prev, settings, generateId);
-        createdFinancialRecord = result.created;
-        if (createdFinancialRecord) {
-          patch = {
-            ...patch,
-            financialRecordId: result.clients[0]?.id
-          };
-        }
-        return result.clients;
-      });
-    }
-
-    try {
-      const savedAppointment = await updateAppointmentRecord(appointment.id, patch); //
-      setAppointments(prev => prev.map(item => item.id === appointment.id ? savedAppointment : item));
-
-      if (status === 'completed') {
-        addToast(createdFinancialRecord ? 'Agendamento concluido e financeiro lancado!' : 'Agendamento concluido sem duplicar financeiro.', 'success');
-        return;
-      }
-
-      addToast('Status do agendamento atualizado.', 'success');
-    } catch (error) {
-      logOperationalError('dashboard:update-appointment-status', error);
-      addToast(getOperationalErrorMessage(
-        error,
-        'Nao foi possivel atualizar o status do agendamento.',
-        {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de atualizar.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o agendamento.'
-        }
-      ), 'error');
-    }
-  };
-
-  const handleCancelAppointment = (appointment: Appointment) => {
-    if (!window.confirm('Cancelar este agendamento?')) return;
-    handleAppointmentStatusChange(appointment, 'cancelled');
   };
 
   const handleEditClient = (client: Client) => {
