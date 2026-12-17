@@ -709,6 +709,69 @@ test.describe('public booking /book/:slug', () => {
     expect(network.appointmentReadRequests).toHaveLength(0);
   });
 
+  test('mobile: atalhos de data, máscara de WhatsApp e rodapé fixo de confirmação', async ({ page }) => {
+    const network = await installSupabaseMocks(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/book/leo-do-leo');
+
+    // Barbeiro e serviço pré-selecionados aparecem marcados como selecionados.
+    await expect(page.getByText('Selecionado', { exact: true })).toHaveCount(2);
+
+    // Rodapé fixo: um único botão de confirmar, visível sem rolar, com resumo.
+    const submitButton = page.getByRole('button', { name: /Reservar horário/i });
+    await expect(submitButton).toHaveCount(1);
+    await expect(submitButton).toBeVisible();
+    const footerBox = (await submitButton.boundingBox())!;
+    expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(844);
+    await expect(page.locator('.ui-public-booking-footer').getByText(/corte · R\$/i)).toBeVisible();
+    await expect(page.getByText('Escolha um horário para continuar', { exact: true })).toBeVisible();
+
+    // Atalhos grandes de data antes do calendário.
+    await expect(page.getByRole('button', { name: /^Hoje,/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Sábado,/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Amanhã,/ }).click();
+    const recifeTomorrow = await page.evaluate(() => {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Recife', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const part = (type: string) => Number(parts.find((item) => item.type === type)?.value);
+      const date = new Date(Date.UTC(part('year'), part('month') - 1, part('day') + 1));
+      return date.toISOString().slice(0, 10);
+    });
+    await expect(page.locator('input[type="date"]')).toHaveValue(recifeTomorrow);
+    await expect(page.getByRole('button', { name: /^Amanhã,/ })).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('button', { name: 'Escolher horário: 09:00', exact: true }).click();
+    await expect(page.locator('.ui-public-booking-footer').getByText(/às 09:00/)).toBeVisible();
+
+    // Máscara brasileira com erro amigável no campo; envio continua só com dígitos.
+    const phoneInput = page.getByLabel('WhatsApp', { exact: true });
+    await expect(phoneInput).toHaveAttribute('inputmode', 'tel');
+    await phoneInput.fill('81987');
+    await expect(phoneInput).toHaveValue('(81) 987');
+    await page.getByLabel('Seu nome', { exact: true }).fill('pedro');
+    await expect(page.getByText(/Confira o WhatsApp/)).toBeVisible();
+    await phoneInput.fill('81987324097');
+    await expect(phoneInput).toHaveValue('(81) 98732-4097');
+    await expect(page.getByText(/Confira o WhatsApp/)).toHaveCount(0);
+
+    // Honeypot continua presente, fora da tela e fora da navegação por teclado.
+    const honeypot = page.locator('input[name="website"]');
+    await expect(honeypot).toHaveCount(1);
+    await expect(honeypot).toHaveAttribute('tabindex', '-1');
+    await expect(honeypot).toHaveValue('');
+    const honeypotBox = (await honeypot.boundingBox())!;
+    expect(honeypotBox.x + honeypotBox.width).toBeLessThanOrEqual(0);
+
+    await submitButton.click();
+    await expect(page.getByRole('heading', { name: /Horário reservado com sucesso/i })).toBeVisible();
+    expect(network.appointmentRequests).toHaveLength(1);
+    const payload = network.appointmentRequests[0].body as Record<string, unknown>;
+    expect(payload).toMatchObject({ clientPhone: '81987324097', website: '', turnstileToken: null });
+    expect(typeof payload.formStartedAt).toBe('number');
+    expect(payload.formStartedAt as number).toBeGreaterThan(0);
+  });
+
   test('shows a friendly error for an unknown slug without falling back to Gestao Maxima', async ({ page }) => {
     await installSupabaseMocks(page, {
       barbershops: [gestaoBarbershop]
