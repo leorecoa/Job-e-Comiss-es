@@ -755,11 +755,13 @@ test.describe('public booking /book/:slug', () => {
     await expect(phoneInput).toHaveValue('(81) 98732-4097');
     await expect(page.getByText(/Confira o WhatsApp/)).toHaveCount(0);
 
-    // Honeypot continua presente e invisível para pessoas.
+    // Honeypot continua presente, fora da tela e fora da navegação por teclado.
     const honeypot = page.locator('input[name="website"]');
     await expect(honeypot).toHaveCount(1);
-    await expect(honeypot).toBeHidden();
+    await expect(honeypot).toHaveAttribute('tabindex', '-1');
     await expect(honeypot).toHaveValue('');
+    const honeypotBox = (await honeypot.boundingBox())!;
+    expect(honeypotBox.x + honeypotBox.width).toBeLessThanOrEqual(0);
 
     await submitButton.click();
     await expect(page.getByRole('heading', { name: /Horário reservado com sucesso/i })).toBeVisible();
