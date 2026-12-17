@@ -59,6 +59,7 @@ export const useOwnerBarbershopSetup = ({
   const handleCreateOwnerBarbershop = async (input: {
     name: string;
     financialTimezone?: string;
+    operationalTimezone?: string;
     slug: string;
     phone?: string | null;
     address?: string | null;
@@ -80,13 +81,18 @@ export const useOwnerBarbershopSetup = ({
       shopName: createdBarbershop.name
     }));
 
+    // A sessão local fica sem barbershopId de propósito: é isso que mantém
+    // o App na tela de onboarding, para a tela de sucesso (com o link de
+    // agendamento) ficar visível até o dono tocar em "Ir pro painel".
+    // Esse botão recarrega o App, que busca a sessão real já com a
+    // barbearia criada e abre o painel.
     if (refreshedSession) {
-      handleAuthProfile(refreshedSession);
+      handleAuthProfile({ ...refreshedSession, barbershopId: undefined });
     } else if (authSession) {
       const fallbackSession: AuthSession = {
         ...authSession,
         role: 'owner',
-        barbershopId: createdBarbershop.id
+        barbershopId: undefined
       };
       setAuthSession(fallbackSession);
       handleAuthProfile(fallbackSession);

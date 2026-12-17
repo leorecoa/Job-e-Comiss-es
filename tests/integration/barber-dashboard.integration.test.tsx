@@ -20,6 +20,7 @@ import {
 } from '../../components/BarbershopBrandingSettings';
 import {
   OwnerBarbershopOnboarding,
+  detectOnboardingTimezone,
   getOwnerBarbershopOnboardingPayload,
   getOwnerBarbershopOnboardingPreview
 } from '../../components/OwnerBarbershopOnboarding';
@@ -1439,17 +1440,18 @@ describe('Owner onboarding UI helpers', () => {
     expect(getOwnerBarbershopOnboardingPayload({
       name: ' Barbearia Premium ',
       slug: ' Barbearia São João ',
-      phone: ' 558500000000 ',
       address: ' Rua Central ',
       whatsapp: ' 5585999999999 ',
       description: ' Agenda premium '
     })).toEqual({
       name: 'Barbearia Premium',
       slug: 'barbearia-sao-joao',
-      phone: '558500000000',
+      phone: '5585999999999',
       address: 'Rua Central',
       whatsapp: '5585999999999',
-      description: 'Agenda premium'
+      description: 'Agenda premium',
+      operationalTimezone: detectOnboardingTimezone(),
+      financialTimezone: detectOnboardingTimezone()
     });
   });
 
