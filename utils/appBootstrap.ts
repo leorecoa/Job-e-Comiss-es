@@ -1,0 +1,151 @@
+import { AppSettings, Appointment, Barbershop, DEFAULT_SETTINGS, Service, UserProfile } from '../types';
+import { PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE } from '../lib/supabase';
+import { AuthSession, canAccessInternalPanel } from '../services/authRepository';
+
+// Funções puras de inicialização e roteamento do App, extraídas do App.tsx
+// sem mudança de comportamento (primeira etapa da quebra gradual do arquivo).
+
+export const normalizeSettings = (settings: Partial<AppSettings> | null | undefined): AppSettings => {
+  const merged = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  const services = Array.isArray(settings?.services)
+    ? settings.services.map((service: Service) => ({ ...service, price: Number(service.price) || 0, durationMinutes: Number(service.durationMinutes) || 30 }))
+    : DEFAULT_SETTINGS.services;
+
+  return {
+    ...merged,
+    services: services.map((service: Service) => ({ // Explicitly type service here
+      ...service,
+      durationMinutes: Math.max(1, Number(service.durationMinutes) || 30),
+      price: Math.max(0, Number(service.price) || 0)
+    }))
+  };
+};
+
+export const getTodayString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+export const getCurrentMonthString = () => {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+};
+
+export const SAFE_PUBLIC_BOOKING_SHOP_NAME = 'Escolha uma barbearia';
+export const SAFE_INTERNAL_SHOP_NAME = 'Sua barbearia';
+export const TOUR_STORAGE_KEY = 'hasSeenTour';
+
+export const getOperationalBlockingMessage = (blockInProductionWithoutSupabase: boolean): string | null => (
+  blockInProductionWithoutSupabase
+    ? PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE
+    : null
+);
+
+export const getInitialUserProfile = (
+  storage: Pick<Storage, 'getItem'>,
+  allowLocalFallback: boolean
+): UserProfile | null => {
+  if (!allowLocalFallback) {
+    return null;
+  }
+
+  try {
+    const saved = storage.getItem('barbearia_profile');
+    return saved ? JSON.parse(saved) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const getInitialAppSettings = (
+  storage: Pick<Storage, 'getItem'>,
+  allowLocalFallback: boolean
+): AppSettings => {
+  if (!allowLocalFallback) {
+    return normalizeSettings({
+      ...DEFAULT_SETTINGS,
+      shopName: SAFE_INTERNAL_SHOP_NAME,
+      barbers: [],
+      services: []
+    });
+  }
+
+  try {
+    const saved = storage.getItem('barbearia_settings');
+    const parsed = saved ? JSON.parse(saved) : DEFAULT_SETTINGS;
+    return normalizeSettings(parsed);
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+};
+
+export const getResolvedDashboardShopName = ({
+  ownerBarbershop,
+  userProfile,
+  settings,
+  supabaseConfigured
+}: {
+  ownerBarbershop: Barbershop | null;
+  userProfile: UserProfile | null;
+  settings: AppSettings;
+  supabaseConfigured: boolean;
+}): string => {
+  const ownerBarbershopName = ownerBarbershop?.name?.trim();
+  if (ownerBarbershopName) return ownerBarbershopName;
+
+  const profileShopName = userProfile?.shopName?.trim();
+  if (profileShopName) return profileShopName;
+
+  const settingsShopName = settings.shopName?.trim();
+  if (!supabaseConfigured && settingsShopName) return settingsShopName;
+
+  return supabaseConfigured ? SAFE_INTERNAL_SHOP_NAME : SAFE_PUBLIC_BOOKING_SHOP_NAME;
+};
+
+export const scopeOwnerAppointmentToTenant = (
+  appointment: Appointment,
+  barbershopId: string
+): Appointment => ({
+  ...appointment,
+  barbershopId
+});
+
+// Códigos
+
+export const getPublicBookingSlugFromPath = (pathname: string): string | undefined => {
+  if (pathname === '/book' || pathname === '/agendar') return undefined;
+
+  if (pathname.startsWith('/book/')) {
+    const slug = pathname.replace('/book/', '').split('/')[0]?.trim();
+    return slug || undefined;
+  }
+
+  return undefined;
+};
+
+export const isOwnerOnboardingPath = (pathname: string): boolean => pathname === '/onboarding';
+
+export type InternalAuthView = 'loading' | 'auth' | 'owner-onboarding' | 'owner-dashboard' | 'barber-dashboard';
+
+export const getInternalAuthView = (
+  isLoading: boolean,
+  authSession: AuthSession | null,
+  supabaseConfigured: boolean
+): InternalAuthView => {
+  if (isLoading) return 'loading';
+  if (!supabaseConfigured) return 'owner-dashboard';
+  if (!authSession) return 'auth';
+
+  if (authSession.role === 'owner' && !authSession.barbershopId?.trim()) {
+    return 'owner-onboarding';
+  }
+
+  if (authSession.role === 'barber') return 'barber-dashboard';
+  return canAccessInternalPanel(authSession, true) ? 'owner-dashboard' : 'auth';
+};
+
