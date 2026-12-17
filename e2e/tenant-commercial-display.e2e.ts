@@ -1,5 +1,4 @@
 import { expect, test } from 'playwright/test';
-
 import { build } from 'vite';
 import { readFileSync } from 'node:fs';
 
