@@ -68,7 +68,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (!body.ok) return body.response;
+  if (body.ok === false) return body.response;
   const event = body.value as WebhookEvent | null;
   if (!event || typeof event !== 'object' || Array.isArray(event)
     || !asString(event.id, EVENT_ID_PATTERN)

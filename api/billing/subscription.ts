@@ -112,7 +112,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (!body.ok) return body.response;
+  if (body.ok === false) return body.response;
   if (!isValidPayload(body.value)) {
     return jsonResponse({ code: 'BILLING_INVALID_INPUT' }, 400);
   }
