@@ -59,7 +59,8 @@ export const formatBrazilianWhatsApp = (value: string): string => {
 
   const areaCode = digits.slice(0, 2);
   const number = digits.slice(2);
-  const splitAt = digits.length > 10 ? 5 : 4;
+  // Celular começa com 9 e quebra depois de 5 dígitos; fixo, depois de 4.
+  const splitAt = number.startsWith('9') ? 5 : 4;
   if (number.length <= splitAt) return `(${areaCode}) ${number}`;
   return `(${areaCode}) ${number.slice(0, splitAt)}-${number.slice(splitAt)}`;
 };
