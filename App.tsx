@@ -29,6 +29,7 @@ import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
 import { useOwnerViewState } from './hooks/useOwnerViewState';
+import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from './services/appointmentRepository';
@@ -140,31 +141,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isOnboardingRoute = isOwnerOnboardingPath(pathname);
   const isAuthCallbackRoute = pathname === AUTH_CALLBACK_PATH;
 
-  // -- Handle Splash Screen --
-  useEffect(() => {
-    const splash = document.getElementById('splash-screen');
-    if (splash) {
-      let hidden = false;
-      const hideSplash = () => {
-        if (hidden) return;
-        hidden = true;
-        splash.classList.add('splash-hidden');
-        setTimeout(() => {
-          splash.remove();
-        }, 240);
-      };
-
-      const fallbackTimeout = window.setTimeout(hideSplash, 320);
-      const firstFrame = window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(hideSplash);
-      });
-
-      return () => {
-        window.clearTimeout(fallbackTimeout);
-        window.cancelAnimationFrame(firstFrame);
-      };
-    }
-  }, []);
+  // Tela de abertura (splash) — hooks/useSplashScreen.ts
+  useSplashScreen();
 
   // -- Auth & Profile State --
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => (
