@@ -45,17 +45,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="ui-auth-mark w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4"
           >
-             <img src="/brand-mark.svg" alt="Job e Comissoes" className="w-14 h-14" />
+             <img src="/brand-mark.svg" alt="Job e Comissões" className="w-14 h-14" />
           </motion.div>
           
-          <h1 className="text-2xl font-display font-bold mb-1">Job e Comissoes</h1>
+          <h1 className="text-2xl font-display font-bold mb-1">Job e Comissões</h1>
           <p className="text-[var(--color-accent)] font-bold text-[10px] uppercase tracking-widest mb-2">Sistema operacional</p>
-          <p className="ui-owner-help text-sm">Configure seu sistema para comecar</p>
+          <p className="ui-owner-help text-sm">Configure sua barbearia para começar</p>
         </div>
 
         <form onSubmit={handleSubmit} className="p-8 space-y-5">
           <div>
-            <label className="ui-label block mb-1.5">Nome do Negocio</label>
+            <label className="ui-label block mb-1.5">Nome do negócio</label>
             <input
               type="text"
               required
@@ -67,7 +67,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           </div>
 
           <div>
-            <label className="ui-label block mb-1.5">Seu Nome (Dono/BarbeiroLider/Gerente)</label>
+            <label className="ui-label block mb-1.5">Seu nome (dono, barbeiro líder ou gerente)</label>
             <input
               type="text"
               required
@@ -79,7 +79,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
           </div>
 
            <div>
-            <label className="ui-label block mb-1.5">Email (para recuperacao)</label>
+            <label className="ui-label block mb-1.5">E-mail (para recuperação)</label>
             <input
               type="email"
               value={email}
@@ -96,13 +96,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
               whileTap={{ scale: 0.98 }}
               className="ui-button ui-button-primary w-full"
             >
-              Comecar Agora <ArrowRight size={20} />
+              Começar agora <ArrowRight size={20} />
             </motion.button>
             <p className="ui-owner-help text-center text-xs mt-4">
-              Modo local para desenvolvimento e demonstracao. Em producao, use Supabase configurado.
+              Demonstração neste aparelho: os dados ficam salvos só aqui.
             </p>
             <p className="ui-owner-help text-center text-xs mt-3">
-              <a href="/book" className="text-gold-400 hover:text-gold-300 font-bold">Abrir agendamento publico</a>
+              <a href="/book" className="text-gold-400 hover:text-gold-300 font-bold">Abrir agendamento público</a>
             </p>
           </div>
         </form>

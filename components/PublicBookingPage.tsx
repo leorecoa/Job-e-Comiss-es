@@ -800,7 +800,7 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
       ? `Expediente do dia selecionado · intervalos de ${slotStepMinutes} min`
       : 'Horário configurado de forma inválida para este dia'
     : !bookingReadiness.hasConfiguredBusinessHours
-      ? 'Defina os horários de funcionamento no painel interno.'
+      ? 'Defina os horários de funcionamento no painel da barbearia.'
       : !bookingReadiness.hasValidSlotStepMinutes
         ? 'Intervalo de agenda inválido para esta barbearia.'
         : 'Sem atendimento neste dia';
@@ -976,7 +976,7 @@ const handleSubmit = async (event: React.FormEvent) => {
       <div className="ui-public-shell min-h-screen flex items-start justify-center p-4 pt-20 font-sans">
         <div className="ui-surface w-full max-w-md p-5 text-center">
           <div className="mx-auto mb-4 h-9 w-9 animate-pulse rounded-xl border border-gold-400/20 bg-gold-500/10" />
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-gold-300">Reserva publica</p>
+          <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-gold-300">Reserva pública</p>
           <h1 className="font-display text-xl font-bold mb-2">Carregando barbearia...</h1>
           <p className="ui-owner-help text-sm">Preparando a agenda.</p>
         </div>
@@ -1034,7 +1034,7 @@ const handleSubmit = async (event: React.FormEvent) => {
               Nova reserva
             </button>
           </div>
-          <a href="/" className="mt-5 inline-block text-xs text-muted-foreground hover:text-foreground">Ir para o painel interno</a>
+          <a href="/" className="mt-5 inline-block text-xs text-muted-foreground hover:text-foreground">Acesso da equipe</a>
         </div>
       </div>
     );
@@ -1122,7 +1122,7 @@ const handleSubmit = async (event: React.FormEvent) => {
 
             {barberOptions.length === 0 && (
               <div className="ui-owner-status-error rounded-xl p-3 text-sm">
-                Esta barbearia ainda não tem barbeiros ativos. O owner precisa cadastrar ou ativar um barbeiro no painel interno.
+                Esta barbearia ainda não tem barbeiros ativos. O dono ou responsável precisa cadastrar ou ativar um barbeiro no painel da barbearia.
               </div>
             )}
 

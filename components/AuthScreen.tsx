@@ -46,16 +46,16 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: reduceMotion ? 0 : 0.22 }}
       >
-        <div className="ui-auth-brand" aria-label="Job e Comissoes">
+        <div className="ui-auth-brand" aria-label="Job e Comissões">
           <span className="ui-auth-mark"><Lock size={22} aria-hidden="true" /></span>
           <div>
-            <strong className="block font-display text-lg">Job e Comissoes</strong>
-            <span className="text-xs text-[var(--color-muted)]">Operacao de barbearia</span>
+            <strong className="block font-display text-lg">Job e Comissões</strong>
+            <span className="text-xs text-[var(--color-muted)]">Operação de barbearia</span>
           </div>
         </div>
 
         <Surface>
-          <PageHeader title="Painel interno" description="Entre com Supabase Auth para acessar a agenda." eyebrow="Acesso da equipe" />
+          <PageHeader title="Painel interno" description="Entre para ver sua agenda e suas comissões." eyebrow="Acesso da equipe" />
           <form onSubmit={handleSubmit} className="ui-auth-form">
             <div className="ui-auth-tabs" aria-label="Tipo de acesso">
               <Button variant="ghost" type="button" aria-pressed={mode === 'signin'} onClick={() => setMode('signin')}>Entrar</Button>
@@ -97,7 +97,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             </Button>
 
             <div className="ui-auth-footer">
-              <a href="/book" className="ui-auth-link">Abrir agendamento publico</a>
+              <a href="/book" className="ui-auth-link">Abrir agendamento público</a>
             </div>
           </form>
         </Surface>
