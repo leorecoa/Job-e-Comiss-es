@@ -1,0 +1,428 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  createAsaasClient,
+  getAsaasConfig,
+  sanitizeInvoiceUrl,
+  timingSafeTokenEqual
+} from '../../api/billing/_asaas';
+import { normalizeCpfCnpj } from '../../api/billing/_shared';
+import { POST as subscriptionHandler } from '../../api/billing/subscription';
+import { POST as webhookHandler } from '../../api/billing/webhook';
+
+const OWNER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+const SHOP_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
+const WEBHOOK_TOKEN = 'test-webhook-token-with-32-plus-chars';
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+const ownerContext = (subscription: unknown = null, activeBarbers = 1) => ({
+  barbershop_id: SHOP_ID,
+  barbershop_name: 'Barbearia Teste',
+  owner_name: 'Dono Teste',
+  active_barbers: activeBarbers,
+  subscription
+});
+
+const existingSubscription = {
+  status: 'trialing',
+  plan_code: 'essencial',
+  payment_method: 'pix',
+  asaas_customer_id: 'cus_123',
+  asaas_subscription_id: 'sub_123',
+  trial_started_at: '2026-12-17T00:00:00.000Z',
+  trial_ends_at: '2026-12-31T00:00:00.000Z',
+  current_period_started_at: null,
+  current_period_ends_at: null
+};
+
+const plan = {
+  code: 'essencial',
+  name: 'Essencial',
+  price_cents: 4990,
+  max_barbers: 2,
+  trial_days: 14
+};
+
+/** Roteia o fetch mockado por URL, como os serviços reais responderiam. */
+const routeFetch = (routes: Record<string, (init?: RequestInit) => Response>) => {
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = String(input);
+    for (const [fragment, handler] of Object.entries(routes)) {
+      if (url.includes(fragment)) return handler(init);
+    }
+    throw new Error(`unexpected fetch: ${url}`);
+  });
+};
+
+const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
+  '/auth/v1/user': () => json({ id: OWNER_ID, email: 'dono@example.test' }),
+  'billing_owner_context': () => json(context),
+  'billing_get_plan': () => json(planBody),
+  'billing_upsert_subscription': (init?: RequestInit) => {
+    const payload = JSON.parse(String(init?.body));
+    return json({ status: payload.p_status, plan_code: payload.p_plan_code });
+  },
+  'billing_cancel_subscription': () => json({ status: 'canceled', plan_code: 'essencial' })
+});
+
+const subscribeRequest = (body: unknown, headers: Record<string, string> = {}) => new Request(
+  'https://example.test/api/billing/subscription',
+  {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer owner-jwt',
+      ...headers
+    },
+    body: JSON.stringify(body)
+  }
+);
+
+describe('Asaas client (server-only)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('config: sem chave é null, sandbox é o padrão, ambiente inválido falha fechado', () => {
+    expect(getAsaasConfig({})).toBeNull();
+    expect(getAsaasConfig({ ASAAS_API_KEY: 'k' })?.baseUrl)
+      .toBe('https://api-sandbox.asaas.com/v3');
+    expect(getAsaasConfig({ ASAAS_API_KEY: 'k', ASAAS_ENV: 'production' })?.baseUrl)
+      .toBe('https://api.asaas.com/v3');
+    expect(getAsaasConfig({ ASAAS_API_KEY: 'k', ASAAS_ENV: 'prod' })).toBeNull();
+  });
+
+  it('cria cliente e assinatura com access_token, externalReference e cycle MONTHLY', async () => {
+    routeFetch({
+      '/customers': () => json({ id: 'cus_123' }),
+      '/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const client = createAsaasClient(getAsaasConfig({ ASAAS_API_KEY: 'secret-key' })!);
+    await client.createCustomer({
+      name: 'Dono', cpfCnpj: '52998224725', email: 'dono@example.test',
+      externalReference: SHOP_ID
+    });
+    await client.createSubscription({
+      customerId: 'cus_123', billingType: 'PIX', value: 49.9,
+      nextDueDate: '2026-12-31', description: 'Plano Essencial',
+      externalReference: SHOP_ID
+    });
+
+    const [customerUrl, customerInit] = vi.mocked(fetch).mock.calls[0];
+    expect(customerUrl).toBe('https://api-sandbox.asaas.com/v3/customers');
+    expect((customerInit?.headers as Record<string, string>).access_token).toBe('secret-key');
+    expect(JSON.parse(String(customerInit?.body)).externalReference).toBe(SHOP_ID);
+
+    const [subscriptionUrl, subscriptionInit] = vi.mocked(fetch).mock.calls[1];
+    expect(subscriptionUrl).toBe('https://api-sandbox.asaas.com/v3/subscriptions');
+    expect(JSON.parse(String(subscriptionInit?.body))).toMatchObject({
+      customer: 'cus_123', billingType: 'PIX', value: 49.9,
+      nextDueDate: '2026-12-31', cycle: 'MONTHLY', externalReference: SHOP_ID
+    });
+  });
+
+  it('erro do provedor é sanitizado (sem corpo nem chave) e cancelar 404 é idempotente', async () => {
+    routeFetch({
+      '/subscriptions': () => json({ errors: [{ description: 'detalhe interno' }] }, 400)
+    });
+    const client = createAsaasClient(getAsaasConfig({ ASAAS_API_KEY: 'secret-key' })!);
+    await expect(client.createSubscription({
+      customerId: 'cus_123', billingType: 'PIX', value: 49.9,
+      nextDueDate: '2026-12-31', description: 'x', externalReference: SHOP_ID
+    })).rejects.toThrow('ASAAS_PROVIDER_ERROR');
+
+    routeFetch({ '/subscriptions/sub_123': () => json({}, 404) });
+    await expect(client.cancelSubscription('sub_123')).resolves.toBeUndefined();
+  });
+
+  it('invoiceUrl só aceita https do domínio Asaas; token compara sem vazar tamanho', () => {
+    expect(sanitizeInvoiceUrl('https://www.asaas.com/i/abc')).toBe('https://www.asaas.com/i/abc');
+    expect(sanitizeInvoiceUrl('https://evil.example/i/abc')).toBeNull();
+    expect(sanitizeInvoiceUrl('http://www.asaas.com/i/abc')).toBeNull();
+    expect(timingSafeTokenEqual(WEBHOOK_TOKEN, WEBHOOK_TOKEN)).toBe(true);
+    expect(timingSafeTokenEqual('errado', WEBHOOK_TOKEN)).toBe(false);
+    expect(timingSafeTokenEqual('', WEBHOOK_TOKEN)).toBe(false);
+  });
+
+  it('CPF/CNPJ valida dígitos verificadores', () => {
+    expect(normalizeCpfCnpj('529.982.247-25')).toBe('52998224725');
+    expect(normalizeCpfCnpj('52998224726')).toBeNull();
+    expect(normalizeCpfCnpj('11111111111')).toBeNull();
+    expect(normalizeCpfCnpj('123')).toBeNull();
+  });
+});
+
+describe('billing subscription endpoint', () => {
+  beforeEach(() => {
+    process.env.SUPABASE_URL = 'https://project.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-test-key';
+    process.env.ASAAS_API_KEY = 'asaas-test-key';
+    process.env.ASAAS_ENV = 'sandbox';
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.ASAAS_API_KEY;
+    delete process.env.ASAAS_ENV;
+    delete process.env.ASAAS_WEBHOOK_TOKEN;
+  });
+
+  it('sem chave Asaas responde indisponível sem chamar ninguém', async () => {
+    delete process.env.ASAAS_API_KEY;
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: 'BILLING_UNAVAILABLE' });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('rejeita preço vindo do frontend e payload inválido', async () => {
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix', priceCents: 1
+    }));
+    expect(response.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('sem sessão válida é 401; dono sem tenant é 403', async () => {
+    routeFetch({ '/auth/v1/user': () => json({}, 401) });
+    expect((await subscriptionHandler(subscribeRequest({
+      action: 'cancel'
+    }))).status).toBe(401);
+
+    routeFetch({
+      '/auth/v1/user': () => json({ id: OWNER_ID, email: 'dono@example.test' }),
+      'billing_owner_context': () => json(null)
+    });
+    expect((await subscriptionHandler(subscribeRequest({
+      action: 'cancel'
+    }))).status).toBe(403);
+  });
+
+  it('assina com teste de 14 dias: preço do banco e primeira cobrança no fim do teste', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({
+        data: [{ invoiceUrl: 'https://www.asaas.com/i/abc' }]
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+
+    const before = Date.now();
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '529.982.247-25'
+    }));
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body).toMatchObject({
+      status: 'trialing', planCode: 'essencial', paymentMethod: 'pix',
+      priceCents: 4990, invoiceUrl: 'https://www.asaas.com/i/abc'
+    });
+    expect(body).not.toHaveProperty('asaasSubscriptionId');
+    const trialMs = Date.parse(body.trialEndsAt) - before;
+    expect(trialMs).toBeGreaterThan(13.9 * 24 * 60 * 60 * 1000);
+    expect(trialMs).toBeLessThan(14.1 * 24 * 60 * 60 * 1000);
+    expect(body.nextDueDate).toBe(body.trialEndsAt.slice(0, 10));
+
+    const subscriptionCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions'));
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({
+      billingType: 'PIX', value: 49.9, cycle: 'MONTHLY', externalReference: SHOP_ID
+    });
+  });
+
+  it('limite de barbeiros do plano é validado antes de chamar o Asaas', async () => {
+    routeFetch({ ...supabaseRoutes(ownerContext(null, 3)) });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ code: 'BILLING_BARBER_LIMIT_EXCEEDED' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('CPF inválido não cria cliente; assinatura existente não duplica', async () => {
+    routeFetch({ ...supabaseRoutes(ownerContext(null)) });
+    const invalid = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'credit_card',
+      cpfCnpj: '12345678901'
+    }));
+    expect(invalid.status).toBe(422);
+    expect(await invalid.json()).toEqual({ code: 'BILLING_CPF_CNPJ_INVALID' });
+
+    routeFetch({ ...supabaseRoutes(ownerContext(existingSubscription)) });
+    const duplicate = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toEqual({ code: 'BILLING_SUBSCRIPTION_EXISTS' });
+  });
+
+  it('troca de plano atualiza valor no Asaas e mantém o teste', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(existingSubscription), {
+        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'equipe'
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'trialing', planCode: 'equipe', priceCents: 7990
+    });
+    const updateCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
+    expect(updateCall?.[1]?.method).toBe('PUT');
+    expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({
+      billingType: 'PIX', value: 79.9, cycle: 'MONTHLY'
+    });
+  });
+
+  it('cancelar remove no Asaas e grava canceled; repetir é idempotente', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'active' })),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ deleted: true })
+    });
+    const response = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: 'canceled', planCode: 'essencial' });
+    const deleteCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
+    expect(deleteCall?.[1]?.method).toBe('DELETE');
+
+    vi.mocked(fetch).mockClear();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'canceled' }))
+    });
+    const again = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
+    expect(again.status).toBe(200);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('falha ao gravar no banco cancela a assinatura órfã no Asaas', async () => {
+    routeFetch({
+      '/auth/v1/user': () => json({ id: OWNER_ID, email: 'dono@example.test' }),
+      'billing_owner_context': () => json(ownerContext(null)),
+      'billing_get_plan': () => json(plan),
+      'billing_upsert_subscription': () => json({ message: 'BILLING_BARBER_LIMIT_EXCEEDED' }, 400),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(422);
+    const deleteCall = vi.mocked(fetch).mock.calls
+      .find(([, init]) => init?.method === 'DELETE');
+    expect(String(deleteCall?.[0])).toContain('/v3/subscriptions/sub_123');
+  });
+});
+
+describe('billing webhook endpoint', () => {
+  beforeEach(() => {
+    process.env.SUPABASE_URL = 'https://project.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-test-key';
+    process.env.ASAAS_WEBHOOK_TOKEN = WEBHOOK_TOKEN;
+    vi.stubGlobal('fetch', vi.fn());
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.ASAAS_WEBHOOK_TOKEN;
+  });
+
+  const webhookRequest = (body: unknown, token: string | null = WEBHOOK_TOKEN) => new Request(
+    'https://example.test/api/billing/webhook',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { 'asaas-access-token': token } : {})
+      },
+      body: JSON.stringify(body)
+    }
+  );
+
+  const paidEvent = {
+    id: 'evt_123',
+    event: 'PAYMENT_CONFIRMED',
+    payment: {
+      id: 'pay_123', subscription: 'sub_123',
+      externalReference: SHOP_ID, dueDate: '2026-12-31', status: 'CONFIRMED'
+    }
+  };
+
+  it('sem token configurado falha fechado; token errado é 401 sem processar', async () => {
+    delete process.env.ASAAS_WEBHOOK_TOKEN;
+    expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(503);
+
+    process.env.ASAAS_WEBHOOK_TOKEN = WEBHOOK_TOKEN;
+    expect((await webhookHandler(webhookRequest(paidEvent, 'token-errado'))).status).toBe(401);
+    expect((await webhookHandler(webhookRequest(paidEvent, null))).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('evento pago chama a RPC idempotente com assinatura, tenant e vencimento', async () => {
+    routeFetch({
+      'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+    });
+    const response = await webhookHandler(webhookRequest(paidEvent));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, result: 'processed' });
+    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(rpcBody).toEqual({
+      p_event_id: 'evt_123',
+      p_event_type: 'PAYMENT_CONFIRMED',
+      p_asaas_subscription_id: 'sub_123',
+      p_external_reference: SHOP_ID,
+      p_due_date: '2026-12-31'
+    });
+  });
+
+  it('evento repetido/desconhecido responde 200; falha nossa responde 503 p/ reenvio', async () => {
+    routeFetch({
+      'billing_apply_webhook_event': () => json({ result: 'duplicate', status: null })
+    });
+    const duplicate = await webhookHandler(webhookRequest(paidEvent));
+    expect(duplicate.status).toBe(200);
+    expect(await duplicate.json()).toEqual({ received: true, result: 'duplicate' });
+
+    routeFetch({ 'billing_apply_webhook_event': () => json({ message: 'db down' }, 500) });
+    expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(503);
+  });
+
+  it('evento de assinatura excluída e payload inválido', async () => {
+    routeFetch({
+      'billing_apply_webhook_event': () => json({ result: 'processed', status: 'canceled' })
+    });
+    const response = await webhookHandler(webhookRequest({
+      id: 'evt_456',
+      event: 'SUBSCRIPTION_DELETED',
+      subscription: { id: 'sub_123', externalReference: SHOP_ID }
+    }));
+    expect(response.status).toBe(200);
+    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(rpcBody.p_asaas_subscription_id).toBe('sub_123');
+    expect(rpcBody.p_due_date).toBeNull();
+
+    expect((await webhookHandler(webhookRequest({ event: 'PAYMENT_CONFIRMED' }))).status)
+      .toBe(400);
+  });
+});
