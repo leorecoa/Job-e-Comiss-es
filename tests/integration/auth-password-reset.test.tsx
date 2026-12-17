@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   resetPasswordForEmail: vi.fn(),
@@ -42,6 +42,10 @@ describe('password reset service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal('window', { location: { origin: 'https://app.example.test' } });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
   it('sends the recovery email pointing to the reset route on the current origin', async () => {

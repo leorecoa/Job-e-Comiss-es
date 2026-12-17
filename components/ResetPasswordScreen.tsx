@@ -27,7 +27,7 @@ interface ResetPasswordScreenProps {
 export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loading, session }) => {
   const linkHasError = typeof window === 'undefined'
     ? false
-    : hasAuthCallbackError(window.location.search, window.location.hash);
+    : hasAuthCallbackError(window.location.search ?? '', window.location.hash ?? '');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [submitting, setSubmitting] = useState(false);
