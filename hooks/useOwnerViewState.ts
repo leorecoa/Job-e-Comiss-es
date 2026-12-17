@@ -8,8 +8,8 @@ import {
  * Estado de navegação e filtros do painel do dono: modo de visão
  * (diário/mensal), aba ativa, seção de gestão e filtros de barbeiro.
  * Extraído do App.tsx sem mudança de comportamento (etapa 3 da quebra gradual).
- * A seleção de data/mês operacional e financeiro ficou no App.tsx por
- * depender de tenant e timezone.
+ * A seleção de data/mês operacional e financeiro fica em
+ * hooks/useOwnerDateSelection.ts (etapa 7).
  */
 export const useOwnerViewState = () => {
   const initialOwnerNavigation = getOwnerNavigationRoute(window.location.hash);

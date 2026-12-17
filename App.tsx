@@ -2,7 +2,7 @@
 import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { Client, ClientFormData, Vale, ValeFormData, AppSettings, ServiceType, ClientType, UserProfile, Appointment, AppointmentStatus, BarberOption, Service, Barbershop } from './types';
 import { formatCurrency, formatTime, generateId, generateAndDownloadCSV, calculateClientCommission, getOperationalVales, getFinancialBarberKey, resolveOwnerScopedBarbershopId } from './utils';
-import { addCalendarDays, financialDateKey, financialMonthKey, financialToday, formatCalendarDate, formatFinancialTime, inFinancialRange, resolveFinancialTimezone } from './utils/financialTimezone';
+import { addCalendarDays, financialDateKey, formatCalendarDate, formatFinancialTime, inFinancialRange } from './utils/financialTimezone';
 import { 
   BarbershopBrandingImageType,
   BarbershopBrandingInput,
@@ -29,6 +29,7 @@ import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
 import { useOwnerViewState } from './hooks/useOwnerViewState';
+import { useOwnerDateSelection } from './hooks/useOwnerDateSelection';
 import { useSplashScreen } from './hooks/useSplashScreen';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
@@ -94,7 +95,6 @@ import {
   type OwnerMainSection
 } from './utils/ownerNavigation';
 import {
-  getCurrentMonthString,
   getInitialAppointments,
   getInitialAppSettings,
   getInitialClients,
@@ -164,10 +164,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     selectedBarberFilter, setSelectedBarberFilter,
     selectedScheduleBarber, setSelectedScheduleBarber
   } = useOwnerViewState();
-  const [localSelectedDate, setLocalSelectedDate] = useState<string>(getTodayString());
-  const [operationalSelection, setOperationalSelection] = useState<{ tenantId: string | undefined; day: string } | null>(null);
-  const [localSelectedMonth, setLocalSelectedMonth] = useState<string>(getCurrentMonthString());
-  const [financialSelection, setFinancialSelection] = useState<{ context: string; day?: string; month?: string }>({ context: '' });
   
   // Estado de interface (modais, tour e notificações) — hooks/useAppUiState.ts
   const {
@@ -184,29 +180,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const [isAuthLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
   const [ownerBarbershop, setOwnerBarbershop] = useState<Barbershop | null>(null);
-  const remoteOwnerCalendar = !shouldUseLocalFallback && authSession?.role === 'owner';
-  const selectedDate = remoteOwnerCalendar
-    ? operationalSelection?.tenantId === authSession?.barbershopId && operationalSelection
-      ? operationalSelection.day
-      : ownerBarbershop?.operationalTimezone ? operationalDate(new Date().toISOString(), ownerBarbershop.operationalTimezone) : ''
-    : localSelectedDate;
-  const setSelectedDate = (day: string) => {
-    if (remoteOwnerCalendar) setOperationalSelection({ tenantId: authSession?.barbershopId, day });
-    else setLocalSelectedDate(day);
-  };
-  const financialTimezone = resolveFinancialTimezone(shouldUseLocalFallback ? null : ownerBarbershop?.financialTimezone);
-  const financialContext = `${authSession?.barbershopId || ''}:${financialTimezone || 'browser-fallback'}`;
-  const currentFinancialSelection = financialSelection.context === financialContext ? financialSelection : undefined;
-  const financialDate = shouldUseLocalFallback ? selectedDate : currentFinancialSelection?.day ?? financialToday(financialTimezone);
-  const selectedMonth = shouldUseLocalFallback ? localSelectedMonth : currentFinancialSelection?.month ?? financialMonthKey(Date.now(), financialTimezone);
-  const setFinancialDate = (day: string) => {
-    if (shouldUseLocalFallback) setSelectedDate(day);
-    else setFinancialSelection({ ...currentFinancialSelection, context: financialContext, day });
-  };
-  const setSelectedMonth = (month: string) => {
-    if (shouldUseLocalFallback) setLocalSelectedMonth(month);
-    else setFinancialSelection({ ...currentFinancialSelection, context: financialContext, month });
-  };
+  // Seleção de data/mês operacional e financeiro — hooks/useOwnerDateSelection.ts
+  const {
+    selectedDate, setSelectedDate, financialTimezone,
+    financialDate, selectedMonth, setFinancialDate, setSelectedMonth
+  } = useOwnerDateSelection({
+    shouldUseLocalFallback,
+    authRole: authSession?.role,
+    authBarbershopId: authSession?.barbershopId,
+    ownerOperationalTimezone: ownerBarbershop?.operationalTimezone,
+    ownerFinancialTimezone: ownerBarbershop?.financialTimezone
+  });
   const [isOwnerBarbershopLoading, setOwnerBarbershopLoading] = useState(false);
   const [ownerBarbershopError, setOwnerBarbershopError] = useState<string | null>(null);
   const [ownerBarbershopSuccess, setOwnerBarbershopSuccess] = useState<string | null>(null);
