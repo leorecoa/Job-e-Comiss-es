@@ -93,6 +93,39 @@
   color: var(--color-foreground);
 }
 
+/* Booking público (etapa D): respiro para o rodapé fixo do celular não
+   cobrir o fim da página; no desktop o botão volta ao fluxo do formulário. */
+.ui-public-booking-page {
+  padding-bottom: 8rem;
+}
+
+.ui-public-booking-footer {
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 -12px 32px rgb(52 45 34 / 0.14);
+  padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
+}
+
+@media (max-width: 63.99rem) {
+  /* O rodapé fixo não pode cobrir o campo/botão para onde a página rolou. */
+  .ui-public-booking-page :is(button, input, textarea, select, a, #booking-flow) {
+    scroll-margin-bottom: 7rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .ui-public-booking-page {
+    padding-bottom: 2rem;
+  }
+
+  .ui-public-booking-footer {
+    border-top: 0;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
 .ui-public-hero {
   border: 1px solid #4b463d;
   background: #292722;

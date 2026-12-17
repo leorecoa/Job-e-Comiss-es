@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle, MapPin, MessageCircle, Phone, Scissors } from 'lucide-react';
+import { Check, CheckCircle, MapPin, MessageCircle, Phone, Scissors } from 'lucide-react';
 import { Appointment, AppSettings, BarberOption, Barbershop, Service, UserProfile } from '../types';
 import { getBarbershopBySlug } from '../services/barbershopRepository';
 import { listPublicAvailability } from '../services/appointmentRepository';
@@ -21,6 +21,7 @@ import {
 } from '../scheduling';
 import { formatCurrency, generateId } from '../utils';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
+import { BRAZILIAN_WHATSAPP_ERROR, formatBrazilianWhatsApp, getBrazilianLocalDigits } from '../utils/brazilianPhone';
 
 // Cloudflare Turnstile (Camada 2 anti-robô): script oficial carregado via CDN, sem dependência npm.
 type TurnstileApi = {
@@ -309,6 +310,97 @@ export const getPublicBookingSummary = (
   ready: Boolean(barber?.id && service?.id && slot)
 });
 
+export type PublicBookingDateShortcut = {
+  key: 'today' | 'tomorrow' | 'saturday';
+  label: string;
+  date: string;
+  dateLabel: string;
+  /** Só é true quando os horários da barbearia são conhecidos nesta tela. */
+  closed: boolean;
+  hoursLabel: string | null;
+};
+
+const addDaysToDateString = (dateInput: string, days: number): string => {
+  const [year, month, day] = dateInput.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+};
+
+/**
+ * Atalhos Hoje / Amanhã / Sábado (o sábado desta semana; se hoje é sábado, hoje).
+ * `businessHours` só deve vir preenchido quando os horários exibidos nesta tela
+ * são os reais da barbearia: aí dia fechado aparece como fechado e o botão
+ * desabilita. Sem horários conhecidos, o atalho só escolhe a data e quem diz
+ * se há atendimento é a consulta de disponibilidade, como já acontecia.
+ */
+export const getPublicBookingDateShortcuts = (
+  today: string,
+  businessHours?: Barbershop['businessHours'] | null
+): PublicBookingDateShortcut[] => {
+  const [year, month, day] = today.split('-').map(Number);
+  if (!year || !month || !day) return [];
+
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const daysUntilSaturday = (6 - weekday + 7) % 7;
+  const shortcuts: Array<Omit<PublicBookingDateShortcut, 'dateLabel' | 'closed' | 'hoursLabel'>> = [
+    { key: 'today', label: 'Hoje', date: today },
+    { key: 'tomorrow', label: 'Amanhã', date: addDaysToDateString(today, 1) },
+    { key: 'saturday', label: 'Sábado', date: addDaysToDateString(today, daysUntilSaturday) }
+  ];
+
+  return shortcuts.map((shortcut) => {
+    const [, shortcutMonth, shortcutDay] = shortcut.date.split('-');
+    const workday = businessHours ? getPublicBookingWorkdayForDate(shortcut.date, businessHours) : null;
+    return {
+      ...shortcut,
+      dateLabel: `${shortcutDay}/${shortcutMonth}`,
+      closed: Boolean(businessHours) && !workday,
+      hoursLabel: workday ? `${workday.start}–${workday.end}` : null
+    };
+  });
+};
+
+/**
+ * Erro amigável do WhatsApp do cliente, no campo. Segue exatamente a regra que
+ * a validação existente já aplica (DDD + número = 10 ou 11 dígitos, sem o 55);
+ * a normalização enviada continua sendo só dígitos, como antes.
+ */
+export const getPublicBookingPhoneError = (value: string): string | null => {
+  const digits = getBrazilianLocalDigits(value);
+  if (!digits) return 'Informe seu WhatsApp com DDD, como (81) 99999-9999.';
+  if (digits.length !== 10 && digits.length !== 11) return BRAZILIAN_WHATSAPP_ERROR;
+  return null;
+};
+
+/** Resumo curto do rodapé fixo no celular: serviço + preço e data/horário. */
+export const getPublicBookingStickySummary = ({
+  service,
+  slot,
+  dateLabel
+}: {
+  service: Service | undefined;
+  slot: TimeSlot | null;
+  dateLabel: string;
+}): { title: string; detail: string } => {
+  if (service && slot) {
+    return {
+      title: `${service.name} · ${formatCurrency(service.price)}`,
+      detail: `${dateLabel} às ${slot.label}`
+    };
+  }
+  if (service) {
+    return {
+      title: `${service.name} · ${formatCurrency(service.price)}`,
+      detail: 'Escolha um horário para continuar'
+    };
+  }
+  if (slot) {
+    return { title: 'Escolha um serviço', detail: `${dateLabel} às ${slot.label}` };
+  }
+  return { title: 'Sua reserva', detail: 'Escolha serviço e horário' };
+};
+
 export type PublicBookingReadiness = {
   ready: boolean;
   issues: string[];
@@ -527,6 +619,7 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
+  const [clientPhoneTouched, setClientPhoneTouched] = useState(false);
   const [notes, setNotes] = useState('');
   // Camada 1 anti-robô: campo-armadilha invisível e instante em que o formulário foi exibido.
   const [website, setWebsite] = useState('');
@@ -770,13 +863,29 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
     hasBarber: Boolean(selectedBarber?.id),
     hasService: Boolean(selectedService?.id),
     hasSlot: Boolean(selectedSlot),
-    hasClient: Boolean(clientName.trim() && clientPhone.trim()),
-    hasReadyToConfirm: Boolean(selectedBarber?.id && selectedService?.id && selectedSlot && clientName.trim() && clientPhone.trim())
+    hasClient: Boolean(clientName.trim() && !getPublicBookingPhoneError(clientPhone)),
+    hasReadyToConfirm: Boolean(selectedBarber?.id && selectedService?.id && selectedSlot && clientName.trim() && !getPublicBookingPhoneError(clientPhone))
   }), [clientName, clientPhone, selectedBarber, selectedService, selectedSlot]);
   const bookingSummary = useMemo(
     () => getPublicBookingSummary(selectedBarber, selectedService, selectedSlot),
     [selectedBarber, selectedService, selectedSlot]
   );
+  const dateShortcuts = useMemo(
+    () => getPublicBookingDateShortcuts(
+      getTodayString(shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone),
+      // Horários reais só são conhecidos nesta tela no modo local configurado;
+      // no modo remoto quem responde pela disponibilidade é a API.
+      shouldUseLocalFallback && bookingReadiness.hasConfiguredBusinessHours
+        ? barbershop?.businessHours
+        : null
+    ),
+    [barbershop?.businessHours, barbershop?.operationalTimezone, bookingReadiness.hasConfiguredBusinessHours]
+  );
+  const stickySummary = useMemo(
+    () => getPublicBookingStickySummary({ service: selectedService, slot: selectedSlot, dateLabel: bookingDateLabel }),
+    [bookingDateLabel, selectedService, selectedSlot]
+  );
+  const clientPhoneError = clientPhoneTouched ? getPublicBookingPhoneError(clientPhone) : null;
   const selectedWorkday = useMemo(
     () => shouldUseLocalFallback && bookingReadiness.hasConfiguredBusinessHours
       ? getPublicBookingWorkdayForDate(date, barbershop?.businessHours)
@@ -965,6 +1074,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     setSelectedSlot(null);
     setClientName('');
     setClientPhone('');
+    setClientPhoneTouched(false);
     setNotes('');
     setWebsite('');
     formStartedAtRef.current = Date.now();
@@ -1041,7 +1151,7 @@ const handleSubmit = async (event: React.FormEvent) => {
   }
 
   return (
-    <div className="ui-public-shell min-h-screen p-4 md:p-8 font-sans">
+    <div className="ui-public-shell ui-public-booking-page min-h-screen p-4 md:p-8 font-sans">
       <div className="max-w-5xl mx-auto">
         <section className="ui-surface overflow-hidden rounded-3xl mb-5" aria-label="Sobre a barbearia">
           {branding.coverImageUrl && (
@@ -1147,12 +1257,17 @@ const handleSubmit = async (event: React.FormEvent) => {
                         aria-pressed={selected}
                         aria-label={`${selected ? 'Barbeiro selecionado' : 'Escolher barbeiro'}: ${barber.name}`}
                         onClick={() => handleBarberChange(barber.value)}
-                        className={`rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
+                        className={`relative rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
                         style={selected ? selectedCardStyle : undefined}
                       >
+                        {selected && (
+                          <span className="ui-owner-status-success absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
+                            <Check size={12} aria-hidden="true" /> Selecionado
+                          </span>
+                        )}
                         <span className="mb-3 block"><BarberPhoto barber={barber} size="booking" /></span>
                         <span className="block font-bold">{barber.name}</span>
-                        <span className="mt-1 block text-xs text-muted-foreground">{selected ? 'Selecionado' : 'Toque para escolher'}</span>
+                        <span className="mt-1 block text-xs text-muted-foreground">{selected ? 'Profissional escolhido para o atendimento' : 'Toque para escolher'}</span>
                       </button>
                     );
                   })}
@@ -1183,8 +1298,15 @@ const handleSubmit = async (event: React.FormEvent) => {
                             <span className="block font-bold">{service.name}</span>
                             <span className="mt-1 block text-xs text-muted-foreground">{service.durationMinutes} min</span>
                           </span>
-                          <span className="ui-owner-badge rounded-xl px-3 py-2 text-sm font-bold">
-                            {formatCurrency(service.price)}
+                          <span className="flex shrink-0 flex-col items-end gap-1.5">
+                            <span className="ui-owner-badge rounded-xl px-3 py-2 text-sm font-bold">
+                              {formatCurrency(service.price)}
+                            </span>
+                            {selected && (
+                              <span className="ui-owner-status-success inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
+                                <Check size={12} aria-hidden="true" /> Selecionado
+                              </span>
+                            )}
                           </span>
                         </span>
                       </button>
@@ -1232,6 +1354,31 @@ const handleSubmit = async (event: React.FormEvent) => {
             <div className="space-y-3">
               <SectionTitle step="03" title="Horário" description="Escolha data e horário livre." />
               <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Atalhos de data">
+                {dateShortcuts.map((shortcut) => {
+                  const selected = date === shortcut.date;
+                  return (
+                    <button
+                      key={shortcut.key}
+                      type="button"
+                      disabled={shortcut.closed}
+                      aria-pressed={selected}
+                      aria-label={`${shortcut.label}, ${shortcut.dateLabel}${shortcut.closed ? ', fechado' : shortcut.hoursLabel ? `, das ${shortcut.hoursLabel.replace('–', ' às ')}` : ''}`}
+                      onClick={() => { setDate(shortcut.date); setSelectedSlot(null); }}
+                      style={selected && !shortcut.closed ? selectedCardStyle : undefined}
+                      className={`min-h-[4.5rem] rounded-2xl border px-2 py-3 text-center text-foreground transition-all disabled:cursor-not-allowed disabled:opacity-60 ${selected && !shortcut.closed ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
+                    >
+                      <span className="block text-base font-bold">{shortcut.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{shortcut.dateLabel}</span>
+                      {(shortcut.closed || shortcut.hoursLabel) && (
+                        <span className="mt-0.5 block text-[11px] font-semibold text-muted-foreground">
+                          {shortcut.closed ? 'Fechado' : shortcut.hoursLabel}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="ui-owner-card rounded-2xl p-4" style={subtleAccentStyle}>
                 <label className="ui-label mb-1.5 block">Data</label>
                 <input type="date" required min={getTodayString(shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone)} value={date} onChange={(e) => { setDate(e.target.value); setSelectedSlot(null); }} className="ui-input w-full" />
@@ -1271,12 +1418,30 @@ const handleSubmit = async (event: React.FormEvent) => {
               <SectionTitle step="04" title="Seus dados" description="Informe nome e WhatsApp." />
               <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <label className="ui-label mb-1.5 block">Seu nome</label>
-                <input required value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome de quem vai ser atendido" className="ui-input w-full" />
+                <label htmlFor="public-booking-client-name" className="ui-label mb-1.5 block">Seu nome</label>
+                <input id="public-booking-client-name" required autoComplete="name" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome de quem vai ser atendido" className="ui-input w-full" />
               </div>
               <div>
-                <label className="ui-label mb-1.5 block">WhatsApp</label>
-                <input required value={clientPhone} onChange={(e) => setClientPhone(e.target.value)} placeholder="Ex: 81999999999" className="ui-input w-full" />
+                <label htmlFor="public-booking-client-phone" className="ui-label mb-1.5 block">WhatsApp</label>
+                <input
+                  id="public-booking-client-phone"
+                  type="tel"
+                  required
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(formatBrazilianWhatsApp(e.target.value))}
+                  onBlur={() => setClientPhoneTouched(true)}
+                  placeholder="(81) 99999-9999"
+                  aria-invalid={Boolean(clientPhoneError)}
+                  aria-describedby={clientPhoneError ? 'public-booking-client-phone-error' : undefined}
+                  className="ui-input w-full"
+                />
+                {clientPhoneError && (
+                  <p id="public-booking-client-phone-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-xl px-3 py-2 text-sm font-semibold">
+                    {clientPhoneError}
+                  </p>
+                )}
               </div>
               </div>
             </div>
@@ -1313,9 +1478,21 @@ const handleSubmit = async (event: React.FormEvent) => {
 
             {TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
 
-            <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="w-full disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold py-4 rounded-2xl shadow-lg">
-              {isSubmitting ? 'Confirmando...' : 'Reservar horário'}
-            </button>
+            {/* Rodapé fixo no celular: resumo + o único botão de confirmar do
+                formulário (sem duplicar envio). Honeypot e Turnstile ficam no
+                fluxo acima, exatamente como estavam. No desktop volta a ser o
+                botão largo no fim do formulário. */}
+            <div className="ui-public-booking-footer fixed inset-x-0 bottom-0 z-40 lg:static">
+              <div className="mx-auto flex w-full max-w-5xl items-center gap-3 lg:max-w-none">
+                <div className="min-w-0 flex-1 lg:hidden" aria-live="polite">
+                  <p className="truncate text-sm font-bold text-foreground">{stickySummary.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">{stickySummary.detail}</p>
+                </div>
+                <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="shrink-0 disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold px-5 py-4 rounded-2xl shadow-lg lg:w-full">
+                  {isSubmitting ? 'Confirmando...' : 'Reservar horário'}
+                </button>
+              </div>
+            </div>
           </form>
           <aside aria-label="Resumo da reserva" className="ui-surface rounded-3xl p-4 lg:sticky lg:top-5">
             <h2 className="font-display text-lg font-bold mb-3">Sua reserva</h2>
