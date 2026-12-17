@@ -1212,28 +1212,29 @@ test.describe('owner operational dashboard e2e', () => {
   test.describe('operational timezone configuration', () => {
     test.use({ timezoneId: 'America/New_York' });
 
-    for (const confirmed of [false, true]) {
-      test(`onboarding sends operational timezone only when confirmed=${confirmed}`, async ({ page }) => {
-        const network = await installOwnerSupabaseMocks(page, { profile: {
-          id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
-        }, barbershops: [] });
-        await signInAsOwner(page);
-        await expect(page.getByLabel('Fuso horário da agenda (opcional)')).toHaveValue('America/New_York');
-        expect(network.onboardingRequests).toHaveLength(0);
-        await page.getByLabel('Nome da barbearia').fill('Operational Shop');
-        if (confirmed) await page.getByLabel('Confirmo o fuso horário da agenda da barbearia').check();
-        await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
-        await page.waitForURL(url => url.pathname === '/');
-        await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
-        const payload = network.onboardingRequests[0].body;
-        if (confirmed) expect(payload).toMatchObject({ p_operational_timezone: 'America/New_York', p_financial_timezone: null });
-        else expect(payload).not.toHaveProperty('p_operational_timezone');
-        await openOwnerManagement(page);
-        await expect(page.getByText(confirmed ? 'Timezone operacional atual: America/New_York' : 'Não configurado', { exact: true })).toBeVisible();
-        expect(network.operationalTimezoneRequests).toHaveLength(0);
-        expect(network.financialTimezoneRequests).toHaveLength(0);
+    test('onboarding detects the operational timezone automatically without asking', async ({ page }) => {
+      const network = await installOwnerSupabaseMocks(page, { profile: {
+        id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
+      }, barbershops: [] });
+      await signInAsOwner(page);
+      await expect(page.getByLabel('Fuso horário da agenda (opcional)')).toHaveCount(0);
+      expect(network.onboardingRequests).toHaveLength(0);
+      await page.getByLabel('Nome da barbearia').fill('Operational Shop');
+      await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Copiar link', exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Mandar no WhatsApp', exact: true })).toBeVisible();
+      expect(network.onboardingRequests[0].body).toMatchObject({
+        p_operational_timezone: 'America/New_York', p_financial_timezone: 'America/New_York'
       });
-    }
+      await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
+      await page.waitForURL(url => url.pathname === '/');
+      await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
+      await openOwnerManagement(page);
+      await expect(page.getByText('Timezone operacional atual: America/New_York', { exact: true })).toBeVisible();
+      expect(network.operationalTimezoneRequests).toHaveLength(0);
+      expect(network.financialTimezoneRequests).toHaveLength(0);
+    });
 
     test('explicit settings save and subsequent edit survive reload independently of finance', async ({ page }) => {
       const duplicateKeys: string[] = [];
@@ -1269,32 +1270,30 @@ test.describe('owner operational dashboard e2e', () => {
   test.describe('financial timezone configuration', () => {
     test.use({ timezoneId: 'America/New_York' });
 
-    for (const confirmed of [false, true]) {
-      test(`onboarding persists timezone only when confirmed=${confirmed}`, async ({ page }) => {
-        const failedRequests: string[] = [];
-        page.on('requestfailed', request => failedRequests.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`));
-        const network = await installOwnerSupabaseMocks(page, { profile: {
-          id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
-        }, barbershops: [] });
-        await signInAsOwner(page);
-        await expect(page.getByLabel('Fuso horário dos relatórios financeiros (opcional)')).toHaveValue('America/New_York');
-        expect(network.onboardingRequests).toHaveLength(0);
-        await page.getByLabel('Nome da barbearia').fill('Timezone Shop');
-        if (confirmed) await page.getByLabel('Confirmo o fuso horário financeiro da barbearia').check();
-        const financialLoaded = page.waitForResponse(response => response.url().includes('/rest/v1/financial_records'));
-        await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
-        await page.waitForURL(url => url.pathname === '/');
-        await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
-        await (await financialLoaded).finished();
-        if (confirmed) expect(network.onboardingRequests[0].body).toHaveProperty('p_financial_timezone', 'America/New_York');
-        else expect(network.onboardingRequests[0].body).not.toHaveProperty('p_financial_timezone');
-        await openOwnerManagement(page);
-        await expect(page.getByText(confirmed ? 'Timezone atual: America/New_York' : 'Timezone financeira não configurada', { exact: true })).toBeVisible();
-        expect(network.financialTimezoneRequests).toHaveLength(0);
-        // The existing onboarding redirect cancels in-flight requests from the old page.
-        expect(failedRequests.filter(failure => !failure.endsWith(': net::ERR_ABORTED'))).toEqual([]);
-      });
-    }
+    test('onboarding detects the financial timezone automatically without asking', async ({ page }) => {
+      const failedRequests: string[] = [];
+      page.on('requestfailed', request => failedRequests.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`));
+      const network = await installOwnerSupabaseMocks(page, { profile: {
+        id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
+      }, barbershops: [] });
+      await signInAsOwner(page);
+      await expect(page.getByLabel('Fuso horário dos relatórios financeiros (opcional)')).toHaveCount(0);
+      expect(network.onboardingRequests).toHaveLength(0);
+      await page.getByLabel('Nome da barbearia').fill('Timezone Shop');
+      const financialLoaded = page.waitForResponse(response => response.url().includes('/rest/v1/financial_records'));
+      await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
+      expect(network.onboardingRequests[0].body).toHaveProperty('p_financial_timezone', 'America/New_York');
+      await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
+      await page.waitForURL(url => url.pathname === '/');
+      await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
+      await (await financialLoaded).finished();
+      await openOwnerManagement(page);
+      await expect(page.getByText('Timezone atual: America/New_York', { exact: true })).toBeVisible();
+      expect(network.financialTimezoneRequests).toHaveLength(0);
+      // Going to the panel reloads the app and cancels in-flight requests from the old page.
+      expect(failedRequests.filter(failure => !failure.endsWith(': net::ERR_ABORTED'))).toEqual([]);
+    });
 
     test('existing null requires confirmation and saved timezone survives reload and login', async ({ page }) => {
       const network = await installOwnerSupabaseMocks(page);
@@ -1420,15 +1419,21 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByRole('heading', { name: 'Crie sua barbearia' })).toBeVisible();
     await page.getByLabel('Nome da barbearia').fill('Barbearia Atomic');
     await page.getByLabel('Endereço do seu link de agendamento').fill('barbearia-atomic');
-    await page.getByLabel('Telefone').fill('81999999999');
+    await expect(page.getByLabel('Telefone', { exact: true })).toHaveCount(0);
     await page.getByLabel('WhatsApp').fill('81999999999');
+    await expect(page.getByLabel('WhatsApp')).toHaveValue('(81) 99999-9999');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
+    await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
+    await expect(page.getByText(/\/book\/barbearia-atomic/)).toBeVisible();
+    await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
     expect(network.onboardingRequests).toHaveLength(1);
     expect(network.onboardingRequests[0].body).toMatchObject({
       p_name: 'Barbearia Atomic',
-      p_slug: 'barbearia-atomic'
+      p_slug: 'barbearia-atomic',
+      p_whatsapp: '5581999999999',
+      p_phone: '5581999999999'
     });
   });
 
