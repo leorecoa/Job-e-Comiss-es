@@ -34,7 +34,7 @@ describe('limite de barbeiros do plano no catálogo (E3)', () => {
     expect(html).toContain('2 de 2 barbeiros ativos no plano Essencial');
     expect(html).toContain('troque para o plano Equipe');
     expect(html).toContain('Ver planos e trocar para o Equipe');
-    expect(html).toMatch(/aria-label="Adicionar barbeiro"[^>]*disabled=""/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Adicionar barbeiro"|<button[^>]*aria-label="Adicionar barbeiro"[^>]*disabled=""/);
   });
 
   it('abaixo do limite mostra a contagem sem travar', () => {
