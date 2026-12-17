@@ -67,6 +67,27 @@ import { TenantCommercialStateCard } from './components/TenantCommercialStateCar
 import { FinancialTimezoneSettings } from './components/FinancialTimezoneSettings';
 import { OperationalTimezoneSettings } from './components/OperationalTimezoneSettings';
 import {
+  AddClientModal,
+  AddValeModal,
+  AppointmentModal,
+  AuthScreen,
+  BarberDashboard,
+  BarbershopBrandingSettings,
+  DailySchedule,
+  DashboardCharts,
+  LoginScreen,
+  MonthlySummary,
+  OwnerBarberProfileLinking,
+  OwnerBarbershopOnboarding,
+  OwnerCatalogManager,
+  OwnerSetupChecklist,
+  ReportModal,
+  SettingsModal,
+  TourOverlay,
+  SectionFallback,
+  ViewFallback
+} from './components/lazyViews';
+import {
   getOwnerNavigationHash,
   getOwnerNavigationRoute,
   type ManagementSectionHash,
@@ -103,36 +124,6 @@ export {
   scopeOwnerAppointmentToTenant
 } from './utils/appBootstrap';
 export type { InternalAuthView } from './utils/appBootstrap';
-
-const AddClientModal = React.lazy(() => import('./components/AddClientModal').then((module) => ({ default: module.AddClientModal })));
-const AddValeModal = React.lazy(() => import('./components/AddValeModal').then((module) => ({ default: module.AddValeModal })));
-const AppointmentModal = React.lazy(() => import('./components/AppointmentModal').then((module) => ({ default: module.AppointmentModal })));
-const AuthScreen = React.lazy(() => import('./components/AuthScreen').then((module) => ({ default: module.AuthScreen })));
-const BarberDashboard = React.lazy(() => import('./components/BarberDashboard').then((module) => ({ default: module.BarberDashboard })));
-const BarbershopBrandingSettings = React.lazy(() => import('./components/BarbershopBrandingSettings').then((module) => ({ default: module.BarbershopBrandingSettings })));
-const DailySchedule = React.lazy(() => import('./components/DailySchedule').then((module) => ({ default: module.DailySchedule })));
-const DashboardCharts = React.lazy(() => import('./components/DashboardCharts').then((module) => ({ default: module.DashboardCharts })));
-const LoginScreen = React.lazy(() => import('./components/LoginScreen').then((module) => ({ default: module.LoginScreen })));
-const MonthlySummary = React.lazy(() => import('./components/MonthlySummary').then((module) => ({ default: module.MonthlySummary })));
-const OwnerBarberProfileLinking = React.lazy(() => import('./components/OwnerBarberProfileLinking').then((module) => ({ default: module.OwnerBarberProfileLinking })));
-const OwnerBarbershopOnboarding = React.lazy(() => import('./components/OwnerBarbershopOnboarding').then((module) => ({ default: module.OwnerBarbershopOnboarding })));
-const OwnerCatalogManager = React.lazy(() => import('./components/OwnerCatalogManager').then((module) => ({ default: module.OwnerCatalogManager })));
-const OwnerSetupChecklist = React.lazy(() => import('./components/OwnerSetupChecklist').then((module) => ({ default: module.OwnerSetupChecklist })));
-const ReportModal = React.lazy(() => import('./components/ReportModal').then((module) => ({ default: module.ReportModal })));
-const SettingsModal = React.lazy(() => import('./components/SettingsModal').then((module) => ({ default: module.SettingsModal })));
-const TourOverlay = React.lazy(() => import('./components/TourOverlay').then((module) => ({ default: module.TourOverlay })));
-
-const ViewFallback = () => (
-  <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-    Carregando...
-  </div>
-);
-
-const SectionFallback = () => (
-  <div className="ui-owner-card mb-6 text-sm">
-    Carregando...
-  </div>
-);
 
 const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSession }) => {
   const pathname = window.location.pathname;
