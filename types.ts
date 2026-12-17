@@ -99,8 +99,8 @@ export interface Appointment {
   endAt: string;
   status: AppointmentStatus;
   notes?: string;
-  // Camada 1 anti-robô do booking público: só viaja até a API, não é salvo no banco.
-  publicBookingAntiSpam?: { website?: string; formStartedAt?: number };
+  // Anti-robô do booking público (Camadas 1 e 2): só viaja até a API, não é salvo no banco.
+  publicBookingAntiSpam?: { website?: string; formStartedAt?: number; turnstileToken?: string };
   createdAt: string;
   updatedAt: string;
 }

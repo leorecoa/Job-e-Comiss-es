@@ -25,6 +25,7 @@ describe('public booking Vercel proxy', () => {
     vi.unstubAllGlobals();
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    delete process.env.TURNSTILE_SECRET_KEY;
   });
 
   it('creation accepts only POST and is never cacheable', async () => {
@@ -184,5 +185,50 @@ describe('public booking Vercel proxy', () => {
     expect(response.status).toBe(201);
     const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body));
     expect(rpcBody.p_client_phone).toBe('81999990000');
+  });
+
+  it('without Turnstile secret keeps the current flow (no token required)', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validPayload)
+    }));
+    expect(response.status).toBe(201);
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
+  });
+
+  it('with Turnstile secret accepts a valid token and then calls the RPC', async () => {
+    process.env.TURNSTILE_SECRET_KEY = 'test-secret';
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, turnstileToken: 'valid-token' })
+    }));
+    expect(response.status).toBe(201);
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    const verifyBody = String(vi.mocked(fetch).mock.calls[0]?.[1]?.body);
+    expect(verifyBody).toContain('response=valid-token');
+    expect(vi.mocked(fetch).mock.calls[1]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
+  });
+
+  it('with Turnstile secret rejects missing or invalid token without calling the RPC', async () => {
+    process.env.TURNSTILE_SECRET_KEY = 'test-secret';
+    const missing = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(validPayload)
+    }));
+    expect(missing.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ success: false }), { status: 200 }));
+    const invalid = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...validPayload, turnstileToken: 'bad-token' })
+    }));
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toEqual({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });

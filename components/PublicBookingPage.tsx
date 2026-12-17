@@ -22,6 +22,17 @@ import {
 import { formatCurrency, generateId } from '../utils';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 
+// Cloudflare Turnstile (Camada 2 anti-robô): script oficial carregado via CDN, sem dependência npm.
+type TurnstileApi = {
+  render: (container: HTMLElement, options: Record<string, unknown>) => string;
+  reset: (widgetId?: string) => void;
+  remove: (widgetId?: string) => void;
+};
+declare global {
+  interface Window { turnstile?: TurnstileApi }
+}
+const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+
 interface PublicBookingPageProps {
   settings: AppSettings;
   appointments: Appointment[];
@@ -520,6 +531,54 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   // Camada 1 anti-robô: campo-armadilha invisível e instante em que o formulário foi exibido.
   const [website, setWebsite] = useState('');
   const formStartedAtRef = useRef(Date.now());
+  // Turnstile: token em estado; widget só existe se a site key estiver configurada.
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+  const resetTurnstile = () => {
+    setTurnstileToken('');
+    if (turnstileWidgetIdRef.current && window.turnstile) {
+      try { window.turnstile.reset(turnstileWidgetIdRef.current); } catch { /* widget já removido */ }
+    }
+  };
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY) return;
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile || turnstileWidgetIdRef.current) return;
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'auto',
+        language: 'pt-BR',
+        callback: (token: string) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(''),
+        'error-callback': () => setTurnstileToken('')
+      });
+    };
+    // O formulário só aparece depois de carregar a barbearia; tenta renderizar até o container existir.
+    const retry = window.setInterval(() => {
+      renderWidget();
+      if (turnstileWidgetIdRef.current) window.clearInterval(retry);
+    }, 500);
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const script = document.createElement('script');
+      script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      script.async = true;
+      script.defer = true;
+      script.onload = renderWidget;
+      document.head.appendChild(script);
+    }
+    return () => {
+      cancelled = true;
+      window.clearInterval(retry);
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        try { window.turnstile.remove(turnstileWidgetIdRef.current); } catch { /* já removido */ }
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, []);
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [loadingBarbershop, setLoadingBarbershop] = useState(false);
   const [barbershopError, setBarbershopError] = useState<string | null>(null);
@@ -863,7 +922,12 @@ const handleSubmit = async (event: React.FormEvent) => {
     return;
   }
 
-  const appointment = { ...createPublicAppointment(input, generateId()), publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current } };
+  if (TURNSTILE_SITE_KEY && !turnstileToken) {
+    setErrors(['Confirme que você não é um robô para continuar.']);
+    return;
+  }
+
+  const appointment = { ...createPublicAppointment(input, generateId()), publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined } };
 
   
 
@@ -874,9 +938,11 @@ const handleSubmit = async (event: React.FormEvent) => {
     await onCreateAppointment(appointment);
     setCreatedAppointment(appointment);
     setErrors([]);
+    resetTurnstile();
   } catch (error) {
     logOperationalError('public-booking:submit', error);
     setErrors([getPublicBookingSubmissionErrorMessage(error)]);
+    resetTurnstile();
   } finally {
     submissionInFlightRef.current = false;
     setSubmitting(false);
@@ -902,6 +968,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     setNotes('');
     setWebsite('');
     formStartedAtRef.current = Date.now();
+    resetTurnstile();
   };
 
   if (loadingBarbershop) {
@@ -1243,6 +1310,8 @@ const handleSubmit = async (event: React.FormEvent) => {
                 Revise os dados antes de confirmar. Esta etapa reserva o horário, mas não confirma pagamento online.
               </p>
             </div>}
+
+            {TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
 
             <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="w-full disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold py-4 rounded-2xl shadow-lg">
               {isSubmitting ? 'Confirmando...' : 'Reservar horário'}

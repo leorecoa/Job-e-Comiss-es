@@ -66,3 +66,40 @@ reduce that read-only risk. A second slots rule may be added after a plan change
 or demonstrated traffic need. The additional 20-per-hour creation rule is also
 deferred. PostgreSQL still enforces tenant scope, cooldown, active-booking
 limit, advisory locking, time validation, and slot conflict handling.
+
+## Cloudflare Turnstile (Camada 2 anti-robô)
+
+O booking público tem uma segunda camada anti-robô: o Cloudflare Turnstile
+(CAPTCHA invisível na maioria dos casos). Ela fica **desligada até as chaves
+serem configuradas** — sem chave, o formulário e a API funcionam como hoje.
+Com as chaves, o cliente resolve a verificação no formulário e o servidor
+confirma o token antes de criar o agendamento; sem token válido, recusa.
+
+### Criar as chaves (conta grátis)
+
+1. Crie uma conta gratuita em https://dash.cloudflare.com (não precisa mover
+   o domínio para a Cloudflare).
+2. No menu, abra **Turnstile** e clique em **Add widget**.
+3. Nome: `job-e-comissoes-booking`. Domínios: `job-e-comiss-es.vercel.app`
+   (e o domínio próprio, quando existir). Modo: **Managed**.
+4. Copie a **Site Key** e a **Secret Key** que a Cloudflare mostrar.
+   A Secret Key é sigilosa: nunca cole em chat, código ou print.
+
+### Configurar na Vercel
+
+Em Project → Settings → Environment Variables, adicione nos ambientes
+**Preview** e **Production**:
+
+- `VITE_TURNSTILE_SITE_KEY` = Site Key (pública, vai para o navegador).
+- `TURNSTILE_SECRET_KEY` = Secret Key (só servidor; **sem** prefixo `VITE_`).
+
+Depois faça um novo deploy (variável `VITE_` só entra em build novo).
+
+### Validar
+
+1. Abra `/book/<slug>` e confirme que a caixa de verificação aparece antes
+   do botão "Reservar horário".
+2. Faça um agendamento de teste: deve concluir normalmente.
+3. Tente enviar sem resolver a verificação: o formulário pede a confirmação.
+4. Rollback rápido: remover `TURNSTILE_SECRET_KEY` (e redeploy) desliga a
+   exigência no servidor na hora, sem mexer no código.
