@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AuthLayout, Button, InlineNotice, Surface } from './ui';
-import { getCurrentAuthSession, signInWithPassword, signOut, signUpWithPassword, type AuthSession } from '../services/authRepository';
+import { getCurrentAuthSession, requestPasswordReset, signInWithPassword, signOut, signUpWithPassword, type AuthSession } from '../services/authRepository';
 import { acceptTeamInvitation, getTeamInvitationErrorMessage, INVITATIONS_ONLINE_ONLY } from '../services/teamInvitationRepository';
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { captureInvitation, type InvitationMemory } from '../utils/invitationBootstrap';
@@ -182,6 +182,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
     </Surface>
     {online && !loading && !session && !missing && !invalidated && !pendingConfirmation && <React.Suspense fallback={<p role="status">Carregando acesso...</p>}><AuthScreen embedded signupRole="barber" loading={busy}
       onSignIn={(email, password) => authenticate(email, password)}
-      onSignUp={(email, password, name) => authenticate(email, password, name)} /></React.Suspense>}
+      onSignUp={(email, password, name) => authenticate(email, password, name)}
+      onRequestPasswordReset={async (email) => { try { await requestPasswordReset(email); } catch { /* mensagem neutra na tela */ } }} /></React.Suspense>}
   </AuthLayout>;
 }

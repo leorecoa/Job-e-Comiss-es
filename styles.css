@@ -411,6 +411,130 @@
   text-underline-offset: 0.2em;
 }
 
+.ui-auth-link-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.ui-auth-forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.5rem;
+}
+
+.ui-password-field {
+  position: relative;
+}
+
+.ui-password-field .ui-input {
+  padding-right: 3rem;
+}
+
+.ui-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.ui-password-toggle:hover {
+  color: var(--color-foreground);
+}
+
+.ui-password-toggle:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent) !important;
+  outline-offset: 2px;
+}
+
+.ui-role-fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-role-fieldset legend {
+  margin-bottom: var(--space-field);
+  padding: 0;
+}
+
+.ui-role-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ui-role-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 1rem;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.ui-role-card:hover {
+  border-color: var(--color-accent);
+}
+
+.ui-role-card:has(input:checked) {
+  border-color: var(--color-accent);
+  background: var(--color-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.ui-role-card:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.ui-role-card-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  color: var(--color-accent);
+}
+
+.ui-role-card:has(input:checked) .ui-role-card-icon {
+  background: var(--color-surface);
+}
+
+.ui-role-card-text {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.ui-role-card-text strong {
+  color: var(--color-foreground);
+  font-size: 0.95rem;
+}
+
+.ui-role-card-text span {
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .ui-auth-brand strong,
 .ui-state-title {
   font-family: var(--font-heading);

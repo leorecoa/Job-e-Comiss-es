@@ -5,6 +5,7 @@ import {
   AppRole,
   AuthSession,
   getCurrentAuthSession,
+  requestPasswordReset,
   signInWithPassword,
   signOut as signOutAuth,
   signUpWithPassword
@@ -148,6 +149,19 @@ export const useAuthSession = ({
     }
   };
 
+  /**
+   * Pede o e-mail de recuperação sem mexer no estado de carregamento da
+   * sessão e sem revelar se o e-mail tem conta: a tela mostra sempre a
+   * mesma mensagem neutra, mesmo se o envio falhar.
+   */
+  const handleRequestPasswordReset = async (email: string) => {
+    try {
+      await requestPasswordReset(email);
+    } catch (error) {
+      logOperationalError('auth:password-reset-request', error);
+    }
+  };
+
   const handleLogout = async (confirmLogout = true) => {
     if (confirmLogout && !window.confirm('Deseja sair?')) return;
 
@@ -173,6 +187,7 @@ export const useAuthSession = ({
     handleAuthProfile,
     handleAuthSignIn,
     handleAuthSignUp,
+    handleRequestPasswordReset,
     handleLogout
   };
 };

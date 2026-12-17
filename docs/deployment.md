@@ -34,10 +34,12 @@ https://job-e-comiss-es.vercel.app
 
 Redirect URLs:
 https://job-e-comiss-es.vercel.app/auth/callback
+https://job-e-comiss-es.vercel.app/auth/reset-password
 http://localhost:4173/auth/callback
+http://localhost:4173/auth/reset-password
 ```
 
-O cadastro envia `emailRedirectTo` para `/auth/callback` na origem atual. O cliente usa fluxo implicit e processa a sessao antes de encaminhar o owner para onboarding ou painel. O rewrite SPA existente em `vercel.json` atende refresh direto nessa rota.
+O cadastro envia `emailRedirectTo` para `/auth/callback` na origem atual. O "Esqueci minha senha" envia `resetPasswordForEmail` com redirect para `/auth/reset-password` na origem atual, onde a pessoa define a nova senha; sem essa URL na lista acima, o link do e-mail cai na Site URL e a recuperação não funciona. O cliente usa fluxo implicit e processa a sessao antes de encaminhar o owner para onboarding ou painel. O rewrite SPA existente em `vercel.json` atende refresh direto nessa rota.
 
 Para testar Preview, adicione somente a URL exata do deploy Preview sob o dominio controlado da Vercel. Nao use wildcard amplo. A configuracao do Dashboard e um gate manual e nao e executada por esta alteracao.
 
