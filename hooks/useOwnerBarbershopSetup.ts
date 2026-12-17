@@ -59,6 +59,7 @@ export const useOwnerBarbershopSetup = ({
   const handleCreateOwnerBarbershop = async (input: {
     name: string;
     financialTimezone?: string;
+    operationalTimezone?: string;
     slug: string;
     phone?: string | null;
     address?: string | null;
