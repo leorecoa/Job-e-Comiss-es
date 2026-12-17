@@ -26,7 +26,8 @@ import {
 } from './scheduling';
 import { StatsCard } from './components/StatsCard';
 import { PublicBookingPage } from './components/PublicBookingPage';
-import { ToastContainer, ToastMessage, ToastType } from './components/Toast';
+import { ToastContainer } from './components/Toast';
+import { useAppUiState } from './hooks/useAppUiState';
 import type { TourStep } from './components/tourUtils';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from './services/appointmentRepository';
@@ -240,15 +241,15 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const [selectedBarberFilter, setSelectedBarberFilter] = useState<string>('TODOS');
   const [selectedScheduleBarber, setSelectedScheduleBarber] = useState<string>('');
   
-  // Modals State
-  const [isClientModalOpen, setClientModalOpen] = useState(false);
-  const [editingClient, setEditingClient] = useState<Client | null>(null);
-  const [isValeModalOpen, setValeModalOpen] = useState(false);
-  const [isAppointmentModalOpen, setAppointmentModalOpen] = useState(false);
-  const [editingAppointment, setEditingAppointment] = useState<Appointment | null>(null);
-  const [isAppointmentReadOnly, setAppointmentReadOnly] = useState(false);
-  const [isSettingsModalOpen, setSettingsModalOpen] = useState(false);
-  const [isReportModalOpen, setReportModalOpen] = useState(false);
+  // Estado de interface (modais, tour e notificações) — hooks/useAppUiState.ts
+  const {
+    isClientModalOpen, setClientModalOpen, editingClient, setEditingClient,
+    isValeModalOpen, setValeModalOpen, isAppointmentModalOpen, setAppointmentModalOpen,
+    editingAppointment, setEditingAppointment, isAppointmentReadOnly, setAppointmentReadOnly,
+    isSettingsModalOpen, setSettingsModalOpen, isReportModalOpen, setReportModalOpen,
+    isTourOpen, setTourOpen, isTourReopenRequested, setTourReopenRequested,
+    toasts, addToast, removeToast
+  } = useAppUiState();
   const [isAppointmentsLoading, setAppointmentsLoading] = useState(false);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
@@ -286,22 +287,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const [ownerCatalogServices, setOwnerCatalogServices] = useState<Service[]>([]);
   const [isOwnerCatalogLoading, setOwnerCatalogLoading] = useState(false);
   const [ownerCatalogError, setOwnerCatalogError] = useState<string | null>(null);
-
-  // Tour State
-  const [isTourOpen, setTourOpen] = useState(false);
-  const [isTourReopenRequested, setTourReopenRequested] = useState(false);
-
-  // -- Notification State --
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
-
-  const addToast = (message: string, type: ToastType = 'success') => {
-    const id = Math.random().toString(36).substr(2, 9);
-    setToasts(prev => [...prev, { id, message, type }]);
-  };
-
-  const removeToast = (id: string) => {
-    setToasts(prev => prev.filter(t => t.id !== id));
-  };
 
   const syncActiveCatalogIntoSettings = (
     barbers: BarberOption[],
