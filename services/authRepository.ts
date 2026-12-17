@@ -4,6 +4,12 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export type AppRole = 'owner' | 'barber';
 
+/** Regra real de senha: mínimo de 6 caracteres (supabase/config.toml: minimum_password_length = 6). */
+export const PASSWORD_MIN_LENGTH = 6;
+
+/** Rota que recebe o link de recuperação de senha enviado por e-mail. */
+export const RESET_PASSWORD_PATH = '/auth/reset-password';
+
 export type AuthSession = {
   userId: string;
   email: string;
@@ -175,6 +181,35 @@ const getProvisionedProfile = async (userId: string): Promise<ProfileRow> => {
   const error = new Error('Não foi possível concluir o cadastro. Tente entrar novamente.') as Error & { code?: string };
   error.code = 'PROFILE_PROVISIONING_UNAVAILABLE';
   throw error;
+};
+
+/**
+ * Pede o e-mail de recuperação de senha. O link leva para
+ * RESET_PASSWORD_PATH na origem atual; essa URL precisa estar liberada em
+ * Supabase Dashboard > Authentication > URL Configuration > Redirect URLs.
+ * Quem chama não deve revelar se o e-mail tem conta ou não.
+ */
+export const requestPasswordReset = async (email: string): Promise<void> => {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase Auth nao esta configurado.');
+  }
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}${RESET_PASSWORD_PATH}`
+  });
+
+  if (error) throw error;
+};
+
+/** Define a nova senha da sessão atual (sessão criada pelo link de recuperação). */
+export const updatePassword = async (password: string): Promise<void> => {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase Auth nao esta configurado.');
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) throw error;
 };
 
 export const signOut = async (): Promise<void> => {

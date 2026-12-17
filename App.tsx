@@ -36,6 +36,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
+import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
 import { InlineNotice, LoadingState, Surface } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
@@ -90,6 +91,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isPublicBookingRoute = pathname === '/book' || pathname === '/agendar' || pathname.startsWith('/book/');
   const isOnboardingRoute = isOwnerOnboardingPath(pathname);
   const isAuthCallbackRoute = pathname === AUTH_CALLBACK_PATH;
+  const isResetPasswordRoute = pathname === RESET_PASSWORD_PATH;
 
   // Tela de abertura (splash) — hooks/useSplashScreen.ts
   useSplashScreen();
@@ -121,7 +123,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Autenticação (sessão, entrada/cadastro e saída) — hooks/useAuthSession.ts
   const {
     authSession, setAuthSession, isAuthLoading, authError,
-    handleLogin, handleAuthProfile, handleAuthSignIn, handleAuthSignUp, handleLogout
+    handleLogin, handleAuthProfile, handleAuthSignIn, handleAuthSignUp, handleRequestPasswordReset, handleLogout
   } = useAuthSession({ initialAuthSession, setUserProfile, setSettings, addToast });
   // Barbearia do dono e catálogo (barbeiros/serviços) — hooks/useOwnerBarbershopCatalog.ts
   const {
@@ -271,6 +273,10 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     return <AuthCallbackScreen loading={isAuthLoading} session={authSession} />;
   }
 
+  if (isResetPasswordRoute) {
+    return <ResetPasswordScreen loading={isAuthLoading} session={authSession} />;
+  }
+
   const internalAuthView = getInternalAuthView(isAuthLoading, authSession, isSupabaseConfigured);
 
   if (internalAuthView === 'loading') {
@@ -292,6 +298,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
           <AuthScreen
             onSignIn={handleAuthSignIn}
             onSignUp={handleAuthSignUp}
+            onRequestPasswordReset={handleRequestPasswordReset}
             loading={isAuthLoading}
             error={authError}
           />

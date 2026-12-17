@@ -23,8 +23,11 @@ test.describe('authentication visual QA', () => {
     await expect(page.getByLabel('Tipo de acesso').getByRole('button', { name: 'Entrar' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Este cadastro cria um acesso de barbeiro.')).toHaveCount(0);
     await page.getByRole('button', { name: 'Criar acesso', exact: true }).first().click();
-    await expect(page.getByLabel('Perfil')).toBeVisible();
-    await expect(page.getByLabel('Perfil')).toHaveValue('owner');
+    await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
+    await expect(page.getByText('Sou barbeiro convidado')).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Sou dono de barbearia/ })).toBeChecked();
+    await page.getByText('Sou barbeiro convidado').click();
+    await expect(page.getByRole('radio', { name: /Sou barbeiro convidado/ })).toBeChecked();
   });
 
   test('keeps login and signup accessible across required viewports without external fonts', async ({ page }) => {
@@ -38,12 +41,19 @@ test.describe('authentication visual QA', () => {
       await expect(page.getByRole('heading', { name: 'Painel interno' })).toBeVisible();
       await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
       await expect(page.getByLabel('Senha')).toHaveAttribute('autocomplete', 'current-password');
+      await expect(page.getByRole('button', { name: 'Esqueci minha senha' })).toBeVisible();
+      await page.getByLabel('Senha').fill('segredo1');
+      await page.getByRole('button', { name: 'Mostrar senha' }).click();
+      await expect(page.getByLabel('Senha')).toHaveAttribute('type', 'text');
+      await page.getByRole('button', { name: 'Ocultar senha' }).click();
+      await expect(page.getByLabel('Senha')).toHaveAttribute('type', 'password');
       await assertNoHorizontalOverflow(page);
 
       await page.getByRole('button', { name: 'Criar acesso' }).click();
       await expect(page.getByLabel('Nome')).toHaveAttribute('autocomplete', 'name');
       await expect(page.getByLabel('Senha')).toHaveAttribute('autocomplete', 'new-password');
-      await expect(page.getByLabel('Perfil')).toBeVisible();
+      await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
+      await expect(page.getByText('Mínimo 6 caracteres.')).toBeVisible();
       await assertNoHorizontalOverflow(page);
     }
   });
