@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CalendarPlus, Clock } from 'lucide-react';
+import { CalendarPlus, Clock, MessageCircle } from 'lucide-react';
 import type { Appointment, Client, Vale } from '../types';
 import { formatCurrency } from '../utils';
 import { operationalTime } from '../utils/operationalTime';
@@ -26,6 +26,7 @@ interface OwnerTodayPanelProps {
   newAppointmentDisabled?: boolean;
   newAppointmentDisabledReason?: string;
   onOpenAgenda: () => void;
+  onOpenMessages?: () => void;
 }
 
 const formatTime = (iso: string, remoteOwner: boolean, timezone?: string | null) => {
@@ -56,7 +57,8 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
   onNewAppointment,
   newAppointmentDisabled = false,
   newAppointmentDisabledReason,
-  onOpenAgenda
+  onOpenAgenda,
+  onOpenMessages
 }) => {
   const { kpis, timeline } = useMemo(() => buildTodaySummary({
     clients, vales, appointments, commissionRate, financialDate, financialTimezone,
@@ -98,6 +100,12 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
           <h2 id="owner-today-title">{greetingForHour(new Date().getHours())}, {firstName}</h2>
           <p>Este é o resumo de hoje na barbearia.</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {onOpenMessages && (
+            <Button variant="secondary" type="button" onClick={onOpenMessages}>
+              <MessageCircle size={18} aria-hidden="true" /> Mensagens
+            </Button>
+          )}
         <Button
           type="button"
           onClick={onNewAppointment}
@@ -107,6 +115,7 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
         >
           <CalendarPlus size={18} aria-hidden="true" /> Agendar cliente
         </Button>
+        </div>
       </div>
 
       {error && (

@@ -5,6 +5,8 @@ import { StatsCard } from './components/StatsCard';
 import { OwnerValesList } from './components/OwnerValesList';
 import { OwnerClientsList } from './components/OwnerClientsList';
 import { OwnerTodayPanel } from './components/OwnerTodayPanel';
+import { OwnerMessageQueue } from './components/OwnerMessageQueue';
+import { getBarbershopPublicBookingPath } from './services/barbershopRepository';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
@@ -39,6 +41,7 @@ import {
   Sun,
   ShieldCheck,
   LifeBuoy,
+  MessageCircle,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
@@ -214,7 +217,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Subvisões de apresentação do redesign (etapa 5): Hoje/Agenda dividem a
   // seção de agendamentos e Vendas/Comissões dividem Relatórios. Sem rota
   // nova: o hash continua sendo o das seções existentes.
-  const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda'>('agenda');
+  const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda' | 'messages'>('agenda');
   const [reportsView, setReportsView] = React.useState<'sales' | 'commissions'>('sales');
   // Super Admin (fase 3): o atalho do painel global só aparece para quem
   // o servidor confirma em platform_admins; sem a migração 047, nunca.
@@ -241,6 +244,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     if (itemId === 'platform-support') { window.location.assign('/suporte'); return; }
     if (itemId === 'today') { setOwnerHomeView('today'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'appointments') { setOwnerHomeView('agenda'); handleOwnerNavigation('appointments'); return; }
+    if (itemId === 'messages') { setOwnerHomeView('messages'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'sales') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
     if (itemId === 'commissions') { setReportsView('commissions'); handleOwnerNavigation('reports'); return; }
     if (itemId === 'reports') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
@@ -249,7 +253,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const activeSidebarItemId = viewMode === 'monthly'
     ? (reportsView === 'commissions' ? 'commissions' : 'reports')
     : activeTab === 'appointments'
-      ? (ownerHomeView === 'today' ? 'today' : 'appointments')
+      ? (ownerHomeView === 'today' ? 'today' : ownerHomeView === 'messages' ? 'messages' : 'appointments')
       : activeTab;
   const activeBottomItemId = viewMode === 'monthly'
     ? (reportsView === 'commissions' ? 'commissions' : 'sales')
@@ -659,7 +663,16 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                 </div>
              </div>
              
-             {activeTab === 'appointments' && ownerHomeView === 'today' ? (
+             {activeTab === 'appointments' && ownerHomeView === 'messages' ? (
+               <OwnerMessageQueue
+                 barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? 'local'}
+                 barbershopName={activeShopName}
+                 bookingUrl={ownerBarbershop?.slug ? `${window.location.origin}${getBarbershopPublicBookingPath(ownerBarbershop.slug)}` : undefined}
+                 appointments={appointments}
+                 clients={clients}
+                 timezone={ownerBarbershop?.operationalTimezone ?? undefined}
+               />
+             ) : activeTab === 'appointments' && ownerHomeView === 'today' ? (
                <OwnerTodayPanel
                  ownerName={userProfile.ownerName}
                  clients={clients}
@@ -679,6 +692,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                  newAppointmentDisabled={subscriptionBlocking}
                  newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
                  onOpenAgenda={() => handlePanelNavigation('appointments')}
+                 onOpenMessages={() => handlePanelNavigation('messages')}
                />
              ) : (
              <>
