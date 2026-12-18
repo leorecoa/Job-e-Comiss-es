@@ -46,9 +46,9 @@ describe('Vercel defensive security headers', () => {
     );
   });
 
-  it('defines CSP only in report-only mode with unique, well-formed directives', () => {
-    expect(headers.has('content-security-policy')).toBe(false);
-    const rawCsp = headers.get('content-security-policy-report-only');
+  it('defines an enforcing CSP (not report-only) with unique, well-formed directives', () => {
+    expect(headers.has('content-security-policy-report-only')).toBe(false);
+    const rawCsp = headers.get('content-security-policy');
     expect(rawCsp).toBeDefined();
     expect(rawCsp).not.toMatch(/[\r\n]/);
 
@@ -58,7 +58,11 @@ describe('Vercel defensive security headers', () => {
     expect(csp.get('object-src')).toEqual(["'none'"]);
     expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
     expect(csp.get('form-action')).toEqual(["'self'"]);
-    expect(csp.get('script-src')).toEqual(["'self'"]);
+    expect(csp.get('script-src')).toEqual([
+      "'self'",
+      'https://challenges.cloudflare.com'
+    ]);
+    expect(csp.get('frame-src')).toEqual(['https://challenges.cloudflare.com']);
     expect(csp.get('worker-src')).toEqual(["'self'"]);
     expect(csp.get('manifest-src')).toEqual(["'self'"]);
     expect([...csp.values()].flat()).not.toContain("'unsafe-eval'");
@@ -66,19 +70,26 @@ describe('Vercel defensive security headers', () => {
   });
 
   it('limits external origins to the directives required by runtime behavior', () => {
-    const csp = parseCsp(headers.get('content-security-policy-report-only')!);
+    const csp = parseCsp(headers.get('content-security-policy')!);
     const directivesFor = (needle: string) => [...csp.entries()]
       .filter(([, sources]) => sources.some((source) => source.includes(needle)))
       .map(([directive]) => directive);
 
     expect(directivesFor('supabase.co')).toEqual(['connect-src']);
     expect(directivesFor('sentry.io')).toEqual(['connect-src']);
+    // Turnstile (booking público): script, iframe do widget e chamadas dele.
+    expect(directivesFor('challenges.cloudflare.com')).toEqual([
+      'script-src',
+      'connect-src',
+      'frame-src'
+    ]);
     expect(csp.get('connect-src')).toEqual(expect.arrayContaining([
       "'self'",
       'https://*.supabase.co',
       'wss://*.supabase.co',
       'https://*.ingest.sentry.io',
-      'https://*.ingest.us.sentry.io'
+      'https://*.ingest.us.sentry.io',
+      'https://challenges.cloudflare.com'
     ]));
     expect(csp.get('style-src')).toEqual([
       "'self'",
@@ -86,7 +97,9 @@ describe('Vercel defensive security headers', () => {
       'https://fonts.googleapis.com'
     ]);
     expect(csp.get('font-src')).toEqual(["'self'", 'https://fonts.gstatic.com']);
-    expect(csp.get('img-src')).toEqual(["'self'", 'https:']);
+    // https: cobre Storage do Supabase e logo/capa por URL; data:/blob:
+    // cobrem pré-visualização de imagem antes/depois do upload.
+    expect(csp.get('img-src')).toEqual(["'self'", 'https:', 'data:', 'blob:']);
   });
 
   it('contains no embedded credentials or administrative secrets', () => {
