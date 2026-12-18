@@ -687,6 +687,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                     ) : activeTab === 'clients' ? (
                         <OwnerClientsList
                           clients={filteredClients}
+                          allClients={clients}
                           appointments={appointments}
                           selectedBarberFilter={selectedBarberFilter}
                           selectedBarberLabel={selectedBarberLabel}
