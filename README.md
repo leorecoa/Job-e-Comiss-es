@@ -1,6 +1,6 @@
 # Job e Comissoes
 
-SaaS multi-tenant para operacao de barbearias, com foco em agenda, booking publico, catalogo por tenant, barbeiros, servicos e controle operacional.
+SaaS multi-tenant para operação de barbearias, com foco em agenda, booking público, catálogo por tenant, barbeiros, serviços, controle operacional e cobrança por assinatura.
 
 O projeto nasceu como uma ferramenta de controle interno e hoje opera como uma aplicacao React + Supabase com autenticacao, isolamento por `barbershop_id`, RLS tenant-aware e fluxos separados para owner, barber e cliente final.
 
@@ -22,11 +22,12 @@ O **Job e Comissoes** e uma SPA para gestao de barbearias com modelo SaaS multi-
 
 O produto cobre tres frentes principais:
 
-- operacao interna da barbearia;
-- booking publico por slug em `/book/:slug`;
-- isolamento de tenant por `barbershop_id`.
+- operação interna da barbearia;
+- booking público por slug em `/book/:slug`;
+- isolamento de tenant por `barbershop_id`;
+- cobrança por assinatura via Asaas (planos Essencial e Equipe).
 
-Hoje o app ja suporta agenda interna, catalogo por tenant, onboarding de owner, vinculacao de barbeiro a usuario, painel proprio do barbeiro e configuracao operacional da barbearia.
+Hoje o app já suporta agenda interna, catálogo por tenant, onboarding de owner, vinculação de barbeiro a usuário, painel próprio do barbeiro, configuração operacional da barbearia e assinatura recorrente via Asaas.
 
 Classificacao atual:
 
@@ -75,13 +76,14 @@ O Job e Comissoes centraliza essa operacao em uma unica aplicacao, com tenant is
 - logs tecnicos contextualizados e sanitizados;
 - persistencia em Supabase com fallback local apenas para dev/demo;
 - autenticacao com roles `owner` e `barber`;
-- isolamento multi-tenant por `barbershop_id`.
+- isolamento multi-tenant por `barbershop_id`;
+- assinatura via Asaas: Essencial R$ 49,90/mês (1–2 barbeiros) e Equipe R$ 79,90/mês (3–5 barbeiros), com 14 dias grátis, tolerância de 3 dias e bloqueio suave de novos agendamentos.
 
 ---
 
 ## Estado atual do produto
 
-O Job e Comissoes esta em baseline piloto multi-tenant. O MVP tecnico esta concluido e o app esta pronto para piloto controlado, desde que o ambiente Supabase real esteja configurado e validado. A evolucao para SaaS comercial escalavel ainda depende de billing, convite formal de equipe, admin global e observabilidade externa.
+O Job e Comissoes esta em baseline piloto multi-tenant. O MVP tecnico esta concluido e o app esta pronto para piloto controlado, desde que o ambiente Supabase real esteja configurado e validado. A cobrança por assinatura via Asaas já está implementada (código e migrações 043–045 aplicadas; ativação em produção depende das chaves e do teste em sandbox). A evolução para SaaS comercial escalável ainda depende de convite formal de equipe, admin global e observabilidade externa.
 
 Estado resumido:
 
@@ -114,7 +116,8 @@ Estado funcional atual:
 - logs tecnicos contextualizados e sanitizados para diagnostico;
 - fail-closed em producao sem Supabase configurado;
 - cobertura automatizada com Vitest e Playwright;
-- otimizacoes de bundle inicial, splash/loading e render inicial.
+- otimizações de bundle inicial, splash/loading e render inicial;
+- cobrança Asaas com tela de planos do dono, webhook idempotente, tolerância de 3 dias, bloqueio suave e limite de barbeiros por plano (barbearias existentes sem assinatura seguem no grandfather).
 
 O fallback local existe para desenvolvimento e demonstracao. Em producao, o app nao deve operar dados reais sem Supabase configurado.
 
@@ -382,7 +385,7 @@ Sem Supabase configurado, o app pode usar fallback local apenas em dev/demo. Em 
 Para configurar um ambiente Supabase novo, revise e aplique manualmente a sequencia documentada em [docs/deployment.md](./docs/deployment.md):
 
 ```txt
-supabase/migrations (sequencia completa 001-034; revisao e aplicacao remota manuais)
+supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
 ```
 
 Nao aplique apenas o schema base em producao; RLS tenant-aware, RPC publica de disponibilidade, indice de conflito e RPCs de convites fazem parte do estado operacional atual.
@@ -414,8 +417,10 @@ npm audit --audit-level=moderate
 npx playwright test
 ```
 
-Documentacao relacionada:
+Documentação relacionada:
 
+- [Índice da documentação](./docs/README.md)
+- [Cobrança Asaas](./docs/billing-asaas.md)
 - [docs/security-model.md](./docs/security-model.md)
 - [docs/dependency-audit.md](./docs/dependency-audit.md)
 - [docs/owner-barber-operational-flow.md](./docs/owner-barber-operational-flow.md)
@@ -449,11 +454,27 @@ Esses numeros variam conforme rede, dispositivo, cache e dados carregados no ten
 
 ---
 
+## Cobrança e assinatura (Asaas)
+
+A assinatura recorrente via Asaas (Pix ou cartão) já está implementada:
+
+- **Essencial:** R$ 49,90/mês, para 1–2 barbeiros;
+- **Equipe:** R$ 79,90/mês, para 3–5 barbeiros;
+- **14 dias grátis** na primeira assinatura, sem cartão;
+- **tolerância de 3 dias** após o vencimento, com a agenda funcionando normalmente;
+- **bloqueio suave** depois da tolerância: novos agendamentos pausam (booking público e agendamento interno), mas a agenda continua visível e agendamentos existentes podem ser editados, concluídos ou cancelados;
+- barbearias que já usavam o sistema sem assinatura seguem no grandfather, sem cobrança nem bloqueio.
+
+Endpoints somente de servidor em `api/billing/*` (`POST /api/billing/subscription` para assinar/trocar plano/cancelar e `POST /api/billing/webhook` para os eventos do Asaas, com token validado e processamento idempotente). Planos e assinaturas ficam em `commercial_plans` e `tenant_subscriptions`; as migrações de cobrança são a 043 (fundação), a 044 (integração Asaas) e a 045 (bloqueio suave), dentro da sequência completa 001–045.
+
+Sem as chaves do Asaas configuradas na Vercel, os endpoints respondem indisponível e nenhuma barbearia é cobrada. Passo a passo de sandbox, webhook, variáveis e ativação em produção: [docs/billing-asaas.md](./docs/billing-asaas.md). Modelo de dados e estados: [docs/billing-foundation.md](./docs/billing-foundation.md).
+
+---
+
 ## Limites atuais
 
-O projeto ainda nao implementa:
+O projeto ainda não implementa:
 
-- billing ou assinatura;
 - convite formal por e-mail;
 - admin global ou suporte operacional multi-tenant;
 - observabilidade externa ou coleta centralizada de logs;
@@ -469,7 +490,7 @@ Proximos passos mais relevantes:
 
 - validar piloto controlado com uma barbearia real;
 - evoluir onboarding comercial da barbearia;
-- implementar billing e assinatura;
+- concluir o teste da cobrança Asaas em sandbox e ativar a cobrança em produção;
 - criar convite de equipe mais formal;
 - criar admin global/suporte operacional;
 - ampliar observabilidade e auditoria operacional fora do console;

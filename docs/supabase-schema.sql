@@ -13,7 +13,7 @@
 --   appointments contain client data.
 --
 -- Recommended manual order for a new Supabase project:
--- Review the complete versioned migration sequence in supabase/migrations (001-034).
+-- Review the complete versioned migration sequence in supabase/migrations (001-045).
 
 -- Create internal schema for RLS helpers.
 create schema if not exists private;

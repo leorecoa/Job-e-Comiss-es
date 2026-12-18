@@ -18,7 +18,7 @@
 --
 -- These helpers are documented in docs/supabase-schema.sql and must exist before
 -- applying this policy plan. For a new environment, apply manually in this order:
--- Review the complete versioned migration sequence in supabase/migrations (001-034).
+-- Review the complete versioned migration sequence in supabase/migrations (001-045).
 
 begin;
 
