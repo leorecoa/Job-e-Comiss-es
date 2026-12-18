@@ -48,6 +48,9 @@
 - [supabase-local-development.md](supabase-local-development.md) — desenvolvimento local com Supabase.
 - [supabase-security-advisors.md](supabase-security-advisors.md) — advisors de segurança do Supabase.
 - [supabase-tenant-isolation-validation.md](supabase-tenant-isolation-validation.md) — validação do isolamento por tenant.
+- [service-role-hardening.md](service-role-hardening.md) — plano de endurecimento da credencial de serviço.
+- [atomic-owner-onboarding.md](atomic-owner-onboarding.md) — onboarding atômico do dono.
+- [profile-mutation-security.md](profile-mutation-security.md) — segurança de mutação de perfis.
 - [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação.
 - [barbershop-business-hours.md](barbershop-business-hours.md) — horários de funcionamento por barbearia.
 - [barbershop-financial-timezone-rollout.md](barbershop-financial-timezone-rollout.md) — fuso horário financeiro.
@@ -57,6 +60,8 @@
 Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–045 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
 
 ## Processo
+
+- [auditoria-fase1-2026-12-18.md](auditoria-fase1-2026-12-18.md) — diagnóstico e plano das fases 2–8 da finalização comercial.
 
 - [RELEASE_PROCESS.md](RELEASE_PROCESS.md) — processo de release.
 - [ISSUE_LABELS.md](ISSUE_LABELS.md) — labels de issues e pull requests.

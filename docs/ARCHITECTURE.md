@@ -124,4 +124,4 @@ Detalhes de fluxo, segurança e ativação: [billing-asaas.md](billing-asaas.md)
 
 - `App.tsx` ainda concentra muita orquestracao de estado e handlers.
 - Os SQLs sao aplicados manualmente via docs, nao por migrations automatizadas.
-- Observabilidade externa e CAPTCHA/rate limit ainda não fazem parte da arquitetura atual.
+- CAPTCHA (Turnstile) ativo no booking público e rate limit em camadas (banco e regra de WAF documentada); observabilidade externa depende de DSN configurado.
