@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callBookingRpc = vi.hoisted(() => vi.fn());
 
-vi.mock('../../api/public-booking/_shared.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../api/public-booking/_shared.js')>(),
+vi.mock('../../api/public-booking/shared.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../api/public-booking/shared.js')>(),
   callBookingRpc
 }));
 
-import { GET } from '../../api/public-booking/catalog';
+import { GET } from '../../api/public-booking/_catalog';
 
 const request = (url: string): Request => ({ method: 'GET', url } as Request);
 

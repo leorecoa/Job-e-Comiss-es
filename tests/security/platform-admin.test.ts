@@ -3,8 +3,8 @@ import {
   barbershopMatchesSearch,
   buildPlatformAdminOverview
 } from '../../api/admin/_overview';
-import { GET as overviewHandler } from '../../api/admin/overview';
-import { GET as sessionHandler } from '../../api/admin/session';
+import { GET as overviewHandler } from '../../api/admin/_overview-endpoint';
+import { GET as sessionHandler } from '../../api/admin/_session';
 
 const ADMIN_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const OWNER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';
@@ -130,7 +130,7 @@ const payload = {
 };
 
 const overviewRequest = (query = '', withSession = true) => new Request(
-  `https://example.test/api/admin/overview${query}`,
+  `https://example.test/api/admin/overview-endpoint${query}`,
   { method: 'GET', headers: withSession ? { authorization: 'Bearer token-teste' } : {} }
 );
 

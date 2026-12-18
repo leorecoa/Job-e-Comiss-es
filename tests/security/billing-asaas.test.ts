@@ -6,8 +6,8 @@ import {
   timingSafeTokenEqual
 } from '../../api/billing/_asaas';
 import { normalizeCpfCnpj } from '../../api/billing/_shared';
-import { POST as subscriptionHandler } from '../../api/billing/subscription';
-import { POST as webhookHandler } from '../../api/billing/webhook';
+import { POST as subscriptionHandler } from '../../api/billing/_subscription';
+import { POST as webhookHandler } from '../../api/billing/_webhook';
 
 const OWNER_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const SHOP_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';

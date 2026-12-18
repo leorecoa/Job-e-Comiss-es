@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET } from '../../api/public-booking/barbershop';
+import { GET } from '../../api/public-booking/_barbershop';
 
 const request = (slug = 'shop-test') => ({ method: 'GET', url: `/api/public-booking/barbershop?slug=${encodeURIComponent(slug)}` } as Request);
 const shop = {
