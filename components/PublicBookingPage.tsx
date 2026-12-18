@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CheckCircle, MapPin, MessageCircle, Phone, Scissors } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CheckCircle, MapPin, MessageCircle, Phone, Scissors } from 'lucide-react';
 import { Appointment, AppSettings, BarberOption, Barbershop, Service, UserProfile } from '../types';
 import { getBarbershopBySlug } from '../services/barbershopRepository';
 import { listPublicAvailability } from '../services/appointmentRepository';
@@ -93,7 +93,7 @@ const SectionTitle: React.FC<SectionTitleProps> = ({ step, title, description })
       {step}
     </span>
     <span>
-      <span className="block font-display text-lg font-bold text-foreground">{title}</span>
+      <span data-booking-step-title tabIndex={-1} className="block font-display text-lg font-bold text-foreground outline-none">{title}</span>
       <span className="mt-0.5 block text-sm text-muted-foreground">{description}</span>
     </span>
   </div>
@@ -361,6 +361,53 @@ export const getPublicBookingDateShortcuts = (
   });
 };
 
+export type PublicBookingDateOption = {
+  date: string;
+  weekdayLabel: string;
+  dayLabel: string;
+  monthLabel: string;
+  relativeLabel: 'Hoje' | 'Amanhã' | null;
+  /** Só é true quando os horários da barbearia são conhecidos nesta tela. */
+  closed: boolean;
+  hoursLabel: string | null;
+};
+
+const WEEKDAY_LABELS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MONTH_LABELS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+/**
+ * Faixa horizontal dos próximos 14 dias a partir de hoje. Dia fechado só é
+ * marcado quando os horários reais são conhecidos nesta tela (modo local);
+ * no modo remoto quem responde pela disponibilidade é a API, como antes.
+ */
+export const getPublicBookingDateStrip = (
+  today: string,
+  businessHours?: Barbershop['businessHours'] | null,
+  days = 14
+): PublicBookingDateOption[] => {
+  const [year, month, day] = today.split('-').map(Number);
+  if (!year || !month || !day) return [];
+
+  return Array.from({ length: days }, (_, offset) => {
+    const date = addDaysToDateString(today, offset);
+    const [optionYear, optionMonth, optionDay] = date.split('-').map(Number);
+    const weekday = new Date(Date.UTC(optionYear, optionMonth - 1, optionDay)).getUTCDay();
+    const workday = businessHours ? getPublicBookingWorkdayForDate(date, businessHours) : null;
+    return {
+      date,
+      weekdayLabel: WEEKDAY_LABELS[weekday],
+      dayLabel: String(optionDay).padStart(2, '0'),
+      monthLabel: MONTH_LABELS[optionMonth - 1],
+      relativeLabel: offset === 0 ? 'Hoje' : offset === 1 ? 'Amanhã' : null,
+      closed: Boolean(businessHours) && !workday,
+      hoursLabel: workday ? `${workday.start}–${workday.end}` : null
+    };
+  });
+};
+
+/** Etapas do fluxo público, na ordem em que o cliente avança. */
+export const PUBLIC_BOOKING_WIZARD_STEPS = ['Serviço', 'Profissional', 'Data e hora', 'Confirmação'] as const;
+
 /**
  * Erro amigável do WhatsApp do cliente, no campo. Segue exatamente a regra que
  * a validação existente já aplica (DDD + número = 10 ou 11 dígitos, sem o 55);
@@ -377,26 +424,29 @@ export const getPublicBookingPhoneError = (value: string): string | null => {
 export const getPublicBookingStickySummary = ({
   service,
   slot,
-  dateLabel
+  dateLabel,
+  barberName
 }: {
   service: Service | undefined;
   slot: TimeSlot | null;
   dateLabel: string;
+  barberName?: string | null;
 }): { title: string; detail: string } => {
+  const barberPrefix = barberName ? `com ${barberName} · ` : '';
   if (service && slot) {
     return {
       title: `${service.name} · ${formatCurrency(service.price)}`,
-      detail: `${dateLabel} às ${slot.label}`
+      detail: `${barberPrefix}${dateLabel} às ${slot.label}`
     };
   }
   if (service) {
     return {
       title: `${service.name} · ${formatCurrency(service.price)}`,
-      detail: 'Escolha um horário para continuar'
+      detail: barberName ? `com ${barberName} · escolha um horário` : 'Escolha um horário para continuar'
     };
   }
   if (slot) {
-    return { title: 'Escolha um serviço', detail: `${dateLabel} às ${slot.label}` };
+    return { title: 'Escolha um serviço', detail: `${barberPrefix}${dateLabel} às ${slot.label}` };
   }
   return { title: 'Sua reserva', detail: 'Escolha serviço e horário' };
 };
@@ -621,6 +671,8 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   const [clientPhone, setClientPhone] = useState('');
   const [clientPhoneTouched, setClientPhoneTouched] = useState(false);
   const [notes, setNotes] = useState('');
+  // Etapa atual do fluxo: 0 Serviço, 1 Profissional, 2 Data e hora, 3 Confirmação.
+  const [bookingStep, setBookingStep] = useState(0);
   // Camada 1 anti-robô: campo-armadilha invisível e instante em que o formulário foi exibido.
   const [website, setWebsite] = useState('');
   const formStartedAtRef = useRef(Date.now());
@@ -635,7 +687,9 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
     }
   };
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY) return;
+    // O widget só existe na etapa de confirmação; ao voltar, o cleanup abaixo
+    // remove o widget e limpa o token, e ao retornar ele é renderizado de novo.
+    if (!TURNSTILE_SITE_KEY || bookingStep !== 3) return;
     let cancelled = false;
     const renderWidget = () => {
       if (cancelled || !turnstileContainerRef.current || !window.turnstile || turnstileWidgetIdRef.current) return;
@@ -670,8 +724,9 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
         try { window.turnstile.remove(turnstileWidgetIdRef.current); } catch { /* já removido */ }
         turnstileWidgetIdRef.current = null;
       }
+      setTurnstileToken('');
     };
-  }, []);
+  }, [bookingStep]);
   const [barbershop, setBarbershop] = useState<Barbershop | null>(null);
   const [loadingBarbershop, setLoadingBarbershop] = useState(false);
   const [barbershopError, setBarbershopError] = useState<string | null>(null);
@@ -859,19 +914,12 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   const selectedDateTimeLabel = selectedSlot
     ? `${bookingDateLabel} às ${selectedSlot.label}`
     : 'Selecione data e horário';
-  const bookingSteps = useMemo(() => getPublicBookingSteps({
-    hasBarber: Boolean(selectedBarber?.id),
-    hasService: Boolean(selectedService?.id),
-    hasSlot: Boolean(selectedSlot),
-    hasClient: Boolean(clientName.trim() && !getPublicBookingPhoneError(clientPhone)),
-    hasReadyToConfirm: Boolean(selectedBarber?.id && selectedService?.id && selectedSlot && clientName.trim() && !getPublicBookingPhoneError(clientPhone))
-  }), [clientName, clientPhone, selectedBarber, selectedService, selectedSlot]);
   const bookingSummary = useMemo(
     () => getPublicBookingSummary(selectedBarber, selectedService, selectedSlot),
     [selectedBarber, selectedService, selectedSlot]
   );
-  const dateShortcuts = useMemo(
-    () => getPublicBookingDateShortcuts(
+  const dateStrip = useMemo(
+    () => getPublicBookingDateStrip(
       getTodayString(shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone),
       // Horários reais só são conhecidos nesta tela no modo local configurado;
       // no modo remoto quem responde pela disponibilidade é a API.
@@ -881,9 +929,28 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
     ),
     [barbershop?.businessHours, barbershop?.operationalTimezone, bookingReadiness.hasConfiguredBusinessHours]
   );
+  // Agenda cheia/sem horários: próximas datas clicáveis (sem lista de espera,
+  // que não existe no sistema). Fora da faixa, usa os 3 dias seguintes.
+  const nextDateOptions = useMemo(() => {
+    const fromStrip = dateStrip.filter((option) => option.date > date && !option.closed).slice(0, 3);
+    if (fromStrip.length > 0 || !date) return fromStrip;
+    return [1, 2, 3].map((offset) => {
+      const nextDate = addDaysToDateString(date, offset);
+      const [, nextMonth, nextDay] = nextDate.split('-');
+      return {
+        date: nextDate,
+        weekdayLabel: formatPublicBookingDateLabel(nextDate).split(',')[0].replace('.', ''),
+        dayLabel: nextDay,
+        monthLabel: MONTH_LABELS[Number(nextMonth) - 1],
+        relativeLabel: null,
+        closed: false,
+        hoursLabel: null
+      } as PublicBookingDateOption;
+    });
+  }, [date, dateStrip]);
   const stickySummary = useMemo(
-    () => getPublicBookingStickySummary({ service: selectedService, slot: selectedSlot, dateLabel: bookingDateLabel }),
-    [bookingDateLabel, selectedService, selectedSlot]
+    () => getPublicBookingStickySummary({ service: selectedService, slot: selectedSlot, dateLabel: bookingDateLabel, barberName: selectedBarber?.name }),
+    [bookingDateLabel, selectedBarber, selectedService, selectedSlot]
   );
   const clientPhoneError = clientPhoneTouched ? getPublicBookingPhoneError(clientPhone) : null;
   const selectedWorkday = useMemo(
@@ -927,9 +994,8 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
     ? 'Escolha outra data, tente outro profissional ou fale com a barbearia pelo WhatsApp.'
     : 'Escolha outra data ou tente outro profissional, se houver outro disponível.';
   
-  const availableSlots = useMemo(() => {
-    if (!shouldUseLocalFallback) return remoteAvailability.key === availabilityKey ? remoteAvailability.slots : [];
-    if (!bookingReadiness.ready || !selectedBarber || !selectedService || !date) return [];
+  const localSlots = useMemo(() => {
+    if (!shouldUseLocalFallback || !bookingReadiness.ready || !selectedBarber || !selectedService || !date) return [];
 
     return getAvailableTimeSlots({
       date,
@@ -940,8 +1006,16 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
       appointments,
       businessHours: barbershop?.businessHours,
       slotStepMinutes: barbershop?.slotStepMinutes || undefined
-    }).filter((slot) => slot.available);
-  }, [appointments, barbershop?.businessHours, barbershop?.slotStepMinutes, bookingReadiness.ready, date, selectedBarber, selectedService, remoteAvailability, availabilityKey]);
+    });
+  }, [appointments, barbershop?.businessHours, barbershop?.id, barbershop?.slotStepMinutes, bookingReadiness.ready, date, selectedBarber, selectedService]);
+  const availableSlots = useMemo(() => (
+    shouldUseLocalFallback
+      ? localSlots.filter((slot) => slot.available)
+      : remoteAvailability.key === availabilityKey ? remoteAvailability.slots : []
+  ), [availabilityKey, localSlots, remoteAvailability]);
+  // Chips exibidos: no modo local os ocupados aparecem riscados/desabilitados;
+  // no modo remoto a API só devolve horários livres, então nada é inventado.
+  const displaySlots = shouldUseLocalFallback ? localSlots : availableSlots;
 
   const validateBooking = (input: PublicBookingInput) => {
     if (shouldUseLocalFallback) return validatePublicBookingInput(input, appointments, { barbers: barberOptions, services, availableSlots });
@@ -973,6 +1047,20 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = ({
   const handleServiceChange = (id: string) => {
     setServiceId(id);
     setSelectedSlot(null);
+  };
+
+  const canContinueStep = bookingStep === 0
+    ? Boolean(selectedService?.id)
+    : bookingStep === 1
+      ? Boolean(selectedBarber?.id)
+      : Boolean(selectedSlot);
+
+  const goToBookingStep = (step: number) => {
+    setBookingStep(step);
+    // Leva o foco (e a rolagem) para o título da nova etapa.
+    window.requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-booking-step-title]')?.focus({ preventScroll: false });
+    });
   };
 
 const handleSubmit = async (event: React.FormEvent) => {
@@ -1051,6 +1139,7 @@ const handleSubmit = async (event: React.FormEvent) => {
   } catch (error) {
     logOperationalError('public-booking:submit', error);
     setErrors([getPublicBookingSubmissionErrorMessage(error)]);
+    if (isAppointmentConflictError(error)) setBookingStep(2);
     resetTurnstile();
   } finally {
     submissionInFlightRef.current = false;
@@ -1071,6 +1160,7 @@ const handleSubmit = async (event: React.FormEvent) => {
   const handleNewBooking = () => {
     if (!shouldUseLocalFallback) setAvailabilityRevision((revision) => revision + 1);
     setCreatedAppointment(null);
+    setBookingStep(0);
     setSelectedSlot(null);
     setClientName('');
     setClientPhone('');
@@ -1203,20 +1293,34 @@ const handleSubmit = async (event: React.FormEvent) => {
           </div>
         </section>
 
-        <section className="ui-surface mb-4 rounded-2xl p-2.5">
-          <div className="grid grid-cols-5 gap-1 sm:gap-2">
-            {bookingSteps.map((step, index) => (
-              <div
-                key={step.key}
-                className={`min-w-0 rounded-xl border px-1 py-2 text-center transition-all ${
-                  step.active ? 'ui-owner-badge' : step.complete ? 'ui-owner-status-success' : 'ui-owner-card text-muted-foreground'
-                }`}
-                style={step.active ? selectedCardStyle : undefined}
-              >
-                <p className="mx-auto mb-1 flex h-6 w-6 items-center justify-center rounded-full bg-surface-muted text-xs font-bold">{index + 1}</p>
-                <p className="text-[10px] font-bold sm:text-xs">{step.label}</p>
-              </div>
-            ))}
+        <section className="ui-surface mb-4 rounded-2xl p-4" aria-label="Progresso do agendamento">
+          <ol className="grid grid-cols-4 gap-1 sm:gap-2">
+            {PUBLIC_BOOKING_WIZARD_STEPS.map((label, index) => {
+              const isCurrent = index === bookingStep;
+              const isDone = index < bookingStep;
+              const content = (
+                <>
+                  <span className={`mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${isCurrent ? 'bg-gold-500 text-black' : isDone ? 'ui-owner-status-success' : 'bg-surface-muted text-muted-foreground'}`}>
+                    {isDone ? <Check size={14} aria-hidden="true" /> : index + 1}
+                  </span>
+                  <span className={`block text-[11px] font-bold sm:text-xs ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>{label}</span>
+                </>
+              );
+              return (
+                <li key={label} aria-current={isCurrent ? 'step' : undefined} className="min-w-0 text-center">
+                  {isDone ? (
+                    <button type="button" onClick={() => goToBookingStep(index)} aria-label={`Voltar para ${label}`} className="min-h-11 w-full rounded-xl px-1 py-1">
+                      {content}
+                    </button>
+                  ) : (
+                    <span className="block px-1 py-1">{content}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={bookingStep + 1} aria-label={`Etapa ${bookingStep + 1} de 4: ${PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}`}>
+            <div className="ui-booking-progress-bar h-full rounded-full bg-gold-500" style={{ width: `${((bookingStep + 1) / 4) * 100}%` }} />
           </div>
         </section>
 
@@ -1242,41 +1346,9 @@ const handleSubmit = async (event: React.FormEvent) => {
               </div>
             )}
 
+            {bookingStep === 0 && (
             <div className="space-y-3">
-              <SectionTitle step="01" title="Profissional" description="Escolha quem vai te atender." />
-              {barberOptions.length === 0 ? (
-                <EmptyState message="Nenhum barbeiro ativo nesta barbearia. Assim que a equipe for configurada, os profissionais aparecerão aqui." />
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {barberOptions.map((barber) => {
-                    const selected = selectedBarber?.value === barber.value;
-                    return (
-                      <button
-                        key={barber.value}
-                        type="button"
-                        aria-pressed={selected}
-                        aria-label={`${selected ? 'Barbeiro selecionado' : 'Escolher barbeiro'}: ${barber.name}`}
-                        onClick={() => handleBarberChange(barber.value)}
-                        className={`relative rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
-                        style={selected ? selectedCardStyle : undefined}
-                      >
-                        {selected && (
-                          <span className="ui-owner-status-success absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
-                            <Check size={12} aria-hidden="true" /> Selecionado
-                          </span>
-                        )}
-                        <span className="mb-3 block"><BarberPhoto barber={barber} size="booking" /></span>
-                        <span className="block font-bold">{barber.name}</span>
-                        <span className="mt-1 block text-xs text-muted-foreground">{selected ? 'Profissional escolhido para o atendimento' : 'Toque para escolher'}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-3">
-              <SectionTitle step="02" title="Serviço" description="Confira valor e duração." />
+              <SectionTitle step="01" title="Serviço" description="Escolha o serviço. Valor e duração aparecem em cada opção." />
               {services.length === 0 ? (
                 <EmptyState message="Nenhum serviço ativo nesta barbearia. O agendamento público será liberado quando houver pelo menos um serviço cadastrado." />
               ) : (
@@ -1290,7 +1362,7 @@ const handleSubmit = async (event: React.FormEvent) => {
                         aria-pressed={selected}
                         aria-label={`${selected ? 'Serviço selecionado' : 'Escolher serviço'}: ${service.name}, ${formatCurrency(service.price)}, ${service.durationMinutes} minutos`}
                         onClick={() => handleServiceChange(service.id)}
-                        className={`rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
+                        className={`min-h-11 rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
                         style={selected ? selectedCardStyle : undefined}
                       >
                         <span className="flex items-start justify-between gap-4">
@@ -1315,6 +1387,44 @@ const handleSubmit = async (event: React.FormEvent) => {
                 </div>
               )}
             </div>
+            )}
+
+            {bookingStep === 1 && (
+            <div className="space-y-3">
+              <SectionTitle step="02" title="Profissional" description="Escolha quem vai te atender." />
+              {barberOptions.length === 0 ? (
+                <EmptyState message="Nenhum barbeiro ativo nesta barbearia. Assim que a equipe for configurada, os profissionais aparecerão aqui." />
+              ) : (
+                <div className="grid gap-3">
+                  {barberOptions.map((barber) => {
+                    const selected = selectedBarber?.value === barber.value;
+                    return (
+                      <button
+                        key={barber.value}
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={`${selected ? 'Barbeiro selecionado' : 'Escolher barbeiro'}: ${barber.name}`}
+                        onClick={() => handleBarberChange(barber.value)}
+                        className={`relative flex min-h-11 items-center gap-3.5 rounded-2xl border p-3.5 text-left text-foreground transition-all ${selected ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
+                        style={selected ? selectedCardStyle : undefined}
+                      >
+                        {selected && (
+                          <span className="ui-owner-status-success absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold">
+                            <Check size={12} aria-hidden="true" /> Selecionado
+                          </span>
+                        )}
+                        <BarberPhoto barber={barber} size="booking" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-bold">{barber.name}</span>
+                          <span className="mt-1 block text-xs text-muted-foreground">{selected ? 'Profissional escolhido para o atendimento' : 'Toque para escolher'}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            )}
 
             <div className="sr-only">
               <div>
@@ -1351,30 +1461,29 @@ const handleSubmit = async (event: React.FormEvent) => {
               </div>
             </div>
 
+            {bookingStep === 2 && (
+              <>
             <div className="space-y-3">
-              <SectionTitle step="03" title="Horário" description="Escolha data e horário livre." />
+              <SectionTitle step="03" title="Data e hora" description="Escolha o dia e um horário livre." />
               <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
-              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Atalhos de data">
-                {dateShortcuts.map((shortcut) => {
-                  const selected = date === shortcut.date;
+              <div className="ui-booking-date-strip -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
+                {dateStrip.map((option) => {
+                  const selected = date === option.date;
+                  const label = option.relativeLabel ? `${option.relativeLabel}, ${option.dayLabel}/${option.monthLabel}` : `${option.weekdayLabel}, ${option.dayLabel} de ${option.monthLabel}`;
                   return (
                     <button
-                      key={shortcut.key}
+                      key={option.date}
                       type="button"
-                      disabled={shortcut.closed}
+                      disabled={option.closed}
                       aria-pressed={selected}
-                      aria-label={`${shortcut.label}, ${shortcut.dateLabel}${shortcut.closed ? ', fechado' : shortcut.hoursLabel ? `, das ${shortcut.hoursLabel.replace('–', ' às ')}` : ''}`}
-                      onClick={() => { setDate(shortcut.date); setSelectedSlot(null); }}
-                      style={selected && !shortcut.closed ? selectedCardStyle : undefined}
-                      className={`min-h-[4.5rem] rounded-2xl border px-2 py-3 text-center text-foreground transition-all disabled:cursor-not-allowed disabled:opacity-60 ${selected && !shortcut.closed ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
+                      aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
+                      onClick={() => { setDate(option.date); setSelectedSlot(null); }}
+                      style={selected && !option.closed ? selectedCardStyle : undefined}
+                      className={`min-h-16 w-16 shrink-0 rounded-2xl border px-1 py-2.5 text-center text-foreground transition-all disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
                     >
-                      <span className="block text-base font-bold">{shortcut.label}</span>
-                      <span className="mt-0.5 block text-xs text-muted-foreground">{shortcut.dateLabel}</span>
-                      {(shortcut.closed || shortcut.hoursLabel) && (
-                        <span className="mt-0.5 block text-[11px] font-semibold text-muted-foreground">
-                          {shortcut.closed ? 'Fechado' : shortcut.hoursLabel}
-                        </span>
-                      )}
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.relativeLabel || option.weekdayLabel}</span>
+                      <span className="block text-lg font-black leading-tight">{option.dayLabel}</span>
+                      <span className="block text-[11px] font-semibold text-muted-foreground">{option.closed ? 'Fechado' : option.monthLabel}</span>
                     </button>
                   );
                 })}
@@ -1386,36 +1495,67 @@ const handleSubmit = async (event: React.FormEvent) => {
             </div>
 
             <div>
-              <label className="ui-label mb-2 block">Horários disponíveis</label>
+              <label className="ui-label mb-2 block">Horários</label>
               {availabilityLoading ? <p role="status">Consultando horários...</p> : availabilityError ? <p role="alert" className="ui-owner-status-error">{availabilityError}</p> : availableSlots.length === 0 ? (
-                <p className="ui-owner-empty text-sm">
-  {emptySlotsMessage} {emptySlotsNextStep}
-</p>
+                <div className="ui-owner-empty space-y-3 text-sm">
+                  <p>
+                    {displaySlots.length > 0
+                      ? 'Agenda cheia nesta data: todos os horários estão ocupados.'
+                      : emptySlotsMessage} {emptySlotsNextStep}
+                  </p>
+                  {nextDateOptions.length > 0 && (
+                    <div>
+                      <p className="mb-2 font-bold text-foreground">Próximas datas</p>
+                      <div className="flex flex-wrap gap-2">
+                        {nextDateOptions.map((option) => (
+                          <button
+                            key={option.date}
+                            type="button"
+                            onClick={() => { setDate(option.date); setSelectedSlot(null); }}
+                            className="ui-button ui-button-secondary min-h-11"
+                          >
+                            {option.relativeLabel || option.weekdayLabel} {option.dayLabel}/{option.monthLabel}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ) : (
-                <div className="grid grid-cols-2 xs:grid-cols-3 md:grid-cols-4 gap-2">
-                  {availableSlots.map(slot => (
-                    <button
-                      key={slot.startAt}
-                      type="button"
-                      aria-pressed={selectedSlot?.startAt === slot.startAt}
-                      aria-label={`${selectedSlot?.startAt === slot.startAt ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
-                      onClick={() => setSelectedSlot(slot)}
-                      style={selectedSlot?.startAt === slot.startAt ? selectedCardStyle : undefined}
-                      className={`py-3.5 rounded-2xl border text-sm font-bold transition-all ${
-                        selectedSlot?.startAt === slot.startAt
-                          ? 'ui-owner-card-solid text-foreground'
-                          : 'ui-owner-card text-foreground hover:border-gold-700'
-                      }`}
-                    >
-                      {slot.label}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  {displaySlots.map(slot => {
+                    const selected = selectedSlot?.startAt === slot.startAt;
+                    return (
+                      <button
+                        key={slot.startAt}
+                        type="button"
+                        disabled={!slot.available}
+                        aria-pressed={selected}
+                        aria-label={!slot.available ? `Horário ocupado: ${slot.label}` : `${selected ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
+                        onClick={() => setSelectedSlot(slot)}
+                        style={selected ? selectedCardStyle : undefined}
+                        className={`min-h-11 rounded-2xl border px-2 py-3 text-sm font-bold transition-all ${
+                          !slot.available
+                            ? 'cursor-not-allowed border-border bg-surface-muted text-muted-foreground line-through opacity-60'
+                            : selected
+                              ? 'ui-owner-card-solid text-foreground'
+                              : 'ui-owner-card text-foreground hover:border-gold-700'
+                        }`}
+                      >
+                        {slot.label}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
+              </>
+            )}
 
+            {bookingStep === 3 && (
+              <>
             <div className="space-y-3">
-              <SectionTitle step="04" title="Seus dados" description="Informe nome e WhatsApp." />
+              <SectionTitle step="04" title="Confirmação" description="Confira o resumo e informe nome e WhatsApp." />
               <div className="grid md:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="public-booking-client-name" className="ui-label mb-1.5 block">Seu nome</label>
@@ -1446,22 +1586,16 @@ const handleSubmit = async (event: React.FormEvent) => {
               </div>
             </div>
 
-            {/* Campo-armadilha anti-robô: invisível para pessoas, fora da tela e fora da navegação por teclado. */}
-            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
-              <label>
-                Website
-                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
-              </label>
-            </div>
             <div>
               <label className="ui-label mb-1.5 block">Observações</label>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Opcional: detalhe alguma preferência para o atendimento" className="ui-textarea w-full" />
             </div>
 
-            {selectedSlot && <div className="ui-owner-card rounded-2xl p-4">
+            <div className="ui-owner-card rounded-2xl p-4">
               <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Confira sua reserva</p>
               <div className="grid gap-2 text-sm text-foreground sm:grid-cols-2">
                 <SummaryRow label="Barbearia" value={branding.shopName} />
+                {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
                 <SummaryRow label="Barbeiro" value={bookingSummary.barberName} />
                 <SummaryRow label="Serviço" value={bookingSummary.serviceName} />
                 <SummaryRow label="Data" value={bookingDateLabel} />
@@ -1474,23 +1608,45 @@ const handleSubmit = async (event: React.FormEvent) => {
               <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
                 Revise os dados antes de confirmar. Esta etapa reserva o horário, mas não confirma pagamento online.
               </p>
-            </div>}
+            </div>
+              </>
+            )}
 
-            {TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
+            {/* Campo-armadilha anti-robô: invisível para pessoas, fora da tela e fora da navegação por teclado. */}
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
+              <label>
+                Website
+                <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
+              </label>
+            </div>
 
-            {/* Rodapé fixo no celular: resumo + o único botão de confirmar do
-                formulário (sem duplicar envio). Honeypot e Turnstile ficam no
-                fluxo acima, exatamente como estavam. No desktop volta a ser o
-                botão largo no fim do formulário. */}
+            {bookingStep === 3 && TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
+
+            {/* Rodapé fixo no celular: resumo + Voltar/Continuar por etapa e,
+                na confirmação, o único botão de enviar do formulário (sem
+                duplicar envio). Honeypot fica sempre montado acima; o
+                Turnstile só monta nesta etapa final. No desktop o rodapé
+                volta ao fluxo do formulário. */}
             <div className="ui-public-booking-footer fixed inset-x-0 bottom-0 z-40 lg:static">
-              <div className="mx-auto flex w-full max-w-5xl items-center gap-3 lg:max-w-none">
+              <div className="mx-auto flex w-full max-w-5xl items-center gap-2 sm:gap-3 lg:max-w-none">
                 <div className="min-w-0 flex-1 lg:hidden" aria-live="polite">
                   <p className="truncate text-sm font-bold text-foreground">{stickySummary.title}</p>
                   <p className="truncate text-xs text-muted-foreground">{stickySummary.detail}</p>
                 </div>
-                <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="shrink-0 disabled:opacity-50 disabled:cursor-not-allowed text-black font-bold px-5 py-4 rounded-2xl shadow-lg lg:w-full">
-                  {isSubmitting ? 'Confirmando...' : 'Reservar horário'}
-                </button>
+                {bookingStep > 0 && (
+                  <button type="button" onClick={() => goToBookingStep(bookingStep - 1)} className="ui-button ui-button-secondary min-h-11 shrink-0">
+                    <ArrowLeft size={16} aria-hidden="true" /> Voltar
+                  </button>
+                )}
+                {bookingStep < 3 ? (
+                  <button type="button" disabled={!canContinueStep} onClick={() => goToBookingStep(bookingStep + 1)} style={primaryActionStyle} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl px-5 py-3 font-bold text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1 lg:justify-center">
+                    Continuar <ArrowRight size={16} aria-hidden="true" />
+                  </button>
+                ) : (
+                  <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="min-h-11 shrink-0 rounded-2xl px-5 py-3 font-bold text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1">
+                    {isSubmitting ? 'Confirmando...' : 'Reservar horário'}
+                  </button>
+                )}
               </div>
             </div>
           </form>
@@ -1507,6 +1663,7 @@ const handleSubmit = async (event: React.FormEvent) => {
                 <SummaryRow label="Duração" value={bookingSummary.duration} />
               </>}
               {selectedSlot && <SummaryRow label="Horário" value={selectedDateTimeLabel} highlight />}
+              {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
             </div>
           </aside>
         </main>

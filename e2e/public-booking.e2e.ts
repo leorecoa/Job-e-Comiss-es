@@ -362,14 +362,22 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
   };
 };
 
+const continueBookingStep = async (page: Page) => {
+  await page.getByRole('button', { name: /Continuar/i }).click();
+};
+
 const fillValidPublicBookingForm = async (page: Page) => {
-  await page.getByRole('button', { name: /test/i }).click();
+  // Etapa 1: Serviço. Etapa 2: Profissional. Etapa 3: Data e hora.
   await page.getByRole('button', { name: /corte/i }).click();
+  await continueBookingStep(page);
+  await page.getByRole('button', { name: /test/i }).click();
+  await continueBookingStep(page);
   await page.locator('input[type="date"]').fill(tomorrowDate());
 
   const firstSlot = page.locator('button[type="button"]').filter({ hasText: /^\d{2}:\d{2}$/ }).first();
   await expect(firstSlot).toBeVisible();
   await firstSlot.click();
+  await continueBookingStep(page);
 
   await page.locator('label').filter({ hasText: 'Seu nome' }).locator('xpath=following-sibling::input').fill('pedro');
   await page.locator('label').filter({ hasText: 'WhatsApp' }).locator('xpath=following-sibling::input').fill('81987324097');
@@ -389,6 +397,7 @@ test.describe('public booking /book/:slug', () => {
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64')
     }));
     await page.goto('/book/leo-do-leo');
+    await continueBookingStep(page);
     const photos = page.getByRole('img', { name: 'Foto de Mesmo nome' });
     await expect(photos).toHaveCount(2);
     for (const [width, size] of [[360, 80], [390, 80], [768, 96], [1280, 96]]) {
@@ -406,6 +415,7 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByLabel('Foto indisponível: Sem foto')).toBeVisible();
     await page.route(`**/storage/v1/object/public/**/${OTHER_BARBER_ID}/two.jpg`, route => route.abort());
     await page.reload();
+    await continueBookingStep(page);
     await expect(page.getByLabel('Foto indisponível: Mesmo nome')).toBeVisible();
     await expect(page.getByRole('img', { name: 'Foto de Mesmo nome' })).toHaveCount(1);
   });
@@ -460,6 +470,8 @@ test.describe('public booking /book/:slug', () => {
       finish = () => fulfillJson(route, 200, { slots: [] });
     });
     await page.goto('/book/leo-do-leo');
+    await continueBookingStep(page);
+    await continueBookingStep(page);
     await expect(page.getByRole('status')).toHaveText('Consultando horários...');
     await expect.poll(() => Boolean(finish)).toBe(true);
     await finish!();
@@ -472,6 +484,8 @@ test.describe('public booking /book/:slug', () => {
       await installSupabaseMocks(page);
       await page.route('**/api/public-booking/availability?**', (route) => fulfillJson(route, 503, { code, details: 'private upstream detail' }));
       await page.goto('/book/leo-do-leo');
+      await continueBookingStep(page);
+      await continueBookingStep(page);
       await expect(page.getByRole('alert')).toContainText(code.includes('TIMEZONE') ? 'precisa ser configurada' : 'Não foi possível consultar');
       await expect(page.getByRole('button', { name: /Escolher horário:/ })).toHaveCount(0);
       await expect(page.getByText(/private upstream detail/)).toHaveCount(0);
@@ -498,13 +512,20 @@ test.describe('public booking /book/:slug', () => {
       } else await fulfillJson(route, 200, response);
     });
     await page.goto('/book/leo-do-leo');
+    await continueBookingStep(page);
+    await continueBookingStep(page);
     await expect(page.getByRole('button', { name: 'Escolher horário: 11:00', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Escolher horário: 11:00', exact: true }).click();
+    await page.getByRole('button', { name: 'Voltar para Serviço' }).click();
     await page.getByRole('button', { name: /Escolher serviço: Especial/ }).click();
     await expect.poll(() => requests.at(-1)?.searchParams.get('service_id')).toBe(OTHER_SERVICE_ID);
+    await continueBookingStep(page);
+    await continueBookingStep(page);
     await expect(page.getByRole('button', { name: /Horário selecionado:/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Voltar', exact: true }).click();
     await page.getByRole('button', { name: /Escolher barbeiro: Segundo/ }).click();
     await expect.poll(() => requests.at(-1)?.searchParams.get('barber_id')).toBe(OTHER_BARBER_ID);
+    await continueBookingStep(page);
     await page.locator('input[type="date"]').fill('2030-01-08');
     await expect.poll(() => Boolean(releaseOld)).toBe(true);
     await expect(page.getByRole('status')).toHaveText('Consultando horários...');
@@ -523,12 +544,13 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.locator('header h1')).toHaveText(/leo do leo/i);
     await expect(page.getByText(/Agenda premium da leo do leo/i)).toBeVisible();
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /test/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /corte/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Barbeiro selecionado: test/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: /Serviço selecionado: corte/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/R\$\s*60,00/i).first()).toBeVisible();
     await expect(page.getByText(/30 min/i).first()).toBeVisible();
+    await continueBookingStep(page);
+    await expect(page.getByRole('button', { name: /test/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Barbeiro selecionado: test/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/Leo Inativo/i)).toHaveCount(0);
     await expect(page.getByText(/Barbeiro Gestão/i)).toHaveCount(0);
     await expect(page.getByText(/Serviço Inativo/i)).toHaveCount(0);
@@ -625,6 +647,8 @@ test.describe('public booking /book/:slug', () => {
     });
     await page.getByRole('button', { name: 'Nova reserva', exact: true }).click();
     await expect.poll(() => refreshedQueries).toEqual([previousQuery]);
+    await continueBookingStep(page);
+    await continueBookingStep(page);
     await expect(page.getByRole('status')).toContainText('Consultando');
     await expect(page.getByRole('button', { name: /horário: 09:00/ })).toHaveCount(0);
     await finish!();
@@ -676,14 +700,15 @@ test.describe('public booking /book/:slug', () => {
 
     await page.goto('/book/leo-do-leo');
 
-    await page.getByRole('button', { name: /test/i }).click();
     await page.getByRole('button', { name: /corte/i }).click();
+    await continueBookingStep(page);
+    await page.getByRole('button', { name: /test/i }).click();
+    await continueBookingStep(page);
     await page.locator('input[type="date"]').fill(tomorrowDate());
-    await page.locator('label').filter({ hasText: 'Seu nome' }).locator('xpath=following-sibling::input').fill('pedro');
-    await page.locator('label').filter({ hasText: 'WhatsApp' }).locator('xpath=following-sibling::input').fill('81987324097');
 
-    const submitButton = page.getByRole('button', { name: /Reservar horário/i });
-    await expect(submitButton).toBeDisabled();
+    // Sem horário escolhido não avança para a confirmação nem envia nada.
+    await expect(page.getByRole('button', { name: /Continuar/i })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /Reservar horário/i })).toHaveCount(0);
 
     expect(network.appointmentRequests).toHaveLength(0);
     expect(network.appointmentReadRequests).toHaveLength(0);
@@ -714,21 +739,28 @@ test.describe('public booking /book/:slug', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/book/leo-do-leo');
 
-    // Barbeiro e serviço pré-selecionados aparecem marcados como selecionados.
-    await expect(page.getByText('Selecionado', { exact: true })).toHaveCount(2);
+    // Serviço pré-selecionado aparece marcado; progresso mostra a etapa 1.
+    await expect(page.getByText('Selecionado', { exact: true })).toHaveCount(1);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
 
-    // Rodapé fixo: um único botão de confirmar, visível sem rolar, com resumo.
-    const submitButton = page.getByRole('button', { name: /Reservar horário/i });
-    await expect(submitButton).toHaveCount(1);
-    await expect(submitButton).toBeVisible();
-    const footerBox = (await submitButton.boundingBox())!;
+    // Rodapé fixo: resumo + Continuar visíveis sem rolar; confirmar só no fim.
+    const continueButton = page.getByRole('button', { name: /Continuar/i });
+    await expect(continueButton).toBeVisible();
+    const footerBox = (await continueButton.boundingBox())!;
     expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(844);
     await expect(page.locator('.ui-public-booking-footer').getByText(/corte · R\$/i)).toBeVisible();
-    await expect(page.getByText('Escolha um horário para continuar', { exact: true })).toBeVisible();
+    await expect(page.locator('.ui-public-booking-footer').getByText(/com test/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Reservar horário/i })).toHaveCount(0);
 
-    // Atalhos grandes de data antes do calendário.
+    await continueButton.click();
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+    await expect(page.getByText('Selecionado', { exact: true })).toHaveCount(1);
+    await continueBookingStep(page);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3');
+
+    // Faixa horizontal de 14 dias antes do calendário.
     await expect(page.getByRole('button', { name: /^Hoje,/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Sábado,/ })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Próximos 14 dias' }).getByRole('button')).toHaveCount(14);
     await page.getByRole('button', { name: /^Amanhã,/ }).click();
     const recifeTomorrow = await page.evaluate(() => {
       const parts = new Intl.DateTimeFormat('en-US', {
@@ -743,6 +775,11 @@ test.describe('public booking /book/:slug', () => {
 
     await page.getByRole('button', { name: 'Escolher horário: 09:00', exact: true }).click();
     await expect(page.locator('.ui-public-booking-footer').getByText(/às 09:00/)).toBeVisible();
+    await continueBookingStep(page);
+    await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
+    const submitButton = page.getByRole('button', { name: /Reservar horário/i });
+    await expect(submitButton).toHaveCount(1);
+    await expect(submitButton).toBeVisible();
 
     // Máscara brasileira com erro amigável no campo; envio continua só com dígitos.
     const phoneInput = page.getByLabel('WhatsApp', { exact: true });

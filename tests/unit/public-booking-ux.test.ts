@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   getPublicBookingDateShortcuts,
+  getPublicBookingDateStrip,
   getPublicBookingPhoneError,
-  getPublicBookingStickySummary
+  getPublicBookingStickySummary,
+  PUBLIC_BOOKING_WIZARD_STEPS
 } from '../../components/PublicBookingPage';
 import { formatBrazilianWhatsApp } from '../../utils/brazilianPhone';
 import { BarbershopBusinessHours, Service } from '../../types';
@@ -59,6 +61,38 @@ describe('booking público: atalhos de data', () => {
   });
 });
 
+describe('booking público: faixa de 14 dias', () => {
+  it('monta 14 dias a partir de hoje, com Hoje/Amanhã marcados', () => {
+    const strip = getPublicBookingDateStrip('2026-06-08', businessHours);
+
+    expect(strip).toHaveLength(14);
+    expect(strip[0]).toMatchObject({ date: '2026-06-08', relativeLabel: 'Hoje', weekdayLabel: 'seg', dayLabel: '08', monthLabel: 'jun' });
+    expect(strip[1]).toMatchObject({ date: '2026-06-09', relativeLabel: 'Amanhã' });
+    expect(strip[13].date).toBe('2026-06-21');
+  });
+
+  it('marca dia fechado só com horários conhecidos', () => {
+    const strip = getPublicBookingDateStrip('2026-06-08', businessHours);
+    expect(strip[0]).toMatchObject({ closed: true, hoursLabel: null }); // segunda fechada
+    expect(strip[5]).toMatchObject({ date: '2026-06-13', closed: false, hoursLabel: '09:00–22:00' });
+
+    const remote = getPublicBookingDateStrip('2026-06-08', null);
+    expect(remote.every((option) => !option.closed && option.hoursLabel === null)).toBe(true);
+  });
+
+  it('vira o ano sem quebrar', () => {
+    const strip = getPublicBookingDateStrip('2026-12-31', null);
+    expect(strip[1].date).toBe('2027-01-01');
+    expect(strip[13]).toMatchObject({ date: '2027-01-13', monthLabel: 'jan' });
+  });
+});
+
+describe('booking público: etapas do fluxo', () => {
+  it('segue Serviço, Profissional, Data e hora, Confirmação', () => {
+    expect([...PUBLIC_BOOKING_WIZARD_STEPS]).toEqual(['Serviço', 'Profissional', 'Data e hora', 'Confirmação']);
+  });
+});
+
 describe('booking público: WhatsApp do cliente', () => {
   it('aplica a mesma máscara brasileira do cadastro', () => {
     expect(formatBrazilianWhatsApp('81987324097')).toBe('(81) 98732-4097');
@@ -85,6 +119,14 @@ describe('booking público: resumo do rodapé fixo', () => {
     expect(summary.title).toContain('Corte');
     expect(summary.title).toMatch(/R\$\s*60,00/);
     expect(summary.detail).toBe('sáb., 13/06 às 09:00');
+  });
+
+  it('inclui o profissional quando já escolhido', () => {
+    const summary = getPublicBookingStickySummary({ service, slot, dateLabel: 'sáb., 13/06', barberName: 'Léo' });
+
+    expect(summary.detail).toBe('com Léo · sáb., 13/06 às 09:00');
+    const withoutSlot = getPublicBookingStickySummary({ service, slot: null, dateLabel: 'sáb., 13/06', barberName: 'Léo' });
+    expect(withoutSlot.detail).toBe('com Léo · escolha um horário');
   });
 
   it('orienta o próximo passo quando falta horário', () => {
@@ -114,6 +156,24 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
   it('tem um único botão de confirmar, dentro do rodapé fixo', () => {
     expect(source.match(/type="submit"/g)).toHaveLength(1);
     expect(source).toContain('ui-public-booking-footer fixed inset-x-0 bottom-0');
+  });
+
+  it('fluxo em etapas com progresso, Voltar e Continuar', () => {
+    expect(source).toContain('role="progressbar"');
+    expect(source).toContain('aria-current={isCurrent ? \'step\' : undefined}');
+    expect(source).toContain('bookingStep === 0');
+    expect(source).toContain('bookingStep === 3');
+    expect(source).toContain('goToBookingStep(bookingStep - 1)');
+    expect(source).toContain('goToBookingStep(bookingStep + 1)');
+    // Turnstile só monta na confirmação, com o mesmo bloqueio sem token.
+    expect(source).toContain('bookingStep === 3 && TURNSTILE_SITE_KEY');
+  });
+
+  it('horário ocupado aparece riscado e desabilitado; agenda cheia oferece próximas datas', () => {
+    expect(source).toContain('Horário ocupado: ${slot.label}');
+    expect(source).toContain('line-through');
+    expect(source).toContain('Agenda cheia nesta data');
+    expect(source).toContain('Próximas datas');
   });
 
   it('campo de WhatsApp usa teclado de telefone e erro ligado ao campo', () => {
