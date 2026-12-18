@@ -5,7 +5,7 @@ import { formatCurrency } from '../utils';
 import { formatFinancialDate, formatFinancialTime } from '../utils/financialTimezone';
 import { buildClientHistory, clientHistoryKey, matchesClientSearch } from '../utils/clientHistory';
 import { canDeleteClientHistory, getClientHistoryEditLabel } from '../clientEditing';
-import { Avatar, Button, EmptyState, Input } from './ui';
+import { Avatar, Button, ConfirmDialog, EmptyState, Input } from './ui';
 
 interface OwnerClientsListProps {
   clients: Client[];
@@ -35,6 +35,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
   onDeleteClient: handleDeleteClient
 }) => {
   const [search, setSearch] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<Client | null>(null);
   const history = useMemo(
     () => buildClientHistory(allClients || filteredClients),
     [allClients, filteredClients]
@@ -125,7 +126,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         <Pencil size={16}/> {getClientHistoryEditLabel(c, appointments)}
                                                     </button>
                                                     {canDeleteClientHistory(c, shouldUseLocalFallback) && <button
-                                                        onClick={() => handleDeleteClient(c.id)} 
+                                                        onClick={() => setPendingDelete(c)} 
                                                         className="flex-1 flex items-center justify-center gap-2 bg-red-500/10 text-red-400 py-2.5 rounded-lg text-sm font-bold active:bg-red-500/20 transition-colors"
                                                     >
                                                         <Trash2 size={16}/> Excluir
@@ -173,7 +174,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         <td className="p-4 text-right font-bold text-foreground whitespace-nowrap">{formatCurrency(c.totalValue)}</td>
                                                         <td className="p-4 flex justify-end gap-2">
                                                             <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-blue-400 hover:bg-blue-500/10 p-2 rounded"><Pencil size={16}/></button>
-                                                            {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => handleDeleteClient(c.id)} aria-label={`Excluir atendimento de ${c.name}`} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>}
+                                                            {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => setPendingDelete(c)} aria-label={`Excluir atendimento de ${c.name}`} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>}
                                                         </td>
                                                     </tr>
                                                 ))}
@@ -182,6 +183,18 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                     </div>
                                 </>
                            )}
+                           <ConfirmDialog
+                             open={pendingDelete !== null}
+                             title="Excluir este atendimento?"
+                             description={pendingDelete ? `O registro de ${pendingDelete.name} será removido do histórico.` : undefined}
+                             confirmLabel="Excluir"
+                             destructive
+                             onCancel={() => setPendingDelete(null)}
+                             onConfirm={() => {
+                               if (pendingDelete) handleDeleteClient(pendingDelete.id);
+                               setPendingDelete(null);
+                             }}
+                           />
                         </>
   );
 };

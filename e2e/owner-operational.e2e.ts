@@ -1318,8 +1318,8 @@ test.describe('owner operational dashboard e2e', () => {
       await page.getByRole('button', { name: 'Confirmar e salvar timezone' }).click();
       await expect(page.getByText('Timezone atual: America/Sao_Paulo')).toBeVisible();
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
-      page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'Sair', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click();
       await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
       await signInAsOwner(page, '/#management-public-presence');
       await expect(input).toHaveValue('America/Sao_Paulo');

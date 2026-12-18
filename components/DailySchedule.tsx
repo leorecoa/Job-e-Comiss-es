@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CheckCircle, Clock, Edit3, MessageCircle, UserCheck, UserX, XCircle } from 'lucide-react';
 import { Appointment, AppointmentStatus, BarberOption } from '../types';
 import { buildWhatsAppLink } from '../scheduling';
 import { formatCurrency } from '../utils';
 import { operationalTime } from '../utils/operationalTime';
-import { Badge, Button, EmptyState, Input, Label, Surface } from './ui';
+import { Badge, Button, ConfirmDialog, EmptyState, Input, Label, Select, Surface } from './ui';
 
 interface DailyScheduleProps {
   appointments: Appointment[];
@@ -81,6 +81,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
   const orderedAppointments = [...appointments].sort(
     (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
   );
+  const [pendingCancel, setPendingCancel] = useState<Appointment | null>(null);
   const weekDays = getScheduleWeek(selectedDate);
   const statusCounts = orderedAppointments.reduce<Partial<Record<AppointmentStatus, number>>>(
     (acc, appointment) => ({ ...acc, [appointment.status]: (acc[appointment.status] || 0) + 1 }),
@@ -101,14 +102,16 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
             <Label htmlFor="schedule-date">Data da agenda</Label>
             <Input id="schedule-date" type="date" value={selectedDate} onChange={(event) => onDateChange(event.target.value)} />
           </div>
-          <div className="ui-field">
-            <Label htmlFor="schedule-barber">Barbeiro</Label>
-            <select id="schedule-barber" value={selectedBarber} onChange={(event) => onBarberChange(event.target.value)} className="ui-input">
-              {barberOptions.map((barber) => typeof barber === 'string'
-                ? <option key={barber} value={barber}>{barber}</option>
-                : <option key={barber.id} value={barber.id}>{barber.name}</option>)}
-            </select>
-          </div>
+          <Select
+            id="schedule-barber"
+            label="Barbeiro"
+            value={selectedBarber}
+            onChange={(event) => onBarberChange(event.target.value)}
+          >
+            {barberOptions.map((barber) => typeof barber === 'string'
+              ? <option key={barber} value={barber}>{barber}</option>
+              : <option key={barber.id} value={barber.id}>{barber.name}</option>)}
+          </Select>
           <Button type="button" onClick={onNew} disabled={newAppointmentDisabled}
             title={newAppointmentDisabled ? newAppointmentDisabledReason : undefined}
             className="ui-schedule-primary-action">Agendar</Button>
@@ -206,7 +209,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
                     <Button variant="ghost" type="button" onClick={() => onStatusChange(appointment, 'no_show')}>
                       <UserX size={15} aria-hidden="true" /> Não veio
                     </Button>
-                    <Button variant="destructive" type="button" onClick={() => onCancel(appointment)}>
+                    <Button variant="destructive" type="button" onClick={() => setPendingCancel(appointment)}>
                       <XCircle size={15} aria-hidden="true" /> Cancelar
                     </Button>
                   </>
@@ -216,6 +219,21 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={pendingCancel !== null}
+        title="Cancelar este agendamento?"
+        description={pendingCancel
+          ? `${pendingCancel.clientName} · ${pendingCancel.serviceType} com ${pendingCancel.barberName}.`
+          : undefined}
+        confirmLabel="Cancelar agendamento"
+        destructive
+        onCancel={() => setPendingCancel(null)}
+        onConfirm={() => {
+          if (pendingCancel) onCancel(pendingCancel);
+          setPendingCancel(null);
+        }}
+      />
     </section>
   );
 };
