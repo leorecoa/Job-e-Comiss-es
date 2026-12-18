@@ -13,6 +13,7 @@ já usa continua no grandfather (`unassigned`).
 | Assinar / trocar plano / cancelar (dono autenticado) | `POST /api/billing/subscription` |
 | Webhook do Asaas (token + idempotente) | `POST /api/billing/webhook` |
 | Saúde da cobrança (só booleanos, dono autenticado) | `GET /api/billing/health` (`api/billing/health.ts`) |
+| Histórico de cobranças do dono | `GET /api/billing/history` (`api/billing/history.ts`) + seção na tela de planos |
 | RPCs `service_role` + registro de eventos | `supabase/migrations/20260809004400_billing_asaas_integration.sql` |
 | Testes com mocks | `tests/security/billing-asaas.test.ts`, `tests/security/billing-health.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
 | Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
@@ -35,6 +36,13 @@ Webhook (token validado, cada evento aplicado uma única vez):
   → `canceled` + dados mantidos por 30 dias;
 - `PAYMENT_DELETED` → registrado sem efeito (fase 2): excluir uma cobrança
   não cancela a assinatura nem pausa a agenda.
+
+Histórico de cobranças (fase 2): em Gestão → Plano, o dono vê as últimas
+cobranças da própria assinatura (valor, vencimento, estado em português,
+forma de pagamento e link da fatura hospedada). O servidor deriva a
+barbearia do perfil — nenhum id é aceito da requisição — e devolve só
+cobranças sanitizadas do Asaas, sem dado de cartão/CPF/cliente. Sem chave
+configurada ou sem assinatura, a seção simplesmente não aparece.
 
 Robustez (fase 2, migração 046): evento que chega antes de a assinatura ser
 gravada fica **pendente** (`pending_unknown_subscription`), não é consumido

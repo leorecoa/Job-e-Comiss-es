@@ -16,7 +16,7 @@ test.beforeAll(async () => {
       if (id.includes('billingRepository')) return '\0billing-mock';
     },
       load(id) { if (id === '\0commercial-mock') return 'export const getTenantCommercialState=()=>new Promise((resolve,reject)=>window.requests.push({resolve,reject})); export const getTenantSubscriptionState=async()=>({status:"unassigned",effectiveStatus:"unassigned",planCode:null,planName:null,priceCents:null,maxBarbers:null,trialEndsAt:null,currentPeriodEnd:null,graceUntil:null,paymentMethod:null,canCreateNewAppointments:true,evaluatedAt:new Date().toISOString()});';
-        if (id === '\0billing-mock') return 'export class BillingError extends Error { constructor(code,status,message){ super(message); this.code=code; this.httpStatus=status; } } export const postBillingAction=async()=>{ throw new BillingError("BILLING_UNAVAILABLE",503,"A cobrança ainda não está ativada nesta barbearia."); }; export const getBillingHealth=async()=>null; export const billingHealthAlert=()=>null;';
+        if (id === '\0billing-mock') return 'export class BillingError extends Error { constructor(code,status,message){ super(message); this.code=code; this.httpStatus=status; } } export const postBillingAction=async()=>{ throw new BillingError("BILLING_UNAVAILABLE",503,"A cobrança ainda não está ativada nesta barbearia."); }; export const getBillingHealth=async()=>null; export const billingHealthAlert=()=>null; export const getBillingHistory=async()=>null;';
         if (id === '/commercial-integration.tsx') return `
         import React from 'react'; import {createRoot} from 'react-dom/client';
         import {SettingsWorkspace} from '/components/SettingsWorkspace.tsx';

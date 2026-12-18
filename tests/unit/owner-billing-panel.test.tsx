@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
   OwnerBillingPanelView,
+  chargeStatusLabel,
+  formatChargeDate,
   subscriptionStateSummary,
   type OwnerBillingPanelViewProps
 } from '../../components/OwnerBillingPanel';
@@ -205,5 +207,44 @@ describe('banner de avisos (E3)', () => {
     const html = banner({ effectiveStatus: 'blocked' });
     expect(html).toContain('Peça ao dono da barbearia para regularizar');
     expect(html).not.toContain('Regularizar agora');
+  });
+});
+
+describe('histórico de cobranças do dono (fase 2)', () => {
+  it('lista cobranças com valor, vencimento, estado em português e fatura', () => {
+    const html = render({
+      state: state({ ...essencial, status: 'active', effectiveStatus: 'active' }),
+      charges: [
+        {
+          id: 'pay_2', dueDate: '2027-01-31', paymentDate: null, valueCents: 4990,
+          status: 'PENDING', billingType: 'PIX', invoiceUrl: 'https://www.asaas.com/i/abc'
+        },
+        {
+          id: 'pay_1', dueDate: '2026-12-31', paymentDate: '2026-12-30', valueCents: 4990,
+          status: 'RECEIVED', billingType: 'CREDIT_CARD', invoiceUrl: null
+        },
+        {
+          id: 'pay_0', dueDate: '2026-11-30', paymentDate: null, valueCents: 4990,
+          status: 'OVERDUE', billingType: 'PIX', invoiceUrl: null
+        }
+      ]
+    });
+    expect(html).toContain('Histórico de cobranças');
+    expect(html).toContain('R$');
+    expect(html).toContain('49,90');
+    expect(html).toContain('vencimento 31/01/2027');
+    expect(html).toContain('Aguardando pagamento');
+    expect(html).toContain('Ver fatura');
+    expect(html).toContain('pago em 30/12/2026');
+    expect(html).toContain('Pago');
+    expect(html).toContain('Vencida');
+    expect(html).toContain('Cartão de crédito');
+  });
+
+  it('sem cobranças não mostra a seção; estado desconhecido é genérico', () => {
+    expect(render({ charges: [] })).not.toContain('Histórico de cobranças');
+    expect(render({ charges: null })).not.toContain('Histórico de cobranças');
+    expect(chargeStatusLabel('CHARGEBACK_DISPUTE')).toBe('Em análise');
+    expect(formatChargeDate('2027-02-05')).toBe('05/02/2027');
   });
 });

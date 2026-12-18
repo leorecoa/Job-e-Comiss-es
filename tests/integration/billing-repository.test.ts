@@ -9,6 +9,8 @@ vi.mock('../../lib/supabase', () => ({
 import {
   BillingError,
   billingErrorMessage,
+  getBillingHistory,
+  parseBillingCharges,
   postBillingAction,
   sanitizeInvoiceUrl
 } from '../../services/billingRepository';
@@ -83,6 +85,37 @@ describe('billing repository (E3)', () => {
       { action: 'cancel' }, fetchFn as unknown as typeof fetch
     )).rejects.toMatchObject({ code: 'BILLING_UNAUTHORIZED' });
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('histórico: busca com a sessão e descarta cobrança inválida/fatura externa', async () => {
+    const fetchFn = vi.fn(async () => jsonResponse({
+      charges: [
+        {
+          id: 'pay_1', dueDate: '2027-01-31', paymentDate: null, valueCents: 4990,
+          status: 'PENDING', billingType: 'PIX', invoiceUrl: 'https://www.asaas.com/i/abc'
+        },
+        {
+          id: 'pay_2', dueDate: '2026-12-31', paymentDate: '2026-12-30', valueCents: 4990,
+          status: 'RECEIVED', billingType: 'CREDIT_CARD',
+          invoiceUrl: 'https://exemplo.com/i/abc'
+        },
+        { id: '', dueDate: '2026-11-30', valueCents: 4990, status: 'PENDING' }
+      ]
+    }));
+    const charges = await getBillingHistory(fetchFn as unknown as typeof fetch);
+    expect(charges).toHaveLength(2);
+    expect(charges?.[0]).toMatchObject({ id: 'pay_1', invoiceUrl: 'https://www.asaas.com/i/abc' });
+    expect(charges?.[1]).toMatchObject({ id: 'pay_2', invoiceUrl: null });
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/billing/history');
+    expect((init.headers as Record<string, string>).authorization).toBe(`Bearer ${'token-do-dono'}`);
+  });
+
+  it('histórico indisponível vira null sem quebrar a tela', async () => {
+    const fetchFn = vi.fn(async () => jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503));
+    await expect(getBillingHistory(fetchFn as unknown as typeof fetch)).resolves.toBeNull();
+    expect(parseBillingCharges({ charges: 'não' })).toBeNull();
+    expect(parseBillingCharges(null)).toBeNull();
   });
 
   it('só aceita fatura https do Asaas', () => {

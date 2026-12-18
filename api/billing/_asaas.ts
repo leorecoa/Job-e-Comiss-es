@@ -101,6 +101,46 @@ export type AsaasClient = {
   updateSubscription: (id: string, input: AsaasSubscriptionUpdate) => Promise<{ id: string }>;
   cancelSubscription: (id: string) => Promise<void>;
   firstInvoiceUrl: (subscriptionId: string) => Promise<string | null>;
+  listSubscriptionPayments: (subscriptionId: string) => Promise<AsaasCharge[]>;
+};
+
+/**
+ * Cobrança do histórico do dono, já sanitizada no servidor: só o necessário
+ * para a tela (vencimento, valor, estado, forma e fatura hospedada).
+ * Nenhum dado de cartão/cliente do Asaas atravessa esta fronteira.
+ */
+export type AsaasCharge = {
+  id: string;
+  dueDate: string;
+  paymentDate: string | null;
+  valueCents: number;
+  status: string;
+  billingType: 'PIX' | 'CREDIT_CARD' | null;
+  invoiceUrl: string | null;
+};
+
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const STATUS_PATTERN = /^[A-Z][A-Z0-9_]{0,39}$/;
+
+export const sanitizeCharge = (value: unknown): AsaasCharge | null => {
+  if (!value || typeof value !== 'object') return null;
+  const charge = value as Record<string, unknown>;
+  if (typeof charge.id !== 'string' || !ID_PATTERN.test(charge.id)) return null;
+  if (typeof charge.dueDate !== 'string' || !DATE_PATTERN.test(charge.dueDate)) return null;
+  if (typeof charge.value !== 'number' || !Number.isFinite(charge.value)
+    || charge.value < 0 || charge.value > 1_000_000) return null;
+  if (typeof charge.status !== 'string' || !STATUS_PATTERN.test(charge.status)) return null;
+  return {
+    id: charge.id,
+    dueDate: charge.dueDate,
+    paymentDate: typeof charge.paymentDate === 'string'
+      && DATE_PATTERN.test(charge.paymentDate) ? charge.paymentDate : null,
+    valueCents: Math.round(charge.value * 100),
+    status: charge.status,
+    billingType: charge.billingType === 'PIX' || charge.billingType === 'CREDIT_CARD'
+      ? charge.billingType : null,
+    invoiceUrl: sanitizeInvoiceUrl(charge.invoiceUrl)
+  };
 };
 
 const readId = (body: unknown): string => {
@@ -197,6 +237,19 @@ export const createAsaasClient = (
         if (error instanceof AsaasError && error.status === 404) return;
         throw error;
       }
+    },
+
+    listSubscriptionPayments: async (subscriptionId) => {
+      if (!ID_PATTERN.test(subscriptionId)) return [];
+      const body = await request(
+        'GET',
+        `/subscriptions/${encodeURIComponent(subscriptionId)}/payments?limit=12`
+      ) as { data?: unknown[] } | null;
+      if (!body || !Array.isArray(body.data)) return [];
+      return body.data
+        .map(sanitizeCharge)
+        .filter((charge): charge is AsaasCharge => charge !== null)
+        .slice(0, 12);
     },
 
     firstInvoiceUrl: async (subscriptionId) => {
