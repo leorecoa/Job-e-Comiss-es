@@ -234,11 +234,10 @@ export const useClientsValesFinancial = ({
     addToast('Vale registrado!', 'success');
   };
 
+  // A confirmação de exclusão é da tela (ConfirmDialog, etapa 6).
   const handleDeleteClient = (id: string) => {
-    if(window.confirm('Tem certeza que deseja excluir este cliente?')) {
-      setClients(prev => prev.filter(c => c.id !== id));
-      addToast('Cliente removido.', 'info');
-    }
+    setClients(prev => prev.filter(c => c.id !== id));
+    addToast('Cliente removido.', 'info');
   };
 
   const handleDeleteVale = (id: string) => {
@@ -247,10 +246,8 @@ export const useClientsValesFinancial = ({
       return;
     }
 
-    if(window.confirm('Tem certeza que deseja excluir este vale?')) {
-      setVales(prev => prev.filter(v => v.id !== id));
-      addToast('Vale removido.', 'info');
-    }
+    setVales(prev => prev.filter(v => v.id !== id));
+    addToast('Vale removido.', 'info');
   };
 
   const handleDownloadRange = async (startDate: string, endDate: string, format: 'pdf' | 'csv') => {

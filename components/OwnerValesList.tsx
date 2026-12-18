@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Clock, Trash2 } from 'lucide-react';
 import type { Vale } from '../types';
 import { formatCurrency, formatTime } from '../utils';
+import { Button, ConfirmDialog, EmptyState, Table } from './ui';
 
 interface OwnerValesListProps {
   vales: Vale[];
@@ -19,18 +20,14 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
   selectedBarberLabel,
   onDeleteVale: handleDeleteVale
 }) => {
+  const [pendingDelete, setPendingDelete] = useState<Vale | null>(null);
   return (
     <>
        {filteredVales.length === 0 ? (
-        <div className="ui-owner-empty m-4 text-center">
-          <p className="font-bold text-foreground">
-            {selectedBarberFilter === 'TODOS' ? 'Nenhum vale registrado ainda.' : `Nenhum vale para ${selectedBarberLabel}.`}
-          </p>
-          <p className="mx-auto mt-2 max-w-md text-sm">
-            Vales lançados para barbeiros aparecem aqui e entram no resumo financeiro do período.
-          </p>
-          <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-300">Use o botao Vale quando precisar registrar o primeiro desconto.</p>
-        </div>
+        <EmptyState
+          title={selectedBarberFilter === 'TODOS' ? 'Nenhum vale registrado ainda.' : `Nenhum vale para ${selectedBarberLabel}.`}
+          description="Vales lançados para barbeiros aparecem aqui e entram no resumo financeiro do período. Use o botão Vale quando precisar registrar o primeiro desconto."
+        />
        ) : (
             <>
                 {/* Mobile View: Cards for Vales */}
@@ -56,19 +53,16 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                                 <p className="mt-1 text-sm italic text-muted-foreground">"{v.description}"</p>
                             </div>
 
-                            <button 
-                                onClick={() => handleDeleteVale(v.id)} 
-                                className="w-full flex items-center justify-center gap-2 bg-red-500/10 text-red-400 py-2.5 rounded-lg text-sm font-bold active:bg-red-500/20 transition-colors border border-red-500/20"
-                            >
-                                <Trash2 size={16}/> Remover Vale
-                            </button>
+                            <Button variant="danger" type="button" className="w-full" onClick={() => setPendingDelete(v)}>
+                                <Trash2 size={16} aria-hidden="true" /> Remover vale
+                            </Button>
                         </div>
                     ))}
                 </div>
 
                 {/* Desktop View: Table for Vales */}
-                <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left">
+                <div className="hidden md:block">
+                    <Table label="Vales registrados">
                         <thead className="ui-owner-table-head text-xs uppercase">
                             <tr>
                                 <th className="p-4">Hora</th>
@@ -84,15 +78,27 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                                     <td className="min-w-[120px] p-4 text-foreground">{v.description} <span className="text-xs text-muted-foreground">({v.barberName})</span></td>
                                     <td className="p-4 text-right font-bold text-red-400 whitespace-nowrap">-{formatCurrency(v.value)}</td>
                                     <td className="p-4 text-right">
-                                        <button onClick={() => handleDeleteVale(v.id)} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>
+                                        <button onClick={() => setPendingDelete(v)} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>
                                     </td>
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
+                    </Table>
                 </div>
             </>
        )}
+       <ConfirmDialog
+         open={pendingDelete !== null}
+         title="Remover este vale?"
+         description={pendingDelete ? `${pendingDelete.description} · ${pendingDelete.barberName} · ${formatCurrency(pendingDelete.value)}.` : undefined}
+         confirmLabel="Remover vale"
+         destructive
+         onCancel={() => setPendingDelete(null)}
+         onConfirm={() => {
+           if (pendingDelete) handleDeleteVale(pendingDelete.id);
+           setPendingDelete(null);
+         }}
+       />
     </>
   );
 };

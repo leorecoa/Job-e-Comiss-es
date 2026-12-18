@@ -438,7 +438,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         bottomItems={ownerBottomNavigationItems}
         activeBottomItemId={activeBottomItemId}
         onNavigate={handlePanelNavigation}
-        onLogout={handleLogout}
+        onLogout={() => handleLogout(false)}
         headerAction={(
           <button
                 type="button"

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, LogOut, Menu, Scissors, X } from 'lucide-react';
-import { Avatar, Badge, Button } from './ui';
+import React, { useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, LogOut, Menu, Scissors } from 'lucide-react';
+import { Avatar, Badge, Button, ConfirmDialog, Drawer } from './ui';
 
 export type DashboardNavigationItem = {
   id: string;
@@ -69,22 +69,9 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const activeItem = items.find((item) => item.id === activeItemId) || items[0];
-
-  useEffect(() => {
-    if (!mobileOpen) return undefined;
-    closeButtonRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileOpen(false);
-        menuButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [mobileOpen]);
 
   const navigate = (itemId: string) => {
     onNavigate(itemId);
@@ -92,10 +79,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     menuButtonRef.current?.focus();
   };
 
-  const closeMobileNavigation = () => {
-    setMobileOpen(false);
-    menuButtonRef.current?.focus();
-  };
+  const requestLogout = () => setConfirmingLogout(true);
 
   return (
     <div className={`ui-dashboard-shell${collapsed ? ' ui-dashboard-shell-collapsed' : ''}`}>
@@ -118,7 +102,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <strong title={userName}>{userName}</strong>
             </div>
           </div>
-          <Button variant="ghost" type="button" onClick={onLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
+          <Button variant="ghost" type="button" onClick={requestLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
             <LogOut size={17} aria-hidden="true" /> <span className="ui-dashboard-nav-label">Sair</span>
           </Button>
           <button
@@ -156,7 +140,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             {headerAction}
             <Avatar name={userName} size="sm" />
             <span className="ui-dashboard-header-user-name" title={userName}>{userName}</span>
-            <button type="button" className="ui-dashboard-header-logout" aria-label="Sair da conta" title="Sair" onClick={onLogout}>
+            <button type="button" className="ui-dashboard-header-logout" aria-label="Sair da conta" title="Sair" onClick={requestLogout}>
               <LogOut size={17} aria-hidden="true" />
             </button>
           </div>
@@ -184,25 +168,35 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         </nav>
       )}
 
-      {mobileOpen && (
-        <div className="ui-dashboard-mobile-layer">
-          <button className="ui-dashboard-backdrop" type="button" aria-label="Fechar navegação" onClick={closeMobileNavigation} />
-          <aside id="owner-mobile-navigation" className="ui-dashboard-mobile-panel" aria-label="Navegação mobile">
-            <div className="ui-dashboard-mobile-heading">
-              <strong title={barbershopName}>{barbershopName}</strong>
-              <button ref={closeButtonRef} type="button" aria-label="Fechar navegação" onClick={closeMobileNavigation}>
-                <X size={20} aria-hidden="true" />
-              </button>
-            </div>
-            <nav aria-label="Seções do painel mobile">
-              <NavigationItems activeItemId={activeItemId} items={items} onNavigate={navigate} />
-            </nav>
-            <Button variant="secondary" type="button" onClick={onLogout}>
-              <LogOut size={17} aria-hidden="true" /> Sair
-            </Button>
-          </aside>
-        </div>
-      )}
+      <Drawer
+        open={mobileOpen}
+        id="owner-mobile-navigation"
+        title={barbershopName}
+        label="Navegação mobile"
+        closeLabel="Fechar navegação"
+        onClose={() => setMobileOpen(false)}
+        footer={(
+          <Button variant="secondary" type="button" onClick={requestLogout}>
+            <LogOut size={17} aria-hidden="true" /> Sair
+          </Button>
+        )}
+      >
+        <nav aria-label="Seções do painel mobile">
+          <NavigationItems activeItemId={activeItemId} items={items} onNavigate={navigate} />
+        </nav>
+      </Drawer>
+
+      <ConfirmDialog
+        open={confirmingLogout}
+        title="Deseja sair?"
+        description="Você precisará entrar novamente para acessar o painel."
+        confirmLabel="Sair"
+        onCancel={() => setConfirmingLogout(false)}
+        onConfirm={() => {
+          setConfirmingLogout(false);
+          onLogout();
+        }}
+      />
     </div>
   );
 };

@@ -444,8 +444,8 @@ export const useAppointments = ({
     }
   };
 
+  // A confirmação de cancelamento é da tela (ConfirmDialog, etapa 6).
   const handleCancelAppointment = (appointment: Appointment) => {
-    if (!window.confirm('Cancelar este agendamento?')) return;
     handleAppointmentStatusChange(appointment, 'cancelled');
   };
 

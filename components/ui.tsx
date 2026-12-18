@@ -15,6 +15,18 @@ export type { SkeletonProps, SkeletonVariant } from './ui/Skeleton';
 export { EmptyState } from './ui/EmptyState';
 export { Avatar, getAvatarInitials } from './ui/Avatar';
 export type { AvatarProps, AvatarSize } from './ui/Avatar';
+export { Modal } from './ui/Modal';
+export type { ModalProps } from './ui/Modal';
+export { ConfirmDialog } from './ui/ConfirmDialog';
+export type { ConfirmDialogProps } from './ui/ConfirmDialog';
+export { Drawer } from './ui/Drawer';
+export type { DrawerProps } from './ui/Drawer';
+export { Tabs } from './ui/Tabs';
+export type { TabItem, TabsProps } from './ui/Tabs';
+export { Table } from './ui/Table';
+export type { TableProps } from './ui/Table';
+export { Select } from './ui/Select';
+export type { SelectProps } from './ui/Select';
 export type { EmptyStateProps } from './ui/EmptyState';
 
 export interface PageHeaderProps extends React.HTMLAttributes<HTMLElement> {
