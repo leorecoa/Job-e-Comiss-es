@@ -1,541 +1,214 @@
-# Job e Comissoes
+# Job & Comissões
 
-SaaS multi-tenant para operação de barbearias, com foco em agenda, booking público, catálogo por tenant, barbeiros, serviços, controle operacional e cobrança por assinatura.
+SaaS multi-tenant para barbearias: agenda, agendamento público, catálogo por barbearia, comissões, vales, relatórios e cobrança por assinatura — em um único painel, com isolamento de dados por barbearia.
 
-O projeto nasceu como uma ferramenta de controle interno e hoje opera como uma aplicacao React + Supabase com autenticacao, isolamento por `barbershop_id`, RLS tenant-aware e fluxos separados para owner, barber e cliente final.
+[![CI](https://github.com/leorecoa/Job-e-Comiss-es/actions/workflows/ci.yml/badge.svg)](https://github.com/leorecoa/Job-e-Comiss-es/actions/workflows/ci.yml)
+[![Licença proprietária](https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-171512?style=flat-square)](./LICENSE)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=111827)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=111827)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
 
-<p align="left">
-  <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=111827" />
-  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" />
-  <img src="https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white" />
-  <img src="https://img.shields.io/badge/TailwindCSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white" />
-  <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=111827" />
-  <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" />
-  <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" />
-</p>
-
----
-
-## Visao geral
-
-O **Job e Comissoes** e uma SPA para gestao de barbearias com modelo SaaS multi-tenant.
-
-O produto cobre tres frentes principais:
-
-- operação interna da barbearia;
-- booking público por slug em `/book/:slug`;
-- isolamento de tenant por `barbershop_id`;
-- cobrança por assinatura via Asaas (planos Essencial e Equipe).
-
-Hoje o app já suporta agenda interna, catálogo por tenant, onboarding de owner, vinculação de barbeiro a usuário, painel próprio do barbeiro, configuração operacional da barbearia e assinatura recorrente via Asaas.
-
-Classificacao atual:
-
-```txt
-MVP tecnico: concluido
-Baseline piloto: concluida
-Piloto controlado: pronto
-SaaS comercial escalavel: ainda em evolucao
-```
+**Produção:** https://job-e-comiss-es.vercel.app
 
 ---
 
-## Problema que resolve
+## Visão geral
 
-Barbearias pequenas e medias costumam operar agenda, comissao, servicos e fechamento por planilha, caderno ou mensagens.
+O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbearia e hoje é uma aplicação React + Supabase em baseline de piloto multi-tenant: cada barbearia (tenant) opera isolada por `barbershop_id`, com Row Level Security (RLS) no banco e fluxos separados para dono, barbeiro e cliente final.
 
-Esse fluxo tende a gerar:
+| Frente | O que cobre |
+| --- | --- |
+| Operação interna | Agenda, clientes, vendas, comissões, vales e relatórios |
+| Agendamento público | Link `/book/:slug` em 4 passos, sem login para o cliente |
+| Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
 
-- perda de historico operacional;
-- calculo manual de comissao;
-- agenda misturada entre profissionais;
-- dificuldade para abrir booking publico sem expor dados internos;
-- dependencia de ajustes manuais no banco para colocar uma nova barbearia em operacao;
-- risco de mistura de dados entre tenants em uma evolucao SaaS mal isolada.
+Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança implementada (sandbox configurado; ativação em produção após o teste de assinatura). A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
-O Job e Comissoes centraliza essa operacao em uma unica aplicacao, com tenant isolation e fluxos separados por papel.
+## Funcionalidades
 
----
+### Painel do dono
 
-## Funcionalidades principais
+- **Hoje:** saudação, indicadores do dia e linha do tempo da agenda.
+- **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
+- **Clientes:** busca sem acento, última visita, total gasto e histórico.
+- **Vendas e comissões:** faturamento bruto, comissão calculada, saldo estimado, vales e relatórios com exportação.
+- **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito e tela de plano da assinatura.
+- Onboarding guiado para criar a barbearia e checklist de prontidão do agendamento público.
 
-- agenda interna com status de agendamento;
-- booking publico por slug;
-- catalogo de barbeiros por tenant;
-- catalogo de servicos por tenant;
-- configuracao de business hours e `slot_step_minutes` por barbearia;
-- onboarding de owner e checklist operacional;
-- empty states operacionais para tenants sem dados;
-- branding publico da barbearia;
-- convite de acesso ao barbeiro com aceite explicito;
-- UX de convites com mensagens amigaveis;
-- painel do barbeiro com agenda propria;
-- criacao manual de agendamento pelo barbeiro usando a sessao autenticada;
-- controle de faturamento bruto, comissao calculada, saldo estimado, vales e relatorios;
-- mensagens operacionais para erros conhecidos;
-- logs tecnicos contextualizados e sanitizados;
-- persistencia em Supabase com fallback local apenas para dev/demo;
-- autenticacao com roles `owner` e `barber`;
-- isolamento multi-tenant por `barbershop_id`;
-- assinatura via Asaas: Essencial R$ 49,90/mês (1–2 barbeiros) e Equipe R$ 79,90/mês (3–5 barbeiros), com 14 dias grátis, tolerância de 3 dias e bloqueio suave de novos agendamentos.
+### Painel do barbeiro
 
----
+- Agenda própria, restrita ao próprio escopo autenticado.
+- Criação manual de agendamento apenas para si, usando a sessão — nunca dados do formulário.
+- Orientação clara quando o perfil está incompleto ou a sessão precisa ser renovada.
 
-## Estado atual do produto
+### Agendamento público (`/book/:slug`)
 
-O Job e Comissoes esta em baseline piloto multi-tenant. O MVP tecnico esta concluido e o app esta pronto para piloto controlado, desde que o ambiente Supabase real esteja configurado e validado. A cobrança por assinatura via Asaas já está implementada (código e migrações 043–045 aplicadas; ativação em produção depende das chaves e do teste em sandbox). A evolução para SaaS comercial escalável ainda depende de convite formal de equipe, admin global e observabilidade externa.
+Fluxo em 4 passos — **Serviço → Profissional → Data e hora → Confirmação** — pensado para o celular, em menos de 60 segundos:
 
-Estado resumido:
+- stepper clicável para voltar, resumo fixo com serviço, profissional, data, duração e preço;
+- faixa de 14 dias, horários agrupados em manhã/tarde/noite e estados completos (carregando, vazio e erro sempre com uma ação);
+- nome e WhatsApp com máscara brasileira e validação no campo;
+- tela de sucesso com adicionar ao calendário, enviar no WhatsApp e fazer outro agendamento;
+- link inválido com tela de resgate própria, sem beco sem saída.
 
-```txt
-MVP tecnico: concluido
-Baseline piloto: concluida
-Piloto controlado: pronto
-SaaS comercial escalavel: ainda em evolucao
-```
+O fluxo público nunca lê a tabela de agendamentos: disponibilidade e criação passam por RPCs dedicadas e por endpoints de servidor na Vercel (`api/public-booking/*`).
 
-Estado funcional atual:
+### Cobrança por assinatura (Asaas)
 
-- multi-tenant por `barbershop_id`;
-- booking publico por `/book/:slug`;
-- onboarding guiado do owner para criar a propria barbearia;
-- checklist operacional de readiness do booking;
-- catalogo de barbeiros e servicos por tenant;
-- business hours e `slot_step_minutes` por barbearia;
-- branding publico por tenant;
-- empty states para barbearias sem barbeiros, servicos, agenda ou dados financeiros;
-- Vinculo comercial de barber exige convite e aceite explicito por `accept_team_invitation`; veja `docs/team-invitations.md`.
-- UX de convites sem exposicao de detalhes internos;
-- painel do barbeiro restrito a propria agenda;
-- criacao manual de agendamento pelo barbeiro usando `authSession.barbershopId` e `authSession.barberId`;
-- bloqueio de slug invalido no booking publico;
-- validacao de payload no booking publico;
-- bloqueio de horarios duplicados ativos por `barbershop_id`, `barber_id` e `start_at`;
-- relatorios com nomenclatura explicita: faturamento bruto, comissao calculada e saldo estimado;
-- mensagens humanas para erros operacionais conhecidos;
-- logs tecnicos contextualizados e sanitizados para diagnostico;
-- fail-closed em producao sem Supabase configurado;
-- cobertura automatizada com Vitest e Playwright;
-- otimizações de bundle inicial, splash/loading e render inicial;
-- cobrança Asaas com tela de planos do dono, webhook idempotente, tolerância de 3 dias, bloqueio suave e limite de barbeiros por plano (barbearias existentes sem assinatura seguem no grandfather).
+- **Essencial:** R$ 49,90/mês, para 1–2 barbeiros.
+- **Equipe:** R$ 79,90/mês, para 3–5 barbeiros.
+- **14 dias grátis** na primeira assinatura, sem cartão.
+- **Tolerância de 3 dias** após o vencimento, com a agenda funcionando normalmente.
+- **Bloqueio suave** depois da tolerância: novos agendamentos pausam (público e interno), mas a agenda continua visível e agendamentos existentes podem ser editados, concluídos ou cancelados.
+- Barbearias que já usavam o sistema sem assinatura seguem no _grandfather_, sem cobrança nem bloqueio.
+- Endpoints somente de servidor em `api/billing/*`, webhook com token validado e processamento idempotente, e `GET /api/billing/health` para diagnóstico de configuração sem expor segredos.
 
-O fallback local existe para desenvolvimento e demonstracao. Em producao, o app nao deve operar dados reais sem Supabase configurado.
+Detalhes: [docs/billing-asaas.md](./docs/billing-asaas.md) e [docs/billing-foundation.md](./docs/billing-foundation.md).
 
----
+## Identidade visual
 
-## Demonstracao
-
-Deploy atual:
-
-```txt
-https://job-e-comiss-es.vercel.app
-```
-
-Rotas principais:
-
-```txt
-/                 painel interno ou fluxo publico conforme contexto
-/book/:slug       booking publico da barbearia
-/book             rota publica sem slug explicito
-/agendar          alias publico
-/onboarding       criacao inicial da barbearia do owner
-```
-
-Fluxo publico:
-
-```txt
-Cliente acessa /book/:slug
--> escolhe barbeiro
--> escolhe servico
--> escolhe data e horario
--> informa nome e telefone
--> confirma agendamento
-```
-
-Fluxo owner:
-
-```txt
-Owner entra no painel
--> configura barbearia
--> define dias/horarios
--> cria barbeiros
--> cria servicos
--> verifica checklist
--> usa o link /book/:slug
-```
-
-Fluxo barber:
-
-```txt
-Barber entra com conta vinculada
--> ve apenas a propria agenda
--> cria agendamento manual apenas para si
--> atualiza status do proprio fluxo operacional
-```
-
----
-
-## Arquitetura
-
-A aplicacao separa interface, regras de negocio e persistencia por repositories.
-
-```txt
-Frontend React
-|- rotas publicas
-|  \- booking publico por slug
-|
-|- painel interno
-|  |- owner
-|  \- barber
-|
-|- camada de dominio
-|  |- appointments
-|  |- barbers
-|  |- services
-|  |- barbershops
-|  \- finance
-|
-|- repositories
-|  |- Supabase
-|  \- fallback local para dev/demo
-|
-\- infraestrutura
-   |- Supabase Auth
-   |- Supabase Database
-   |- Supabase RLS
-   \- Vercel
-```
-
-Decisoes importantes:
-
-- React + TypeScript no frontend;
-- Supabase como backend gerenciado;
-- repositories para separar UI e persistencia;
-- fallback local apenas fora de producao;
-- booking publico desacoplado de `appointments` completos;
-- tenant isolation por `barbershop_id`.
-
----
+Direção **grafite/dourado** sobre papel neutro: títulos em Fraunces, interface em IBM Plex Sans, textos em pt-BR acentuados, alvos de toque de pelo menos 44px, foco visível e respeito a `prefers-reduced-motion`. Tokens e componentes-base são únicos no projeto — login, agendamento público e painel compartilham o mesmo sistema.
 
 ## Stack
 
-### Frontend
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide |
+| Backend gerenciado | Supabase Auth, Database (Postgres), RLS, Storage para branding |
+| Endpoints de servidor | Vercel Functions (`api/public-booking/*`, `api/billing/*`) |
+| Pagamentos | Asaas (Pix e cartão), via servidor |
+| Anti-robô | Cloudflare Turnstile no agendamento público |
+| Qualidade | Vitest, Playwright, typecheck, `npm audit`, GitHub Actions |
+| Deploy | Vercel |
 
-- React 19
-- TypeScript
-- Vite
-- TailwindCSS
-- Framer Motion
-- jsPDF
+## Segurança e multi-tenant
 
-### Backend as a Service
+- Isolamento por `barbershop_id` com RLS tenant-aware em todas as tabelas operacionais.
+- Dono opera a própria barbearia; barbeiro opera apenas o próprio escopo.
+- Agendamento público sem `SELECT` público em `appointments`: disponibilidade por RPC estreita e criação por endpoint de servidor.
+- Proteção contra abuso no booking: honeypot, tempo mínimo de preenchimento, validação e normalização de telefone brasileiro, **Turnstile ativo em produção** e regra de rate limit no WAF documentada.
+- `Content-Security-Policy` ativa (enforcing) no deploy, com origens revisadas (Supabase, Sentry, Google Fonts e Turnstile).
+- Chaves de servidor (`service_role`, Asaas, segredo do Turnstile) nunca vão para o frontend nem para logs; webhook do Asaas valida token em tempo constante e falha fechado sem configuração.
+- Logs técnicos sanitizados, sem tokens, sessões ou dados pessoais; em produção sem Supabase configurado, o app falha fechado em vez de operar dados reais no navegador.
 
-- Supabase Auth
-- Supabase Database
-- Supabase Row Level Security
-- Supabase Storage para branding
-
-### Qualidade
-
-- Vitest
-- Playwright
-- TypeScript typecheck
-- GitHub Actions
-
-### Deploy
-
-- Vercel
-
----
-
-## Seguranca e multi-tenant
-
-O app usa `barbershop_id` como chave principal de isolamento de tenant.
-
-Modelo base:
-
-```txt
-barbershops
-|- profiles
-|- barbers
-|- services
-|- appointments
-\- financial records
-```
-
-Pontos principais do modelo atual:
-
-- RLS tenant-aware no Supabase;
-- owner opera a propria barbearia;
-- barber opera apenas o proprio escopo autenticado;
-- booking publico nao faz `SELECT` publico em `appointments`;
-- disponibilidade publica usa `public.get_public_appointment_slots(uuid)`;
-- payload publico e validado antes de chegar ao Supabase;
-- conflitos ativos de slot sao bloqueados no app e por indice unico parcial no banco;
-- RPCs dedicadas para emissao, revogacao e aceite de convites;
-- regressao automatizada para mutations sensiveis entre tenants;
-- logs tecnicos sao sanitizados para evitar tokens, sessoes, headers e credenciais;
-- fallback/localStorage nao deve ser tratado como auth de producao.
-
-Limites importantes:
-
-- isso nao significa seguranca absoluta;
-- persistencia de sessao em SPA ainda merece hardening continuo contra XSS;
-- CAPTCHA, rate limiting externo e observabilidade ainda podem evoluir.
-
-Mais detalhes:
-
-- [docs/security-model.md](./docs/security-model.md)
-- [docs/team-invitations.md](./docs/team-invitations.md)
-- [docs/production-error-visibility.md](./docs/production-error-visibility.md)
-- [docs/deployment.md](./docs/deployment.md)
-
----
-
-## Booking publico
-
-O booking publico e tenant-aware e opera por slug.
-
-Comportamento atual:
-
-- carrega a barbearia por `/book/:slug`;
-- lista apenas barbeiros ativos da barbearia;
-- lista apenas servicos ativos da barbearia;
-- usa business hours e `slot_step_minutes` da barbearia do slug;
-- valida `barbershop_id`, `barber_id`, `service_id`, `start_at` e `end_at`;
-- cria appointment sem exigir `SELECT` publico em `appointments`;
-- bloqueia conflito de horario ativo para o mesmo barbeiro.
-- exibe mensagens especificas para slug invalido, tenant incompleto, conflito de horario e falha tecnica.
-
-O booking publico nao deve assumir tenant padrao silencioso em producao.
-
----
-
-## Painel interno
-
-O painel interno hoje ja diferencia claramente owner e barber.
-
-### Owner
-
-- cria e configura a propria barbearia;
-- edita branding publico;
-- define dias e horarios de funcionamento;
-- define `slot_step_minutes`;
-- cria, edita, remove ou desativa barbeiros e servicos;
-- usa checklist operacional para readiness do booking;
-- convida o barbeiro, que aceita explicitamente para vincular sua conta.
-- recebe mensagens especificas para falhas de catalogo, configuracao, upload, agendamento e vinculo de barbeiro.
-
-### Barber
-
-- entra apenas com profile coerente;
-- ve somente a propria agenda;
-- cria agendamento manual apenas para o proprio `barberId`;
-- usa `barbershopId` e `barberId` da sessao, nao do formulario.
-- recebe orientacao clara quando o profile esta incompleto ou a sessao precisa ser renovada.
-
-Fluxo operacional completo:
-
-- [docs/owner-barber-operational-flow.md](./docs/owner-barber-operational-flow.md)
-
----
+Modelo completo: [docs/security-model.md](./docs/security-model.md). Auditoria e plano de endurecimento do `service_role`: [docs/service-role-hardening.md](./docs/service-role-hardening.md).
 
 ## Como rodar localmente
 
-Clone o repositorio:
+Pré-requisitos: Node.js 22 (mesma versão da CI) e npm.
 
 ```bash
 git clone https://github.com/leorecoa/Job-e-Comiss-es.git
 cd Job-e-Comiss-es
-```
-
-Instale as dependencias:
-
-```bash
 npm install
-```
-
-Crie o arquivo de ambiente:
-
-```bash
 cp .env.example .env
-```
-
-Configure:
-
-```txt
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-```
-
-Rode em desenvolvimento:
-
-```bash
 npm run dev
 ```
 
-Acesse:
+Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-```txt
-http://localhost:5173
-```
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–045**) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
 
-Sem Supabase configurado, o app pode usar fallback local apenas em dev/demo. Em producao, o comportamento esperado e fail-closed.
+## Variáveis de ambiente
 
-Para configurar um ambiente Supabase novo, revise e aplique manualmente a sequencia documentada em [docs/deployment.md](./docs/deployment.md):
+Nomes apenas — valores reais ficam na Vercel/Supabase e nunca neste repositório. O arquivo [`.env.example`](./.env.example) é a referência comentada.
 
-```txt
-supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
-```
+| Variável | Onde | Uso |
+| --- | --- | --- |
+| `VITE_SUPABASE_URL` | Frontend | URL do projeto Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Frontend | Chave pública (anon) do Supabase |
+| `VITE_SENTRY_DSN` | Frontend | Monitoramento de erros (opcional) |
+| `VITE_APP_ENVIRONMENT` | Frontend | Nome do ambiente (opcional) |
+| `VITE_TURNSTILE_SITE_KEY` | Frontend | Chave pública do Turnstile |
+| `SUPABASE_URL` | Servidor | URL do Supabase para os endpoints `api/*` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Servidor | Chave de serviço, somente servidor |
+| `TURNSTILE_SECRET_KEY` | Servidor | Segredo do Turnstile, somente servidor |
+| `ASAAS_API_KEY` | Servidor | Chave da API do Asaas |
+| `ASAAS_WEBHOOK_TOKEN` | Servidor | Token do webhook do Asaas |
+| `ASAAS_ENV` | Servidor | `sandbox` ou `production` |
 
-Nao aplique apenas o schema base em producao; RLS tenant-aware, RPC publica de disponibilidade, indice de conflito e RPCs de convites fazem parte do estado operacional atual.
-
----
+Sem as chaves do Turnstile ou do Asaas, os recursos correspondentes ficam desligados/indisponíveis sem quebrar o restante do app.
 
 ## Testes e qualidade
 
-Cobertura atual:
-
-- Vitest para regras de dominio, repositories e regressao de seguranca;
-- Vitest para readiness, booking publico, RBAC, catalogo owner, vinculo de barbeiro, relatorios e visibilidade de erros;
-- Playwright E2E para booking publico;
-- Playwright E2E para painel do barbeiro;
-- Playwright E2E para fluxo operacional do owner;
-- testes de regressao para tenant isolation e mutations sensiveis;
-- validacao de fail-closed sem Supabase em producao.
-- validacao de mensagens amigaveis e logs sanitizados em erros operacionais.
-
-Comandos principais:
-
 ```bash
-npm run test
-npm run typecheck
-npm run build
-npm run validate
-npm run check
-npm audit --audit-level=moderate
+npm run validate   # testes + typecheck + build (Node, qualquer sistema operacional)
+npm run check      # o mesmo conjunto, usado pela CI
+npm run test       # somente Vitest
+npm run test:db    # testes SQL contra Supabase de staging (ignorado sem staging)
 npx playwright test
+npm audit --audit-level=moderate
 ```
 
-Documentação relacionada:
+- **Vitest:** regras de domínio, repositórios, booking público, cobrança, isolamento entre tenants e regressões de segurança.
+- **Playwright:** fluxos críticos de autenticação, painel do dono, painel do barbeiro e agendamento público — executados na CI a cada push e pull request.
+- **`test:db`:** aplica as migrações em um projeto Supabase de staging dedicado e roda os testes SQL de `supabase/tests/`; sem staging configurado, imprime “ignorado” e sai com sucesso, com travas para nunca apontar para produção.
 
-- [Índice da documentação](./docs/README.md)
-- [Cobrança Asaas](./docs/billing-asaas.md)
-- [docs/security-model.md](./docs/security-model.md)
-- [docs/dependency-audit.md](./docs/dependency-audit.md)
-- [docs/owner-barber-operational-flow.md](./docs/owner-barber-operational-flow.md)
-- [docs/team-invitations.md](./docs/team-invitations.md)
-- [docs/performance-notes.md](./docs/performance-notes.md)
-- [docs/production-error-visibility.md](./docs/production-error-visibility.md)
+Nenhum merge entra na `main` com a CI vermelha ou pendente.
 
----
-
-## Performance
-
-Apos a baseline `v0.9.0-pilot`, o app recebeu um passe de performance focado no carregamento inicial:
-
-- bundle inicial reduzido de aproximadamente 738 kB para 491 kB;
-- gzip do chunk principal reduzido de aproximadamente 203 kB para 138 kB;
-- warning do Vite sobre chunk maior que 500 kB deixou de aparecer;
-- lazy loading aplicado em dashboards, modais e superficies internas;
-- booking publico preservado como entrada direta para `/book/:slug`;
-- splash e loading inicial foram reduzidos para nao dominar a primeira renderizacao;
-- imagens do booking usam `decoding="async"` e a capa above-the-fold usa prioridade alta quando aplicavel.
-
-Ultima medicao registrada em Lighthouse mobile simulation:
+## Estrutura do projeto
 
 ```txt
-FCP         ~2.1s
-LCP         ~3.3s
-Speed Index ~2.1s
+api/                  Endpoints de servidor (Vercel Functions)
+  billing/            Assinatura, webhook e health da cobrança
+  public-booking/     Proxy do agendamento público
+components/           Telas e componentes (inclui public-booking/)
+hooks/                Estado e fluxos reutilizáveis
+services/             Repositórios (Supabase e fallback local de dev)
+utils/                Funções puras e utilidades
+tests/                Vitest: unit, integration, security e contracts
+e2e/                  Playwright: fluxos críticos
+supabase/
+  migrations/         Migrações 001–045
+  tests/              Testes SQL para staging
+scripts/              Validação portável e test:db
+docs/                 Documentação (índice em docs/README.md)
 ```
 
-Esses numeros variam conforme rede, dispositivo, cache e dados carregados no tenant. As mudancas nao alteraram booking publico, dashboard owner, dashboard barber ou isolamento por tenant.
+## Rotas principais
 
----
+```txt
+/                 Painel interno (dono ou barbeiro) ou entrada pública
+/book/:slug       Agendamento público da barbearia
+/book             Agendamento público sem slug explícito
+/agendar          Alias público
+/onboarding       Criação inicial da barbearia do dono
+/auth/reset-password  Redefinição de senha
+```
 
-## Cobrança e assinatura (Asaas)
+## Documentação
 
-A assinatura recorrente via Asaas (Pix ou cartão) já está implementada:
+O índice completo, organizado por tema, está em [docs/README.md](./docs/README.md). Comece por:
 
-- **Essencial:** R$ 49,90/mês, para 1–2 barbeiros;
-- **Equipe:** R$ 79,90/mês, para 3–5 barbeiros;
-- **14 dias grátis** na primeira assinatura, sem cartão;
-- **tolerância de 3 dias** após o vencimento, com a agenda funcionando normalmente;
-- **bloqueio suave** depois da tolerância: novos agendamentos pausam (booking público e agendamento interno), mas a agenda continua visível e agendamentos existentes podem ser editados, concluídos ou cancelados;
-- barbearias que já usavam o sistema sem assinatura seguem no grandfather, sem cobrança nem bloqueio.
-
-Endpoints somente de servidor em `api/billing/*` (`POST /api/billing/subscription` para assinar/trocar plano/cancelar e `POST /api/billing/webhook` para os eventos do Asaas, com token validado e processamento idempotente). Planos e assinaturas ficam em `commercial_plans` e `tenant_subscriptions`; as migrações de cobrança são a 043 (fundação), a 044 (integração Asaas) e a 045 (bloqueio suave), dentro da sequência completa 001–045.
-
-Sem as chaves do Asaas configuradas na Vercel, os endpoints respondem indisponível e nenhuma barbearia é cobrada. Passo a passo de sandbox, webhook, variáveis e ativação em produção: [docs/billing-asaas.md](./docs/billing-asaas.md). Modelo de dados e estados: [docs/billing-foundation.md](./docs/billing-foundation.md).
-
----
-
-## Limites atuais
-
-O projeto ainda não implementa:
-
-- convite formal por e-mail;
-- admin global ou suporte operacional multi-tenant;
-- observabilidade externa ou coleta centralizada de logs;
-- rate limit externo e CAPTCHA;
-- fluxo comercial completo para escala SaaS;
-- hardening adicional de sessao e superficie de XSS.
-
----
+- [Arquitetura](./docs/ARCHITECTURE.md) — camadas, rotas, persistência e limites.
+- [Cobrança Asaas](./docs/billing-asaas.md) — planos, sandbox, webhook e ativação.
+- [Modelo de segurança](./docs/security-model.md) — isolamento por tenant e proteções.
+- [Booking público](./docs/public-booking-vercel-proxy.md) — proxy, Turnstile e rate limit.
+- [Deploy](./docs/deployment.md) — Vercel, variáveis e sequência de migrações.
+- [Roadmap](./docs/ROADMAP.md) e [Changelog](./CHANGELOG.md).
 
 ## Roadmap
 
-Proximos passos mais relevantes:
+Próximos passos, em ordem de impacto:
 
-- validar piloto controlado com uma barbearia real;
-- evoluir onboarding comercial da barbearia;
-- concluir o teste da cobrança Asaas em sandbox e ativar a cobrança em produção;
-- criar convite de equipe mais formal;
-- criar admin global/suporte operacional;
-- ampliar observabilidade e auditoria operacional fora do console;
-- avaliar rate limiting e CAPTCHA para booking publico;
-- endurecer ainda mais sessao e superficie de XSS;
-- continuar polindo UX de onboarding, owner e barber.
+1. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
+2. Validar o piloto controlado com uma barbearia real no uso diário.
+3. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI.
+4. Capturar screenshots públicas atualizadas, com dados fictícios.
+5. Convite formal de equipe por e-mail e admin global de suporte.
+6. Lembretes automáticos de agendamento e fechamento mensal por barbeiro.
 
----
-
-## Screenshots
-
-Screenshots reais podem ser adicionados em `docs/screenshots/` quando houver material atualizado do piloto. Os caminhos abaixo ficam reservados para imagens do produto, sem representar dados demo obrigatorios.
-
-### Dashboard
-
-![Dashboard](./docs/screenshots/dashboard.png)
-
-### Agenda
-
-![Agenda](./docs/screenshots/agenda.png)
-
-### Booking publico
-
-![Booking publico](./docs/screenshots/booking.png)
-
-### Gestao de servicos
-
-![Servicos](./docs/screenshots/services.png)
-
-### Branding da barbearia
-
-![Branding](./docs/screenshots/branding.png)
-
----
+Itens já entregues e critérios de priorização: [docs/ROADMAP.md](./docs/ROADMAP.md).
 
 ## Licença
 
 Software proprietário — todos os direitos reservados. Este repositório não é open source: nenhum uso, cópia, modificação ou distribuição é permitido sem autorização prévia e por escrito do titular. Consulte o arquivo [LICENSE](./LICENSE).
 
----
-
 ## Autor
 
-Desenvolvido por Leandro Jesse.
+Desenvolvido por **Leandro Jessé** — barbeiro e desenvolvedor, Recife/PE.
 
-GitHub:
-
-https://github.com/leorecoa
+GitHub: https://github.com/leorecoa
