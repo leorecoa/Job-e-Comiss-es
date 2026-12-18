@@ -314,6 +314,76 @@ describe('billing subscription endpoint', () => {
       .toBe(false);
   });
 
+  it('assina no cartão: CREDIT_CARD no Asaas e cartão só na fatura hospedada', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({
+        data: [{ invoiceUrl: 'https://www.asaas.com/i/cartao' }]
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'credit_card',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      status: 'trialing', paymentMethod: 'credit_card',
+      invoiceUrl: 'https://www.asaas.com/i/cartao'
+    });
+    const subscriptionCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions'));
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({
+      billingType: 'CREDIT_CARD', value: 49.9, externalReference: SHOP_ID
+    });
+    // Nenhum dado de cartão passa pelo nosso servidor.
+    expect(String(subscriptionCall?.[1]?.body)).not.toMatch(/creditCard|ccv|holderName/i);
+  });
+
+  it('reassinar após cancelar: sem novo teste, pending e cliente reaproveitado', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'canceled' })),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_456/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_456' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix'
+    }));
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body).toMatchObject({ status: 'pending', trialEndsAt: null });
+    expect(body.nextDueDate).toBe(new Date().toISOString().slice(0, 10));
+    // Cliente existente é reaproveitado: nenhum POST /customers novo.
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/v3/customers')))
+      .toBe(false);
+    const upsertCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).includes('billing_upsert_subscription'));
+    expect(JSON.parse(String(upsertCall?.[1]?.body))).toMatchObject({
+      p_barbershop_id: SHOP_ID, p_status: 'pending',
+      p_asaas_customer_id: 'cus_123', p_asaas_subscription_id: 'sub_456'
+    });
+  });
+
+  it('isolamento: tenant no corpo é rejeitado e cancelar usa só o contexto do dono', async () => {
+    const forged = await subscriptionHandler(subscribeRequest({
+      action: 'cancel', barbershopId: 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1'
+    }));
+    expect(forged.status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+
+    routeFetch({
+      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'active' })),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ deleted: true })
+    });
+    const response = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
+    expect(response.status).toBe(200);
+    const cancelCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).includes('billing_cancel_subscription'));
+    expect(JSON.parse(String(cancelCall?.[1]?.body)))
+      .toEqual({ p_barbershop_id: SHOP_ID });
+  });
+
   it('falha ao gravar no banco cancela a assinatura órfã no Asaas', async () => {
     routeFetch({
       '/auth/v1/user': () => json({ id: OWNER_ID, email: 'dono@example.test' }),
@@ -406,6 +476,41 @@ describe('billing webhook endpoint', () => {
 
     routeFetch({ 'billing_apply_webhook_event': () => json({ message: 'db down' }, 500) });
     expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(503);
+  });
+
+  it('evento pendente/divergente gera alerta estruturado sem segredo; processado não', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      routeFetch({
+        'billing_apply_webhook_event': () => json({
+          result: 'pending_unknown_subscription', status: null, attempts: 2
+        })
+      });
+      const pending = await webhookHandler(webhookRequest(paidEvent));
+      expect(pending.status).toBe(200);
+      expect(await pending.json())
+        .toEqual({ received: true, result: 'pending_unknown_subscription' });
+      expect(warn).toHaveBeenCalledTimes(1);
+      const alert = JSON.parse(String(warn.mock.calls[0][0]));
+      expect(alert).toEqual({
+        code: 'BILLING_WEBHOOK_UNMATCHED',
+        eventId: 'evt_123',
+        eventType: 'PAYMENT_CONFIRMED',
+        result: 'pending_unknown_subscription',
+        attempts: 2
+      });
+      expect(String(warn.mock.calls[0][0])).not.toContain(WEBHOOK_TOKEN);
+      expect(String(warn.mock.calls[0][0])).not.toContain(SHOP_ID);
+
+      warn.mockClear();
+      routeFetch({
+        'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+      });
+      expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(200);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('evento de assinatura excluída e payload inválido', async () => {

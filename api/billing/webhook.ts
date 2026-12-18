@@ -23,9 +23,12 @@ import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
  * - A transição é atômica e idempotente no banco
  *   (billing_apply_webhook_event), localizada pelo asaas_subscription_id
  *   gravado — o corpo do webhook não escolhe o tenant.
- * - Evento desconhecido/sem assinatura correspondente responde 200
- *   (ignorado e registrado) para não travar a fila do Asaas; falha nossa
- *   responde 503 para o Asaas tentar de novo.
+ * - Evento sem assinatura correspondente responde 200 para não travar a
+ *   fila sequencial do Asaas, mas NÃO é consumido: fica pendente no banco
+ *   (migração 046), é reaplicado quando a assinatura é gravada e reprocessa
+ *   no reenvio. Cada evento não casado gera alerta estruturado em log
+ *   (sem payload, sem token, sem dado pessoal) para reconciliação.
+ * - Falha nossa responde 503 para o Asaas tentar de novo.
  */
 
 const MAX_BODY_BYTES = 65_536;
@@ -33,6 +36,14 @@ const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const EVENT_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 const ASAAS_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Resultados que pedem alerta/reconciliação (evento não casou ou é velho). */
+const UNMATCHED_RESULTS = new Set([
+  'pending_unknown_subscription',
+  'ignored_unknown_subscription',
+  'ignored_tenant_mismatch',
+  'ignored_stale_event'
+]);
 
 type WebhookEvent = {
   id: string;
@@ -88,7 +99,11 @@ export async function POST(request: Request): Promise<Response> {
   const dueDate = asString(payment?.dueDate, DATE_PATTERN)
     || asString(subscription?.nextDueDate, DATE_PATTERN);
 
-  const result = await callBillingRpc<{ result: string; status: string | null }>(
+  const result = await callBillingRpc<{
+    result: string;
+    status: string | null;
+    attempts?: number;
+  }>(
     'billing_apply_webhook_event',
     {
       p_event_id: event.id,
@@ -101,6 +116,20 @@ export async function POST(request: Request): Promise<Response> {
   if (result.errorCode || !result.data) {
     // Falha nossa (banco fora etc.): 503 para o Asaas reenviar depois.
     return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
+  }
+
+  if (UNMATCHED_RESULTS.has(result.data.result)) {
+    // Alerta de reconciliação (fase 2): só metadados do evento, nunca
+    // payload/token/CPF. O evento fica pendente no banco e reprocessa no
+    // reenvio ou quando a assinatura for gravada (migração 046); antes dela,
+    // o log é o aviso para intervenção manual (docs/billing-asaas.md).
+    console.warn(JSON.stringify({
+      code: 'BILLING_WEBHOOK_UNMATCHED',
+      eventId: event.id,
+      eventType: event.event,
+      result: result.data.result,
+      attempts: result.data.attempts ?? null
+    }));
   }
 
   return jsonResponse({ received: true, result: result.data.result }, 200);
