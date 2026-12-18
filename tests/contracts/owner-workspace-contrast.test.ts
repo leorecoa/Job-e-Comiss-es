@@ -62,7 +62,11 @@ describe('owner workspace contrast regression', () => {
   });
 
   it('limits intentional dark identity to named public preview surfaces', () => {
-    const booking = readSource('../../components/PublicBookingPage.tsx');
+    // Etapa 6: o cabeçalho do booking vive em PublicBookingHeader.
+    const booking = [
+      '../../components/PublicBookingPage.tsx',
+      '../../components/public-booking/PublicBookingHeader.tsx'
+    ].map((path) => readSource(path)).join('\n');
     const branding = readSource('../../components/BarbershopBrandingSettings.tsx');
 
     expect(booking).not.toContain('ui-public-hero');
@@ -71,3 +75,4 @@ describe('owner workspace contrast regression', () => {
     expect(branding).toContain('ui-branding-preview');
   });
 });
+
