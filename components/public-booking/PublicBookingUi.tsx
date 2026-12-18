@@ -14,7 +14,7 @@ export const SectionTitle: React.FC<SectionTitleProps> = ({ step, title, descrip
       {step}
     </span>
     <span>
-      <span data-booking-step-title tabIndex={-1} className="block font-display text-lg font-bold text-foreground outline-none">{title}</span>
+      <h2 data-booking-step-title tabIndex={-1} className="font-display text-lg font-bold text-foreground outline-none">{title}</h2>
       <span className="mt-0.5 block text-sm text-muted-foreground">{description}</span>
     </span>
   </div>

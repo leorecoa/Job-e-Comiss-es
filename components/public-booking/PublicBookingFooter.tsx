@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, ChevronDown } from 'lucide-react';
 import { TURNSTILE_SITE_KEY } from '../../hooks/useTurnstile';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
 import { SummaryRow } from './PublicBookingUi';
@@ -20,8 +20,14 @@ export const PublicBookingFooter: React.FC<{ booking: PublicBookingState }> = ({
     canContinueStep,
     primaryActionStyle,
     isSubmitDisabled,
-    isSubmitting
+    isSubmitting,
+    selectedBarber,
+    selectedService,
+    selectedSlot,
+    bookingSummary,
+    selectedDateTimeLabel
   } = booking;
+  const [summaryOpen, setSummaryOpen] = useState(false);
   return (
     <>
 {/* Campo-armadilha anti-robô: invisível para pessoas, fora da tela e fora da navegação por teclado. */}
@@ -40,11 +46,32 @@ export const PublicBookingFooter: React.FC<{ booking: PublicBookingState }> = ({
     Turnstile só monta nesta etapa final. No desktop o rodapé
     volta ao fluxo do formulário. */}
 <div className="ui-public-booking-footer fixed inset-x-0 bottom-0 z-40 lg:static">
+  {bookingStep >= 1 && summaryOpen && (
+    <div id="public-booking-summary-details" className="mx-auto mb-2 w-full max-w-5xl space-y-2 lg:hidden">
+      {selectedService && <SummaryRow label="Serviço" value={bookingSummary.serviceName} />}
+      {selectedBarber && <SummaryRow label="Profissional" value={bookingSummary.barberName} />}
+      {selectedSlot && <SummaryRow label="Data e hora" value={selectedDateTimeLabel} highlight />}
+      {selectedService && <SummaryRow label="Duração" value={bookingSummary.duration} />}
+      {selectedService && <SummaryRow label="Preço" value={bookingSummary.serviceValue} />}
+    </div>
+  )}
   <div className="mx-auto flex w-full max-w-5xl items-center gap-2 sm:gap-3 lg:max-w-none">
     <div className="min-w-0 flex-1 lg:hidden" aria-live="polite">
       <p className="truncate text-sm font-bold text-foreground">{stickySummary.title}</p>
       <p className="truncate text-xs text-muted-foreground">{stickySummary.detail}</p>
     </div>
+    {bookingStep >= 1 && (
+      <button
+        type="button"
+        aria-expanded={summaryOpen}
+        aria-controls="public-booking-summary-details"
+        aria-label={summaryOpen ? 'Ocultar detalhes da reserva' : 'Ver detalhes da reserva'}
+        onClick={() => setSummaryOpen((open) => !open)}
+        className="ui-button ui-button-secondary min-h-11 min-w-11 shrink-0 justify-center px-2 lg:hidden"
+      >
+        <ChevronDown size={18} aria-hidden="true" className={summaryOpen ? 'rotate-180 transition-transform duration-[180ms]' : 'transition-transform duration-[180ms]'} />
+      </button>
+    )}
     {bookingStep > 0 && (
       <button type="button" onClick={() => goToBookingStep(bookingStep - 1)} className="ui-button ui-button-secondary min-h-11 shrink-0">
         <ArrowLeft size={16} aria-hidden="true" /> Voltar
