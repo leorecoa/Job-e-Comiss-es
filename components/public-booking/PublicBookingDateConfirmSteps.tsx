@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { shouldUseLocalFallback } from '../../lib/supabase';
 import { formatBrazilianWhatsApp } from '../../utils/brazilianPhone';
 import { getTodayString } from '../../utils/publicBookingBranding';
+import { formatPublicBookingLongDateLabel, getPublicBookingNameError } from '../../utils/publicBookingFlow';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
 import { SectionTitle, SummaryRow } from './PublicBookingUi';
 
@@ -107,7 +109,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
   {timezoneLabel && <p className="mb-2 text-xs text-muted-foreground">{timezoneLabel}</p>}
   {availabilityLoading ? (
     <div>
-      <p role="status" className="mb-2 text-sm text-muted-foreground">Consultando horários...</p>
+      <p role="status" className="mb-2 text-sm text-muted-foreground">Consultando horários…</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 12 }, (_, index) => (
           <span key={index} className="ui-booking-slot-skeleton min-h-11 rounded-2xl" />
@@ -202,21 +204,67 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
     branding,
     contactLinks,
     bookingSummary,
-    bookingDateLabel,
+    date,
     selectedSlot,
-    selectedService,
-    isSubmitDisabled
+    goToBookingStep
   } = booking;
+  const [clientNameTouched, setClientNameTouched] = useState(false);
+  const clientNameError = clientNameTouched ? getPublicBookingNameError(clientName) : null;
   return (
     <>
 {bookingStep === 3 && (
   <>
 <div className="space-y-3">
-  <SectionTitle step="04" title="Confirmação" description="Confira o resumo e informe nome e WhatsApp." />
-  <div className="grid md:grid-cols-2 gap-4">
+  <SectionTitle step="04" title="Confira sua reserva" description="Confira o resumo e informe nome e WhatsApp." />
+  <button
+    type="button"
+    onClick={() => goToBookingStep(2)}
+    className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-muted-foreground underline decoration-border underline-offset-4 transition-colors duration-[180ms] hover:text-foreground"
+  >
+    <ArrowLeft size={15} aria-hidden="true" /> Voltar e alterar
+  </button>
+
+  <div className="ui-owner-card rounded-2xl p-4">
+    <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Resumo da reserva</p>
+    <div className="grid gap-2 text-sm text-foreground sm:grid-cols-2">
+      <SummaryRow label="Serviço" value={bookingSummary.serviceName} />
+      <SummaryRow label="Profissional" value={bookingSummary.barberName} />
+      <SummaryRow label="Data" value={formatPublicBookingLongDateLabel(date)} />
+      <SummaryRow label="Horário" value={bookingSummary.slotLabel} highlight={Boolean(selectedSlot)} />
+      <SummaryRow label="Duração" value={bookingSummary.duration} />
+      <SummaryRow label="Barbearia" value={branding.shopName} />
+      {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
+    </div>
+    <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-border pt-3">
+      <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Preço total</span>
+      <span className="ui-booking-gold-text font-display text-2xl font-bold tabular-nums">{bookingSummary.serviceValue}</span>
+    </div>
+    <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+      O pagamento é feito diretamente na barbearia; nada é cobrado agora.
+    </p>
+  </div>
+</div>
+
+<div className="grid gap-4 md:grid-cols-2">
   <div>
-    <label htmlFor="public-booking-client-name" className="ui-label mb-1.5 block">Seu nome</label>
-    <input id="public-booking-client-name" required autoComplete="name" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome de quem vai ser atendido" className="ui-input w-full" />
+    <label htmlFor="public-booking-client-name" className="ui-label mb-1.5 block">Nome completo</label>
+    <input
+      id="public-booking-client-name"
+      required
+      autoComplete="name"
+      value={clientName}
+      onChange={(e) => setClientName(e.target.value)}
+      onBlur={() => setClientNameTouched(true)}
+      placeholder="Nome de quem vai ser atendido"
+      aria-invalid={Boolean(clientNameError)}
+      aria-describedby={clientNameError ? 'public-booking-client-name-error' : undefined}
+      className="ui-input w-full"
+    />
+    {clientNameError && (
+      <p id="public-booking-client-name-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-xl px-3 py-2 text-sm font-semibold">
+        {clientNameError}
+      </p>
+    )}
   </div>
   <div>
     <label htmlFor="public-booking-client-phone" className="ui-label mb-1.5 block">WhatsApp</label>
@@ -231,40 +279,24 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
       onBlur={() => setClientPhoneTouched(true)}
       placeholder="(81) 99999-9999"
       aria-invalid={Boolean(clientPhoneError)}
-      aria-describedby={clientPhoneError ? 'public-booking-client-phone-error' : undefined}
+      aria-describedby={clientPhoneError ? 'public-booking-client-phone-error' : 'public-booking-client-phone-hint'}
       className="ui-input w-full"
     />
-    {clientPhoneError && (
+    {clientPhoneError ? (
       <p id="public-booking-client-phone-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-xl px-3 py-2 text-sm font-semibold">
         {clientPhoneError}
       </p>
+    ) : (
+      <p id="public-booking-client-phone-hint" className="mt-1.5 text-xs text-muted-foreground">
+        Usaremos este número só para falar do seu horário.
+      </p>
     )}
-  </div>
   </div>
 </div>
 
 <div>
-  <label className="ui-label mb-1.5 block">Observações</label>
-  <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Opcional: detalhe alguma preferência para o atendimento" className="ui-textarea w-full" />
-</div>
-
-<div className="ui-owner-card rounded-2xl p-4">
-  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Confira sua reserva</p>
-  <div className="grid gap-2 text-sm text-foreground sm:grid-cols-2">
-    <SummaryRow label="Barbearia" value={branding.shopName} />
-    {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
-    <SummaryRow label="Barbeiro" value={bookingSummary.barberName} />
-    <SummaryRow label="Serviço" value={bookingSummary.serviceName} />
-    <SummaryRow label="Data" value={bookingDateLabel} />
-    <SummaryRow label="Horário" value={bookingSummary.slotLabel} highlight={Boolean(selectedSlot)} />
-    <SummaryRow label="Duração" value={bookingSummary.duration} />
-    <SummaryRow label="Valor" value={bookingSummary.serviceValue} highlight={Boolean(selectedService)} />
-    <SummaryRow label="Cliente" value={clientName.trim() || 'Informe seu nome'} />
-    <SummaryRow label="Status" value={isSubmitDisabled ? 'Faltam dados' : 'Pronto para reservar'} />
-  </div>
-  <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-    Revise os dados antes de confirmar. Esta etapa reserva o horário, mas não confirma pagamento online.
-  </p>
+  <label htmlFor="public-booking-notes" className="ui-label mb-1.5 block">Observações (opcional)</label>
+  <textarea id="public-booking-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Detalhe alguma preferência para o atendimento" className="ui-textarea w-full" />
 </div>
   </>
 )}

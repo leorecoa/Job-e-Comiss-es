@@ -46,8 +46,11 @@ export {
 export type { PublicBarberOption } from '../utils/publicBookingBranding';
 export {
   buildPublicBookingInput,
+  formatPublicBookingLongDateLabel,
+  formatPublicBookingLongDateTimeLabel,
   getPublicBookingDateShortcuts,
   getPublicBookingDateStrip,
+  getPublicBookingNameError,
   getPublicBookingPhoneError,
   getPublicBookingReadiness,
   getPublicBookingScopedSettings,
@@ -75,6 +78,7 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
     createdAppointment,
     bookingReadiness,
     barberOptions,
+    bookingStep,
     errors,
     handleSubmit
   } = booking;
@@ -114,7 +118,7 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
               </div>
             )}
 
-            {errors.length > 0 && (
+            {errors.length > 0 && bookingStep !== 3 && (
               <div className="ui-owner-status-error space-y-1 rounded-xl p-3 text-sm">
                 {errors.map(error => <p key={error}>{error}</p>)}
               </div>

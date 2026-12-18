@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  formatPublicBookingLongDateLabel,
+  formatPublicBookingLongDateTimeLabel,
   getPublicBookingCalendarUrl,
   getPublicBookingDateShortcuts,
   getPublicBookingDateStrip,
+  getPublicBookingNameError,
   getPublicBookingPhoneError,
   getPublicBookingShareUrl,
   getPublicBookingStickySummary,
@@ -111,6 +114,28 @@ describe('booking público: WhatsApp do cliente', () => {
   });
 });
 
+describe('booking público: confirmação (polimento C)', () => {
+  it('data por extenso sem "-feira": sexta, 18 de dezembro', () => {
+    // 2026-12-18 é sexta-feira.
+    expect(formatPublicBookingLongDateLabel('2026-12-18')).toBe('sexta, 18 de dezembro');
+    expect(formatPublicBookingLongDateLabel('2026-06-13')).toBe('sábado, 13 de junho');
+    expect(formatPublicBookingLongDateLabel('')).toBe('Selecione uma data');
+  });
+
+  it('data e hora do sucesso no fuso operacional da barbearia', () => {
+    expect(formatPublicBookingLongDateTimeLabel('2026-12-18T12:00:00.000Z', 'America/Recife'))
+      .toBe('sexta, 18 de dezembro às 09:00');
+    expect(formatPublicBookingLongDateTimeLabel('x', 'America/Recife')).toBe('Horário agendado');
+  });
+
+  it('erro amigável do nome segue a regra existente: 2 a 80 caracteres', () => {
+    expect(getPublicBookingNameError('')).toContain('Informe seu nome');
+    expect(getPublicBookingNameError('P')).toContain('pelo menos 2 caracteres');
+    expect(getPublicBookingNameError('pedro')).toBeNull();
+    expect(getPublicBookingNameError('a'.repeat(81))).toContain('no máximo 80 caracteres');
+  });
+});
+
 describe('booking público: resumo do rodapé fixo', () => {
   const service = { id: 'svc-1', name: 'Corte', price: 60, durationMinutes: 30 } as Service;
   const slot = { startAt: '2026-06-13T12:00:00.000Z', endAt: '2026-06-13T12:30:00.000Z', available: true, label: '09:00' };
@@ -189,9 +214,15 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('resetTurnstile()');
   });
 
-  it('tem um único botão de confirmar, dentro do rodapé fixo', () => {
-    expect(source.match(/type="submit"/g)).toHaveLength(1);
+  it('botão primário de confirmar no rodapé fixo; retry só na faixa de erro', () => {
+    // Primário + "Tentar novamente" da faixa de erro de envio (mesmo form,
+    // guarda de envio em andamento continua impedindo duplo submit).
+    expect(source.match(/type="submit"/g)).toHaveLength(2);
     expect(source).toContain('ui-public-booking-footer fixed inset-x-0 bottom-0');
+    expect(source).toContain("'Confirmando…' : 'Confirmar agendamento'");
+    expect(source).toContain('ui-booking-spinner');
+    expect(source).toContain('aria-busy={isSubmitting}');
+    expect(source).toContain('bookingStep === 3 && errors.length > 0');
   });
 
   it('fluxo em etapas com progresso, Voltar e Continuar', () => {
@@ -216,7 +247,8 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('Este link expirou ou está incompleto');
     expect(source).toContain('Tentar novamente');
     expect(source).toContain('Adicionar ao calendário');
-    expect(source).toContain('Compartilhar no WhatsApp');
+    expect(source).toContain('Enviar no WhatsApp');
+    expect(source).toContain('contactLinks.whatsapp && (');
   });
 
   it('horário ocupado aparece riscado e desabilitado; agenda cheia oferece próximas datas', () => {
@@ -236,7 +268,7 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('Esta barbearia ainda não cadastrou serviços');
     expect(source).toContain('Falar com a barbearia');
     // Consulta de horários: texto de status exato + skeleton de chips.
-    expect(source).toContain('Consultando horários...');
+    expect(source).toContain('Consultando horários…');
     expect(source).toContain('ui-booking-slot-skeleton');
     // Chips agrupados por período, sem inventar ocupados no modo remoto.
     expect(source).toContain("label: 'Manhã'");
@@ -245,6 +277,28 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     // Sem atalhos que os dados atuais não sustentam.
     expect(source).not.toContain('Sem preferência');
     expect(source).not.toContain('Ver próxima data livre');
+  });
+
+  it('polimento C: passo 4, sucesso e link inválido', () => {
+    expect(source).toContain('title="Confira sua reserva"');
+    expect(source).toContain('description="Confira o resumo e informe nome e WhatsApp."');
+    expect(source).toContain('Voltar e alterar');
+    expect(source).toContain('Preço total');
+    expect(source).toContain('tabular-nums');
+    expect(source).toContain('Nome completo');
+    expect(source).toContain('Observações (opcional)');
+    expect(source).toContain("aria-describedby={clientNameError ? 'public-booking-client-name-error' : undefined}");
+    expect(source).toContain('onBlur={() => setClientNameTouched(true)}');
+    // Sucesso: check dourado, lembrete e as três ações na hierarquia nova.
+    expect(source).toContain('ui-booking-success-check');
+    expect(source).toContain('Horário reservado com sucesso.');
+    expect(source).toContain('Chegue com 5 minutos de antecedência.');
+    expect(source).toContain('Fazer outro agendamento');
+    expect(source).not.toContain('Nova reserva');
+    expect(source).not.toContain('Status: solicitado');
+    // Sem classes de cor fora dos tokens nas telas do fluxo.
+    expect(source).not.toContain('text-green-300');
+    expect(source).not.toContain('text-gold-300');
   });
 
   it('campo de WhatsApp usa teclado de telefone e erro ligado ao campo', () => {

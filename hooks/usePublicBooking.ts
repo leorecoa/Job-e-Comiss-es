@@ -335,7 +335,7 @@ export const usePublicBooking = ({
 
   const emptySlotsMessage = !shouldUseLocalFallback ? 'Nenhum horário disponível para esta data.' : selectedWorkday
     ? workdayHasValidRange
-      ? 'Nenhum horário disponível para está combinação.'
+      ? 'Nenhum horário disponível para esta combinação.'
       : 'Horário de funcionamento indisponível neste dia.'
     : !bookingReadiness.hasConfiguredBusinessHours
       ? 'Horários de funcionamento não configurados para esta barbearia.'

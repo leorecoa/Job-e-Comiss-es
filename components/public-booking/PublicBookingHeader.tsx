@@ -83,7 +83,7 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
         <>
           <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-muted">
             <span
-              className="ui-booking-progress-bar block h-full rounded-full bg-gold-500"
+              className="ui-booking-progress-bar block h-full rounded-full"
               style={{ width: isDone || isCurrent ? '100%' : '0%' }}
             />
           </span>
