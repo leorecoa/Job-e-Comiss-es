@@ -433,7 +433,7 @@ const installBarberSupabaseMocks = async (page: Page, scenario: MockScenario = {
 
 const signInAsBarber = async (page: Page) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(BARBER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(BARBER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
@@ -740,7 +740,7 @@ test.describe('barber dashboard e2e', () => {
       button.click();
     });
     await expect(page.getByRole('button', { name: 'Saindo...' })).toBeDisabled();
-    await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
     expect(network.signOutRequests).toHaveLength(1);
   });
 

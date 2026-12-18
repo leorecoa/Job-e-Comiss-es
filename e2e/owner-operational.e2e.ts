@@ -644,7 +644,7 @@ const signInAsOwner = async (page: Page, initialUrl = '/') => {
     window.localStorage.setItem('hasSeenTour', 'true');
   });
   await page.goto(initialUrl);
-  await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
@@ -1320,7 +1320,7 @@ test.describe('owner operational dashboard e2e', () => {
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
       page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'Sair', exact: true }).click();
-      await expect(page.getByRole('heading', { name: /Painel interno/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
       await signInAsOwner(page, '/#management-public-presence');
       await expect(input).toHaveValue('America/Sao_Paulo');
       expect(network.financialTimezoneRequests).toHaveLength(2);

@@ -15,6 +15,11 @@ interface PasswordFieldProps {
   ariaInvalid?: boolean;
   /** IDs extras para aria-describedby (ex.: mensagem de erro do formulário). */
   describedBy?: string;
+  /** Ação alinhada à direita do rótulo (ex.: "Esqueci minha senha"). */
+  labelAction?: React.ReactNode;
+  /** Erro inline do campo, exibido abaixo e ligado por aria-describedby. */
+  error?: string;
+  onBlur?: () => void;
 }
 
 /** Campo de senha com botão de mostrar/ocultar (olho) acessível. */
@@ -28,15 +33,22 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
   minLength,
   hint,
   ariaInvalid = false,
-  describedBy
+  describedBy,
+  labelAction,
+  error,
+  onBlur
 }) => {
   const [visible, setVisible] = useState(false);
-  const hintId = hint ? `${id}-hint` : undefined;
-  const ariaDescribedBy = [describedBy, hintId].filter(Boolean).join(' ') || undefined;
+  const hintId = hint && !error ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const ariaDescribedBy = [describedBy, errorId, hintId].filter(Boolean).join(' ') || undefined;
 
   return (
     <div className="ui-field">
-      <Label htmlFor={id}>{label}</Label>
+      <div className="ui-field-label-row">
+        <Label htmlFor={id}>{label}</Label>
+        {labelAction}
+      </div>
       <div className="ui-password-field">
         <Input
           id={id}
@@ -44,9 +56,10 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
           autoComplete={autoComplete}
           required={required}
           minLength={minLength}
-          aria-invalid={ariaInvalid || undefined}
+          aria-invalid={ariaInvalid || Boolean(error) || undefined}
           aria-describedby={ariaDescribedBy}
           value={value}
+          onBlur={onBlur}
           onChange={(event) => onChange(event.target.value)}
         />
         <button
@@ -61,7 +74,9 @@ export const PasswordField: React.FC<PasswordFieldProps> = ({
             : <Eye size={18} aria-hidden="true" />}
         </button>
       </div>
-      {hint && <FieldMessage id={hintId}>{hint}</FieldMessage>}
+      {error
+        ? <FieldMessage id={errorId} tone="error">{error}</FieldMessage>
+        : hint && <FieldMessage id={hintId}>{hint}</FieldMessage>}
     </div>
   );
 };

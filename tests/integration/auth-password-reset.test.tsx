@@ -84,6 +84,63 @@ describe('auth screen login improvements', () => {
     expect(html).toMatch(/minlength="6"/i);
   });
 
+  it('renders the redesigned login shell with one kicker and no repeated headings', () => {
+    const html = renderToStaticMarkup(
+      <AuthScreen onSignIn={vi.fn()} onSignUp={vi.fn()} onRequestPasswordReset={vi.fn()} />
+    );
+
+    expect(html).toContain('Sistema operacional para barbearias');
+    expect(html.match(/Sistema operacional para barbearias/g)).toHaveLength(1);
+    expect(html).toContain('Job &amp; Comissões');
+    expect(html).toContain('Entrar no painel');
+    expect(html).not.toContain('Painel interno');
+    expect(html).not.toContain('Acesso da equipe');
+    expect(html).toContain('Primeira vez?');
+    expect(html).toContain('Sou cliente → agendar');
+    expect(html).toContain('href="/book"');
+    expect(html).toContain('Feito para barbearias');
+    expect(html).toContain('ui-auth-preview');
+    // Sem interruptor falso: a sessão já é persistida sempre.
+    expect(html).not.toContain('Manter conectado');
+  });
+
+  it('shows the credential error as an inline danger banner without revealing the account', () => {
+    const html = renderToStaticMarkup(
+      <AuthScreen
+        onSignIn={vi.fn()}
+        onSignUp={vi.fn()}
+        onRequestPasswordReset={vi.fn()}
+        error="Email ou senha inválidos."
+      />
+    );
+
+    expect(html).toContain('ui-auth-alert-error');
+    expect(html).toContain('Email ou senha incorretos. Confira e tente de novo.');
+    expect(html).not.toContain('Email ou senha inválidos.');
+  });
+
+  it('keeps more specific sign-in errors as they are', () => {
+    const html = renderToStaticMarkup(
+      <AuthScreen
+        onSignIn={vi.fn()}
+        onSignUp={vi.fn()}
+        error="Não foi possível conectar ao Supabase para entrar."
+      />
+    );
+
+    expect(html).toContain('Não foi possível conectar ao Supabase para entrar.');
+  });
+
+  it('shows the loading label with spinner and disabled submit while signing in', () => {
+    const html = renderToStaticMarkup(
+      <AuthScreen onSignIn={vi.fn()} onSignUp={vi.fn()} loading />
+    );
+
+    expect(html).toContain('Entrando…');
+    expect(html).toContain('ui-button-spinner');
+    expect(html).toMatch(/disabled=""/);
+  });
+
   it('hides the forgot-password action when no reset handler is provided', () => {
     const html = renderToStaticMarkup(
       <AuthScreen embedded signupRole="barber" onSignIn={vi.fn()} onSignUp={vi.fn()} />
