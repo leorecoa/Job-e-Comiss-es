@@ -5,6 +5,7 @@ import { formatCurrency, calculateClientCommission, getFinancialBarberKey } from
 import { StatsCard } from './StatsCard';
 import { financialDateKey, financialMonthKey, formatCalendarDate } from '../utils/financialTimezone';
 import { DashboardCharts } from './DashboardCharts';
+import { EmptyState, Table } from './ui';
 import { ArrowLeft, DollarSign, TrendingUp, Calendar, MinusCircle, Users } from 'lucide-react';
 
 interface MonthlySummaryProps {
@@ -224,16 +225,15 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                     Produção por barbeiro
                 </h3>
             </div>
-            <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+            <Table label="Produção por barbeiro">
                 <thead>
                     <tr className="ui-owner-table-head text-xs uppercase tracking-wider">
-                    <th className="p-4 font-medium">Barbeiro</th>
-                    <th className="p-4 font-medium text-center">Atend.</th>
-                    <th className="p-4 font-medium text-right text-blue-400">Produção bruta</th>
-                    <th className="p-4 font-medium text-right text-gold-500">Comissão calculada</th>
-                    <th className="p-4 font-medium text-right text-red-400">Vales</th>
-                    <th className="p-4 font-medium text-right text-gold-500">Saldo estimado</th>
+                    <th scope="col" className="p-4 font-medium">Barbeiro</th>
+                    <th scope="col" className="p-4 font-medium text-center">Atend.</th>
+                    <th scope="col" className="p-4 font-medium text-right">Produção bruta</th>
+                    <th scope="col" className="p-4 font-medium text-right">Comissão calculada</th>
+                    <th scope="col" className="p-4 font-medium text-right">Vales</th>
+                    <th scope="col" className="p-4 font-medium text-right">Saldo estimado</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -251,8 +251,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                         );
                     })}
                 </tbody>
-                </table>
-            </div>
+            </Table>
          </div>
       )}
 
@@ -265,24 +264,22 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           </h3>
         </div>
         
-        <div className="overflow-x-auto">
+        <div>
           {monthlyData.dailyBreakdown.length === 0 ? (
-            <div className="ui-owner-empty m-4 text-center">
-              <p className="font-bold text-foreground">Nenhum registro encontrado neste mês.</p>
-              <p className="mx-auto mt-2 max-w-md text-sm">
-                Atendimentos concluídos, vendas e vales lançados no período aparecerão neste histórico.
-              </p>
-            </div>
+            <EmptyState
+              title="Nenhum registro encontrado neste mês."
+              description="Atendimentos concluídos, vendas e vales lançados no período aparecerão neste histórico."
+            />
           ) : (
-            <table className="w-full text-left border-collapse">
+            <Table label="Histórico diário da barbearia">
               <thead>
                 <tr className="ui-owner-table-head text-xs uppercase tracking-wider">
-                  <th className="p-4 font-medium">Data</th>
-                  <th className="p-4 font-medium text-center">Atend.</th>
-                  <th className="p-4 text-right font-medium text-foreground">Faturamento bruto</th>
-                  <th className="p-4 font-medium text-right text-gold-500">Comissão calculada</th>
-                  <th className="p-4 text-right font-medium text-muted-foreground">Vales</th>
-                  <th className="p-4 font-medium text-right text-gold-500">Saldo estimado</th>
+                  <th scope="col" className="p-4 font-medium">Data</th>
+                  <th scope="col" className="p-4 font-medium text-center">Atend.</th>
+                  <th scope="col" className="p-4 text-right font-medium">Faturamento bruto</th>
+                  <th scope="col" className="p-4 font-medium text-right">Comissão calculada</th>
+                  <th scope="col" className="p-4 text-right font-medium">Vales</th>
+                  <th scope="col" className="p-4 font-medium text-right">Saldo estimado</th>
                 </tr>
               </thead>
               <tbody>
@@ -299,7 +296,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                     );
                 })}
               </tbody>
-            </table>
+            </Table>
           )}
         </div>
       </div>

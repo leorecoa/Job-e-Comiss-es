@@ -2773,3 +2773,11 @@ textarea {
   .ui-commissions-heading h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
   .ui-commissions-heading p { overflow-wrap: anywhere; }
 }
+
+/* Adoção final (redesign, etapa 6b). */
+.ui-owner-metric-value { font-variant-numeric: tabular-nums; }
+.ui-schedule-loading {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}

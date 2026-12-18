@@ -14,7 +14,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({ title, value, subtitle, ic
       <div className="ui-owner-metric-icon p-3 rounded-full mb-4">
         {icon}
       </div>
-      <h3 className="text-3xl font-bold font-display mb-1">{value}</h3>
+      <h3 className="ui-owner-metric-value text-3xl font-bold font-display mb-1">{value}</h3>
       <p className="ui-owner-help text-sm uppercase tracking-wider font-semibold mb-1">{title}</p>
       {subtitle && <p className="ui-owner-help text-xs">{subtitle}</p>}
     </div>
