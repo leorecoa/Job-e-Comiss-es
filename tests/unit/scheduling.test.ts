@@ -184,7 +184,7 @@ describe('buildWhatsAppLink', () => {
     const link = buildWhatsAppLink(makeAppointment());
 
     expect(link).toContain('https://wa.me/5511999990000?text=');
-    expect(decodeURIComponent(link || '')).toContain('Ola, Joao.');
+    expect(decodeURIComponent(link || '')).toContain('Olá, Joao.');
     expect(decodeURIComponent(link || '')).toContain('Serviço: Corte.');
   });
 

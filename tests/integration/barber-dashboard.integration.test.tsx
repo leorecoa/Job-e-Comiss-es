@@ -1433,7 +1433,7 @@ describe('Owner onboarding UI helpers', () => {
   });
 
   it('slug preview uses the normalized public booking path', () => {
-    expect(getOwnerBarbershopOnboardingPreview('Barbearia São João Premium')).toBe('/book/barbearia-são-joao-premium');
+    expect(getOwnerBarbershopOnboardingPreview('Barbearia São João Premium')).toBe('/book/barbearia-sao-joao-premium');
   });
 
   it('onboarding payload normalizes slug and trims optional fields', () => {
@@ -1445,7 +1445,7 @@ describe('Owner onboarding UI helpers', () => {
       description: ' Agenda premium '
     })).toEqual({
       name: 'Barbearia Premium',
-      slug: 'barbearia-são-joao',
+      slug: 'barbearia-sao-joao',
       phone: '5585999999999',
       address: 'Rua Central',
       whatsapp: '5585999999999',

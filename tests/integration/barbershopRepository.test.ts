@@ -56,8 +56,8 @@ describe('barbershop onboarding repository', () => {
   });
 
   it('normalizes the onboarding slug into a public-friendly path', () => {
-    expect(normalizeBarbershopSlug(' Barbearia São Joao Premium! ')).toBe('barbearia-são-joao-premium');
-    expect(getBarbershopPublicBookingPath('barbearia-são-joao-premium')).toBe('/book/barbearia-são-joao-premium');
+    expect(normalizeBarbershopSlug(' Barbearia São Joao Premium! ')).toBe('barbearia-sao-joao-premium');
+    expect(getBarbershopPublicBookingPath('barbearia-sao-joao-premium')).toBe('/book/barbearia-sao-joao-premium');
   });
 
   it('preserves local demo without creating a local operational timezone store', async () => {
@@ -255,7 +255,7 @@ describe('barbershop onboarding repository', () => {
       data: {
         id: 'shop-1',
         name: 'Barbearia Premium',
-        slug: 'barbearia-são-joao',
+        slug: 'barbearia-sao-joao',
         phone: '558500000000',
         address: 'Rua Central',
         logo_url: null,
@@ -284,7 +284,7 @@ describe('barbershop onboarding repository', () => {
 
     expect(supabaseMock.rpc).toHaveBeenCalledWith('create_owner_barbershop', {
       p_name: 'Barbearia Premium',
-      p_slug: 'barbearia-são-joao',
+      p_slug: 'barbearia-sao-joao',
       p_phone: '558500000000',
       p_address: 'Rua Central',
       p_whatsapp: '5585999999999',
@@ -296,7 +296,7 @@ describe('barbershop onboarding repository', () => {
     expect(created).toMatchObject({
       id: 'shop-1',
       name: 'Barbearia Premium',
-      slug: 'barbearia-são-joao',
+      slug: 'barbearia-sao-joao',
       whatsapp: '5585999999999',
       description: 'Agenda premium',
       businessHours: DEFAULT_BARBERSHOP_BUSINESS_HOURS,
