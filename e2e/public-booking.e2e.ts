@@ -600,6 +600,8 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByText(/test/i)).toBeVisible();
     await expect(page.getByText(/pagamento.*combinado diretamente/i)).toBeVisible();
     await expect(page.getByRole('link', { name: /Falar com a barbearia/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Adicionar ao calendário/i })).toHaveAttribute('href', /calendar\.google\.com/);
+    await expect(page.getByRole('link', { name: /Compartilhar no WhatsApp/i })).toHaveAttribute('href', /wa\.me/);
     expect(network.appointmentRequests).toHaveLength(1);
     expect(network.appointmentReadRequests).toHaveLength(0);
 
@@ -817,6 +819,8 @@ test.describe('public booking /book/:slug', () => {
     await page.goto('/book/barbearia-inexistente');
 
     await expect(page.getByText(/Link indisponível/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Este link expirou ou está incompleto' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Tentar novamente/i })).toBeVisible();
     await expect(page.getByText(/Barbearia.*encontrada.*indispon/i)).toBeVisible();
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
   });

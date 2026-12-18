@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  getPublicBookingCalendarUrl,
   getPublicBookingDateShortcuts,
   getPublicBookingDateStrip,
   getPublicBookingPhoneError,
+  getPublicBookingShareUrl,
   getPublicBookingStickySummary,
   PUBLIC_BOOKING_WIZARD_STEPS
 } from '../../components/PublicBookingPage';
@@ -137,6 +139,29 @@ describe('booking público: resumo do rodapé fixo', () => {
   });
 });
 
+describe('booking público: calendário e compartilhamento da confirmação', () => {
+  it('monta o link do Google Calendar com os dados da reserva', () => {
+    const url = getPublicBookingCalendarUrl({
+      title: 'Corte na GAP',
+      startAt: '2026-06-13T12:00:00.000Z',
+      endAt: '2026-06-13T12:30:00.000Z',
+      details: 'Profissional: Léo',
+      location: 'Rua A, 68'
+    });
+
+    expect(url).toContain('https://calendar.google.com/calendar/render?');
+    expect(url).toContain('dates=20260613T120000Z%2F20260613T123000Z');
+    expect(url).toContain('location=Rua+A%2C+68');
+  });
+
+  it('não inventa link com data inválida e codifica o texto do WhatsApp', () => {
+    expect(getPublicBookingCalendarUrl({ title: 'Corte', startAt: 'x', endAt: 'y' })).toBeNull();
+    expect(getPublicBookingShareUrl('Agendei corte às 09:00')).toBe(
+      'https://wa.me/?text=Agendei%20corte%20%C3%A0s%2009%3A00'
+    );
+  });
+});
+
 describe('booking público: proteções anti-robô continuam presentes', () => {
   const source = readFileSync(new URL('../../components/PublicBookingPage.tsx', import.meta.url), 'utf8');
 
@@ -167,6 +192,13 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('goToBookingStep(bookingStep + 1)');
     // Turnstile só monta na confirmação, com o mesmo bloqueio sem token.
     expect(source).toContain('bookingStep === 3 && TURNSTILE_SITE_KEY');
+  });
+
+  it('link indisponível tem tela de resgate com tentar novamente', () => {
+    expect(source).toContain('Este link expirou ou está incompleto');
+    expect(source).toContain('Tentar novamente');
+    expect(source).toContain('Adicionar ao calendário');
+    expect(source).toContain('Compartilhar no WhatsApp');
   });
 
   it('horário ocupado aparece riscado e desabilitado; agenda cheia oferece próximas datas', () => {

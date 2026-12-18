@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, CheckCircle, MapPin, MessageCircle, Phone, Scissors } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarPlus, Check, CheckCircle, MapPin, MessageCircle, Phone, RotateCcw, Scissors, Share2 } from 'lucide-react';
 import { Appointment, AppSettings, BarberOption, Barbershop, Service, UserProfile } from '../types';
 import { getBarbershopBySlug } from '../services/barbershopRepository';
 import { listPublicAvailability } from '../services/appointmentRepository';
@@ -187,6 +187,42 @@ export const getPublicBookingBranding = (
     hasVisualBranding: Boolean(logoUrl || coverImageUrl || description || address || whatsapp || instagramUrl || primaryColor || secondaryColor)
   };
 };
+
+const toCalendarUtcStamp = (isoDate: string): string | null => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+};
+
+/**
+ * Link "Adicionar ao calendário" (Google Calendar) montado só com os dados da
+ * reserva já confirmada. É apresentação: nenhum dado novo é enviado ao backend.
+ */
+export const getPublicBookingCalendarUrl = ({
+  title,
+  startAt,
+  endAt,
+  details,
+  location
+}: {
+  title: string;
+  startAt: string;
+  endAt: string;
+  details?: string | null;
+  location?: string | null;
+}): string | null => {
+  const start = toCalendarUtcStamp(startAt);
+  const end = toCalendarUtcStamp(endAt);
+  if (!start || !end) return null;
+  const params = new URLSearchParams({ action: 'TEMPLATE', text: title, dates: `${start}/${end}` });
+  if (details) params.set('details', details);
+  if (location) params.set('location', location);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+};
+
+/** Compartilhar a reserva no WhatsApp: texto pronto, sem destinatário inventado. */
+export const getPublicBookingShareUrl = (message: string): string =>
+  `https://wa.me/?text=${encodeURIComponent(message)}`;
 
 const DEFAULT_PUBLIC_BOOKING_DESCRIPTION = 'Corte, barba e acabamento com horário marcado.';
 
@@ -1185,15 +1221,26 @@ const handleSubmit = async (event: React.FormEvent) => {
   }
 
   if (barbershopError) {
+    // Resgate do link: sem barbearia resolvida não há canal conhecido nesta
+    // tela, então nenhum contato é inventado — só tentar de novo e conferir
+    // o link recebido.
     return (
       <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
         <div className="ui-surface w-full max-w-lg rounded-3xl p-7 text-center">
-          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-red-400/20 bg-red-500/10 text-red-300">
-            <Scissors size={30} />
+          <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-gold-400/30 bg-gold-500/10 text-gold-700">
+            <Scissors size={30} aria-hidden="true" />
           </div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-red-300">Link indisponível</p>
-          <h1 className="font-display text-2xl font-bold mb-3">{barbershopError}</h1>
-          <p className="ui-owner-help text-sm">Confira o link recebido ou fale diretamente com a barbearia.</p>
+          <p className="mb-2 text-xs font-bold uppercase tracking-widest text-gold-700">Link indisponível</p>
+          <h1 className="font-display text-2xl font-bold mb-3">Este link expirou ou está incompleto</h1>
+          <p className="ui-owner-help text-sm">{barbershopError}</p>
+          <p className="ui-owner-help mt-2 text-sm">Confira se o link foi copiado inteiro ou peça o link de agendamento direto para a barbearia.</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="ui-button ui-button-primary mx-auto mt-6 min-h-11"
+          >
+            <RotateCcw size={16} aria-hidden="true" /> Tentar novamente
+          </button>
         </div>
       </div>
     );
@@ -1202,6 +1249,16 @@ const handleSubmit = async (event: React.FormEvent) => {
   if (createdAppointment) {
     const whatsappLink = contactLinks.whatsapp;
     const whenLabel = formatPublicBookingDateTimeLabel(createdAppointment.startAt, shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone);
+    const calendarUrl = getPublicBookingCalendarUrl({
+      title: `${createdAppointment.serviceType} na ${branding.shopName}`,
+      startAt: createdAppointment.startAt,
+      endAt: createdAppointment.endAt,
+      details: `Profissional: ${createdAppointment.barberName}`,
+      location: contactLinks.address
+    });
+    const shareUrl = getPublicBookingShareUrl(
+      `Agendei ${createdAppointment.serviceType} na ${branding.shopName} para ${whenLabel}, com ${createdAppointment.barberName}.`
+    );
 
     return (
       <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
@@ -1220,17 +1277,28 @@ const handleSubmit = async (event: React.FormEvent) => {
             <SummaryRow label="Serviço" value={`${createdAppointment.serviceType} · ${formatCurrency(createdAppointment.serviceValue)}`} />
             <SummaryRow label="Barbeiro" value={createdAppointment.barberName} />
             <SummaryRow label="Horário" value={whenLabel} highlight />
+            {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
             <p className="ui-owner-status-success inline-flex rounded-full px-3 py-1 text-xs font-bold">Status: solicitado</p>
           </div>
 
-          <div className="flex flex-col xs:flex-row gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {calendarUrl && (
+              <a href={calendarUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11 justify-center">
+                <CalendarPlus size={18} aria-hidden="true" />
+                Adicionar ao calendário
+              </a>
+            )}
+            <a href={shareUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11 justify-center">
+              <Share2 size={18} aria-hidden="true" />
+              Compartilhar no WhatsApp
+            </a>
             {whatsappLink && (
-              <a href={whatsappLink} target="_blank" rel="noreferrer" className="flex-1 flex items-center justify-center gap-2 bg-green-500/10 border border-green-500/20 text-green-300 font-bold py-3 rounded-xl">
-                <MessageCircle size={18} />
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-green-500/20 bg-green-500/10 py-3 font-bold text-green-700">
+                <MessageCircle size={18} aria-hidden="true" />
                 Falar com a barbearia
               </a>
             )}
-            <button onClick={handleNewBooking} className="flex-1 bg-gold-500 hover:bg-gold-600 text-black font-bold py-3 rounded-xl">
+            <button onClick={handleNewBooking} className="min-h-11 rounded-xl bg-gold-500 py-3 font-bold text-black hover:bg-gold-600">
               Nova reserva
             </button>
           </div>
