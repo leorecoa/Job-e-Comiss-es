@@ -37,6 +37,7 @@ import {
   FileText,
   Percent,
   Sun,
+  ShieldCheck,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
@@ -45,6 +46,8 @@ import { Button, InlineNotice, Skeleton, Surface, Tabs } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
 import { OwnerBillingPanel } from './components/OwnerBillingPanel';
+import { PlatformAdminPanel } from './components/PlatformAdminPanel';
+import { getIsSuperAdmin } from './services/platformAdminRepository';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
 import { useTenantSubscription } from './hooks/useTenantSubscription';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
@@ -100,6 +103,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isOnboardingRoute = isOwnerOnboardingPath(pathname);
   const isAuthCallbackRoute = pathname === AUTH_CALLBACK_PATH;
   const isResetPasswordRoute = pathname === RESET_PASSWORD_PATH;
+  const isAdminRoute = pathname === '/admin';
 
   // Tela de abertura (splash) — hooks/useSplashScreen.ts
   useSplashScreen();
@@ -208,7 +212,21 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // nova: o hash continua sendo o das seções existentes.
   const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda'>('agenda');
   const [reportsView, setReportsView] = React.useState<'sales' | 'commissions'>('sales');
+  // Super Admin (fase 3): o atalho do painel global só aparece para quem
+  // o servidor confirma em platform_admins; sem a migração 047, nunca.
+  const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
+  React.useEffect(() => {
+    let cancelled = false;
+    if (!isSupabaseConfigured || shouldUseLocalFallback || isAuthLoading
+      || !authSession?.userId || isPublicBookingRoute) {
+      setIsSuperAdmin(false);
+      return;
+    }
+    void getIsSuperAdmin().then((value) => { if (!cancelled) setIsSuperAdmin(value); });
+    return () => { cancelled = true; };
+  }, [authSession?.userId, isAuthLoading, isPublicBookingRoute]);
   const handlePanelNavigation = (itemId: string) => {
+    if (itemId === 'platform-admin') { window.location.assign('/admin'); return; }
     if (itemId === 'today') { setOwnerHomeView('today'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'appointments') { setOwnerHomeView('agenda'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'sales') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
@@ -289,7 +307,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={18} /> },
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
     { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
-    { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> }
+    { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> },
+    ...(isSuperAdmin ? [{ id: 'platform-admin', label: 'Administração', description: 'Visão global do sistema: barbearias, assinaturas e MRR.', icon: <ShieldCheck size={18} /> }] : [])
   ];
   const ownerBottomNavigationItems: DashboardNavigationItem[] = [
     { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={20} /> },
@@ -366,6 +385,15 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
             error={authError}
           />
         </React.Suspense>
+      </>
+    );
+  }
+
+  if (isAdminRoute && authSession) {
+    return (
+      <>
+        <ToastContainer toasts={toasts} removeToast={removeToast} />
+        <PlatformAdminPanel />
       </>
     );
   }
