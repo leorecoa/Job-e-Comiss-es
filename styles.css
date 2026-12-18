@@ -2373,3 +2373,13 @@ textarea {
   .ui-dashboard-shell-collapsed .ui-dashboard-collapse,
   .ui-dashboard-shell-collapsed .ui-dashboard-user .ui-button { justify-content: center; }
 }
+
+@media (max-width: 47.99rem) {
+  /* Topo estreito: avatar e ajuda saem para o título não estourar a tela;
+     sair continua no topo e na gaveta. */
+  .ui-dashboard-header-user .ui-avatar { display: none; }
+}
+@media (max-width: 30rem) {
+  .ui-dashboard-header .ui-dashboard-help { display: none; }
+  .ui-dashboard-section-heading h1 { overflow-wrap: anywhere; }
+}
