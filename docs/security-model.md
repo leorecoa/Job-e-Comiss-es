@@ -204,3 +204,49 @@ Before deploying or changing tenant-sensitive behavior:
 - keep `appointments` without public `SELECT`
 - review RLS and policies before changing tenant, booking, or RBAC behavior
 - preserve `public.get_public_appointment_slots(uuid)` as the public availability surface
+
+## Content Security Policy (CSP) ativa
+
+Desde a etapa 3 das pendências, o `vercel.json` envia
+`Content-Security-Policy` **ativa** (enforcing) em todas as rotas — não é
+mais `Content-Security-Policy-Report-Only`. A política foi montada a partir
+das origens que o código realmente usa:
+
+| Diretiva | Origens | Motivo no código |
+| --- | --- | --- |
+| `default-src` | `'self'` | Base fechada para o que não for listado |
+| `base-uri` | `'self'` | Impede troca da base de URLs relativas |
+| `object-src` | `'none'` | Sem `<object>`/`<embed>` |
+| `frame-ancestors` | `'none'` | Ninguém embute o app em iframe (junto do `X-Frame-Options: DENY`) |
+| `form-action` | `'self'` | Formulários só enviam para a própria origem |
+| `script-src` | `'self'` + `https://challenges.cloudflare.com` | Bundle próprio e script do Turnstile no booking público (`components/PublicBookingPage.tsx`); sem `'unsafe-inline'` nem `'unsafe-eval'` |
+| `style-src` | `'self' 'unsafe-inline'` + `https://fonts.googleapis.com` | CSS próprio, estilo inline do `index.html`/React e folha do Google Fonts (Fraunces + IBM Plex Sans) |
+| `font-src` | `'self'` + `https://fonts.gstatic.com` | Arquivos das fontes do Google |
+| `img-src` | `'self' https: data: blob:` | Imagens próprias, Storage do Supabase e logo/capa/foto por URL https, mais pré-visualização local (`data:`/`blob:`) antes e depois do upload |
+| `connect-src` | `'self'`, `https://*.supabase.co`, `wss://*.supabase.co`, `https://*.ingest.sentry.io`, `https://*.ingest.us.sentry.io`, `https://challenges.cloudflare.com` | API/Auth/Storage/Realtime do Supabase, envio de erros ao Sentry (quando `VITE_SENTRY_DSN` existe) e chamadas do widget Turnstile |
+| `frame-src` | `https://challenges.cloudflare.com` | Iframe do widget Turnstile — sem isso, o `default-src 'self'` bloquearia o captcha do booking |
+| `worker-src` / `manifest-src` | `'self'` | Sem worker nem manifesto externos |
+
+O que **não** entra na CSP, de propósito:
+
+- **WhatsApp** (`wa.me`) e **fatura do Asaas** (`invoiceUrl`) são links de
+  navegação que o usuário clica — não são `fetch`, script nem iframe, então
+  não precisam de origem na política.
+- **Asaas** é chamado só pelo servidor (`api/billing/*`); nenhuma origem
+  `asaas.com` vai para o navegador além do link da fatura.
+- A verificação do Turnstile (`siteverify`) também é só no servidor
+  (`api/public-booking/create.ts`); o navegador só carrega o widget.
+
+Cuidados ao mexer:
+
+- Nova origem externa (script, fonte, API, imagem) precisa entrar na
+  diretiva certa do `vercel.json` **e** no teste
+  `tests/contracts/vercel-security-headers.test.ts`, que trava a política
+  exata e falha se voltar a ser report-only.
+- Antes de ativar o Turnstile em produção, testar no preview da Vercel o
+  booking público completo (widget aparece, token gera, agendamento
+  conclui), junto de login, painéis do dono/barbeiro e upload de
+  logo/capa/foto — a CSP ativa bloqueia de verdade o que estiver fora da
+  lista, e o console do navegador mostra a diretiva que barrou.
+- `'unsafe-inline'` fica só em `style-src` (estilo inline existente);
+  nunca adicionar a `script-src`.
