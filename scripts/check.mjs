@@ -13,6 +13,11 @@ const steps = [
   ["auditoria de dependências", ["audit", "--audit-level=moderate"]],
 ];
 
+if (process.argv.includes("--dry-run")) {
+  for (const [label, args] of steps) console.log(`${label}: npm ${args.join(" ")}`);
+  process.exit(0);
+}
+
 for (const [label, args] of steps) {
   console.log(`\n▶ ${label}: npm ${args.join(" ")}`);
   const result = spawnSync(npm, args, { stdio: "inherit", shell: process.platform === "win32" });
