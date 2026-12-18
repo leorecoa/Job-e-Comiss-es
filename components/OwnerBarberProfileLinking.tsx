@@ -5,7 +5,7 @@ import { BarberOption } from '../types';
 import { isBasicEmailValid } from '../utils/emailValidation';
 import { Button, InlineNotice, Input, Label } from './ui';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
-import { getTeamInvitationErrorMessage, INVITATIONS_ONLINE_ONLY, issueTeamInvitation, revokeTeamInvitation, type TeamInvitation } from '../services/teamInvitationRepository';
+import { getTeamInvitationErrorMessage, INVITATIONS_ONLINE_ONLY, issueTeamInvitation, revokeTeamInvitation, sendTeamInvitationEmail, type TeamInvitation } from '../services/teamInvitationRepository';
 
 type OwnerBarberProfileLinkingProps = {
   role?: AppRole | null;
@@ -52,7 +52,7 @@ export const OwnerBarberProfileLinking: React.FC<OwnerBarberProfileLinkingProps>
         <p className="font-bold">Como funciona</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Você gera um convite para o e-mail do profissional.</li>
-          <li>Compartilhe o link do convite com o profissional.</li>
+          <li>Envie o convite por e-mail ou compartilhe o link com o profissional.</li>
           <li>O profissional entra ou cria uma conta e aceita o convite.</li>
         </ol>
       </div>
@@ -113,6 +113,7 @@ const TeamInvitationForm = ({ barbers, onClose }: { barbers: BarberOption[]; onC
   const [email, setEmail] = useState('');
   const [result, setResult] = useState<TeamInvitation | null>(null);
   const [busy, setBusy] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const generation = useRef(0);
   const lock = useRef(false);
@@ -124,8 +125,41 @@ const TeamInvitationForm = ({ barbers, onClose }: { barbers: BarberOption[]; onC
     generation.current += 1;
     lock.current = false;
     setBusy(false);
+    setEmailSent(false);
     setResult(null);
     setFeedback(null);
+  };
+
+  const sendEmail = async () => {
+    if (!result || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setFeedback(null);
+    const request = generation.current;
+    try {
+      const sent = await sendTeamInvitationEmail(result.token);
+      if (request === generation.current) {
+        setEmailSent(true);
+        setFeedback({
+          type: 'success',
+          message: `Convite enviado por e-mail para ${sent.recipientEmail}. Se não chegar, confira o spam ou reenvie.`
+        });
+      }
+    } catch (error) {
+      if (request === generation.current) {
+        setFeedback({
+          type: 'error',
+          message: error instanceof Error
+            ? error.message
+            : 'Não foi possível enviar o e-mail. Compartilhe o link manualmente.'
+        });
+      }
+    } finally {
+      if (request === generation.current) {
+        lock.current = false;
+        setBusy(false);
+      }
+    }
   };
   useEffect(() => {
     if (barberId && !selected) resetResult();
@@ -136,7 +170,7 @@ const TeamInvitationForm = ({ barbers, onClose }: { barbers: BarberOption[]; onC
     lock.current = true;
     setBusy(true);
     setFeedback(null);
-    if (action === 'issue') setResult(null);
+    if (action === 'issue') { setResult(null); setEmailSent(false); }
     const request = ++generation.current;
     try {
       if (action === 'issue') {
@@ -201,6 +235,9 @@ const TeamInvitationForm = ({ barbers, onClose }: { barbers: BarberOption[]; onC
         <Label htmlFor="invite-link">Link do convite</Label>
         <Input id="invite-link" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
         <div className="flex flex-wrap gap-2">
+          <Button type="button" className="min-h-11" disabled={busy} onClick={() => void sendEmail()}>
+            {emailSent ? 'Reenviar por e-mail' : 'Enviar por e-mail'}
+          </Button>
           <Button type="button" className="min-h-11" disabled={busy} onClick={() => void shareOrCopy(false)}>Copiar</Button>
           {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && <Button type="button" className="min-h-11" disabled={busy} onClick={() => void shareOrCopy(true)}>Compartilhar</Button>}
           <Button type="button" variant="destructive" className="min-h-11" disabled={busy} onClick={() => void mutate('revoke')}>Revogar</Button>

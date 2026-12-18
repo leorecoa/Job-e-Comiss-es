@@ -11,6 +11,7 @@
 - [owner-catalog-management.md](owner-catalog-management.md) — catálogo de barbeiros e serviços.
 - [owner-operational-settings.md](owner-operational-settings.md) — configurações operacionais.
 - [team-invitations.md](team-invitations.md) — convite de barbeiro com aceite explícito.
+- [onboarding.md](onboarding.md) — fluxo de entrada/ativação (fase 5): cadastro, plano, teste de 14 dias, equipe, serviços, horários, publicação do link, assinatura, convite por e-mail e Redirect URLs.
 - [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
 - [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
 
