@@ -64,6 +64,71 @@ export const issueTeamInvitation = async (barberId: string, recipientEmail: stri
   }
 };
 
+export type InvitationEmailResult = { recipientEmail: string; expiresAt: string };
+
+const EMAIL_MESSAGES: Record<string, string> = {
+  INVITATION_EMAIL_UNAUTHORIZED: 'Entre novamente para enviar o convite por e-mail.',
+  INVITATION_EMAIL_NOT_FOUND: 'Este convite não está mais válido. Gere um novo convite.',
+  INVITATION_EMAIL_UNAVAILABLE:
+    'O envio por e-mail ainda não está ativado. Compartilhe o link do convite manualmente.'
+};
+
+/**
+ * Envia (ou reenvia) o convite por e-mail pelo servidor. O destinatário
+ * é o do convite gravado no banco — o navegador só manda o token. Sem
+ * provedor configurado, o servidor responde indisponível e o link
+ * manual continua valendo.
+ */
+export const sendTeamInvitationEmail = async (
+  token: string,
+  fetchFn: typeof fetch = fetch
+): Promise<InvitationEmailResult> => {
+  const remote = client();
+  if (!isInvitationTokenShape(token)) {
+    throw new OperationalError(EMAIL_MESSAGES.INVITATION_EMAIL_NOT_FOUND, {
+      publicCode: 'INVITATION_EMAIL_NOT_FOUND'
+    });
+  }
+  const { data } = await remote.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) {
+    throw new OperationalError(EMAIL_MESSAGES.INVITATION_EMAIL_UNAUTHORIZED, {
+      publicCode: 'INVITATION_EMAIL_UNAUTHORIZED'
+    });
+  }
+  let response: Response;
+  try {
+    response = await fetchFn('/api/invitations/send-email', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${accessToken}`
+      },
+      body: JSON.stringify({ token })
+    });
+  } catch {
+    throw new OperationalError(EMAIL_MESSAGES.INVITATION_EMAIL_UNAVAILABLE, {
+      publicCode: 'INVITATION_EMAIL_UNAVAILABLE'
+    });
+  }
+  const body = await response.json().catch(() => null) as Record<string, unknown> | null;
+  if (!response.ok) {
+    const code = typeof body?.code === 'string' && Object.hasOwn(EMAIL_MESSAGES, body.code)
+      ? body.code
+      : 'INVITATION_EMAIL_UNAVAILABLE';
+    throw new OperationalError(EMAIL_MESSAGES[code], { publicCode: code });
+  }
+  if (typeof body?.recipientEmail !== 'string' || !validExpiry(body.expiresAt)) {
+    throw new OperationalError(EMAIL_MESSAGES.INVITATION_EMAIL_UNAVAILABLE, {
+      publicCode: 'INVITATION_EMAIL_UNAVAILABLE'
+    });
+  }
+  return { recipientEmail: body.recipientEmail, expiresAt: body.expiresAt };
+};
+
+const isInvitationTokenShape = (token: unknown): token is string =>
+  typeof token === 'string' && /^[0-9a-f]{64}$/.test(token);
+
 export const revokeTeamInvitation = async (invitationId: string): Promise<void> => {
   const remote = client();
   if (!isUuid(invitationId)) throw safeError({ message: 'TEAM_INVITATION_INPUT_INVALID' });

@@ -13,6 +13,15 @@ Issue, copy/share, reissue and revoke remain available. Tokens stay in memory;
 never log or persist invitation URLs/tokens. The database stores only token hashes.
 Direct authenticated profile mutations remain forbidden.
 
+Phase 5 adds formal email delivery (send/resend) without changing the
+acceptance flow: `POST /api/invitations/send-email` receives only the
+token, reads the recipient from the database through the service-role
+RPC `invitation_email_context` (migration 049, owner of the same
+barbershop only) and sends via Resend's free tier when
+`RESEND_API_KEY`/`INVITATION_EMAIL_FROM` are configured on the server.
+Without the migration or the provider it returns 503 and the manual
+link keeps working. See [onboarding.md](onboarding.md).
+
 ## Retirement rollout
 
 Migration 034 retires the old unilateral email-linking function. Migrations
