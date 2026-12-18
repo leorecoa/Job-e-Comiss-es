@@ -1,0 +1,170 @@
+# Checklist de produção final (fase 7)
+
+Estado ao fim das fases 2–7 da finalização comercial (2026-12-18): código
+completo e mergeado com CI verde; migrações **046–050 criadas e ainda não
+aplicadas em produção**; Turnstile e CSP ativos; cobrança Asaas em sandbox
+aguardando o teste completo. Este documento é a ordem segura para liberar.
+
+> Nunca cole chave, token ou senha no chat, no GitHub ou em print. Valores
+> são digitados só nos painéis do Supabase, da Vercel, do Asaas e do Resend.
+
+## Recomendação de liberação
+
+- **Piloto (1 barbearia real, sem cobrar): liberar** depois dos passos
+  1–4 abaixo (backup, migrações 046–050, super admin, Redirect URLs) e das
+  conferências de tela do passo 7.
+- **Cobrança real: não liberar** antes do teste sandbox completo do
+  passo 5 (assinar → pagar → webhook → cancelar em barbearia descartável)
+  e do teste de valor baixo do passo 6. Cobrar antes disso arrisca cliente
+  pagante bloqueado sem reconciliação provada.
+- **Venda aberta (vários pagantes):** só depois do piloto rodar alguns dias
+  sem incidente e com o backup do passo 1 virando rotina (ver
+  Monitoramento e backup).
+
+## Passo 1 — Backup antes de qualquer mudança
+
+1. Faça o backup lógico do banco seguindo
+   [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md)
+   (seção "Create a logical backup") e guarde o arquivo fora do Supabase.
+2. Anote data/hora do backup. Se algo der errado nas migrações, a volta é
+   esse arquivo — não existe PITR no plano atual.
+3. Repita o backup antes de cada passo que mexe em produção (migrações e
+   ativação da cobrança).
+
+## Passo 2 — Aplicar as migrações 046–050, nesta ordem
+
+No **SQL Editor** do Supabase, um arquivo por vez, conferindo que a última
+consulta de cada um retorna só `true`:
+
+1. `20260809004600_billing_webhook_robustness.sql` — webhook que não perde
+   evento fora de ordem (fase 2).
+2. `20260809004700_platform_super_admin.sql` — Super Admin global (fase 3).
+3. `20260809004800_platform_support.sql` — módulo de suporte (fase 4).
+4. `20260809004900_invitation_email_context.sql` — convite por e-mail
+   (fase 5).
+5. `20260809005000_message_queue_and_financial_closing.sql` — fila de
+   mensagens, fechamento mensal e auditoria financeira (fase 6).
+
+Sem uma migração, o recurso correspondente degrada sem quebrar o app
+(painéis somem, convite segue pelo link manual, marcações de mensagem
+ficam no aparelho) — mas o piloto deve rodar com as cinco aplicadas.
+
+## Passo 3 — Tornar-se super admin
+
+Siga [super-admin.md](super-admin.md), seção "Passo a passo": `insert` em
+`platform_admins` com o e-mail da sua conta do app, confira a listagem e
+abra `/admin`. Para dar papel de suporte a outra pessoa depois, ver
+[suporte.md](suporte.md).
+
+## Passo 4 — Redirect URLs e e-mail de convite (opcional)
+
+1. **Redirect URLs:** [onboarding.md](onboarding.md), passo 1 — Site URL de
+   produção e `…/auth/reset-password` + `…/auth/callback` liberadas; teste
+   "Esqueci minha senha" de ponta a ponta.
+2. **Resend (opcional, plano gratuito):** [onboarding.md](onboarding.md),
+   passo 3 — `RESEND_API_KEY` e `INVITATION_EMAIL_FROM` na Vercel
+   (Production, sem prefixo `VITE_`), redeploy e teste real de envio e
+   reenvio. Sem isso, o convite continua pelo link manual.
+
+## Passo 5 — Teste sandbox completo do Asaas
+
+Em barbearia **descartável** (nunca na sua real), com `ASAAS_ENV=sandbox`:
+
+1. Assinar um plano pela tela de planos do dono.
+2. Pagar a cobrança de teste no Asaas sandbox.
+3. Conferir: webhook chegou, assinatura ficou ativa, painel sem alerta de
+   cobrança (o health da cobrança responde `ready`).
+4. Cancelar e conferir o estado final.
+5. Conferir os logs da Vercel: nenhum `BILLING_WEBHOOK_UNMATCHED` sem
+   explicação (evento não casado fica pendente no banco e reprocessa —
+   ver [billing-asaas.md](billing-asaas.md)).
+
+Só avance com os cinco itens verdes.
+
+## Passo 6 — Chaves de produção e teste de valor baixo
+
+1. Backup novo (passo 1).
+2. Na Vercel (Production): chave e token de **produção** do Asaas e
+   `ASAAS_ENV=production`; redeploy. Webhook de produção apontando para
+   `/api/billing/webhook` com o mesmo token.
+3. Assine com uma barbearia sua de teste, pague de verdade o menor valor
+   possível, confira ativação pelo webhook e cancele/estorne.
+4. Só então abra a cobrança para clientes.
+
+## Passo 7 — Conferências de tela (antes do piloto)
+
+- [ ] Site e `/book` da barbearia piloto abrindo; agendamento de teste
+      completo (com Turnstile) cai na agenda certa.
+- [ ] Dono entra, vê Hoje/Agenda/Clientes/Comissões; barbeiro convidado
+      entra e vê só a própria agenda.
+- [ ] `/admin` mostra as barbearias e números batendo com o conhecido.
+- [ ] Suporte (se houver segundo usuário) abre a barbearia sem ver
+      financeiro/comissões.
+- [ ] Mensagens: fila aparece, botão abre o WhatsApp com texto pronto,
+      "Já enviei" tira da fila; opt-out respeitado.
+- [ ] Fechamento mensal: fechar e reabrir um mês de teste registra na
+      auditoria.
+- [ ] "Esqueci minha senha" chega e abre a tela de nova senha.
+
+## Monitoramento e backup (sem custo novo)
+
+- **Erros do frontend — Sentry opcional:** já implementado com privacidade
+  (sem PII, sem replay, sem corpo de requisição); liga só com
+  `VITE_SENTRY_DSN` na Vercel. Passo a passo e validação em
+  [privacy-safe-production-observability.md](privacy-safe-production-observability.md).
+  Ao ligar, crie **uma regra de alerta** no Sentry (e-mail para erro novo
+  em produção) — sem alerta, o monitoramento não avisa ninguém.
+- **Falha de cobrança:** três sinais já existentes — alerta na tela de
+  planos quando o health não está `ready`, log estruturado
+  `BILLING_WEBHOOK_UNMATCHED` na Vercel (só metadados, sem payload/token/
+  dado pessoal) e eventos pendentes gravados no banco pela migração 046
+  para reprocessamento. Rotina: olhar os logs da Vercel após cada
+  pagamento real nos primeiros dias.
+- **Disponibilidade:** sem custo, confira manualmente site e `/book`
+  após cada deploy; um monitor externo gratuito (ping HTTP) pode ser
+  ligado quando houver pagantes — não é pré-requisito do piloto.
+- **Backup:** manual pelo runbook
+  ([supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md)),
+  incluindo o ensaio de restauração local já documentado. Limite honesto:
+  sem automação nem alerta de falha no plano atual — a rotina (ex.: toda
+  segunda-feira e antes de mudança em produção) é o que protege. Backup
+  agendado/PITR entra com o Supabase Pro (~US$ 25/mês) quando houver
+  pagantes que justifiquem.
+- **Exportação por barbearia:** relatórios PDF/CSV e o CSV do fechamento
+  mensal já servem como cópia dos números do mês para o dono.
+
+## Riscos restantes (documentados, sem correção nesta fase)
+
+1. **`service_role` com grant amplo** em tabelas antigas: quem vazar a
+   chave ignora RLS. Plano de redução em
+   [service-role-hardening.md](service-role-hardening.md) (fase A proposta,
+   não aplicada). Mitigação atual: chave só no servidor da Vercel, nunca
+   no navegador nem no repositório.
+2. **Testes SQL (pgTAP) fora da CI:** o isolamento em tempo de execução é
+   provado por `npm run test:db` contra staging/local; na CI rodam Vitest
+   (inclui os testes negativos consolidados da fase 7), typecheck, build,
+   `npm audit` e Playwright crítico. Ativar staging é o passo 3 do
+   roadmap.
+3. **Rate limiting só no booking público** (honeypot + Turnstile + limite
+   no banco). Endpoints autenticados (admin/suporte/cobrança/convite)
+   dependem de sessão válida e dos limites do Supabase/Vercel; reenvio de
+   convite por e-mail é ação do dono sobre o próprio tenant. Revisar se
+   houver abuso.
+4. **Grandfather sem prazo:** barbearias antigas sem assinatura não são
+   cobradas até você definir o fim do período — decisão comercial, não
+   técnica.
+5. **Backup manual sem alerta:** ver acima; risco aceito até haver receita
+   para o plano pago.
+6. **Preview da Vercel falhando** nos PRs recentes (deploy de preview,
+   não a CI do GitHub nem produção): investigar no painel da Vercel antes
+   de depender de preview para validar tela.
+
+## Variáveis de ambiente (nomes, sem valores)
+
+Referência comentada em [`.env.example`](../.env.example). Servidor
+(somente Vercel, nunca com prefixo `VITE_`): `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `TURNSTILE_SECRET_KEY`, `ASAAS_API_KEY`,
+`ASAAS_WEBHOOK_TOKEN`, `ASAAS_ENV`, `RESEND_API_KEY`,
+`INVITATION_EMAIL_FROM`. Frontend (públicas): `VITE_SUPABASE_URL`,
+`VITE_SUPABASE_ANON_KEY`, `VITE_TURNSTILE_SITE_KEY`, `VITE_SENTRY_DSN`,
+`VITE_APP_ENVIRONMENT`.
