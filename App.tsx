@@ -319,7 +319,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const ownerNavigationItems: DashboardNavigationItem[] = [
     { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={18} /> },
     { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={18} /> },
-    { id: 'messages', label: 'Mensagens', description: 'Confirmações, lembretes e recuperação no WhatsApp.', icon: <MessageCircle size={18} /> },
     { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={18} /> },
     { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={18} /> },
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
@@ -693,6 +692,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                  newAppointmentDisabled={subscriptionBlocking}
                  newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
                  onOpenAgenda={() => handlePanelNavigation('appointments')}
+                 onOpenMessages={() => handlePanelNavigation('messages')}
                />
              ) : (
              <>
