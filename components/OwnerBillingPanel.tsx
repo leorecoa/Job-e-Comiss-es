@@ -367,6 +367,19 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         )}
       </div>
 
+      {props.charges && props.charges.length === 0 && (
+        <div className="mt-8" aria-label="Histórico de cobranças">
+          <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Nenhuma cobrança ainda. {effective === 'trial'
+              ? 'Durante o teste grátis de 14 dias nada é cobrado; a primeira fatura aparece aqui depois do teste.'
+              : effective === 'unassigned'
+                ? 'Ao assinar, você começa com 14 dias grátis e as faturas passam a aparecer aqui.'
+                : 'Quando uma fatura for gerada, ela aparece aqui com valor, vencimento e link para pagar.'}
+          </p>
+        </div>
+      )}
+
       {props.charges && props.charges.length > 0 && (
         <div className="mt-8" aria-label="Histórico de cobranças">
           <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>

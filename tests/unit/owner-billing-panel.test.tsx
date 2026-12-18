@@ -241,8 +241,10 @@ describe('histórico de cobranças do dono (fase 2)', () => {
     expect(html).toContain('Cartão de crédito');
   });
 
-  it('sem cobranças não mostra a seção; estado desconhecido é genérico', () => {
-    expect(render({ charges: [] })).not.toContain('Histórico de cobranças');
+  it('sem cobranças mostra estado vazio com orientação; indisponível oculta a seção', () => {
+    const empty = render({ charges: [] });
+    expect(empty).toContain('Histórico de cobranças');
+    expect(empty).toContain('Nenhuma cobrança ainda.');
     expect(render({ charges: null })).not.toContain('Histórico de cobranças');
     expect(chargeStatusLabel('CHARGEBACK_DISPUTE')).toBe('Em análise');
     expect(formatChargeDate('2027-02-05')).toBe('05/02/2027');

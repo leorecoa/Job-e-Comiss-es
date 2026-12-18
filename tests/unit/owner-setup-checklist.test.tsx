@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { OwnerSetupChecklist, getOwnerSetupChecklistState } from '../../components/OwnerSetupChecklist';
+import { OwnerSetupChecklist, getChecklistWhatsAppShareHref, getOwnerSetupChecklistState } from '../../components/OwnerSetupChecklist';
 import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../scheduling';
 import { AuthSession } from '../../services/authRepository';
 import { BarberOption, Barbershop, Service } from '../../types';
@@ -71,6 +71,28 @@ describe('Owner setup checklist', () => {
     expect(html).toContain('Booking pronto para receber agendamentos.');
     expect(html).toContain('/book/leo-do-leo');
     expect(html).not.toContain('Próximo passo');
+    expect(state.completedCount).toBe(state.totalCount);
+    expect(state.progressPercent).toBe(100);
+    expect(html).toContain('etapas concluídas (100%)');
+    expect(html).toContain('Publicar no WhatsApp');
+    expect(html).toContain('wa.me');
+  });
+
+  it('reports partial progress and a WhatsApp share link with the booking URL', () => {
+    const state = getOwnerSetupChecklistState({
+      authSession: makeAuthSession(),
+      barbershop: makeBarbershop(),
+      barbers: [],
+      services: []
+    });
+    expect(state.completedCount).toBeLessThan(state.totalCount);
+    expect(state.progressPercent).toBe(
+      Math.round((state.completedCount / state.totalCount) * 100)
+    );
+    const href = getChecklistWhatsAppShareHref('Leo do Leo', 'https://exemplo.test/book/leo-do-leo');
+    expect(href.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(decodeURIComponent(href)).toContain('https://exemplo.test/book/leo-do-leo');
+    expect(decodeURIComponent(href)).toContain('Leo do Leo');
   });
 
   it('shows a pending state when there is no active barber for the current tenant', () => {
