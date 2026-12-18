@@ -5,6 +5,7 @@ import { formatCurrency } from '../utils';
 import { formatCalendarDate } from '../utils/financialTimezone';
 import { buildCommissionsSummary, downloadCommissionsCsv } from '../utils/commissions';
 import { Button, EmptyState, Input, Select, Surface, Table } from './ui';
+import { OwnerMonthClosing } from './OwnerMonthClosing';
 
 interface OwnerCommissionsProps {
   clients: Client[];
@@ -13,6 +14,7 @@ interface OwnerCommissionsProps {
   selectedMonth: string;
   onMonthChange: (month: string) => void;
   financialTimezone?: string;
+  barbershopId?: string;
   onBack: () => void;
 }
 
@@ -32,6 +34,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
   selectedMonth,
   onMonthChange,
   financialTimezone,
+  barbershopId,
   onBack
 }) => {
   const [professionalFilter, setProfessionalFilter] = useState('TODOS');
@@ -156,6 +159,21 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
             </tfoot>
           </Table>
         </Surface>
+      )}
+
+      {barbershopId && (
+        <div className="mt-4">
+          <OwnerMonthClosing
+            barbershopId={barbershopId}
+            clients={clients}
+            vales={vales}
+            commissionRate={commissionRate}
+            selectedMonth={selectedMonth}
+            periodLabel={periodLabel}
+            summary={summary}
+            financialTimezone={financialTimezone}
+          />
+        </div>
       )}
     </section>
   );

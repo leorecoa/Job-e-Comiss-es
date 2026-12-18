@@ -809,6 +809,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                   selectedMonth={selectedMonth}
                   onMonthChange={setSelectedMonth}
                   financialTimezone={financialTimezone}
+                  barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? 'local'}
                   onBack={() => handlePanelNavigation('appointments')}
                 />
               ) : (
