@@ -53,9 +53,25 @@ test.describe('authentication visual QA', () => {
       await expect(page.getByLabel('Nome')).toHaveAttribute('autocomplete', 'name');
       await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
       await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
-      await expect(page.getByText('Mínimo 6 caracteres.')).toBeVisible();
+      await expect(page.getByText('Pelo menos 6 caracteres')).toBeVisible();
+      await expect(page.getByText(/Força da senha/)).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
       await assertNoHorizontalOverflow(page);
     }
+  });
+
+  test('password recovery explains the email-link flow with progress and back', async ({ page }) => {
+    await page.route('https://e2e.supabase.test/**', (route) => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
+    await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
+    await expect(page.getByLabel('Progresso da recuperação de senha')).toBeVisible();
+    await expect(page.getByText('Link no email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
+    await assertNoHorizontalOverflow(page);
+    await page.getByRole('button', { name: 'Voltar', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
   });
 
   test('supports keyboard focus and 200 percent zoom without losing the primary action', async ({ page }) => {

@@ -2068,3 +2068,150 @@ textarea {
     font-size: var(--text-14);
   }
 }
+
+/* Recuperar/criar acesso (redesign, etapa 3): voltar visível, progresso
+   do fluxo por link, faixa de sucesso e medidor de força da senha. */
+.ui-auth-back-row {
+  padding: 1rem 1.75rem 0;
+}
+
+.ui-auth-back {
+  gap: 0.375rem;
+  font-size: var(--text-14);
+  text-decoration: none;
+}
+
+.ui-auth-back:hover {
+  text-decoration: underline;
+}
+
+.ui-auth-back-row + .ui-page-header {
+  padding-top: 0.5rem;
+}
+
+.ui-auth-progress-row {
+  padding: 1.25rem 1.75rem 0;
+}
+
+.ui-auth-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-auth-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-top: 3px solid var(--line);
+  padding-top: 0.625rem;
+  color: var(--muted);
+  font-size: var(--text-12);
+  font-weight: 600;
+}
+
+.ui-auth-progress-dot {
+  display: inline-grid;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--text-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-auth-progress-step-current {
+  border-top-color: var(--gold);
+  color: var(--ink);
+}
+
+.ui-auth-progress-step-current .ui-auth-progress-dot {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--warning);
+}
+
+.ui-auth-progress-step-done {
+  border-top-color: var(--success);
+  color: var(--success);
+}
+
+.ui-auth-progress-step-done .ui-auth-progress-dot {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--surface);
+}
+
+.ui-auth-alert-success {
+  border-color: var(--success);
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+  color: var(--success);
+}
+
+.ui-password-strength {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: -0.5rem;
+}
+
+.ui-password-strength-meter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.ui-password-strength-segment {
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.ui-password-strength-segment-1 { background: var(--danger); }
+.ui-password-strength-segment-2 { background: var(--gold-bright); }
+.ui-password-strength-segment-3 { background: var(--success); }
+
+.ui-password-strength-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.ui-password-strength-label strong {
+  color: var(--ink);
+}
+
+.ui-password-requirements {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: var(--text-12);
+}
+
+.ui-password-requirements li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding-left: 1.125rem;
+}
+
+.ui-password-requirements li.ui-password-requirement-met {
+  padding-left: 0;
+  color: var(--success);
+}
+
+@media (max-width: 30rem) {
+  .ui-auth-back-row,
+  .ui-auth-progress-row {
+    padding-left: 1.125rem;
+    padding-right: 1.125rem;
+  }
+}
