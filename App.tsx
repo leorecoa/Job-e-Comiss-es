@@ -41,7 +41,7 @@ import {
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
-import { InlineNotice, LoadingState, Surface } from './components/ui';
+import { InlineNotice, LoadingState, Surface, Tabs } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
 import { OwnerBillingPanel } from './components/OwnerBillingPanel';
@@ -64,6 +64,7 @@ import {
   OwnerBarberProfileLinking,
   OwnerBarbershopOnboarding,
   OwnerCatalogManager,
+  OwnerCommissions,
   OwnerSetupChecklist,
   ReportModal,
   SettingsModal,
@@ -716,9 +717,33 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         )}
 
         {viewMode === 'monthly' && (
-          <React.Suspense fallback={<SectionFallback />}>
-             <MonthlySummary clients={clients} vales={operationalVales} settings={settings} onBack={() => handleOwnerNavigation('appointments')} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} financialTimezone={financialTimezone} />
-          </React.Suspense>
+          <>
+            <Tabs
+              label="Visão de relatórios"
+              items={[
+                { id: 'sales', label: 'Vendas' },
+                { id: 'commissions', label: 'Comissões' }
+              ]}
+              activeId={reportsView}
+              onChange={handlePanelNavigation}
+              className="mb-6"
+            />
+            <React.Suspense fallback={<SectionFallback />}>
+              {reportsView === 'commissions' ? (
+                <OwnerCommissions
+                  clients={clients}
+                  vales={operationalVales}
+                  commissionRate={settings.commissionRate}
+                  selectedMonth={selectedMonth}
+                  onMonthChange={setSelectedMonth}
+                  financialTimezone={financialTimezone}
+                  onBack={() => handlePanelNavigation('appointments')}
+                />
+              ) : (
+                <MonthlySummary clients={clients} vales={operationalVales} settings={settings} onBack={() => handleOwnerNavigation('appointments')} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} financialTimezone={financialTimezone} />
+              )}
+            </React.Suspense>
+          </>
         )}
       </DashboardShell>
 
