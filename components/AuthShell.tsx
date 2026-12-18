@@ -50,3 +50,29 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
     </div>
   </main>
 );
+
+const RECOVERY_STEPS = ['Seu email', 'Link no email', 'Nova senha'] as const;
+
+/**
+ * Indicador de progresso da recuperação de senha (etapa 3).
+ * O fluxo real é por link no email (Supabase), sem código de 6 dígitos:
+ * informar o email → abrir o link recebido → criar a nova senha.
+ */
+export const AuthProgress: React.FC<{ current: 1 | 2 | 3 }> = ({ current }) => (
+  <ol className="ui-auth-progress" aria-label="Progresso da recuperação de senha">
+    {RECOVERY_STEPS.map((step, index) => {
+      const stepNumber = index + 1;
+      const state = stepNumber < current ? 'done' : stepNumber === current ? 'current' : 'todo';
+      return (
+        <li
+          key={step}
+          className={`ui-auth-progress-step ui-auth-progress-step-${state}`}
+          aria-current={state === 'current' ? 'step' : undefined}
+        >
+          <span className="ui-auth-progress-dot" aria-hidden="true">{stepNumber}</span>
+          <span>{step}</span>
+        </li>
+      );
+    })}
+  </ol>
+);

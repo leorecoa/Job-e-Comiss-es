@@ -22,6 +22,7 @@ vi.mock('../../lib/supabase', () => ({
 
 import { AuthScreen, ROLE_OPTIONS } from '../../components/AuthScreen';
 import { ResetPasswordScreen } from '../../components/ResetPasswordScreen';
+import { getPasswordStrength } from '../../components/PasswordStrength';
 import {
   PASSWORD_MIN_LENGTH,
   RESET_PASSWORD_PATH,
@@ -158,6 +159,16 @@ describe('auth screen login improvements', () => {
   });
 });
 
+describe('password strength meter', () => {
+  it('is only visual guidance over the real 6-character rule', () => {
+    expect(getPasswordStrength('')).toEqual({ score: 0, label: 'Digite uma senha' });
+    expect(getPasswordStrength('abc')).toEqual({ score: 1, label: 'Fraca' });
+    expect(getPasswordStrength('abcdef')).toEqual({ score: 1, label: 'Fraca' });
+    expect(getPasswordStrength('Abcdefghij')).toEqual({ score: 3, label: 'Forte' });
+    expect(getPasswordStrength('Abcdef1!xy').score).toBe(3);
+  });
+});
+
 describe('reset password screen', () => {
   it('asks for the new password twice with the visible minimum rule and eyes', () => {
     const html = renderToStaticMarkup(<ResetPasswordScreen loading={false} session={session} />);
@@ -165,7 +176,11 @@ describe('reset password screen', () => {
     expect(html).toContain('Criar nova senha');
     expect(html).toContain('Nova senha');
     expect(html).toContain('Repita a nova senha');
-    expect(html).toContain('Mínimo 6 caracteres.');
+    expect(html).toContain('Pelo menos 6 caracteres');
+    expect(html).toContain('Força da senha');
+    expect(html).toContain('Progresso da recuperação de senha');
+    expect(html).toContain('Nova senha');
+    expect(html).toContain('Voltar');
     expect(html.match(/aria-label="Mostrar senha"/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(html).toContain('Salvar nova senha');
   });

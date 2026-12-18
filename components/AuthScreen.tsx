@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Lock, Scissors, Store } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Lock, Scissors, Store } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppRole, PASSWORD_MIN_LENGTH } from '../services/authRepository';
-import { AuthShell } from './AuthShell';
+import { AuthProgress, AuthShell } from './AuthShell';
+import { PasswordStrength } from './PasswordStrength';
 import { PasswordField } from './PasswordField';
 import { Button, FieldMessage, Input, Label, PageHeader, Surface } from './ui';
 
@@ -61,6 +62,13 @@ const validatePassword = (value: string, mode: AuthMode): string | undefined => 
  * existe; mensagens mais específicas (rede, sessão expirada) passam como são.
  */
 const CREDENTIAL_ERROR_MESSAGE = 'Email ou senha inválidos.';
+
+/**
+ * Cadastro criado aguardando confirmação de email: a sessão avisa por esta
+ * mensagem (useAuthSession). Na tela ela vira confirmação com o próximo
+ * passo, não faixa de erro.
+ */
+const SIGNUP_CONFIRMATION_MESSAGE = 'Cadastro criado. Confirme seu email antes de entrar.';
 const CREDENTIAL_ERROR_DISPLAY = 'Email ou senha incorretos. Confira e tente de novo.';
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
@@ -83,11 +91,15 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [emailError, setEmailError] = useState<string | undefined>(undefined);
   const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
   const [nameError, setNameError] = useState<string | undefined>(undefined);
+  const [confirmationDismissed, setConfirmationDismissed] = useState(false);
 
   const busy = mode === 'forgot' ? forgotLoading : loading;
-  const displayError = mode === 'signin' && error === CREDENTIAL_ERROR_MESSAGE
-    ? CREDENTIAL_ERROR_DISPLAY
-    : error;
+  const signupConfirmation = mode === 'signup' && error === SIGNUP_CONFIRMATION_MESSAGE;
+  const displayError = confirmationDismissed || signupConfirmation
+    ? undefined
+    : mode === 'signin' && error === CREDENTIAL_ERROR_MESSAGE
+      ? CREDENTIAL_ERROR_DISPLAY
+      : error;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -137,7 +149,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       <PageHeader title="Painel interno" description="Entre para ver sua agenda e suas comissões." eyebrow="Acesso da equipe" />
     )
   ) : mode === 'forgot' ? (
-    <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha." />
+    <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha. Sem código: é só abrir o link." />
   ) : mode === 'signup' ? (
     <PageHeader title="Criar acesso" description="Crie seu acesso para cuidar da agenda e das comissões." />
   ) : (
@@ -146,7 +158,51 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
   const form = (
     <Surface>
+      {!embedded && mode !== 'signin' && (
+        <div className="ui-auth-back-row">
+          <button
+            type="button"
+            className="ui-auth-link ui-auth-link-button ui-auth-back"
+            onClick={() => {
+              if (signupConfirmation) setConfirmationDismissed(true);
+              goToMode('signin');
+            }}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Voltar
+          </button>
+        </div>
+      )}
       {header}
+      {!embedded && mode === 'forgot' && (
+        <div className="ui-auth-progress-row">
+          <AuthProgress current={forgotSent ? 2 : 1} />
+        </div>
+      )}
+      {signupConfirmation ? (
+        <div className="ui-auth-form">
+          <div className="ui-auth-alert ui-auth-alert-success" role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>
+              <strong>Cadastro criado.</strong> Enviamos um link de confirmação para{' '}
+              <strong>{email.trim()}</strong>. Confirme seu email e depois entre com seu
+              email e senha para continuar.
+            </span>
+          </div>
+          <Button
+            type="button"
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              setConfirmationDismissed(true);
+              goToMode('signin');
+            }}
+          >
+            Ir para o login
+            <ArrowRight size={18} aria-hidden="true" />
+          </Button>
+        </div>
+      ) : (
       <form onSubmit={handleSubmit} className="ui-auth-form" noValidate aria-busy={busy || undefined}>
         {embedded && mode !== 'forgot' && (
           <div className="ui-auth-tabs" aria-label="Tipo de acesso">
@@ -210,7 +266,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
             required
             minLength={PASSWORD_MIN_LENGTH}
-            hint={mode === 'signup' ? `Mínimo ${PASSWORD_MIN_LENGTH} caracteres.` : undefined}
             ariaInvalid={Boolean(displayError)}
             describedBy={displayError ? 'auth-form-error' : undefined}
             labelAction={mode === 'signin' && onRequestPasswordReset ? (
@@ -221,10 +276,17 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           />
         )}
 
+        {mode === 'signup' && <PasswordStrength password={password} />}
+
         {mode === 'forgot' && forgotSent && (
-          <FieldMessage tone="success" role="status">
-            Se esse email tiver uma conta, enviamos um link para redefinir a senha. Confira sua caixa de entrada e também o spam.
-          </FieldMessage>
+          <div className="ui-auth-alert ui-auth-alert-success" role="status">
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>
+              Se esse email tiver uma conta, enviamos um link para redefinir a senha.
+              Confira sua caixa de entrada e também o spam. Ao abrir o link, você cria
+              a nova senha aqui mesmo.
+            </span>
+          </div>
         )}
 
         {mode === 'signup' && !signupRole && (
@@ -287,7 +349,13 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </p>
         )}
 
-        {mode === 'forgot' && (
+        {mode === 'forgot' && forgotSent && (
+          <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => goToMode('signin')}>
+            Ir para o login
+          </Button>
+        )}
+
+        {mode === 'forgot' && !forgotSent && (
           <div className="ui-auth-footer">
             <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('signin')}>
               Voltar para entrar
@@ -301,6 +369,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
         )}
       </form>
+      )}
     </Surface>
   );
 

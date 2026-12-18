@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import {
   PASSWORD_MIN_LENGTH,
   RESET_PASSWORD_PATH,
@@ -8,8 +8,10 @@ import {
   type AuthSession
 } from '../services/authRepository';
 import { hasAuthCallbackError } from './AuthCallbackScreen';
+import { AuthProgress, AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
-import { AuthLayout, Button, EmptyState, FieldMessage, LoadingState, PageHeader, Surface } from './ui';
+import { PasswordStrength } from './PasswordStrength';
+import { Button, EmptyState, LoadingState, PageHeader, Surface } from './ui';
 
 export { RESET_PASSWORD_PATH };
 
@@ -75,15 +77,15 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
 
   if (loading) {
     return (
-      <AuthLayout>
+      <AuthShell>
         <Surface><LoadingState title="Validando seu link" description="Aguarde enquanto confirmamos o link de recuperação." /></Surface>
-      </AuthLayout>
+      </AuthShell>
     );
   }
 
   if (!session || linkHasError) {
     return (
-      <AuthLayout>
+      <AuthShell>
         <Surface>
           <EmptyState
             title="Link inválido ou expirado"
@@ -91,35 +93,42 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
             action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/')}>Voltar ao login</Button>}
           />
         </Surface>
-      </AuthLayout>
+      </AuthShell>
     );
   }
 
   return (
-    <AuthLayout>
-      <div className="ui-auth-brand" aria-label="Job e Comissões">
-        <span className="ui-auth-mark"><Lock size={22} aria-hidden="true" /></span>
-        <div>
-          <strong className="block font-display text-lg">Job e Comissões</strong>
-          <span className="text-xs text-[var(--color-muted)]">Operação de barbearia</span>
-        </div>
-      </div>
-
+    <AuthShell>
       <Surface>
-        <PageHeader title="Criar nova senha" description="Escolha uma nova senha para voltar a entrar no painel." eyebrow="Recuperação de senha" />
+        <div className="ui-auth-back-row">
+          <button type="button" className="ui-auth-link ui-auth-link-button ui-auth-back" onClick={() => void goToLogin()}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            Voltar
+          </button>
+        </div>
+        <PageHeader title="Criar nova senha" description="Escolha uma nova senha para voltar a entrar no painel." />
+        <div className="ui-auth-progress-row">
+          <AuthProgress current={3} />
+        </div>
         {done ? (
           <div className="ui-auth-form">
-            <FieldMessage tone="success" role="status">
-              Senha alterada. Agora entre com a nova senha.
-            </FieldMessage>
-            <Button type="button" className="w-full" onClick={() => void goToLogin()}>
+            <div className="ui-auth-alert ui-auth-alert-success" role="status">
+              <CheckCircle2 size={18} aria-hidden="true" />
+              <span><strong>Senha alterada.</strong> Agora entre com a nova senha.</span>
+            </div>
+            <Button type="button" size="lg" className="w-full" onClick={() => void goToLogin()}>
               Ir para o login
               <ArrowRight size={18} aria-hidden="true" />
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="ui-auth-form">
-            {formError && <FieldMessage id="reset-password-error" tone="error" aria-live="assertive">{formError}</FieldMessage>}
+          <form onSubmit={handleSubmit} className="ui-auth-form" noValidate aria-busy={submitting || undefined}>
+            {formError && (
+              <div id="reset-password-error" className="ui-auth-alert ui-auth-alert-error" role="alert">
+                <AlertCircle size={18} aria-hidden="true" />
+                <span>{formError}</span>
+              </div>
+            )}
 
             <PasswordField
               id="reset-password"
@@ -129,10 +138,11 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
               autoComplete="new-password"
               required
               minLength={PASSWORD_MIN_LENGTH}
-              hint={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres.`}
               ariaInvalid={Boolean(formError)}
               describedBy={formError ? 'reset-password-error' : undefined}
             />
+
+            <PasswordStrength password={password} />
 
             <PasswordField
               id="reset-password-confirmation"
@@ -146,13 +156,13 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
               describedBy={formError ? 'reset-password-error' : undefined}
             />
 
-            <Button loading={submitting} type="submit" className="w-full">
-              {submitting ? 'Salvando...' : 'Salvar nova senha'}
-              <ArrowRight size={18} aria-hidden="true" />
+            <Button loading={submitting} type="submit" size="lg" className="w-full">
+              {submitting ? 'Salvando…' : 'Salvar nova senha'}
+              {!submitting && <ArrowRight size={18} aria-hidden="true" />}
             </Button>
           </form>
         )}
       </Surface>
-    </AuthLayout>
+    </AuthShell>
   );
 };
