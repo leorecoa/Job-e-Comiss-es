@@ -38,6 +38,7 @@ import {
   Percent,
   Sun,
   ShieldCheck,
+  LifeBuoy,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
@@ -48,6 +49,8 @@ import { TenantCommercialStateCard } from './components/TenantCommercialStateCar
 import { OwnerBillingPanel } from './components/OwnerBillingPanel';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { getIsSuperAdmin } from './services/platformAdminRepository';
+import { SupportPanel } from './components/SupportPanel';
+import { getSupportRole } from './services/supportRepository';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
 import { useTenantSubscription } from './hooks/useTenantSubscription';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
@@ -104,6 +107,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isAuthCallbackRoute = pathname === AUTH_CALLBACK_PATH;
   const isResetPasswordRoute = pathname === RESET_PASSWORD_PATH;
   const isAdminRoute = pathname === '/admin';
+  const isSupportRoute = pathname === '/suporte';
 
   // Tela de abertura (splash) — hooks/useSplashScreen.ts
   useSplashScreen();
@@ -215,18 +219,26 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Super Admin (fase 3): o atalho do painel global só aparece para quem
   // o servidor confirma em platform_admins; sem a migração 047, nunca.
   const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
+  // Suporte (fase 4): atalho só para quem o servidor confirma como
+  // super_admin/support; sem a migração 048, nunca aparece.
+  const [isSupportStaff, setIsSupportStaff] = React.useState(false);
   React.useEffect(() => {
     let cancelled = false;
     if (!isSupabaseConfigured || shouldUseLocalFallback || isAuthLoading
       || !authSession?.userId || isPublicBookingRoute) {
       setIsSuperAdmin(false);
+      setIsSupportStaff(false);
       return;
     }
     void getIsSuperAdmin().then((value) => { if (!cancelled) setIsSuperAdmin(value); });
+    void getSupportRole().then((role) => {
+      if (!cancelled) setIsSupportStaff(role !== null);
+    });
     return () => { cancelled = true; };
   }, [authSession?.userId, isAuthLoading, isPublicBookingRoute]);
   const handlePanelNavigation = (itemId: string) => {
     if (itemId === 'platform-admin') { window.location.assign('/admin'); return; }
+    if (itemId === 'platform-support') { window.location.assign('/suporte'); return; }
     if (itemId === 'today') { setOwnerHomeView('today'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'appointments') { setOwnerHomeView('agenda'); handleOwnerNavigation('appointments'); return; }
     if (itemId === 'sales') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
@@ -308,7 +320,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
     { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
     { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> },
-    ...(isSuperAdmin ? [{ id: 'platform-admin', label: 'Administração', description: 'Visão global do sistema: barbearias, assinaturas e MRR.', icon: <ShieldCheck size={18} /> }] : [])
+    ...(isSuperAdmin ? [{ id: 'platform-admin', label: 'Administração', description: 'Visão global do sistema: barbearias, assinaturas e MRR.', icon: <ShieldCheck size={18} /> }] : []),
+    ...(isSupportStaff ? [{ id: 'platform-support', label: 'Suporte', description: 'Atendimento: barbearias, diagnóstico de acesso e convites.', icon: <LifeBuoy size={18} /> }] : [])
   ];
   const ownerBottomNavigationItems: DashboardNavigationItem[] = [
     { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={20} /> },
@@ -394,6 +407,15 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       <>
         <ToastContainer toasts={toasts} removeToast={removeToast} />
         <PlatformAdminPanel />
+      </>
+    );
+  }
+
+  if (isSupportRoute && authSession) {
+    return (
+      <>
+        <ToastContainer toasts={toasts} removeToast={removeToast} />
+        <SupportPanel />
       </>
     );
   }
