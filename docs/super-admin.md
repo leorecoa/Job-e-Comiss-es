@@ -95,8 +95,11 @@ e-mail de cliente). A trilha aparece no próprio painel.
 
 ## Limites conhecidos / próximos passos
 
-- Somente leitura: desbloquear, reenviar convite e observações internas
-  são a fase 4 (suporte), sempre auditados.
+- Somente leitura neste painel. Desbloquear, reenviar convite e
+  observações internas são a área de suporte da fase 4 (`/suporte`,
+  papel `support` separado em `platform_admins`, sem acesso a este
+  painel financeiro), sempre auditados — ver
+  [suporte.md](suporte.md).
 - A lista carrega até 5.000 barbearias de uma vez (hoje são poucas);
   paginação entra quando o volume pedir.
 - Taxas de cancelamento/retenção usam o estado atual; churn mensal de
