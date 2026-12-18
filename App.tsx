@@ -4,6 +4,7 @@ import { formatCurrency, generateId } from './utils';
 import { StatsCard } from './components/StatsCard';
 import { OwnerValesList } from './components/OwnerValesList';
 import { OwnerClientsList } from './components/OwnerClientsList';
+import { OwnerTodayPanel } from './components/OwnerTodayPanel';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
@@ -607,6 +608,29 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                 </div>
              </div>
              
+             {activeTab === 'appointments' && ownerHomeView === 'today' ? (
+               <OwnerTodayPanel
+                 ownerName={userProfile.ownerName}
+                 clients={clients}
+                 vales={operationalVales}
+                 appointments={appointments}
+                 commissionRate={settings.commissionRate}
+                 financialDate={financialDate}
+                 financialTimezone={financialTimezone}
+                 operationalDateKey={selectedDate}
+                 operationalTimezone={ownerBarbershop?.operationalTimezone}
+                 remoteOwner={!shouldUseLocalFallback}
+                 selectedBarberFilter={selectedBarberFilter}
+                 loading={isAppointmentsLoading}
+                 error={appointmentsError}
+                 onRetry={() => window.location.reload()}
+                 onNewAppointment={handleOpenAppointmentGuarded}
+                 newAppointmentDisabled={subscriptionBlocking}
+                 newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
+                 onOpenAgenda={() => handlePanelNavigation('appointments')}
+               />
+             ) : (
+             <>
              {/* New Dashboard Charts */}
              <div className="mb-6">
                 <React.Suspense fallback={<SectionFallback />}>
@@ -685,6 +709,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                     )}
                 </div>
              </div>
+             </>
+             )}
           </div>
         )}
 

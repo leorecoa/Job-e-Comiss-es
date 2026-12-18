@@ -2383,3 +2383,94 @@ textarea {
   .ui-dashboard-header .ui-dashboard-help { display: none; }
   .ui-dashboard-section-heading h1 { overflow-wrap: anywhere; }
 }
+
+/* Tela Hoje (redesign, etapa 5b): saudação, indicadores e linha do tempo. */
+.ui-today { display: grid; gap: 1rem; }
+.ui-today-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.ui-today-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-32);
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+.ui-today-heading p { margin: 0.25rem 0 0; color: var(--color-muted); font-size: var(--text-14); }
+.ui-today-primary { min-height: 3rem; }
+.ui-today-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ui-today-loading { display: grid; gap: 1rem; }
+.ui-today-loading-label { color: var(--color-muted); font-size: var(--text-14); font-weight: 600; }
+.ui-today-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.ui-today-kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem;
+  box-shadow: none;
+}
+.ui-today-kpi-label {
+  color: var(--color-muted);
+  font-size: var(--text-12);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ui-today-kpi-value {
+  font-family: var(--font-heading);
+  font-size: var(--text-24);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-heading);
+}
+.ui-today-kpi-detail { color: var(--color-muted); font-size: var(--text-12); }
+.ui-today-timeline-card { padding: 1rem; box-shadow: none; }
+.ui-today-timeline-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.ui-today-timeline-heading h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-20);
+  line-height: var(--leading-heading);
+}
+.ui-today-timeline { display: grid; margin: 0; padding: 0; list-style: none; }
+.ui-today-timeline-item {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  padding: 0.75rem 0;
+}
+.ui-today-timeline-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.ui-today-timeline-time svg { color: var(--color-accent); }
+.ui-today-timeline-copy { display: grid; min-width: 0; }
+.ui-today-timeline-copy strong { overflow-wrap: anywhere; }
+.ui-today-timeline-copy span { color: var(--color-muted); font-size: var(--text-14); overflow-wrap: anywhere; }
+@media (min-width: 64rem) {
+  .ui-today-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 30rem) {
+  .ui-today-kpis { grid-template-columns: minmax(0, 1fr); }
+  .ui-today-timeline-item { grid-template-columns: 4.75rem minmax(0, 1fr); }
+  .ui-today-timeline-item .ui-badge { grid-column: 2; justify-self: start; }
+}
