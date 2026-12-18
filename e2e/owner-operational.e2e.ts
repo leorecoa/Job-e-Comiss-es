@@ -1798,6 +1798,11 @@ test.describe('owner operational dashboard e2e', () => {
     }
     await bottomNavigation.getByRole('button', { name: 'Hoje', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+    await expect(page.getByText('Atendimentos hoje')).toBeVisible();
+    await expect(page.getByText('Faturamento do dia')).toBeVisible();
+    await expect(page.getByText('Ticket médio')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Agenda de hoje' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Agendar cliente' }).first()).toBeVisible();
     await expect(bottomNavigation.getByRole('button', { name: 'Hoje', exact: true })).toHaveAttribute('aria-current', 'page');
     await bottomNavigation.getByRole('button', { name: 'Vendas', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible();
