@@ -16,6 +16,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Changed
 
+- Endpoints serverless consolidados em 5 funções (despachantes `[...path].ts` por grupo, handlers em `_*.ts`) para caber no limite de 12 do plano Hobby da Vercel, sem mudar URLs nem contratos.
+
 - Documentação atualizada para a sequência completa de migrações 001–045 e para a cobrança Asaas já implementada (README, arquitetura, roadmap e guias operacionais).
 - Textos visíveis revisados com acentuação em português.
 
