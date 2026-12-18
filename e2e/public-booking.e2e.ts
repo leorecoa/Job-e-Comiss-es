@@ -473,9 +473,12 @@ test.describe('public booking /book/:slug', () => {
     await continueBookingStep(page);
     await continueBookingStep(page);
     await expect(page.getByRole('status')).toHaveText('Consultando horários...');
+    await expect(page.locator('.ui-booking-slot-skeleton')).toHaveCount(12);
     await expect.poll(() => Boolean(finish)).toBe(true);
     await finish!();
-    await expect(page.getByText('Nenhum horário disponível para esta data.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Sem horários neste dia. Escolha outra data ou tente outro profissional.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Próximas datas', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Trocar profissional', exact: true })).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
 
@@ -489,7 +492,7 @@ test.describe('public booking /book/:slug', () => {
       await expect(page.getByRole('alert')).toContainText(code.includes('TIMEZONE') ? 'precisa ser configurada' : 'Não foi possível consultar');
       await expect(page.getByRole('button', { name: /Escolher horário:/ })).toHaveCount(0);
       await expect(page.getByText(/private upstream detail/)).toHaveCount(0);
-      await expect(page.getByText('Nenhum horário disponível para esta data.', { exact: false })).toHaveCount(0);
+      await expect(page.getByText('Sem horários neste dia.', { exact: false })).toHaveCount(0);
     });
   }
 
@@ -544,11 +547,13 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.locator('header h1')).toHaveText(/leo do leo/i);
     await expect(page.getByText(/Agenda premium da leo do leo/i)).toBeVisible();
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Escolha um serviço', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /corte/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Serviço selecionado: corte/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/R\$\s*60,00/i).first()).toBeVisible();
     await expect(page.getByText(/30 min/i).first()).toBeVisible();
     await continueBookingStep(page);
+    await expect(page.getByRole('heading', { name: 'Escolha quem vai te atender', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /test/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Barbeiro selecionado: test/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/Leo Inativo/i)).toHaveCount(0);

@@ -224,6 +224,27 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('line-through');
     expect(source).toContain('Agenda cheia nesta data');
     expect(source).toContain('Próximas datas');
+    expect(source).toContain('Sem horários neste dia. Escolha outra data ou tente outro profissional.');
+    expect(source).toContain('Trocar profissional');
+  });
+
+  it('polimento B: títulos dos passos 1 a 3, skeleton e horários por período', () => {
+    expect(source).toContain('title="Escolha um serviço"');
+    expect(source).toContain('description="Valor e duração aparecem em cada opção."');
+    expect(source).toContain('title="Escolha quem vai te atender"');
+    expect(source).toContain('title="Escolha o dia e um horário livre"');
+    expect(source).toContain('Esta barbearia ainda não cadastrou serviços');
+    expect(source).toContain('Falar com a barbearia');
+    // Consulta de horários: texto de status exato + skeleton de chips.
+    expect(source).toContain('Consultando horários...');
+    expect(source).toContain('ui-booking-slot-skeleton');
+    // Chips agrupados por período, sem inventar ocupados no modo remoto.
+    expect(source).toContain("label: 'Manhã'");
+    expect(source).toContain("label: 'Tarde'");
+    expect(source).toContain("label: 'Noite'");
+    // Sem atalhos que os dados atuais não sustentam.
+    expect(source).not.toContain('Sem preferência');
+    expect(source).not.toContain('Ver próxima data livre');
   });
 
   it('campo de WhatsApp usa teclado de telefone e erro ligado ao campo', () => {

@@ -230,6 +230,107 @@ textarea {
   }
 }
 
+/* Booking público (polimento B): cards de serviço/profissional/dia e chips
+   de horário nos tokens grafite/dourado. Selecionado: borda dourada de
+   1.5px, tinta dourada leve e check circular; chip selecionado preenchido
+   em dourado escurecido para o texto branco passar em AA. */
+.ui-public-booking-page .ui-booking-choice-card,
+.ui-public-booking-page .ui-booking-slot-chip {
+  transition:
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ui-public-booking-page .ui-booking-choice-card:not(:disabled):hover,
+.ui-public-booking-page .ui-booking-slot-chip:not(:disabled):not(.is-selected):hover {
+  border-color: var(--gold-bright);
+  box-shadow: var(--shadow);
+  transform: translateY(-1px);
+}
+
+.ui-public-booking-page .ui-booking-choice-card.is-selected {
+  border: 1.5px solid var(--gold);
+  background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface));
+  box-shadow: var(--shadow);
+}
+
+.ui-booking-check-circle {
+  background: color-mix(in srgb, var(--gold) 80%, black);
+  color: #ffffff;
+}
+
+.ui-booking-selected-label {
+  color: color-mix(in srgb, var(--gold) 80%, black);
+}
+
+.ui-booking-barber-avatar {
+  background: var(--gold-soft);
+  box-shadow: inset 0 0 0 1.5px var(--gold-bright);
+}
+
+.ui-booking-barber-initial {
+  color: color-mix(in srgb, var(--gold) 80%, black);
+}
+
+/* Hoje na faixa de datas: destaque discreto sem confundir com selecionado. */
+.ui-public-booking-page .ui-booking-choice-card.is-today:not(.is-selected) {
+  box-shadow: inset 0 -3px 0 var(--gold-bright);
+}
+
+.ui-booking-date-status.is-today {
+  color: color-mix(in srgb, var(--gold) 80%, black);
+}
+
+/* Indicação de continuidade da faixa horizontal: fade para a cor do
+   formulário, sem bloquear o toque nos dias. */
+.ui-booking-date-strip-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0.25rem;
+  width: 2rem;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, var(--surface));
+}
+
+.ui-public-booking-page .ui-booking-slot-chip.is-selected {
+  border: 1.5px solid color-mix(in srgb, var(--gold) 80%, black);
+  background: color-mix(in srgb, var(--gold) 80%, black);
+  color: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+/* Skeleton dos chips enquanto consulta: mesma altura dos chips reais,
+   sem spinner solto e sem salto de layout. */
+.ui-booking-slot-skeleton {
+  background: var(--surface-muted);
+  animation: ui-booking-skeleton-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ui-booking-skeleton-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-public-booking-page .ui-booking-choice-card,
+  .ui-public-booking-page .ui-booking-slot-chip {
+    transition: none;
+  }
+
+  .ui-public-booking-page .ui-booking-choice-card:not(:disabled):hover,
+  .ui-public-booking-page .ui-booking-slot-chip:not(:disabled):hover {
+    transform: none;
+  }
+
+  .ui-booking-slot-skeleton {
+    animation: none;
+  }
+}
+
 .ui-public-hero {
   border: 1px solid #4b463d;
   background: #292722;

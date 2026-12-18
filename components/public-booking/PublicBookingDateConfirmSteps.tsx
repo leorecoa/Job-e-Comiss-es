@@ -7,6 +7,38 @@ import { SectionTitle, SummaryRow } from './PublicBookingUi';
 
 /** Etapas 3 (Data e hora) e 4 (Confirmação, com nome/WhatsApp mascarado). */
 
+type DisplaySlot = PublicBookingState['displaySlots'][number];
+
+// Agrupa os horários já retornados por período do dia, sem inventar vagas:
+// no modo remoto só vêm horários livres; ocupados riscados só no modo local.
+const SLOT_PERIODS = [
+  { key: 'morning', label: 'Manhã', test: (hour: number) => hour < 12 },
+  { key: 'afternoon', label: 'Tarde', test: (hour: number) => hour >= 12 && hour < 18 },
+  { key: 'night', label: 'Noite', test: (hour: number) => hour >= 18 }
+] as const;
+
+const groupSlotsByPeriod = (slots: DisplaySlot[]) =>
+  SLOT_PERIODS
+    .map((period) => ({
+      ...period,
+      slots: slots.filter((slot) => period.test(Number(slot.label.split(':')[0]) || 0))
+    }))
+    .filter((period) => period.slots.length > 0);
+
+// Fuso operacional em linguagem humana (ex.: GMT-3), sem inventar cidade:
+// só aparece quando a barbearia tem operational_timezone configurado.
+const getTimezoneLabel = (timeZone?: string | null): string | null => {
+  if (!timeZone) return null;
+  try {
+    const offset = new Intl.DateTimeFormat('pt-BR', { timeZone, timeZoneName: 'shortOffset' })
+      .formatToParts(new Date())
+      .find((part) => part.type === 'timeZoneName')?.value;
+    return offset ? `Horários no fuso da barbearia (${offset}).` : null;
+  } catch {
+    return null;
+  }
+};
+
 export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
   const {
     bookingStep,
@@ -16,7 +48,6 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
     date,
     setDate,
     setSelectedSlot,
-    selectedCardStyle,
     subtleAccentStyle,
     barbershop,
     availabilityLoading,
@@ -26,36 +57,44 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
     emptySlotsMessage,
     emptySlotsNextStep,
     nextDateOptions,
-    selectedSlot
+    selectedSlot,
+    goToBookingStep
   } = booking;
+  const timezoneLabel = shouldUseLocalFallback ? null : getTimezoneLabel(barbershop?.operationalTimezone);
+  const slotPeriods = groupSlotsByPeriod(displaySlots);
   return (
     <>
 {bookingStep === 2 && (
   <>
 <div className="space-y-3">
-  <SectionTitle step="03" title="Data e hora" description="Escolha o dia e um horário livre." />
+  <SectionTitle step="03" title="Escolha o dia e um horário livre" description="Toque em um dia da faixa ou escolha outra data no calendário." />
   <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
-  <div className="ui-booking-date-strip -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
-    {dateStrip.map((option) => {
-      const selected = date === option.date;
-      const label = option.relativeLabel ? `${option.relativeLabel}, ${option.dayLabel}/${option.monthLabel}` : `${option.weekdayLabel}, ${option.dayLabel} de ${option.monthLabel}`;
-      return (
-        <button
-          key={option.date}
-          type="button"
-          disabled={option.closed}
-          aria-pressed={selected}
-          aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
-          onClick={() => { setDate(option.date); setSelectedSlot(null); }}
-          style={selected && !option.closed ? selectedCardStyle : undefined}
-          className={`min-h-16 w-16 shrink-0 rounded-2xl border px-1 py-2.5 text-center text-foreground transition-all disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid' : 'ui-owner-card'}`}
-        >
-          <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.relativeLabel || option.weekdayLabel}</span>
-          <span className="block text-lg font-black leading-tight">{option.dayLabel}</span>
-          <span className="block text-[11px] font-semibold text-muted-foreground">{option.closed ? 'Fechado' : option.monthLabel}</span>
-        </button>
-      );
-    })}
+  <div className="ui-booking-date-strip-wrap relative">
+    <div className="ui-booking-date-strip -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
+      {dateStrip.map((option) => {
+        const selected = date === option.date;
+        const isToday = option.relativeLabel === 'Hoje';
+        const label = option.relativeLabel ? `${option.relativeLabel}, ${option.dayLabel}/${option.monthLabel}` : `${option.weekdayLabel}, ${option.dayLabel} de ${option.monthLabel}`;
+        return (
+          <button
+            key={option.date}
+            type="button"
+            disabled={option.closed}
+            aria-pressed={selected}
+            aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
+            onClick={() => { setDate(option.date); setSelectedSlot(null); }}
+            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-2xl border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
+          >
+            <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.weekdayLabel}</span>
+            <span className="font-display block text-xl font-semibold leading-tight tabular-nums">{option.dayLabel}</span>
+            <span className="block text-[11px] font-semibold text-muted-foreground">{option.monthLabel}</span>
+            <span className={`ui-booking-date-status block text-[10px] font-bold ${isToday && !option.closed ? 'is-today' : ''}`}>
+              {option.closed ? 'Fechado' : option.relativeLabel || '\u00a0'}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   </div>
   <div className="ui-owner-card rounded-2xl p-4" style={subtleAccentStyle}>
     <label className="ui-label mb-1.5 block">Data</label>
@@ -65,12 +104,24 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
 
 <div>
   <label className="ui-label mb-2 block">Horários</label>
-  {availabilityLoading ? <p role="status">Consultando horários...</p> : availabilityError ? <p role="alert" className="ui-owner-status-error">{availabilityError}</p> : availableSlots.length === 0 ? (
+  {timezoneLabel && <p className="mb-2 text-xs text-muted-foreground">{timezoneLabel}</p>}
+  {availabilityLoading ? (
+    <div>
+      <p role="status" className="mb-2 text-sm text-muted-foreground">Consultando horários...</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, index) => (
+          <span key={index} className="ui-booking-slot-skeleton min-h-11 rounded-2xl" />
+        ))}
+      </div>
+    </div>
+  ) : availabilityError ? <p role="alert" className="ui-owner-status-error">{availabilityError}</p> : availableSlots.length === 0 ? (
     <div className="ui-owner-empty space-y-3 text-sm">
       <p>
         {displaySlots.length > 0
           ? 'Agenda cheia nesta data: todos os horários estão ocupados.'
-          : emptySlotsMessage} {emptySlotsNextStep}
+          : !shouldUseLocalFallback
+            ? 'Sem horários neste dia. Escolha outra data ou tente outro profissional.'
+            : `${emptySlotsMessage} ${emptySlotsNextStep}`}
       </p>
       {nextDateOptions.length > 0 && (
         <div>
@@ -86,35 +137,48 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
                 {option.relativeLabel || option.weekdayLabel} {option.dayLabel}/{option.monthLabel}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => goToBookingStep(1)}
+              className="ui-button ui-button-secondary min-h-11"
+            >
+              Trocar profissional
+            </button>
           </div>
         </div>
       )}
     </div>
   ) : (
-    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-      {displaySlots.map(slot => {
-        const selected = selectedSlot?.startAt === slot.startAt;
-        return (
-          <button
-            key={slot.startAt}
-            type="button"
-            disabled={!slot.available}
-            aria-pressed={selected}
-            aria-label={!slot.available ? `Horário ocupado: ${slot.label}` : `${selected ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
-            onClick={() => setSelectedSlot(slot)}
-            style={selected ? selectedCardStyle : undefined}
-            className={`min-h-11 rounded-2xl border px-2 py-3 text-sm font-bold transition-all ${
-              !slot.available
-                ? 'cursor-not-allowed border-border bg-surface-muted text-muted-foreground line-through opacity-60'
-                : selected
-                  ? 'ui-owner-card-solid text-foreground'
-                  : 'ui-owner-card text-foreground hover:border-gold-700'
-            }`}
-          >
-            {slot.label}
-          </button>
-        );
-      })}
+    <div className="space-y-4">
+      {slotPeriods.map((period) => (
+        <div key={period.key}>
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{period.label}</h3>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {period.slots.map(slot => {
+              const selected = selectedSlot?.startAt === slot.startAt;
+              return (
+                <button
+                  key={slot.startAt}
+                  type="button"
+                  disabled={!slot.available}
+                  aria-pressed={selected}
+                  aria-label={!slot.available ? `Horário ocupado: ${slot.label}` : `${selected ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
+                  onClick={() => setSelectedSlot(slot)}
+                  className={`ui-booking-slot-chip min-h-11 rounded-2xl border px-2 py-3 text-sm font-bold tabular-nums ${
+                    !slot.available
+                      ? 'cursor-not-allowed border-border bg-surface-muted text-muted-foreground line-through opacity-60'
+                      : selected
+                        ? 'is-selected'
+                        : 'ui-owner-card text-foreground'
+                  }`}
+                >
+                  {slot.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </div>
   )}
 </div>

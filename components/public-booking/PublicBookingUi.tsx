@@ -22,16 +22,20 @@ export const SectionTitle: React.FC<SectionTitleProps> = ({ step, title, descrip
 
 type EmptyStateProps = {
   message: string;
+  title?: string;
+  action?: React.ReactNode;
   tone?: 'default' | 'warning';
 };
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ message, tone = 'default' }) => (
+export const EmptyState: React.FC<EmptyStateProps> = ({ message, title, action, tone = 'default' }) => (
   <div className={`rounded-2xl border p-4 text-sm ${
     tone === 'warning'
       ? 'border-amber-500/20 bg-amber-500/10 text-amber-100'
       : 'ui-owner-empty'
   }`}>
-    {message}
+    {title && <p className="font-display mb-1 text-base font-semibold text-foreground">{title}</p>}
+    <p>{message}</p>
+    {action && <div className="mt-3">{action}</div>}
   </div>
 );
 
