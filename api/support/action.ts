@@ -115,7 +115,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!user) return jsonResponse({ code: 'SUPPORT_UNAUTHORIZED' }, 401);
 
   const body = await readJsonBody(request, MAX_BODY_BYTES);
-  if (!body.ok) return body.response;
+  if (body.ok === false) return body.response;
 
   const action = parseSupportAction(body.value);
   if (!action) {
