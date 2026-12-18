@@ -1,0 +1,191 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { Download, Lock, LockOpen } from 'lucide-react';
+import type { Client, Vale } from '../types';
+import { formatCurrency } from '../utils';
+import type { CommissionsSummary } from '../utils/commissions';
+import {
+  buildCommissionHistory,
+  buildMonthClosingSnapshot,
+  downloadMonthClosingCsv,
+  findMonthClosing,
+  isMonthClosed
+} from '../utils/monthlyClosing';
+import {
+  closeMonth,
+  listMonthClosings,
+  reopenMonth,
+  type AutomationSource,
+  type MonthClosing
+} from '../services/automationRepository';
+import { Badge, Button, InlineNotice, Surface } from './ui';
+
+interface OwnerMonthClosingProps {
+  barbershopId: string;
+  clients: Client[];
+  vales: Vale[];
+  commissionRate: number;
+  selectedMonth: string;
+  periodLabel: string;
+  summary: CommissionsSummary;
+  financialTimezone?: string;
+}
+
+const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR', {
+  dateStyle: 'short', timeStyle: 'short'
+}).format(new Date(iso));
+
+/**
+ * Fechamento mensal (fase 6): trava o mês com o retrato dos valores por
+ * profissional, mostra comissões pagas (meses fechados) e pendentes
+ * (meses abertos), o histórico de vales do mês e exporta o fechamento em
+ * CSV. Reabrir é possível e fica registrado (no banco, na auditoria).
+ */
+export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
+  barbershopId,
+  clients,
+  vales,
+  commissionRate,
+  selectedMonth,
+  periodLabel,
+  summary,
+  financialTimezone
+}) => {
+  const [closings, setClosings] = useState<MonthClosing[]>([]);
+  const [source, setSource] = useState<AutomationSource>('local');
+  const [confirmingClose, setConfirmingClose] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void listMonthClosings(barbershopId).then((result) => {
+      if (cancelled) return;
+      setClosings(result.closings);
+      setSource(result.source);
+    });
+    return () => { cancelled = true; };
+  }, [barbershopId]);
+
+  const snapshot = useMemo(
+    () => buildMonthClosingSnapshot(summary, vales, selectedMonth, financialTimezone),
+    [summary, vales, selectedMonth, financialTimezone]
+  );
+  const history = useMemo(
+    () => buildCommissionHistory(clients, vales, commissionRate, closings, financialTimezone),
+    [clients, vales, commissionRate, closings, financialTimezone]
+  );
+  const closing = findMonthClosing(closings, selectedMonth);
+  const closed = isMonthClosed(closings, selectedMonth);
+
+  const handleClose = () => {
+    void closeMonth(barbershopId, selectedMonth, { ...snapshot }).then((result) => {
+      setSource(result.source);
+      setClosings((current) => [
+        result.closing,
+        ...current.filter((entry) => entry.periodMonth !== selectedMonth)
+      ]);
+      setConfirmingClose(false);
+      setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(snapshot.totals.balance)}.`);
+    });
+  };
+
+  const handleReopen = () => {
+    void reopenMonth(barbershopId, selectedMonth).then((savedSource) => {
+      setSource(savedSource);
+      setClosings((current) => current.map((entry) => (
+        entry.periodMonth === selectedMonth
+          ? { ...entry, reopenedAt: new Date().toISOString() }
+          : entry
+      )));
+      setNotice(`Mês de ${periodLabel} reaberto. A reabertura fica registrada.`);
+    });
+  };
+
+  return (
+    <Surface className="grid gap-4 p-4" aria-labelledby="owner-month-closing-title">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 id="owner-month-closing-title" className="text-lg font-bold text-foreground">
+          Fechamento de {periodLabel}
+        </h3>
+        <Badge tone={closed ? 'success' : 'warning'}>{closed ? 'Mês fechado' : 'Mês aberto'}</Badge>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        Saldo do mês: <strong className="text-foreground">{formatCurrency(snapshot.totals.balance)}</strong>
+        {' '}(comissão de {formatCurrency(snapshot.totals.commission)} menos vales de {formatCurrency(snapshot.totals.vales)}).
+        {closed && closing
+          ? ` Fechado em ${formatDateTime(closing.closedAt)} com o retrato dos valores.`
+          : ' Fechar grava o retrato dos valores por profissional e marca o mês como pago.'}
+      </p>
+
+      {source === 'local' && (
+        <InlineNotice tone="info">
+          O fechamento está salvo só neste aparelho por enquanto. Quando a atualização do banco
+          (migração 050) for aplicada, ele passa a valer para toda a equipe, com trilha de auditoria.
+        </InlineNotice>
+      )}
+      {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
+
+      <div className="flex flex-wrap gap-2">
+        {!closed && !confirmingClose && (
+          <Button type="button" onClick={() => setConfirmingClose(true)} disabled={summary.rows.length === 0}>
+            <Lock size={16} aria-hidden="true" /> Fechar mês
+          </Button>
+        )}
+        {!closed && confirmingClose && (
+          <>
+            <Button type="button" onClick={handleClose}>
+              <Lock size={16} aria-hidden="true" /> Confirmar fechamento
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setConfirmingClose(false)}>
+              Voltar
+            </Button>
+          </>
+        )}
+        {closed && (
+          <Button variant="secondary" type="button" onClick={handleReopen}>
+            <LockOpen size={16} aria-hidden="true" /> Reabrir mês
+          </Button>
+        )}
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={summary.rows.length === 0}
+          onClick={() => downloadMonthClosingCsv(snapshot, periodLabel)}
+        >
+          <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
+        </Button>
+      </div>
+
+      {snapshot.valesHistory.length > 0 && (
+        <div>
+          <h4 className="text-sm font-bold text-foreground">Histórico de vales do mês</h4>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {snapshot.valesHistory.map((vale, index) => (
+              <li key={`${vale.timestamp}-${index}`}>
+                {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(vale.timestamp))}
+                {' · '}{vale.barberName}{' · '}{formatCurrency(vale.value)}
+                {vale.description ? ` · ${vale.description}` : ''}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {history.length > 0 && (
+        <div>
+          <h4 className="text-sm font-bold text-foreground">Comissões pagas e pendentes</h4>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {history.map((entry) => (
+              <li key={entry.periodMonth} className="flex flex-wrap items-center gap-2">
+                <span>{entry.periodMonth}</span>
+                <Badge tone={entry.status === 'paid' ? 'success' : 'warning'}>
+                  {entry.status === 'paid' ? 'Paga (mês fechado)' : 'Pendente'}
+                </Badge>
+                <span>saldo de {formatCurrency(entry.balance)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Surface>
+  );
+};
