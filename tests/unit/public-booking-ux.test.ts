@@ -303,7 +303,7 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
 
   it('campo de WhatsApp usa teclado de telefone e erro ligado ao campo', () => {
     expect(source).toContain('inputMode="tel"');
-    expect(source).toContain('aria-describedby={clientPhoneError ? \'public-booking-client-phone-error\' : undefined}');
+    expect(source).toContain('aria-describedby={clientPhoneError ? \'public-booking-client-phone-error\' : \'public-booking-client-phone-hint\'}');
     expect(source).toContain('formatBrazilianWhatsApp(e.target.value)');
   });
 });
