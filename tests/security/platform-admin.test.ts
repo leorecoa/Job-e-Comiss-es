@@ -130,7 +130,7 @@ const payload = {
 };
 
 const overviewRequest = (query = '', withSession = true) => new Request(
-  `https://example.test/api/admin/overview-endpoint${query}`,
+  `https://example.test/api/admin/overview${query}`,
   { method: 'GET', headers: withSession ? { authorization: 'Bearer token-teste' } : {} }
 );
 

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callBookingRpc = vi.hoisted(() => vi.fn());
 
-vi.mock('../../api/public-booking/shared.js', async (importOriginal) => ({
-  ...await importOriginal<typeof import('../../api/public-booking/shared.js')>(),
+vi.mock('../../api/public-booking/_shared.js', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../api/public-booking/_shared.js')>(),
   callBookingRpc
 }));
 

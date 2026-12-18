@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GET } from '../../api/public-booking/_availability';
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('../../api/public-booking/shared.js', async (original) => ({
-  ...await original<typeof import('../../api/public-booking/shared.js')>(), callBookingRpc: rpc
+vi.mock('../../api/public-booking/_shared.js', async (original) => ({
+  ...await original<typeof import('../../api/public-booking/_shared.js')>(), callBookingRpc: rpc
 }));
 const id = '11111111-1111-4111-8111-111111111111';
 const params = { slug: 'shop-test', service_id: id, barber_id: id, local_date: '2030-01-07' };
