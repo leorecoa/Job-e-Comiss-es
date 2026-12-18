@@ -69,6 +69,32 @@ export const formatPublicBookingDateLabel = (dateInput: string): string => {
   });
 };
 
+const WEEKDAY_LONG_LABELS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const MONTH_LONG_LABELS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+/** Data por extenso para a confirmação/sucesso: "sexta, 18 de dezembro". */
+export const formatPublicBookingLongDateLabel = (dateInput: string): string => {
+  const [year, month, day] = dateInput.split('-').map(Number);
+  if (!year || !month || !day) return 'Selecione uma data';
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${WEEKDAY_LONG_LABELS[weekday]}, ${day} de ${MONTH_LONG_LABELS[month - 1]}`;
+};
+
+/** Data e hora por extenso da reserva criada, no fuso operacional da barbearia. */
+export const formatPublicBookingLongDateTimeLabel = (isoDate: string, timeZone?: string | null): string => {
+  const date = new Date(isoDate);
+  if (Number.isNaN(date.getTime())) return 'Horário agendado';
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timeZone || undefined, year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(date);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value;
+  const dateLabel = formatPublicBookingLongDateLabel(`${part('year')}-${part('month')}-${part('day')}`);
+  const timeLabel = date.toLocaleTimeString('pt-BR', {
+    timeZone: timeZone || undefined, hour: '2-digit', minute: '2-digit'
+  });
+  return `${dateLabel} às ${timeLabel}`;
+};
+
 export const formatPublicBookingDateTimeLabel = (isoDate: string, timeZone?: string | null): string => {
   const date = new Date(isoDate);
 
@@ -199,6 +225,15 @@ export const PUBLIC_BOOKING_WIZARD_STEPS = ['Serviço', 'Profissional', 'Data e 
  * a validação existente já aplica (DDD + número = 10 ou 11 dígitos, sem o 55);
  * a normalização enviada continua sendo só dígitos, como antes.
  */
+/** Erro amigável do nome, no campo, seguindo a regra existente (2 a 80 caracteres). */
+export const getPublicBookingNameError = (value: string): string | null => {
+  const name = value.trim();
+  if (!name) return 'Informe seu nome para a barbearia saber quem vai atender.';
+  if (name.length < 2) return 'Confira o nome: informe pelo menos 2 caracteres.';
+  if (name.length > 80) return 'Confira o nome: use no máximo 80 caracteres.';
+  return null;
+};
+
 export const getPublicBookingPhoneError = (value: string): string | null => {
   const digits = getBrazilianLocalDigits(value);
   if (!digits) return 'Informe seu WhatsApp com DDD, como (81) 99999-9999.';

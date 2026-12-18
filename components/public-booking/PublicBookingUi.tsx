@@ -30,7 +30,7 @@ type EmptyStateProps = {
 export const EmptyState: React.FC<EmptyStateProps> = ({ message, title, action, tone = 'default' }) => (
   <div className={`rounded-2xl border p-4 text-sm ${
     tone === 'warning'
-      ? 'border-amber-500/20 bg-amber-500/10 text-amber-100'
+      ? 'ui-owner-status-warning'
       : 'ui-owner-empty'
   }`}>
     {title && <p className="font-display mb-1 text-base font-semibold text-foreground">{title}</p>}
@@ -48,6 +48,6 @@ type SummaryRowProps = {
 export const SummaryRow: React.FC<SummaryRowProps> = ({ label, value, highlight = false }) => (
   <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface px-3 py-2">
     <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</span>
-    <span className={`text-right text-sm font-bold ${highlight ? 'text-gold-700' : 'text-foreground'}`}>{value}</span>
+    <span className={`text-right text-sm font-bold tabular-nums ${highlight ? 'ui-booking-gold-text' : 'text-foreground'}`}>{value}</span>
   </div>
 );
