@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, MapPin, MessageCircle, Phone } from 'lucide-react';
+import { Check, MapPin, MessageCircle } from 'lucide-react';
 import { PUBLIC_BOOKING_WIZARD_STEPS } from '../../utils/publicBookingFlow';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
 
@@ -22,8 +22,12 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   )}
   <div className="space-y-4 p-4 sm:p-6">
     <header className="flex items-center gap-3">
-      {branding.logoUrl && (
+      {branding.logoUrl ? (
         <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-xl border border-border object-contain" decoding="async" />
+      ) : (
+        <span aria-hidden="true" className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-muted text-xl font-bold text-foreground">
+          {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
+        </span>
       )}
       <div className="min-w-0">
         <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{landingContent.eyebrow}</p>
@@ -46,13 +50,13 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
         {landingContent.ctaLabel}
       </a>
       {contactLinks.whatsapp && (
-        <a href={contactLinks.whatsapp} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11">
-          <Phone size={16} aria-hidden="true" /> WhatsApp
+        <a href={contactLinks.whatsapp} target="_blank" rel="noreferrer" aria-label="Precisa de ajuda? Falar com a barbearia pelo WhatsApp" className="ui-button ui-button-secondary min-h-11">
+          <MessageCircle size={16} aria-hidden="true" /> Precisa de ajuda?
         </a>
       )}
       {contactLinks.instagram && (
         <a href={contactLinks.instagram} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11">
-          <MessageCircle size={16} aria-hidden="true" /> Instagram
+          Instagram
         </a>
       )}
     </div>
@@ -67,22 +71,35 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
   return (
     <>
 <section className="ui-surface mb-4 rounded-2xl p-4" aria-label="Progresso do agendamento">
-  <ol className="grid grid-cols-4 gap-1 sm:gap-2">
+  <p className="sr-only" aria-live="polite">
+    Etapa {bookingStep + 1} de 4: {PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}
+  </p>
+  <div className="sr-only" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={bookingStep + 1} aria-label={`Etapa ${bookingStep + 1} de 4: ${PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}`} />
+  <ol className="grid grid-cols-4 gap-2 sm:gap-3">
     {PUBLIC_BOOKING_WIZARD_STEPS.map((label, index) => {
       const isCurrent = index === bookingStep;
       const isDone = index < bookingStep;
       const content = (
         <>
-          <span className={`mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${isCurrent ? 'bg-gold-500 text-black' : isDone ? 'ui-owner-status-success' : 'bg-surface-muted text-muted-foreground'}`}>
-            {isDone ? <Check size={14} aria-hidden="true" /> : index + 1}
+          <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-muted">
+            <span
+              className="ui-booking-progress-bar block h-full rounded-full bg-gold-500"
+              style={{ width: isDone || isCurrent ? '100%' : '0%' }}
+            />
           </span>
-          <span className={`block text-[11px] font-bold sm:text-xs ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>{label}</span>
+          <span className={`mt-2 hidden items-center gap-1 text-xs font-bold sm:flex ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>
+            {isDone && <Check size={13} aria-hidden="true" />}
+            {label}
+          </span>
+          <span aria-hidden="true" className={`mt-2 flex items-center justify-center gap-1 text-xs font-bold sm:hidden ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>
+            {isDone ? <Check size={13} /> : index + 1}
+          </span>
         </>
       );
       return (
-        <li key={label} aria-current={isCurrent ? 'step' : undefined} className="min-w-0 text-center">
+        <li key={label} aria-current={isCurrent ? 'step' : undefined} className="min-w-0">
           {isDone ? (
-            <button type="button" onClick={() => goToBookingStep(index)} aria-label={`Voltar para ${label}`} className="min-h-11 w-full rounded-xl px-1 py-1">
+            <button type="button" onClick={() => goToBookingStep(index)} aria-label={`Voltar para ${label}`} className="min-h-11 w-full rounded-xl px-1 py-1 text-left">
               {content}
             </button>
           ) : (
@@ -92,9 +109,6 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
       );
     })}
   </ol>
-  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={bookingStep + 1} aria-label={`Etapa ${bookingStep + 1} de 4: ${PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}`}>
-    <div className="ui-booking-progress-bar h-full rounded-full bg-gold-500" style={{ width: `${((bookingStep + 1) / 4) * 100}%` }} />
-  </div>
 </section>
     </>
   );

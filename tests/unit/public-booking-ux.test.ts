@@ -203,6 +203,13 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('goToBookingStep(bookingStep + 1)');
     // Turnstile só monta na confirmação, com o mesmo bloqueio sem token.
     expect(source).toContain('bookingStep === 3 && TURNSTILE_SITE_KEY');
+    // Etapa A: anúncio da mudança de passo, ajuda pelo WhatsApp já público,
+    // segmentos do stepper e resumo expansível a partir do passo 2.
+    expect(source).toContain('aria-live="polite"');
+    expect(source).toContain('Precisa de ajuda?');
+    expect(source).toContain('ui-booking-progress-bar block h-full');
+    expect(source).toContain('bookingStep >= 1 && summaryOpen');
+    expect(source).toContain('aria-expanded={summaryOpen}');
   });
 
   it('link indisponível tem tela de resgate com tentar novamente', () => {

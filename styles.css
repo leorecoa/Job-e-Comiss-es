@@ -221,7 +221,7 @@ textarea {
 }
 
 .ui-booking-progress-bar {
-  transition: width 0.3s ease;
+  transition: width 180ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
