@@ -138,7 +138,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const summary = state ? subscriptionStateSummary(state, now) : null;
 
   return (
-    <Surface aria-label="Plano da barbearia" aria-busy={loading}>
+    <Surface className="ui-billing-panel" aria-label="Plano da barbearia" aria-busy={loading}>
       <h2 className="text-xl font-bold text-foreground">Plano da barbearia</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.
@@ -174,8 +174,8 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
           return (
             <label
               key={code}
-              className={`block rounded-2xl border p-4 ${selectedPlan === code
-                ? 'border-gold-500 bg-gold-500/10'
+              className={`ui-billing-plan block border p-5 ${selectedPlan === code
+                ? 'ui-billing-plan-selected'
                 : 'border-border'} ${tooSmall ? 'opacity-60' : 'cursor-pointer'}`}
             >
               <span className="flex items-center justify-between gap-2">
@@ -193,7 +193,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                 {isCurrent && <Badge tone="success">Plano atual</Badge>}
                 {!isCurrent && recommended === code && <Badge>Para sua equipe</Badge>}
               </span>
-              <span className="mt-2 block text-2xl font-bold text-foreground">
+              <span className="ui-billing-price mt-3 block text-foreground">
                 {formatPlanPrice(plan.priceCents)}
                 <span className="text-sm font-normal text-muted-foreground">/mês</span>
               </span>
@@ -213,7 +213,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         })}
       </div>
 
-      <fieldset className="mt-5">
+      <fieldset className="ui-billing-payment mt-6">
         <legend className="text-sm font-bold text-foreground">Como você quer pagar?</legend>
         <div className="mt-2 flex flex-wrap gap-4">
           {(Object.keys(PAYMENT_LABEL) as SubscriptionPaymentMethod[]).map((method) => (
