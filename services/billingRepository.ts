@@ -205,3 +205,71 @@ export const getBillingHealth = async (
     return null;
   }
 };
+
+/**
+ * Histórico de cobranças do dono (fase 2): GET /api/billing/history com a
+ * sessão do dono. O servidor deriva a barbearia do perfil e devolve só
+ * cobranças sanitizadas da própria assinatura; aqui validamos de novo o
+ * formato antes de mostrar. Qualquer falha vira null e a tela simplesmente
+ * não mostra a seção — nunca quebra a tela de planos.
+ */
+export type BillingCharge = {
+  id: string;
+  dueDate: string;
+  paymentDate: string | null;
+  valueCents: number;
+  status: string;
+  billingType: 'PIX' | 'CREDIT_CARD' | null;
+  invoiceUrl: string | null;
+};
+
+const CHARGE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CHARGE_STATUS = /^[A-Z][A-Z0-9_]{0,39}$/;
+
+export const parseBillingCharges = (value: unknown): BillingCharge[] | null => {
+  if (!value || typeof value !== 'object') return null;
+  const charges = (value as { charges?: unknown }).charges;
+  if (!Array.isArray(charges)) return null;
+  const parsed: BillingCharge[] = [];
+  for (const item of charges.slice(0, 12)) {
+    if (!item || typeof item !== 'object') continue;
+    const charge = item as Record<string, unknown>;
+    if (typeof charge.id !== 'string' || !charge.id) continue;
+    if (typeof charge.dueDate !== 'string' || !CHARGE_DATE.test(charge.dueDate)) continue;
+    if (typeof charge.valueCents !== 'number' || !Number.isInteger(charge.valueCents)
+      || charge.valueCents < 0) continue;
+    if (typeof charge.status !== 'string' || !CHARGE_STATUS.test(charge.status)) continue;
+    parsed.push({
+      id: charge.id,
+      dueDate: charge.dueDate,
+      paymentDate: typeof charge.paymentDate === 'string'
+        && CHARGE_DATE.test(charge.paymentDate) ? charge.paymentDate : null,
+      valueCents: charge.valueCents,
+      status: charge.status,
+      billingType: charge.billingType === 'PIX' || charge.billingType === 'CREDIT_CARD'
+        ? charge.billingType : null,
+      invoiceUrl: sanitizeInvoiceUrl(charge.invoiceUrl)
+    });
+  }
+  return parsed;
+};
+
+export const getBillingHistory = async (
+  fetchFn: typeof fetch = fetch
+): Promise<BillingCharge[] | null> => {
+  if (!isSupabaseConfigured || shouldUseLocalFallback || !supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) return null;
+
+  try {
+    const response = await fetchFn('/api/billing/history', {
+      method: 'GET',
+      headers: { authorization: `Bearer ${accessToken}` }
+    });
+    if (!response.ok) return null;
+    return parseBillingCharges(await response.json().catch(() => null));
+  } catch {
+    return null;
+  }
+};

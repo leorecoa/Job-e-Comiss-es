@@ -3,8 +3,10 @@ import {
   BillingError,
   billingHealthAlert,
   getBillingHealth,
+  getBillingHistory,
   postBillingAction,
   type BillingAction,
+  type BillingCharge,
   type BillingHealth
 } from '../services/billingRepository';
 import {
@@ -100,6 +102,29 @@ export const subscriptionStateSummary = (
   }
 };
 
+const CHARGE_STATUS_LABEL: Record<string, string> = {
+  PENDING: 'Aguardando pagamento',
+  CONFIRMED: 'Pago',
+  RECEIVED: 'Pago',
+  RECEIVED_IN_CASH: 'Pago',
+  OVERDUE: 'Vencida',
+  REFUNDED: 'Estornada',
+  REFUND_REQUESTED: 'Estorno solicitado',
+  REFUND_IN_PROGRESS: 'Estorno em andamento',
+  DELETED: 'Excluída'
+};
+
+export const chargeStatusLabel = (status: string): string =>
+  CHARGE_STATUS_LABEL[status] || 'Em análise';
+
+export const formatChargeDate = (isoDate: string): string => {
+  const [year, month, day] = isoDate.split('-');
+  return year && month && day ? `${day}/${month}/${year}` : isoDate;
+};
+
+export const formatChargeValue = (valueCents: number): string =>
+  (valueCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 export type OwnerBillingPanelViewProps = {
   state: TenantSubscriptionState | null;
   loading: boolean;
@@ -114,6 +139,8 @@ export type OwnerBillingPanelViewProps = {
   invoiceUrl: string | null;
   /** Alerta humano quando a cobrança falta configuração no servidor. */
   healthAlert?: string | null;
+  /** Histórico de cobranças da própria assinatura (null = não mostrar). */
+  charges?: BillingCharge[] | null;
   onSelectPlan: (plan: PlanCode) => void;
   onPaymentMethodChange: (method: SubscriptionPaymentMethod) => void;
   onCpfCnpjChange: (value: string) => void;
@@ -339,6 +366,49 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
           </>
         )}
       </div>
+
+      {props.charges && props.charges.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>
+          <ul className="mt-3 divide-y divide-border border border-border">
+            {props.charges.map((charge) => (
+              <li
+                key={charge.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-3"
+              >
+                <span className="text-sm text-foreground">
+                  <strong>{formatChargeValue(charge.valueCents)}</strong>
+                  {' · vencimento '}
+                  {formatChargeDate(charge.dueDate)}
+                  {charge.billingType
+                    ? ` · ${charge.billingType === 'PIX' ? 'Pix' : 'Cartão de crédito'}`
+                    : ''}
+                  {charge.paymentDate
+                    ? ` · pago em ${formatChargeDate(charge.paymentDate)}`
+                    : ''}
+                </span>
+                <span className="flex items-center gap-3">
+                  <Badge tone={chargeStatusLabel(charge.status) === 'Pago'
+                    ? 'success'
+                    : charge.status === 'OVERDUE' ? 'warning' : 'neutral'}>
+                    {chargeStatusLabel(charge.status)}
+                  </Badge>
+                  {charge.invoiceUrl && (
+                    <a
+                      href={charge.invoiceUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm font-semibold text-foreground underline"
+                    >
+                      Ver fatura
+                    </a>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </Surface>
   );
 };
@@ -366,6 +436,15 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
   const [feedback, setFeedback] = useState<BillingFeedback | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [health, setHealth] = useState<BillingHealth | null>(null);
+  const [charges, setCharges] = useState<BillingCharge[] | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    getBillingHistory().then((data) => {
+      if (current) setCharges(data);
+    });
+    return () => { current = false; };
+  }, [attempt]);
 
   useEffect(() => {
     let current = true;
@@ -455,6 +534,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       feedback={feedback}
       invoiceUrl={invoiceUrl}
       healthAlert={billingHealthAlert(health)}
+      charges={charges}
       onSelectPlan={setSelectedPlan}
       onPaymentMethodChange={setPaymentMethod}
       onCpfCnpjChange={setCpfCnpj}
