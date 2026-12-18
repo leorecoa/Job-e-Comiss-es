@@ -4,7 +4,7 @@ import { OperationalError } from '../utils/operationalError';
 
 export type TeamInvitation = { invitationId: string; token: string; expiresAt: string };
 export const INVITATIONS_ONLINE_ONLY = 'Convites disponíveis apenas no ambiente online.';
-const GENERIC_ERROR = 'Não foi possível concluir esta ação com o convite.';
+const GENERIC_ERROR = 'Não foi possível concluir está ação com o convite.';
 const messages = {
   AUTH_REQUIRED: 'Entre novamente para continuar.',
   TEAM_INVITATION_FORBIDDEN: 'Você não pode gerenciar convites nesta sessão.',

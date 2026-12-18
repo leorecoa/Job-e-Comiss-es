@@ -168,40 +168,40 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           colorClass="ui-owner-metric"
         />
         <StatsCard
-          title="Comissao calculada"
+          title="Comissão calculada"
           value={formatCurrency(monthlyData.totalCommission)}
           subtitle="Baseada nos atendimentos"
           icon={<TrendingUp size={20} />}
           colorClass="ui-owner-metric"
         />
         <StatsCard
-          title="Liquido estimado da barbearia"
+          title="Líquido estimado da barbearia"
           value={formatCurrency(monthlyData.estimatedShopNet)}
-          subtitle="Bruto menos comissao calculada"
+          subtitle="Bruto menos comissão calculada"
           icon={<DollarSign size={20} />}
           colorClass="ui-owner-metric"
         />
         <StatsCard 
           title="Vales / Despesas" 
           value={formatCurrency(monthlyData.totalVales)}
-          subtitle="Lancamentos do periodo"
+          subtitle="Lançamentos do período"
           icon={<MinusCircle size={20} />} 
           colorClass="ui-owner-metric"
         />
         <StatsCard 
           title="Saldo estimado da equipe" 
           value={formatCurrency(monthlyData.netCommission)} 
-          subtitle="Comissao calculada menos vales"
+          subtitle="Comissão calculada menos vales"
           icon={<TrendingUp size={20} />} 
           colorClass="ui-owner-metric"
         />
       </div>
 
       <div className="ui-owner-info rounded-2xl p-4 text-sm">
-        <p className="font-bold text-foreground">Nota sobre comissoes</p>
+        <p className="font-bold text-foreground">Nota sobre comissões</p>
         <p className="mt-1">
-          Os valores de comissao representam o calculo com base nos atendimentos registrados. Este painel nao controla pagamento de repasse.
-          {monthlyData.totalClients > 0 ? ` Ticket medio do periodo: ${formatCurrency(monthlyData.averageTicket)}.` : ''}
+          Os valores de comissão representam o cálculo com base nos atendimentos registrados. Este painel não controla pagamento de repasse.
+          {monthlyData.totalClients > 0 ? ` Ticket médio do período: ${formatCurrency(monthlyData.averageTicket)}.` : ''}
         </p>
       </div>
 
@@ -221,7 +221,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
             <div className="ui-owner-table-head flex items-center justify-between p-4">
                 <h3 className="flex items-center gap-2 font-bold text-foreground">
                     <Users size={18} className="text-blue-400"/>
-                    Producao por barbeiro
+                    Produção por barbeiro
                 </h3>
             </div>
             <div className="overflow-x-auto">
@@ -230,8 +230,8 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                     <tr className="ui-owner-table-head text-xs uppercase tracking-wider">
                     <th className="p-4 font-medium">Barbeiro</th>
                     <th className="p-4 font-medium text-center">Atend.</th>
-                    <th className="p-4 font-medium text-right text-blue-400">Producao bruta</th>
-                    <th className="p-4 font-medium text-right text-gold-500">Comissao calculada</th>
+                    <th className="p-4 font-medium text-right text-blue-400">Produção bruta</th>
+                    <th className="p-4 font-medium text-right text-gold-500">Comissão calculada</th>
                     <th className="p-4 font-medium text-right text-red-400">Vales</th>
                     <th className="p-4 font-medium text-right text-gold-500">Saldo estimado</th>
                     </tr>
@@ -261,16 +261,16 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <div className="ui-owner-table-head p-4">
           <h3 className="flex items-center gap-2 font-bold text-foreground">
             <Calendar size={18} className="text-muted-foreground"/>
-            Historico diario da barbearia
+            Histórico diário da barbearia
           </h3>
         </div>
         
         <div className="overflow-x-auto">
           {monthlyData.dailyBreakdown.length === 0 ? (
             <div className="ui-owner-empty m-4 text-center">
-              <p className="font-bold text-foreground">Nenhum registro encontrado neste mes.</p>
+              <p className="font-bold text-foreground">Nenhum registro encontrado neste mês.</p>
               <p className="mx-auto mt-2 max-w-md text-sm">
-                Atendimentos concluidos, vendas e vales lancados no periodo aparecerao neste historico.
+                Atendimentos concluídos, vendas e vales lançados no período aparecerão neste histórico.
               </p>
             </div>
           ) : (
@@ -280,7 +280,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                   <th className="p-4 font-medium">Data</th>
                   <th className="p-4 font-medium text-center">Atend.</th>
                   <th className="p-4 text-right font-medium text-foreground">Faturamento bruto</th>
-                  <th className="p-4 font-medium text-right text-gold-500">Comissao calculada</th>
+                  <th className="p-4 font-medium text-right text-gold-500">Comissão calculada</th>
                   <th className="p-4 text-right font-medium text-muted-foreground">Vales</th>
                   <th className="p-4 font-medium text-right text-gold-500">Saldo estimado</th>
                 </tr>

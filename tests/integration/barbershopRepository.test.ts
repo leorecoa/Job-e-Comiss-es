@@ -56,7 +56,7 @@ describe('barbershop onboarding repository', () => {
   });
 
   it('normalizes the onboarding slug into a public-friendly path', () => {
-    expect(normalizeBarbershopSlug(' Barbearia Sao Joao Premium! ')).toBe('barbearia-sao-joao-premium');
+    expect(normalizeBarbershopSlug(' Barbearia São Joao Premium! ')).toBe('barbearia-sao-joao-premium');
     expect(getBarbershopPublicBookingPath('barbearia-sao-joao-premium')).toBe('/book/barbearia-sao-joao-premium');
   });
 
@@ -246,7 +246,7 @@ describe('barbershop onboarding repository', () => {
         name: 'Barbearia Premium',
         slug: 'barbearia-premium'
       })
-    ).rejects.toThrow('Este slug ja esta em uso. Escolha outro.');
+    ).rejects.toThrow('Este slug já está em uso. Escolha outro.');
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
 
@@ -275,7 +275,7 @@ describe('barbershop onboarding repository', () => {
 
     const created = await createBarbershopForCurrentOwner({
       name: '  Barbearia Premium  ',
-      slug: ' Barbearia Sao Joao ',
+      slug: ' Barbearia São Joao ',
       phone: ' 558500000000 ',
       address: ' Rua Central ',
       whatsapp: ' 5585999999999 ',

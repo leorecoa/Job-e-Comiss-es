@@ -176,7 +176,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       logOperationalError('owner:upload-branding-image', uploadFailure);
       const uploadMessage = uploadFailure instanceof Error ? uploadFailure.message : '';
       setUploadError(
-        /^Use uma imagem|deve ter no maximo/i.test(uploadMessage)
+        /^Use uma imagem|deve ter no máximo/i.test(uploadMessage)
           ? uploadMessage
           : getOperationalErrorMessage(
             uploadFailure,

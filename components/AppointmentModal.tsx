@@ -256,7 +256,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {readOnly && (
             <p className="ui-owner-status-info rounded-lg p-3 text-sm">
-              Este atendimento ja foi concluido. Os dados ficam somente para consulta para preservar o lancamento financeiro.
+              Este atendimento já foi concluído. Os dados ficam somente para consulta para preservar o lançamento financeiro.
             </p>
           )}
           <div>
@@ -285,7 +285,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               disabled={readOnly}
               value={clientPhone}
               onChange={(e) => setClientPhone(e.target.value)}
-              placeholder="DDD + numero"
+              placeholder="DDD + número"
               className="ui-input"
             />
           </div>
@@ -367,7 +367,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
               <label htmlFor="appointment-service" className="ui-label block mb-1.5">
-                Servico
+                Serviço
               </label>
               <select
                 id="appointment-service"

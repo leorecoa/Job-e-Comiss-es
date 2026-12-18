@@ -20,19 +20,19 @@ const tourSteps: TourStep[] = [
   {
     targetId: 'tour-stats',
     title: 'Resumo do dia',
-    content: 'Aqui aparecem os principais numeros e atendimentos do periodo selecionado.',
+    content: 'Aqui aparecem os principais números e atendimentos do período selecionado.',
     position: 'bottom'
   },
   {
     targetId: 'tour-actions',
-    title: 'Acoes rapidas',
-    content: 'Use esta area para agendar, registrar vales e abrir funcoes operacionais.',
+    title: 'Ações rápidas',
+    content: 'Use esta área para agendar, registrar vales e abrir funções operacionais.',
     position: 'bottom'
   },
   {
     targetId: 'tour-filters',
-    title: 'Relatorios',
-    content: 'Aqui voce consulta resultados e gera relatorios do periodo.',
+    title: 'Relatórios',
+    content: 'Aqui você consulta resultados e gera relatórios do período.',
     position: 'bottom'
   }
 ];

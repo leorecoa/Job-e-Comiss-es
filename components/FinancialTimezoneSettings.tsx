@@ -35,7 +35,7 @@ export const FinancialTimezoneSettings = ({ barbershop, onSave }: {
     <h2 className="text-xl font-bold text-foreground">Timezone financeira</h2>
     <p className="mt-2 text-sm text-foreground">{barbershop.financialTimezone
       ? `Timezone atual: ${barbershop.financialTimezone}` : 'Timezone financeira não configurada'}</p>
-    <p className="mt-2 text-sm text-muted-foreground">Esta escolha definirá a interpretação dos períodos financeiros. Nesta versão, relatórios, booking e agenda ainda não são alterados.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Está escolha definirá a interpretação dos períodos financeiros. Nesta versão, relatórios, booking e agenda ainda não são alterados.</p>
     <form onSubmit={submit} aria-busy={saving} className="mt-4 space-y-3">
       <Label htmlFor="financial-timezone">Timezone IANA</Label>
       <Input id="financial-timezone" value={value} disabled={saving} required

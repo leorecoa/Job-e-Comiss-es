@@ -28,7 +28,7 @@ describe('team invitation repository', () => {
     [{ ...row, expires_at: '2030-10-01' }]
   ])('rejects invalid or ambiguous result %#', async (data) => {
     mocks.rpc.mockResolvedValue({ data, error: null });
-    await expect(issueTeamInvitation(id, 'barber@example.test')).rejects.toThrow('Não foi possível concluir esta ação com o convite.');
+    await expect(issueTeamInvitation(id, 'barber@example.test')).rejects.toThrow('Não foi possível concluir está ação com o convite.');
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
   it('revokes using only invitation id, accepts void', async () => {
@@ -40,7 +40,7 @@ describe('team invitation repository', () => {
     ['AUTH_REQUIRED', 'Entre novamente para continuar.'],
     ['TEAM_INVITATION_FORBIDDEN', 'Você não pode gerenciar convites nesta sessão.'],
     ['TEAM_INVITATION_INPUT_INVALID', 'Confira o profissional e o e-mail informado.'],
-    ['TEAM_INVITATION_UNAVAILABLE', 'Não foi possível concluir esta ação com o convite.']
+    ['TEAM_INVITATION_UNAVAILABLE', 'Não foi possível concluir está ação com o convite.']
   ])('maps P0001 domain message %s without raw details', async (code, message) => {
     mocks.rpc.mockResolvedValue({ error: { code: 'P0001', message: code, details: row.token, hint: 'private SQL' } });
     for (const operation of [() => issueTeamInvitation(id, 'barber@example.test'), () => revokeTeamInvitation(id)]) {
@@ -59,7 +59,7 @@ describe('team invitation repository', () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.rpc.mockRejectedValue(new Error(`network payload ${row.token}`));
     const error = await issueTeamInvitation(id, 'barber@example.test').catch((error) => error);
-    expect(error.message).toBe('Não foi possível concluir esta ação com o convite.');
+    expect(error.message).toBe('Não foi possível concluir está ação com o convite.');
     expect(JSON.stringify(error)).not.toContain(row.token);
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.from).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe('team invitation repository', () => {
   });
   it('sanitizes acceptance network failure and fails closed locally', async () => {
     mocks.rpc.mockRejectedValue(new Error(row.token));
-    await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Não foi possível concluir esta ação com o convite.');
+    await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Não foi possível concluir está ação com o convite.');
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     mocks.local = true;
     await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Convites disponíveis apenas no ambiente online.');

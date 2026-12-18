@@ -67,13 +67,13 @@ type DatabaseWriteError = {
 
 const ACTIVE_SLOT_UNIQUE_INDEX_NAME = 'appointments_unique_active_barbershop_barber_start';
 const PUBLIC_APPOINTMENT_RPC_ERRORS: Record<string, string> = {
-  PUBLIC_APPOINTMENT_INVALID_TENANT: 'Barbearia nao encontrada ou indisponivel.',
-  PUBLIC_APPOINTMENT_INVALID_BARBER: 'Barbeiro invalido para esta barbearia.',
-  PUBLIC_APPOINTMENT_INACTIVE_BARBER: 'Barbeiro indisponivel para agendamento.',
-  PUBLIC_APPOINTMENT_INVALID_SERVICE: 'Servico invalido para esta barbearia.',
-  PUBLIC_APPOINTMENT_INACTIVE_SERVICE: 'Servico indisponivel para agendamento.',
-  PUBLIC_APPOINTMENT_INVALID_TIME: 'Horario invalido para este servico.',
-  PUBLIC_APPOINTMENT_INVALID_INPUT: 'Confira os dados obrigatorios do agendamento.',
+  PUBLIC_APPOINTMENT_INVALID_TENANT: 'Barbearia não encontrada ou indisponível.',
+  PUBLIC_APPOINTMENT_INVALID_BARBER: 'Barbeiro inválido para esta barbearia.',
+  PUBLIC_APPOINTMENT_INACTIVE_BARBER: 'Barbeiro indisponível para agendamento.',
+  PUBLIC_APPOINTMENT_INVALID_SERVICE: 'Serviço inválido para esta barbearia.',
+  PUBLIC_APPOINTMENT_INACTIVE_SERVICE: 'Serviço indisponível para agendamento.',
+  PUBLIC_APPOINTMENT_INVALID_TIME: 'Horário inválido para este serviço.',
+  PUBLIC_APPOINTMENT_INVALID_INPUT: 'Confira os dados obrigatórios do agendamento.',
   PUBLIC_APPOINTMENT_RATE_LIMITED: PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
   PUBLIC_APPOINTMENT_ACTIVE_LIMIT: PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE
 };
@@ -102,7 +102,7 @@ const mapPublicAppointmentRpcError = (error: DatabaseWriteError): Error => {
   }
 
   const errorCode = Object.keys(PUBLIC_APPOINTMENT_RPC_ERRORS).find((code) => details.includes(code));
-  return new Error(errorCode ? PUBLIC_APPOINTMENT_RPC_ERRORS[errorCode] : 'Nao foi possivel confirmar este horario. Tente novamente.');
+  return new Error(errorCode ? PUBLIC_APPOINTMENT_RPC_ERRORS[errorCode] : 'Não foi possível confirmar este horário. Tente novamente.');
 };
 
 const requestPublicBookingApi = async <T>(input: string, init?: RequestInit): Promise<T> => {
@@ -145,14 +145,14 @@ export const mapAppointmentFromDb = (row: DatabaseAppointmentRow): Appointment =
 
 export const mapOwnerAppointmentFromDb = (row: DatabaseInternalAppointmentRow): Appointment => {
   if (row.viewer_role !== 'owner' || row.client_phone === null || row.service_value === null) {
-    throw new Error('Contrato de agenda owner invalido.');
+    throw new Error('Contrato de agenda owner inválido.');
   }
 
   return mapAppointmentFromDb(row as DatabaseAppointmentRow);
 };
 export const mapBarberAppointmentFromDb = (row: DatabaseInternalAppointmentRow): Appointment => {
   if (row.viewer_role !== 'barber') {
-    throw new Error('Contrato de agenda barber invalido.');
+    throw new Error('Contrato de agenda barber inválido.');
   }
 
   return {
@@ -319,12 +319,12 @@ export const listPublicAvailability = async (input: {
     const configuration = ['PUBLIC_AVAILABILITY_TIMEZONE_REQUIRED', 'PUBLIC_AVAILABILITY_SLOT_STEP_REQUIRED', 'PUBLIC_AVAILABILITY_INVALID_BUSINESS_HOURS'].includes(body?.code);
     throw new Error(configuration
       ? 'A agenda desta barbearia precisa ser configurada. Entre em contato com a barbearia.'
-      : 'Nao foi possivel consultar os horarios. Tente novamente.');
+      : 'Não foi possível consultar os horários. Tente novamente.');
   }
   if (!Array.isArray(body?.slots) || !body.slots.every((slot: PublicAvailabilitySlot) => (
     slot && typeof slot.start_at === 'string' && typeof slot.end_at === 'string'
     && Number.isFinite(Date.parse(slot.start_at)) && Date.parse(slot.end_at) > Date.parse(slot.start_at)
-  ))) throw new Error('Nao foi possivel consultar os horarios. Tente novamente.');
+  ))) throw new Error('Não foi possível consultar os horários. Tente novamente.');
   return body.slots.map(({ start_at, end_at }: PublicAvailabilitySlot) => ({ start_at, end_at }));
 };
 
@@ -332,7 +332,7 @@ export const listPublicAppointmentSlots = async (barbershopSlug: string, barbers
   const scopedSlug = barbershopSlug.trim().toLowerCase();
 
   if (!scopedSlug) {
-    throw new Error('Barbearia nao encontrada ou indisponivel.');
+    throw new Error('Barbearia não encontrada ou indisponível.');
   }
 
   if (shouldUseLocalFallback) {
@@ -350,7 +350,7 @@ export const listPublicAppointmentSlots = async (barbershopSlug: string, barbers
     id: `slot-${row.barber_id || row.barber_name}-${row.start_at}-${index}`,
     barberId: row.barber_id || undefined,
     barbershopId,
-    clientName: 'Horario ocupado',
+    clientName: 'Horário ocupado',
     clientPhone: '',
     barberName: row.barber_name,
     serviceType: 'Ocupado',
@@ -459,7 +459,7 @@ export const createBarberAppointment = async (
   }
 
   const row = (Array.isArray(data) ? data[0] : data) as DatabaseBarberAppointmentCreateRow | null;
-  if (!row?.id) throw new Error('O Supabase nao confirmou a criacao do agendamento.');
+  if (!row?.id) throw new Error('O Supabase não confirmou a criação do agendamento.');
 
   return {
     ...appointment,
@@ -546,14 +546,14 @@ export const updateAppointment = async (
     writeLocalAppointments(updated);
 
     const result = updated.find(appointment => appointment.id === id);
-    if (!result) throw new Error('Agendamento nao encontrado.');
+    if (!result) throw new Error('Agendamento não encontrado.');
 
     return result;
   }
   assertOperationalSupabase();
 
   const current = (await listInternalAppointments()).find(appointment => appointment.id === id);
-  if (!current) throw new Error('Agendamento nao encontrado.');
+  if (!current) throw new Error('Agendamento não encontrado.');
 
   const next = {
     ...current,
@@ -583,7 +583,7 @@ export const updateAppointment = async (
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row) throw new Error('Agendamento nao encontrado.');
+  if (!row) throw new Error('Agendamento não encontrado.');
 
   return mapAppointmentFromDb(row as DatabaseAppointmentRow);
 };

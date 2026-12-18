@@ -154,13 +154,13 @@ const ownerBarbershop: MockBarbershop = {
 
 const otherBarbershop: MockBarbershop = {
   id: OTHER_BARBERSHOP_ID,
-  name: 'Gestao Maxima',
+  name: 'Gestão Máxima',
   slug: 'gestao-maxima',
   phone: '81888888888',
   address: 'Rua Central, 1',
   logo_url: null,
   cover_image_url: null,
-  description: 'Nao deve aparecer para o tenant owner.',
+  description: 'Não deve aparecer para o tenant owner.',
   instagram_url: null,
   whatsapp: null,
   primary_color: '#6366f1',
@@ -266,12 +266,12 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
 
   const barbers: MockBarber[] = scenario.barbers ?? [
     { id: OWNER_BARBER_ID, name: 'Leo Barber', barbershop_id: OWNER_BARBERSHOP_ID, active: true },
-    { id: '6a1c35f2-deec-4528-82dc-10dccb601e56', name: 'Barbeiro Gestao', barbershop_id: OTHER_BARBERSHOP_ID, active: true }
+    { id: '6a1c35f2-deec-4528-82dc-10dccb601e56', name: 'Barbeiro Gestão', barbershop_id: OTHER_BARBERSHOP_ID, active: true }
   ];
 
   const services: MockService[] = scenario.services ?? [
     { id: OWNER_SERVICE_ID, name: 'Corte Leo', barbershop_id: OWNER_BARBERSHOP_ID, price: 60, duration_minutes: 30, commission_rate: 50, active: true },
-    { id: '4cbf9f97-598a-4574-8c72-95c94ec0aba5', name: 'Servico Gestao', barbershop_id: OTHER_BARBERSHOP_ID, price: 90, duration_minutes: 45, commission_rate: 45, active: true }
+    { id: '4cbf9f97-598a-4574-8c72-95c94ec0aba5', name: 'Serviço Gestão', barbershop_id: OTHER_BARBERSHOP_ID, price: 90, duration_minutes: 45, commission_rate: 45, active: true }
   ];
 
   const appointments: MockAppointment[] = scenario.appointments ?? [
@@ -286,9 +286,9 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
     }),
     makeAppointmentRow({
       id: 'appointment-other-tenant',
-      clientName: 'Cliente Gestao',
+      clientName: 'Cliente Gestão',
       barberId: '6a1c35f2-deec-4528-82dc-10dccb601e56',
-      barberName: 'Barbeiro Gestao',
+      barberName: 'Barbeiro Gestão',
       barbershopId: OTHER_BARBERSHOP_ID,
       date: today,
       time: '10:00'
@@ -651,7 +651,7 @@ const signInAsOwner = async (page: Page, initialUrl = '/') => {
 };
 
 const openOwnerManagement = async (page: Page) => {
-  await page.getByRole('navigation', { name: 'Secoes do painel', exact: true })
+  await page.getByRole('navigation', { name: 'Seções do painel', exact: true })
     .getByRole('button', { name: 'Gestão' })
     .click();
 };
@@ -786,7 +786,7 @@ test.describe('owner team invitations', () => {
     expect(await page.locator('#management-team').innerHTML()).not.toContain(tokenA);
     mocks.failRevoke(true);
     await page.getByRole('button', { name: 'Revogar', exact: true }).click();
-    await expect(page.getByText('Não foi possível concluir esta ação com o convite.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Não foi possível concluir está ação com o convite.', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Link do convite', { exact: true })).toBeVisible();
     mocks.failRevoke(false);
     await page.getByRole('button', { name: 'Revogar', exact: true }).click();
@@ -902,7 +902,7 @@ test.describe('owner team invitations', () => {
     await signInAsOwner(page, '/#management-team');
     await open(page);
     await page.getByRole('button', { name: 'Gerar convite', exact: true }).click();
-    await expect(page.getByText('Não foi possível concluir esta ação com o convite.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Não foi possível concluir está ação com o convite.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Gerar convite', exact: true })).toBeEnabled();
     await expect(page.getByLabel('Link do convite', { exact: true })).toHaveCount(0);
     expect(await page.locator('#management-team').innerHTML()).not.toContain(tokenA);
@@ -961,7 +961,7 @@ test.describe('owner operational dashboard e2e', () => {
         await page.getByLabel('Timezone operacional IANA', { exact: true }).fill('UTC');
         await page.getByRole('button', { name: 'Confirmar timezone operacional', exact: true }).click();
         await expect(page.getByText('Timezone operacional atual: UTC')).toBeVisible();
-        await page.getByRole('navigation', { name: 'Secoes do painel', exact: true }).getByRole('button', { name: 'Agenda', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Seções do painel', exact: true }).getByRole('button', { name: 'Agenda', exact: true }).click();
         await expect(date).toHaveValue('2030-09-24');
       });
     }
@@ -1071,7 +1071,7 @@ test.describe('owner operational dashboard e2e', () => {
       await page.getByRole('button', { name: 'Salvar agendamento' }).click();
       await expect(page.getByText(malformed
         ? 'Não foi possível confirmar o identificador do agendamento. Atualize a agenda antes de tentar novamente.'
-        : 'Nao foi possivel salvar o agendamento. Tente novamente.')).toBeVisible();
+        : 'Não foi possível salvar o agendamento. Tente novamente.')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Novo agendamento' })).toBeVisible();
       await expect(page.locator('#appointment-client-name')).toHaveValue('Não persistido');
       await expect(page.locator('article').filter({ hasText: 'Não persistido' })).toHaveCount(0);
@@ -1344,7 +1344,7 @@ test.describe('owner operational dashboard e2e', () => {
         await signInAsOwner(page);
         await page.getByLabel('Data operacional', { exact: true }).fill(startDay);
         await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-        await expect(page.getByText('Agendamento concluido e financeiro lancado!')).toBeVisible();
+        await expect(page.getByText('Agendamento concluído e financeiro lançado!')).toBeVisible();
         await page.getByRole('button', { name: 'Clientes', exact: true }).click();
 
         const assertCanonicalHistory = async () => {
@@ -1385,7 +1385,7 @@ test.describe('owner operational dashboard e2e', () => {
         const financialUrl = `${SUPABASE_URL}/rest/v1/financial_records*`;
         await page.route(financialUrl, route => fulfillJson(route, status, status === 200 ? [] : { message: 'Read unavailable' }));
         await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-        await expect(page.getByText('Atendimento concluido, mas nao foi possivel atualizar o financeiro. Atualize a pagina.')).toBeVisible();
+        await expect(page.getByText('Atendimento concluído, mas não foi possível atualizar o financeiro. Atualize a página.')).toBeVisible();
         expect(appointment.status).toBe('completed');
         expect(financialRecords).toHaveLength(1);
         expect(financialRecords[0].completed_at).toBe(completedAt);
@@ -1460,7 +1460,7 @@ test.describe('owner operational dashboard e2e', () => {
     await page.getByLabel('Endereço do seu link de agendamento').fill('duplicate-shop');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
-    await expect(page.getByText('Este slug ja esta em uso. Escolha outro.')).toBeVisible();
+    await expect(page.getByText('Este slug já está em uso. Escolha outro.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Crie sua barbearia' })).toBeVisible();
     expect(network.onboardingRequests).toHaveLength(1);
   });
@@ -1470,7 +1470,7 @@ test.describe('owner operational dashboard e2e', () => {
     await signInAsOwner(page);
 
     await page.getByRole('button', { name: 'Concluir' }).first().click();
-    await expect(page.getByText('Agendamento concluido e financeiro lancado!')).toBeVisible();
+    await expect(page.getByText('Agendamento concluído e financeiro lançado!')).toBeVisible();
     expect(network.completionRequests).toHaveLength(1);
 
     await page.getByRole('button', { name: 'Clientes' }).click();
@@ -1500,7 +1500,7 @@ test.describe('owner operational dashboard e2e', () => {
     });
     await signInAsOwner(failedPage);
     await failedPage.getByRole('button', { name: 'Concluir' }).first().click();
-    await expect(failedPage.getByText(/Nao foi possivel concluir o agendamento e salvar o financeiro/)).toBeVisible();
+    await expect(failedPage.getByText(/Não foi possível concluir o agendamento e salvar o financeiro/)).toBeVisible();
     await failedPage.getByRole('button', { name: 'Clientes' }).click();
     await expect(failedPage.getByRole('cell', { name: /Cliente Leo/ })).toHaveCount(0);
     expect(failedNetwork.completionRequests).toHaveLength(1);
@@ -1577,13 +1577,13 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByRole('heading', { name: /Catálogo operacional/i })).toBeVisible();
     await expect(page.locator('input[value="Leo Barber"]').first()).toBeVisible();
     await expect(page.locator('input[value="Corte Leo"]').first()).toBeVisible();
-    await page.getByRole('navigation', { name: 'Secoes do painel', exact: true }).getByRole('button', { name: 'Agenda' }).click();
+    await page.getByRole('navigation', { name: 'Seções do painel', exact: true }).getByRole('button', { name: 'Agenda' }).click();
     await expect(page.getByText('Cliente Leo')).toBeVisible();
 
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
-    await expect(page.getByText('Barbeiro Gestao')).toHaveCount(0);
-    await expect(page.getByText('Servico Gestao')).toHaveCount(0);
-    await expect(page.getByText('Cliente Gestao')).toHaveCount(0);
+    await expect(page.getByText('Barbeiro Gestão')).toHaveCount(0);
+    await expect(page.getByText('Serviço Gestão')).toHaveCount(0);
+    await expect(page.getByText('Cliente Gestão')).toHaveCount(0);
 
     expect(network.signInRequests).toHaveLength(1);
     expect(network.barbershopRequests.some((url) => url.includes(`id=eq.${OWNER_BARBERSHOP_ID}`))).toBeTruthy();
@@ -1598,11 +1598,11 @@ test.describe('owner operational dashboard e2e', () => {
 
     const valeButton = page.getByRole('button', { name: 'Vale', exact: true });
     await expect(valeButton).toBeDisabled();
-    await page.getByRole('navigation', { name: 'Secoes do painel', exact: true })
+    await page.getByRole('navigation', { name: 'Seções do painel', exact: true })
       .getByRole('button', { name: 'Vales' })
       .click();
 
-    await expect(page.getByRole('status', { name: 'Vales indisponiveis no ambiente online' })).toBeVisible();
+    await expect(page.getByRole('status', { name: 'Vales indisponíveis no ambiente online' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Registrar Vale' })).toHaveCount(0);
   });
 
@@ -1633,7 +1633,7 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByRole('heading', { name: /Configurações da barbearia/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Acesso da equipe/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Catálogo operacional/i })).toBeVisible();
-    await page.getByLabel('Nome da barbearia').fill('Nome em edicao nao salvo');
+    await page.getByLabel('Nome da barbearia').fill('Nome em edição não salvo');
 
     for (const viewport of [
       { width: 1440, height: 900 },
@@ -1706,16 +1706,16 @@ test.describe('owner operational dashboard e2e', () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
 
-    await page.getByRole('button', { name: 'Abrir navegacao' }).click();
-    const mobileNavigation = page.getByRole('complementary', { name: 'Navegacao mobile' });
+    await page.getByRole('button', { name: 'Abrir navegação' }).click();
+    const mobileNavigation = page.getByRole('complementary', { name: 'Navegação mobile' });
     await mobileNavigation.getByRole('button', { name: 'Agenda' }).click();
     await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Gestão da barbearia', includeHidden: true })).toBeHidden();
 
     await page.setViewportSize({ width: 195, height: 422 });
-    await page.getByRole('button', { name: 'Abrir navegacao' }).click();
-    await page.getByRole('complementary', { name: 'Navegacao mobile' }).getByRole('button', { name: 'Gestão' }).click();
-    await expect(page.getByLabel('Nome da barbearia')).toHaveValue('Nome em edicao nao salvo');
+    await page.getByRole('button', { name: 'Abrir navegação' }).click();
+    await page.getByRole('complementary', { name: 'Navegação mobile' }).getByRole('button', { name: 'Gestão' }).click();
+    await expect(page.getByLabel('Nome da barbearia')).toHaveValue('Nome em edição não salvo');
     const zoomDimensions = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth
@@ -1752,7 +1752,7 @@ test.describe('owner operational dashboard e2e', () => {
     await installOwnerSupabaseMocks(page);
     await signInAsOwner(page);
 
-    const desktopNavigation = page.getByRole('navigation', { name: 'Secoes do painel', exact: true });
+    const desktopNavigation = page.getByRole('navigation', { name: 'Seções do painel', exact: true });
     await expect(page.getByRole('main')).toBeVisible();
     await expect(desktopNavigation.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
     await desktopNavigation.getByRole('button', { name: 'Clientes' }).click();
@@ -1778,13 +1778,13 @@ test.describe('owner operational dashboard e2e', () => {
       await expect(page.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible();
     }
 
-    await page.getByRole('button', { name: 'Abrir navegacao' }).click();
-    const mobileNavigation = page.getByRole('complementary', { name: 'Navegacao mobile' });
+    await page.getByRole('button', { name: 'Abrir navegação' }).click();
+    const mobileNavigation = page.getByRole('complementary', { name: 'Navegação mobile' });
     await expect(mobileNavigation).toBeVisible();
     await expect(mobileNavigation.getByRole('button', { name: 'Sair' })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(mobileNavigation).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Abrir navegacao' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Abrir navegação' })).toBeFocused();
 
     await page.setViewportSize({ width: 195, height: 422 });
     const zoomDimensions = await page.evaluate(() => ({
@@ -1792,7 +1792,7 @@ test.describe('owner operational dashboard e2e', () => {
       scrollWidth: document.documentElement.scrollWidth
     }));
     expect(zoomDimensions.scrollWidth).toBeLessThanOrEqual(zoomDimensions.clientWidth + 1);
-    await expect(page.getByRole('button', { name: 'Abrir navegacao' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Abrir navegação' })).toBeVisible();
   });
 
   test('owner scheduling workspace keeps date, filter and appointments usable across viewports', async ({ page }) => {
@@ -1822,7 +1822,7 @@ test.describe('owner operational dashboard e2e', () => {
 
     await page.getByRole('button', { name: 'Dia anterior' }).click();
     await expect(page.getByLabel('Data operacional')).not.toHaveValue(initialDate);
-    await page.getByRole('button', { name: 'Proximo dia' }).click();
+    await page.getByRole('button', { name: 'Próximo dia' }).click();
     await expect(page.getByLabel('Data operacional')).toHaveValue(initialDate);
 
     for (const viewport of [

@@ -441,7 +441,7 @@ describe('owner catalog management', () => {
       durationMinutes: 45,
       commissionRate: 40,
       barbershopId: INVALID_LOCAL_ID
-    })).rejects.toThrow('Sua conta nao possui uma barbearia valida para cadastrar servico.');
+    })).rejects.toThrow('Sua conta não possui uma barbearia válida para cadastrar serviço.');
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
@@ -450,7 +450,7 @@ describe('owner catalog management', () => {
     await expect(createBarber({
       name: 'Leo',
       barbershopId: INVALID_LOCAL_ID
-    })).rejects.toThrow('Sua conta nao possui uma barbearia valida para cadastrar barbeiro.');
+    })).rejects.toThrow('Sua conta não possui uma barbearia válida para cadastrar barbeiro.');
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
@@ -458,7 +458,7 @@ describe('owner catalog management', () => {
   it('does not update a service when the owner barbershop id is not a valid UUID', async () => {
     await expect(updateService(SERVICE_UUID, {
       name: 'Corte Premium'
-    }, INVALID_LOCAL_ID)).rejects.toThrow('Sua conta nao possui uma barbearia valida para atualizar servico.');
+    }, INVALID_LOCAL_ID)).rejects.toThrow('Sua conta não possui uma barbearia válida para atualizar serviço.');
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
@@ -466,14 +466,14 @@ describe('owner catalog management', () => {
   it('does not update a barber when the owner barbershop id is not a valid UUID', async () => {
     await expect(updateBarber(BARBER_UUID, {
       name: 'Leo Premium'
-    }, INVALID_LOCAL_ID)).rejects.toThrow('Sua conta nao possui uma barbearia valida para atualizar barbeiro.');
+    }, INVALID_LOCAL_ID)).rejects.toThrow('Sua conta não possui uma barbearia válida para atualizar barbeiro.');
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
 
   it('does not remove a service when the owner barbershop id is not a valid UUID', async () => {
     await expect(removeService(SERVICE_UUID, INVALID_LOCAL_ID)).rejects.toThrow(
-      'Sua conta nao possui uma barbearia valida para remover servico.'
+      'Sua conta não possui uma barbearia válida para remover serviço.'
     );
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
@@ -481,7 +481,7 @@ describe('owner catalog management', () => {
 
   it('does not remove a barber when the owner barbershop id is not a valid UUID', async () => {
     await expect(removeBarber(BARBER_UUID, INVALID_LOCAL_ID)).rejects.toThrow(
-      'Sua conta nao possui uma barbearia valida para remover barbeiro.'
+      'Sua conta não possui uma barbearia válida para remover barbeiro.'
     );
 
     expect(supabaseMock.from).not.toHaveBeenCalled();
@@ -507,7 +507,7 @@ describe('owner catalog management', () => {
     const snapshot = getOwnerCatalogPublicSnapshot(
       [
         { id: BARBER_UUID, name: 'Leo', barbershopId: OWNER_BARBERSHOP_UUID, active: true },
-        { id: OTHER_BARBER_UUID, name: 'Gestao Maxima Barber', barbershopId: OTHER_BARBERSHOP_UUID, active: true }
+        { id: OTHER_BARBER_UUID, name: 'Gestão Máxima Barber', barbershopId: OTHER_BARBERSHOP_UUID, active: true }
       ],
       [
         { id: SERVICE_UUID, name: 'Corte Leo', price: 70, durationMinutes: 45, commissionRate: 40, barbershopId: OWNER_BARBERSHOP_UUID, active: true },
@@ -534,11 +534,11 @@ describe('owner catalog management', () => {
     ]);
   });
 
-  it('does not leak catalog between Gestao Maxima and leo-do-leo', () => {
+  it('does not leak catalog between Gestão Máxima and leo-do-leo', () => {
     const snapshot = getOwnerCatalogPublicSnapshot(
       [
         { id: BARBER_UUID, name: 'Leo', barbershopId: OWNER_BARBERSHOP_UUID, active: true },
-        { id: OTHER_BARBER_UUID, name: 'Gestao Maxima Barber', barbershopId: OTHER_BARBERSHOP_UUID, active: true }
+        { id: OTHER_BARBER_UUID, name: 'Gestão Máxima Barber', barbershopId: OTHER_BARBERSHOP_UUID, active: true }
       ],
       [
         { id: SERVICE_UUID, name: 'Corte Leo', price: 70, durationMinutes: 45, commissionRate: 40, barbershopId: OWNER_BARBERSHOP_UUID, active: true },
@@ -552,7 +552,7 @@ describe('owner catalog management', () => {
       services: snapshot.services
     }, {
       id: OTHER_BARBERSHOP_UUID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: 'gestao-maxima',
       active: true
     });

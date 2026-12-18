@@ -22,10 +22,10 @@ export type FinancialCompletionResult = {
 };
 
 const FINANCIAL_COMPLETION_ERRORS: Record<string, string> = {
-  FINANCIAL_COMPLETION_UNAUTHENTICATED: 'Sua sessao expirou. Entre novamente antes de concluir o agendamento.',
-  FINANCIAL_COMPLETION_FORBIDDEN: 'Voce nao tem permissao para concluir este agendamento.',
-  FINANCIAL_COMPLETION_APPOINTMENT_NOT_FOUND: 'Agendamento nao encontrado ou indisponivel para este usuario.',
-  FINANCIAL_COMPLETION_INVALID_STATUS: 'Agendamentos cancelados ou marcados como falta nao podem ser concluidos.'
+  FINANCIAL_COMPLETION_UNAUTHENTICATED: 'Sua sessão expirou. Entre novamente antes de concluir o agendamento.',
+  FINANCIAL_COMPLETION_FORBIDDEN: 'Você não tem permissão para concluir este agendamento.',
+  FINANCIAL_COMPLETION_APPOINTMENT_NOT_FOUND: 'Agendamento não encontrado ou indisponível para este usuário.',
+  FINANCIAL_COMPLETION_INVALID_STATUS: 'Agendamentos cancelados ou marcados como falta não podem ser concluídos.'
 };
 
 export const mapFinancialRecordToClient = (
@@ -73,7 +73,7 @@ export const completeAppointmentWithFinancialRecord = async (
       p_appointment_id: appointmentId
     });
   } catch {
-    throw new OperationalError('Nao foi possivel conectar ao Supabase para concluir o agendamento.', {
+    throw new OperationalError('Não foi possível conectar ao Supabase para concluir o agendamento.', {
       providerCode: 'NETWORK_ERROR'
     });
   }
@@ -88,8 +88,8 @@ export const completeAppointmentWithFinancialRecord = async (
       publicCode
         ? FINANCIAL_COMPLETION_ERRORS[publicCode]
         : isNetworkError
-          ? 'Nao foi possivel conectar ao Supabase para concluir o agendamento.'
-        : 'Nao foi possivel concluir o agendamento e salvar o financeiro. Tente novamente.',
+          ? 'Não foi possível conectar ao Supabase para concluir o agendamento.'
+        : 'Não foi possível concluir o agendamento e salvar o financeiro. Tente novamente.',
       {
         publicCode,
         providerCode: isNetworkError ? 'NETWORK_ERROR' : sanitizeTechnicalCode(error.code),
@@ -100,7 +100,7 @@ export const completeAppointmentWithFinancialRecord = async (
 
   const row = Array.isArray(data) ? data[0] : data;
   if (!row?.appointment_id || !row?.financial_record_id) {
-    throw new OperationalError('O Supabase nao confirmou a conclusao financeira. Tente novamente.', {
+    throw new OperationalError('O Supabase não confirmou a conclusão financeira. Tente novamente.', {
       providerCode: 'INVALID_RPC_RESPONSE',
       httpStatus: status
     });

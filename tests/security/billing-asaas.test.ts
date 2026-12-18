@@ -147,7 +147,7 @@ describe('Asaas client (server-only)', () => {
     expect(timingSafeTokenEqual('', WEBHOOK_TOKEN)).toBe(false);
   });
 
-  it('CPF/CNPJ valida dígitos verificadores', () => {
+  it('CPF/CNPJ válida dígitos verificadores', () => {
     expect(normalizeCpfCnpj('529.982.247-25')).toBe('52998224725');
     expect(normalizeCpfCnpj('52998224726')).toBeNull();
     expect(normalizeCpfCnpj('11111111111')).toBeNull();

@@ -101,7 +101,7 @@ export const signInWithPassword = async (
   password: string
 ): Promise<AuthSession> => {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase Auth nao esta configurado.');
+    throw new Error('Supabase Auth não está configurado.');
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -118,7 +118,7 @@ export const signInWithPassword = async (
   const authSession = mapAuthSession(data.session, profile);
 
   if (!authSession) {
-    throw new Error('Sessao invalida.');
+    throw new Error('Sessão invalida.');
   }
 
   return authSession;
@@ -131,7 +131,7 @@ export const signUpWithPassword = async (
   role: AppRole = 'barber'
 ): Promise<AuthSession | null> => {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase Auth nao esta configurado.');
+    throw new Error('Supabase Auth não está configurado.');
   }
 
   const { data, error } = await supabase.auth.signUp({
@@ -191,7 +191,7 @@ const getProvisionedProfile = async (userId: string): Promise<ProfileRow> => {
  */
 export const requestPasswordReset = async (email: string): Promise<void> => {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase Auth nao esta configurado.');
+    throw new Error('Supabase Auth não está configurado.');
   }
 
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -204,7 +204,7 @@ export const requestPasswordReset = async (email: string): Promise<void> => {
 /** Define a nova senha da sessão atual (sessão criada pelo link de recuperação). */
 export const updatePassword = async (password: string): Promise<void> => {
   if (!isSupabaseConfigured || !supabase) {
-    throw new Error('Supabase Auth nao esta configurado.');
+    throw new Error('Supabase Auth não está configurado.');
   }
 
   const { error } = await supabase.auth.updateUser({ password });
@@ -225,7 +225,7 @@ export const getUserProfileName = (
   return String(
     user.user_metadata?.display_name ||
     user.email?.split('@')[0] ||
-    'Usuario'
+    'Usuário'
   );
 };
 

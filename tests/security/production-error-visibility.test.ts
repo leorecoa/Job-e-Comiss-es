@@ -50,14 +50,14 @@ describe('production error visibility', () => {
     expect(getOperationalErrorMessage(
       { message: 'JWT expired', status: 401 },
       'Fallback',
-      { authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.' }
-    )).toBe('Sua sessao pode ter expirado. Entre novamente.');
+      { authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.' }
+    )).toBe('Sua sessão pode ter expirado. Entre novamente.');
 
     expect(getOperationalErrorMessage(
       new Error('Failed to fetch'),
       'Fallback',
-      { networkMessage: 'Nao foi possivel conectar ao Supabase.' }
-    )).toBe('Nao foi possivel conectar ao Supabase.');
+      { networkMessage: 'Não foi possível conectar ao Supabase.' }
+    )).toBe('Não foi possível conectar ao Supabase.');
   });
 
   it('keeps public booking technical failures friendly', () => {

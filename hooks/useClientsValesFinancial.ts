@@ -199,7 +199,7 @@ export const useClientsValesFinancial = ({
   const handleEditClient = (client: Client) => {
     const target = resolveClientEditTarget(client, appointments);
     if (target.type === 'missing-appointment') {
-      addToast('Nao foi possivel localizar o agendamento deste atendimento.', 'error');
+      addToast('Não foi possível localizar o agendamento deste atendimento.', 'error');
       return;
     }
 
@@ -217,7 +217,7 @@ export const useClientsValesFinancial = ({
 
   const handleAddVale = (data: ValeFormData) => {
     if (!shouldUseLocalFallback) {
-      addToast('Vales ainda nao estao disponiveis no ambiente online.', 'info');
+      addToast('Vales ainda não estão disponíveis no ambiente online.', 'info');
       return;
     }
 
@@ -243,7 +243,7 @@ export const useClientsValesFinancial = ({
 
   const handleDeleteVale = (id: string) => {
     if (!shouldUseLocalFallback) {
-      addToast('Vales ainda nao estao disponiveis no ambiente online.', 'info');
+      addToast('Vales ainda não estão disponíveis no ambiente online.', 'info');
       return;
     }
 
@@ -312,7 +312,7 @@ export const useClientsValesFinancial = ({
         addToast('Relatório PDF gerado!', 'success');
     } catch (e) {
         logOperationalError('reports:download-range', e);
-        addToast('Nao foi possivel gerar o relatorio do periodo. Tente novamente.', 'error');
+        addToast('Não foi possível gerar o relatório do período. Tente novamente.', 'error');
     }
   };
 
@@ -330,7 +330,7 @@ export const useClientsValesFinancial = ({
       addToast('Relatório do dia baixado!', 'success');
     } catch (e) {
       logOperationalError('reports:download-daily', e);
-      addToast('Nao foi possivel gerar o relatorio do dia. Tente novamente.', 'error');
+      addToast('Não foi possível gerar o relatório do dia. Tente novamente.', 'error');
     }
   };
 

@@ -5,8 +5,8 @@ import { Calendar, Users } from 'lucide-react';
 import { DashboardShell } from '../../components/DashboardShell';
 
 const items = [
-  { id: 'appointments', label: 'Agenda', description: 'Operacao do dia', icon: <Calendar /> },
-  { id: 'clients', label: 'Clientes', description: 'Historico', icon: <Users /> }
+  { id: 'appointments', label: 'Agenda', description: 'Operação do dia', icon: <Calendar /> },
+  { id: 'clients', label: 'Clientes', description: 'Histórico', icon: <Users /> }
 ];
 
 describe('owner dashboard shell', () => {
@@ -49,7 +49,7 @@ describe('owner dashboard shell', () => {
       </DashboardShell>
     );
 
-    expect(html).toContain('aria-label="Abrir navegacao"');
+    expect(html).toContain('aria-label="Abrir navegação"');
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('Clientes');
   });

@@ -13,7 +13,7 @@ export type TenantCommercialState = {
   currentPeriodEnd: string | null;
 };
 
-const GENERIC_ERROR = 'Estado comercial indisponivel. Tente novamente.';
+const GENERIC_ERROR = 'Estado comercial indisponível. Tente novamente.';
 const FORBIDDEN = 'TENANT_COMMERCIAL_STATE_FORBIDDEN';
 const nullableString = (value: unknown): value is string | null => value === null || typeof value === 'string';
 
@@ -45,7 +45,7 @@ export const getTenantCommercialState = async (): Promise<TenantCommercialState>
   } catch (error) {
     // P0001 carries the domain code in message; never propagate raw provider details.
     const forbidden = (error as { message?: unknown } | null)?.message === FORBIDDEN;
-    throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar o estado comercial.' : GENERIC_ERROR, {
+    throw new OperationalError(forbidden ? 'Sua sessão não pode consultar o estado comercial.' : GENERIC_ERROR, {
       publicCode: forbidden ? FORBIDDEN : undefined
     });
   }
@@ -74,7 +74,7 @@ export type TenantSubscriptionState = {
   evaluatedAt: string;
 };
 
-const SUBSCRIPTION_GENERIC_ERROR = 'Estado da assinatura indisponivel. Tente novamente.';
+const SUBSCRIPTION_GENERIC_ERROR = 'Estado da assinatura indisponível. Tente novamente.';
 const SUBSCRIPTION_FORBIDDEN = 'TENANT_SUBSCRIPTION_STATE_FORBIDDEN';
 const nullableNonNegativeInt = (value: unknown): value is number | null =>
   value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0);
@@ -125,7 +125,7 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
     };
   } catch (error) {
     const forbidden = (error as { message?: unknown } | null)?.message === SUBSCRIPTION_FORBIDDEN;
-    throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
+    throw new OperationalError(forbidden ? 'Sua sessão não pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
       publicCode: forbidden ? SUBSCRIPTION_FORBIDDEN : undefined
     });
   }
@@ -169,7 +169,7 @@ export const getTenantSubscriptionAccess = async (): Promise<TenantSubscriptionA
     };
   } catch (error) {
     const forbidden = (error as { message?: unknown } | null)?.message === ACCESS_FORBIDDEN;
-    throw new OperationalError(forbidden ? 'Sua sessao nao pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
+    throw new OperationalError(forbidden ? 'Sua sessão não pode consultar a assinatura.' : SUBSCRIPTION_GENERIC_ERROR, {
       publicCode: forbidden ? ACCESS_FORBIDDEN : undefined
     });
   }

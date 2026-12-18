@@ -184,8 +184,8 @@ describe('buildWhatsAppLink', () => {
     const link = buildWhatsAppLink(makeAppointment());
 
     expect(link).toContain('https://wa.me/5511999990000?text=');
-    expect(decodeURIComponent(link || '')).toContain('Ola, Joao.');
-    expect(decodeURIComponent(link || '')).toContain('Servico: Corte.');
+    expect(decodeURIComponent(link || '')).toContain('Olá, Joao.');
+    expect(decodeURIComponent(link || '')).toContain('Serviço: Corte.');
   });
 
   it('returns null without a phone', () => {
@@ -583,7 +583,7 @@ describe('public booking business hours', () => {
     expect(slots.at(-1)?.label).toBe('17:20');
   });
 
-  it('/book/gestao-maxima keeps Gestao Maxima business hours', () => {
+  it('/book/gestao-maxima keeps Gestão Máxima business hours', () => {
     const gestaoMaximaHours = normalizeBarbershopBusinessHours(DEFAULT_BARBERSHOP_BUSINESS_HOURS);
 
     const slots = getAvailableTimeSlots({
@@ -684,7 +684,7 @@ describe('public booking helpers', () => {
       barberName: 'Carlos',
       service: { ...settings.services[0], id: '' },
       selectedSlot: slot
-    }, 'public-1')).toThrow('Selecione um servico.');
+    }, 'public-1')).toThrow('Selecione um serviço.');
   });
 
   it('validates required public booking fields', () => {
@@ -698,14 +698,14 @@ describe('public booking helpers', () => {
     }, []);
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Barbearia nao encontrada ou indisponivel.');
+    expect(result.errors).toContain('Barbearia não encontrada ou indisponível.');
     expect(result.errors).toContain('Selecione um barbeiro.');
-    expect(result.errors).toContain('Selecione um servico.');
+    expect(result.errors).toContain('Selecione um serviço.');
     expect(result.errors).toContain('Escolha um barbeiro.');
-    expect(result.errors).toContain('Escolha um servico.');
-    expect(result.errors).toContain('Escolha um horario disponivel.');
+    expect(result.errors).toContain('Escolha um serviço.');
+    expect(result.errors).toContain('Escolha um horário disponível.');
     expect(result.errors).toContain('Informe seu nome.');
-    expect(result.errors).toContain('Informe um WhatsApp valido com DDD.');
+    expect(result.errors).toContain('Informe um WhatsApp válido com DDD.');
   });
 
   it('rejects client_name with spaces only', () => {
@@ -743,7 +743,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain(`O nome deve ter no maximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
+    expect(result.errors).toContain(`O nome deve ter no máximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
   });
 
   it('rejects empty client_phone', () => {
@@ -762,7 +762,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Informe um WhatsApp valido com DDD.');
+    expect(result.errors).toContain('Informe um WhatsApp válido com DDD.');
   });
 
   it('rejects client_phone that is too short', () => {
@@ -838,7 +838,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain(`As observacoes devem ter no maximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    expect(result.errors).toContain(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   });
 
   it('rejects invalid start_at in the selected slot', () => {
@@ -860,7 +860,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Horario inicial invalido.');
+    expect(result.errors).toContain('Horário inicial inválido.');
   });
 
   it('rejects end_at that is not greater than start_at', () => {
@@ -882,7 +882,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O horario final precisa ser maior que o horario inicial.');
+    expect(result.errors).toContain('O horário final precisa ser maior que o horário inicial.');
   });
 
   it('rejects a selected slot that is not part of the available slot list', () => {
@@ -906,7 +906,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Escolha um horario disponivel.');
+    expect(result.errors).toContain('Escolha um horário disponível.');
   });
 
   it('rejects barber_id that does not belong to the tenant', () => {
@@ -925,7 +925,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O barbeiro selecionado nao pertence a esta barbearia.');
+    expect(result.errors).toContain('O barbeiro selecionado não pertence a esta barbearia.');
   });
 
   it('rejects service_id that does not belong to the tenant', () => {
@@ -944,7 +944,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O servico selecionado nao pertence a esta barbearia.');
+    expect(result.errors).toContain('O serviço selecionado não pertence a esta barbearia.');
   });
 
   it('rejects an inactive barber', () => {
@@ -963,7 +963,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O barbeiro selecionado esta inativo.');
+    expect(result.errors).toContain('O barbeiro selecionado está inativo.');
   });
 
   it('rejects an inactive service', () => {
@@ -982,7 +982,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O servico selecionado esta inativo.');
+    expect(result.errors).toContain('O serviço selecionado está inativo.');
   });
 
   it('returns the public booking conflict message when the slot is already taken', () => {
@@ -1011,7 +1011,7 @@ describe('public booking helpers', () => {
   it('repository-facing public appointment validation rejects invalid dates', () => {
     expect(validatePublicAppointmentRecord(makeAppointment({
       startAt: 'invalid-date'
-    }))).toContain('Horario inicial invalido.');
+    }))).toContain('Horário inicial inválido.');
   });
 });
 
@@ -1129,12 +1129,12 @@ describe('barbershop repository local fallback', () => {
     const { toBarbershopBrandingPayload } = await import('../../services/barbershopRepository');
 
     expect(toBarbershopBrandingPayload({
-      name: ' Gestao Maxima ',
+      name: ' Gestão Máxima ',
       phone: ' ',
       address: 'Rua Principal',
       description: 'Agenda premium',
       whatsapp: '5585999999999',
-      instagramUrl: 'https://instagram.com/gestao',
+      instagramUrl: 'https://instagram.com/gestão',
       logoUrl: 'https://cdn.example.com/logo.png',
       coverImageUrl: 'https://cdn.example.com/cover.jpg',
       primaryColor: '#f59e0b',
@@ -1142,12 +1142,12 @@ describe('barbershop repository local fallback', () => {
       businessHours: DEFAULT_BARBERSHOP_BUSINESS_HOURS,
       slotStepMinutes: DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES
     })).toEqual({
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       phone: null,
       address: 'Rua Principal',
       description: 'Agenda premium',
       whatsapp: '5585999999999',
-      instagram_url: 'https://instagram.com/gestao',
+      instagram_url: 'https://instagram.com/gestão',
       logo_url: 'https://cdn.example.com/logo.png',
       cover_image_url: 'https://cdn.example.com/cover.jpg',
       primary_color: '#f59e0b',
@@ -1280,14 +1280,14 @@ describe('barbershop repository local fallback', () => {
     const single = vi.fn().mockResolvedValue({
       data: {
         id: 'barbershop-1',
-        name: 'Gestao Maxima',
+        name: 'Gestão Máxima',
         slug: 'gestao-maxima',
         phone: null,
         address: 'Rua Principal',
         logo_url: 'https://cdn.example.com/logo.png',
         cover_image_url: 'https://cdn.example.com/cover.jpg',
         description: 'Agenda premium',
-        instagram_url: 'https://instagram.com/gestao',
+        instagram_url: 'https://instagram.com/gestão',
         whatsapp: '5585999999999',
         primary_color: '#f59e0b',
         secondary_color: '#0ea5e9',
@@ -1313,12 +1313,12 @@ describe('barbershop repository local fallback', () => {
     const { updateCurrentBarbershopBranding } = await import('../../services/barbershopRepository');
 
     await expect(updateCurrentBarbershopBranding('barbershop-1', {
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       phone: '',
       address: 'Rua Principal',
       description: 'Agenda premium',
       whatsapp: '5585999999999',
-      instagramUrl: 'https://instagram.com/gestao',
+      instagramUrl: 'https://instagram.com/gestão',
       logoUrl: 'https://cdn.example.com/logo.png',
       coverImageUrl: 'https://cdn.example.com/cover.jpg',
       primaryColor: '#f59e0b',
@@ -1334,12 +1334,12 @@ describe('barbershop repository local fallback', () => {
 
     expect(from).toHaveBeenCalledWith('barbershops');
     expect(update).toHaveBeenCalledWith({
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       phone: null,
       address: 'Rua Principal',
       description: 'Agenda premium',
       whatsapp: '5585999999999',
-      instagram_url: 'https://instagram.com/gestao',
+      instagram_url: 'https://instagram.com/gestão',
       logo_url: 'https://cdn.example.com/logo.png',
       cover_image_url: 'https://cdn.example.com/cover.jpg',
       primary_color: '#f59e0b',

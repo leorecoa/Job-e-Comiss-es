@@ -46,8 +46,8 @@ export const AuthCallbackScreen: React.FC<AuthCallbackScreenProps> = ({ loading,
       <AuthLayout>
         <Surface>
           <EmptyState
-            title="Nao foi possivel confirmar seu email"
-            description="O link pode ter expirado ou ja ter sido utilizado. Tente entrar ou solicite um novo email de confirmacao."
+            title="Não foi possível confirmar seu email"
+            description="O link pode ter expirado ou já ter sido utilizado. Tente entrar ou solicite um novo email de confirmação."
             action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/')}>Voltar ao login</Button>}
           />
         </Surface>
@@ -57,7 +57,7 @@ export const AuthCallbackScreen: React.FC<AuthCallbackScreenProps> = ({ loading,
 
   return (
     <AuthLayout>
-      <Surface><LoadingState title="Confirmacao concluida" description="Redirecionando para seu espaco de trabalho." /></Surface>
+      <Surface><LoadingState title="Confirmação concluída" description="Redirecionando para seu espaço de trabalho." /></Surface>
     </AuthLayout>
   );
 };

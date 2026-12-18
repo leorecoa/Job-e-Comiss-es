@@ -132,11 +132,11 @@ export const createBarber = async ({ name, barbershopId, active = true }: Create
   assertOperationalSupabase();
 
   if (!barbershopId) {
-    throw new Error('Barbearia nao encontrada para criar barbeiro.');
+    throw new Error('Barbearia não encontrada para criar barbeiro.');
   }
 
   if (!isUuid(barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para cadastrar barbeiro.');
+    throw new Error('Sua conta não possui uma barbearia válida para cadastrar barbeiro.');
   }
 
   const { data, error } = await supabase
@@ -166,7 +166,7 @@ export const updateBarber = async (
   barbershopId?: string
 ): Promise<BarberOption> => {
   if (!barberId.trim()) {
-    throw new Error('Barbeiro nao encontrado.');
+    throw new Error('Barbeiro não encontrado.');
   }
 
   const normalizedName = typeof patch.name === 'string' ? patch.name.trim() : undefined;
@@ -188,13 +188,13 @@ export const updateBarber = async (
     ));
     writeLocalBarbers(next);
     const updated = next.find((barber) => barber.id === barberId);
-    if (!updated) throw new Error('Barbeiro nao encontrado.');
+    if (!updated) throw new Error('Barbeiro não encontrado.');
     return updated;
   }
   assertOperationalSupabase();
 
   if (barbershopId && !isUuid(barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para atualizar barbeiro.');
+    throw new Error('Sua conta não possui uma barbearia válida para atualizar barbeiro.');
   }
 
   let query = supabase
@@ -267,7 +267,7 @@ export const removeBarber = async (
   barbershopId?: string
 ): Promise<RemoveBarberResult> => {
   if (!barberId.trim()) {
-    throw new Error('Barbeiro nao encontrado.');
+    throw new Error('Barbeiro não encontrado.');
   }
 
   if (shouldUseLocalFallback) {
@@ -296,11 +296,11 @@ export const removeBarber = async (
   assertOperationalSupabase();
 
   if (!barbershopId) {
-    throw new Error('Barbearia nao encontrada para remover barbeiro.');
+    throw new Error('Barbearia não encontrada para remover barbeiro.');
   }
 
   if (!isUuid(barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para remover barbeiro.');
+    throw new Error('Sua conta não possui uma barbearia válida para remover barbeiro.');
   }
 
   const appointmentsCount = await countAppointmentsForBarber(barberId, barbershopId);

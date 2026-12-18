@@ -21,7 +21,7 @@ type ErrorLike = {
 
 const PUBLIC_CODE_PATTERN = /(PUBLIC_APPOINTMENT_[A-Z_]+|FINANCIAL_COMPLETION_[A-Z_]+|OWNER_ONBOARDING_[A-Z_]+|APPOINTMENT_ACTIVE_SLOT_CONFLICT)/;
 const SENSITIVE_TEXT_PATTERN = /(bearer\s+[a-z0-9._~+/=-]+|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\b(?:\+?\d[\s().-]*){8,}\b|(?:access_token|refresh_token|authorization|apikey|client_name|client_phone|telefone|e-?mail|notes?)\s*[:=]\s*[^\s,;]+)/gi;
-const FALLBACK_RELEASE = 'job-e-comissoes@unversioned';
+const FALLBACK_RELEASE = 'job-e-comissões@unversioned';
 
 let initialized = false;
 
@@ -106,15 +106,15 @@ export const isExpectedOperationalError = (error: unknown): boolean => {
   return [
     'selecione um',
     'informe seu',
-    'confira os dados obrigatorios',
-    'indisponivel para agendamento',
-    'horario invalido',
+    'confira os dados obrigatórios',
+    'indisponível para agendamento',
+    'horário inválido',
     'acabou de ser reservado',
     'aguarde um minuto antes de tentar agendar novamente',
     'agendamentos futuros ativos nesta barbearia',
-    'barbearia nao encontrada ou indisponivel',
-    'barbeiro invalido para esta barbearia',
-    'servico invalido para esta barbearia',
+    'barbearia não encontrada ou indisponível',
+    'barbeiro inválido para esta barbearia',
+    'serviço inválido para esta barbearia',
     'whatsapp deve ter'
   ].some((expected) => message.includes(expected));
 };

@@ -251,7 +251,7 @@ describe('public booking tenant isolation repositories', () => {
   });
 
   it('rejects public slot lookup with an empty slug before the proxy', async () => {
-    await expect(listPublicAppointmentSlots('   ')).rejects.toThrow('Barbearia nao encontrada ou indisponivel.');
+    await expect(listPublicAppointmentSlots('   ')).rejects.toThrow('Barbearia não encontrada ou indisponível.');
 
     expect(fetch).not.toHaveBeenCalled();
     expect(supabaseMock.from).not.toHaveBeenCalled();
@@ -282,13 +282,13 @@ describe('public booking tenant isolation repositories', () => {
   });
 
   it.each([
-    ['PUBLIC_APPOINTMENT_INVALID_TENANT', 'Barbearia nao encontrada ou indisponivel.'],
-    ['PUBLIC_APPOINTMENT_INVALID_BARBER', 'Barbeiro invalido para esta barbearia.'],
-    ['PUBLIC_APPOINTMENT_INACTIVE_BARBER', 'Barbeiro indisponivel para agendamento.'],
-    ['PUBLIC_APPOINTMENT_INVALID_SERVICE', 'Servico invalido para esta barbearia.'],
-    ['PUBLIC_APPOINTMENT_INACTIVE_SERVICE', 'Servico indisponivel para agendamento.'],
-    ['PUBLIC_APPOINTMENT_INVALID_INPUT', 'Confira os dados obrigatorios do agendamento.'],
-    ['PUBLIC_APPOINTMENT_INVALID_TIME', 'Horario invalido para este servico.'],
+    ['PUBLIC_APPOINTMENT_INVALID_TENANT', 'Barbearia não encontrada ou indisponível.'],
+    ['PUBLIC_APPOINTMENT_INVALID_BARBER', 'Barbeiro inválido para esta barbearia.'],
+    ['PUBLIC_APPOINTMENT_INACTIVE_BARBER', 'Barbeiro indisponível para agendamento.'],
+    ['PUBLIC_APPOINTMENT_INVALID_SERVICE', 'Serviço inválido para esta barbearia.'],
+    ['PUBLIC_APPOINTMENT_INACTIVE_SERVICE', 'Serviço indisponível para agendamento.'],
+    ['PUBLIC_APPOINTMENT_INVALID_INPUT', 'Confira os dados obrigatórios do agendamento.'],
+    ['PUBLIC_APPOINTMENT_INVALID_TIME', 'Horário inválido para este serviço.'],
     ['PUBLIC_APPOINTMENT_RATE_LIMITED', PUBLIC_BOOKING_RATE_LIMIT_MESSAGE],
     ['PUBLIC_APPOINTMENT_ACTIVE_LIMIT', PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE]
   ])('maps tenant-scoped RPC error %s without direct appointment INSERT', async (rpcCode, expectedMessage) => {
@@ -398,7 +398,7 @@ describe('public booking tenant isolation repositories', () => {
   it.each([
     [{ clientName: '   ' }, 'Informe seu nome.'],
     [{ clientPhone: '1234' }, 'O WhatsApp deve ter 10 ou 11 digitos.'],
-    [{ startAt: '2026-06-22T15:45:00.000Z', endAt: '2026-06-22T15:00:00.000Z' }, 'O horario final precisa ser maior que o horario inicial.']
+    [{ startAt: '2026-06-22T15:45:00.000Z', endAt: '2026-06-22T15:00:00.000Z' }, 'O horário final precisa ser maior que o horário inicial.']
   ] as const)('preserves input validation before contacting the writer: %j', async (overrides, message) => {
     mockOwnerWriter();
     await expect(createAppointment(makeAppointment(overrides), [])).rejects.toThrow(message);

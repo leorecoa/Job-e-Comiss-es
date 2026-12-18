@@ -376,47 +376,47 @@ export const validatePublicBookingInput = (
     ? context.services?.find((service) => service.id === input.service?.id)
     : undefined;
 
-  if (!input.barbershopId) errors.push('Barbearia nao encontrada ou indisponivel.');
+  if (!input.barbershopId) errors.push('Barbearia não encontrada ou indisponível.');
   if (!input.barberId) {
     errors.push('Selecione um barbeiro.');
   } else if (context.barbers && !selectedBarber) {
-    errors.push('O barbeiro selecionado nao pertence a esta barbearia.');
+    errors.push('O barbeiro selecionado não pertence a esta barbearia.');
   } else if (selectedBarber?.barbershopId && selectedBarber.barbershopId !== input.barbershopId) {
-    errors.push('O barbeiro selecionado nao pertence a esta barbearia.');
+    errors.push('O barbeiro selecionado não pertence a esta barbearia.');
   } else if (selectedBarber?.active === false) {
-    errors.push('O barbeiro selecionado esta inativo.');
+    errors.push('O barbeiro selecionado está inativo.');
   }
 
   if (!input.service?.id) {
-    errors.push('Selecione um servico.');
+    errors.push('Selecione um serviço.');
   } else if (context.services && !selectedService) {
-    errors.push('O servico selecionado nao pertence a esta barbearia.');
+    errors.push('O serviço selecionado não pertence a esta barbearia.');
   } else if (selectedService?.barbershopId && selectedService.barbershopId !== input.barbershopId) {
-    errors.push('O servico selecionado nao pertence a esta barbearia.');
+    errors.push('O serviço selecionado não pertence a esta barbearia.');
   } else if (selectedService?.active === false) {
-    errors.push('O servico selecionado esta inativo.');
+    errors.push('O serviço selecionado está inativo.');
   }
 
   if (!input.barberName) errors.push('Escolha um barbeiro.');
-  if (!input.service) errors.push('Escolha um servico.');
+  if (!input.service) errors.push('Escolha um serviço.');
 
   if (!input.selectedSlot) {
-    errors.push('Escolha um horario disponivel.');
+    errors.push('Escolha um horário disponível.');
   } else {
     const startAt = input.selectedSlot.startAt;
     const endAt = input.selectedSlot.endAt;
 
     if (!isValidIsoDateTime(startAt)) {
-      errors.push('Horario inicial invalido.');
+      errors.push('Horário inicial inválido.');
     }
 
     if (!isValidIsoDateTime(endAt)) {
-      errors.push('Horario final invalido.');
+      errors.push('Horário final inválido.');
     }
 
     if (isValidIsoDateTime(startAt) && isValidIsoDateTime(endAt)) {
       if (new Date(endAt).getTime() <= new Date(startAt).getTime()) {
-        errors.push('O horario final precisa ser maior que o horario inicial.');
+        errors.push('O horário final precisa ser maior que o horário inicial.');
       }
     }
 
@@ -428,7 +428,7 @@ export const validatePublicBookingInput = (
       ));
 
       if (!hasMatchingSlot) {
-        errors.push('Escolha um horario disponivel.');
+        errors.push('Escolha um horário disponível.');
       }
     }
   }
@@ -438,11 +438,11 @@ export const validatePublicBookingInput = (
   } else if (clientName.length < PUBLIC_BOOKING_NAME_MIN_LENGTH) {
     errors.push(`Informe pelo menos ${PUBLIC_BOOKING_NAME_MIN_LENGTH} caracteres no nome.`);
   } else if (clientName.length > PUBLIC_BOOKING_NAME_MAX_LENGTH) {
-    errors.push(`O nome deve ter no maximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
+    errors.push(`O nome deve ter no máximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
   }
 
   if (!clientPhone || !phoneDigits) {
-    errors.push('Informe um WhatsApp valido com DDD.');
+    errors.push('Informe um WhatsApp válido com DDD.');
   } else if (
     phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS
     || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS
@@ -451,7 +451,7 @@ export const validatePublicBookingInput = (
   }
 
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    errors.push(`As observacoes devem ter no maximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    errors.push(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   if (input.selectedSlot && input.barberId) {
@@ -482,27 +482,27 @@ export const createPublicAppointment = (
   const notes = trimPublicBookingText(input.notes);
   const phoneDigits = normalizePhoneDigits(input.clientPhone);
 
-  if (!input.barbershopId) throw new Error('Barbearia nao encontrada ou indisponivel.');
+  if (!input.barbershopId) throw new Error('Barbearia não encontrada ou indisponível.');
   if (!input.barberId) throw new Error('Selecione um barbeiro.');
-  if (!input.service?.id) throw new Error('Selecione um servico.');
-  if (!input.selectedSlot) throw new Error('Selecione um horario.');
+  if (!input.service?.id) throw new Error('Selecione um serviço.');
+  if (!input.selectedSlot) throw new Error('Selecione um horário.');
   if (!clientName) throw new Error('Informe seu nome.');
   if (clientName.length < PUBLIC_BOOKING_NAME_MIN_LENGTH) {
     throw new Error(`Informe pelo menos ${PUBLIC_BOOKING_NAME_MIN_LENGTH} caracteres no nome.`);
   }
   if (clientName.length > PUBLIC_BOOKING_NAME_MAX_LENGTH) {
-    throw new Error(`O nome deve ter no maximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
+    throw new Error(`O nome deve ter no máximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
   }
   if (!phoneDigits || phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS) {
     throw new Error(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} digitos.`);
   }
-  if (!isValidIsoDateTime(input.selectedSlot.startAt)) throw new Error('Horario inicial invalido.');
-  if (!isValidIsoDateTime(input.selectedSlot.endAt)) throw new Error('Horario final invalido.');
+  if (!isValidIsoDateTime(input.selectedSlot.startAt)) throw new Error('Horário inicial inválido.');
+  if (!isValidIsoDateTime(input.selectedSlot.endAt)) throw new Error('Horário final inválido.');
   if (new Date(input.selectedSlot.endAt).getTime() <= new Date(input.selectedSlot.startAt).getTime()) {
-    throw new Error('O horario final precisa ser maior que o horario inicial.');
+    throw new Error('O horário final precisa ser maior que o horário inicial.');
   }
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    throw new Error(`As observacoes devem ter no maximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    throw new Error(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   const timestamp = now.toISOString();
@@ -534,7 +534,7 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   const notes = trimPublicBookingText(appointment.notes);
 
   if (!appointment.barbershopId?.trim()) {
-    errors.push('Barbearia nao encontrada ou indisponivel.');
+    errors.push('Barbearia não encontrada ou indisponível.');
   }
 
   if (!appointment.barberId?.trim()) {
@@ -542,7 +542,7 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   }
 
   if (!appointment.serviceId?.trim()) {
-    errors.push('Selecione um servico.');
+    errors.push('Selecione um serviço.');
   }
 
   if (!clientName) {
@@ -550,11 +550,11 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   } else if (clientName.length < PUBLIC_BOOKING_NAME_MIN_LENGTH) {
     errors.push(`Informe pelo menos ${PUBLIC_BOOKING_NAME_MIN_LENGTH} caracteres no nome.`);
   } else if (clientName.length > PUBLIC_BOOKING_NAME_MAX_LENGTH) {
-    errors.push(`O nome deve ter no maximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
+    errors.push(`O nome deve ter no máximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
   }
 
   if (!phoneDigits) {
-    errors.push('Informe um WhatsApp valido com DDD.');
+    errors.push('Informe um WhatsApp válido com DDD.');
   } else if (
     phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS
     || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS
@@ -563,21 +563,21 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   }
 
   if (!isValidIsoDateTime(appointment.startAt)) {
-    errors.push('Horario inicial invalido.');
+    errors.push('Horário inicial inválido.');
   }
 
   if (!isValidIsoDateTime(appointment.endAt)) {
-    errors.push('Horario final invalido.');
+    errors.push('Horário final inválido.');
   }
 
   if (isValidIsoDateTime(appointment.startAt) && isValidIsoDateTime(appointment.endAt)) {
     if (new Date(appointment.endAt).getTime() <= new Date(appointment.startAt).getTime()) {
-      errors.push('O horario final precisa ser maior que o horario inicial.');
+      errors.push('O horário final precisa ser maior que o horário inicial.');
     }
   }
 
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    errors.push(`As observacoes devem ter no maximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    errors.push(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   return errors;
@@ -595,7 +595,7 @@ export const buildWhatsAppLink = (appointment: Appointment): string | null => {
     minute: '2-digit'
   });
 
-  const message = `Ola, ${appointment.clientName}. Seu horario com ${appointment.barberName} esta agendado para ${date} as ${time}. Servico: ${appointment.serviceType}.`;
+  const message = `Olá, ${appointment.clientName}. Seu horário com ${appointment.barberName} está agendado para ${date} às ${time}. Serviço: ${appointment.serviceType}.`;
 
   return `https://wa.me/55${digits}?text=${encodeURIComponent(message)}`;
 };

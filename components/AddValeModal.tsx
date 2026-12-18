@@ -100,7 +100,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({ isOpen, onClose, onA
           </div>
 
           <div>
-            <label className="ui-label block mb-1">Descricao (Opcional)</label>
+            <label className="ui-label block mb-1">Descrição (Opcional)</label>
             <input
               type="text"
               value={description}

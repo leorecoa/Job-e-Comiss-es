@@ -3,7 +3,7 @@
  *
  * Espelha a regra do banco em
  * supabase/migrations/20260809004300_billing_foundation.sql
- * (private.effective_subscription_status). O banco é a autoridade; esta cópia
+ * (private.effective_subscription_status). O banco é a autoridade; está cópia
  * serve para a interface mostrar o mesmo estado sem nova consulta.
  *
  * Planos aprovados: Essencial R$ 49,90/mês (1–2 barbeiros), Equipe

@@ -68,7 +68,7 @@ describe('tenant commercial repository', () => {
     } });
     const error = await getTenantCommercialState().catch(error => error);
     expect(error).toBeInstanceOf(OperationalError);
-    expect(error).toMatchObject({ publicCode: 'TENANT_COMMERCIAL_STATE_FORBIDDEN', message: 'Sua sessao nao pode consultar o estado comercial.' });
+    expect(error).toMatchObject({ publicCode: 'TENANT_COMMERCIAL_STATE_FORBIDDEN', message: 'Sua sessão não pode consultar o estado comercial.' });
     expect(error).not.toHaveProperty('details'); expect(error).not.toHaveProperty('hint');
   });
   it.each(['response', 'rejection'])('sanitizes %s failures without success or fallback', async mode => {
@@ -77,7 +77,7 @@ describe('tenant commercial repository', () => {
     else mocks.rpc.mockRejectedValue(new Error(raw.message));
     const error = await getTenantCommercialState().catch(error => error);
     expect(error).toBeInstanceOf(OperationalError);
-    expect(error.message).toBe('Estado comercial indisponivel. Tente novamente.');
+    expect(error.message).toBe('Estado comercial indisponível. Tente novamente.');
     expect(error.publicCode).toBeUndefined();
     expect(JSON.stringify(error)).not.toContain('private');
     expect(error).not.toHaveProperty('cause');

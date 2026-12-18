@@ -55,7 +55,7 @@ describe('daily scheduling workspace', () => {
     ]);
 
     expect(html.indexOf('Cliente scheduled')).toBeLessThan(html.indexOf('Cliente confirmed'));
-    for (const action of ['Editar', 'Confirmar', 'Concluir', 'Nao veio', 'Cancelar']) {
+    for (const action of ['Editar', 'Confirmar', 'Concluir', 'Não veio', 'Cancelar']) {
       expect(html).toContain(action);
     }
   });

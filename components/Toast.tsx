@@ -57,7 +57,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onRemove: (id: string) => void 
     `}>
       {getIcon()}
       <p className="flex-1 text-sm font-medium">{toast.message}</p>
-      <button onClick={() => onRemove(toast.id)} className="ui-toast-close" aria-label="Fechar notificacao">
+      <button onClick={() => onRemove(toast.id)} className="ui-toast-close" aria-label="Fechar notificação">
         <X size={16} />
       </button>
     </div>
