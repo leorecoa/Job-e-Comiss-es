@@ -21,7 +21,8 @@ import { describe, expect, it } from 'vitest';
  * O isolamento em tempo de execução continua provado pelos pgTAP em
  * supabase/tests/ (tenant_isolation, platform_admin, platform_support,
  * billing_webhook_robustness), executados com `npm run test:db` contra
- * banco local/staging — fora da CI atual (ver docs/checklist-producao.md).
+ * banco local/staging — fora da CI atual (ver docs/checklist-producao.md,
+ * seção de riscos restantes).
  */
 
 const read = (path: string) =>
