@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { CheckCircle2, CircleAlert, Copy, ExternalLink, Link2, Package, Scissors, Store } from 'lucide-react';
+import { CheckCircle2, CircleAlert, Copy, ExternalLink, Link2, MessageCircle, Package, Scissors, Store } from 'lucide-react';
 import { BarberOption, Barbershop, Service } from '../types';
 import { AuthSession, AppRole } from '../services/authRepository';
 import { getBarbershopPublicBookingPath } from '../services/barbershopRepository';
@@ -16,6 +16,9 @@ export type OwnerSetupChecklistState = {
   ready: boolean;
   issues: string[];
   publicBookingPath: string | null;
+  completedCount: number;
+  totalCount: number;
+  progressPercent: number;
   items: Array<{
     key:
       | 'barbershop-loaded'
@@ -184,12 +187,22 @@ export const getOwnerSetupChecklistState = ({
       }
     });
 
+  const completedCount = items.filter((item) => item.complete).length;
   return {
     ready: issues.length === 0,
     issues,
     publicBookingPath,
+    completedCount,
+    totalCount: items.length,
+    progressPercent: items.length === 0 ? 100 : Math.round((completedCount / items.length) * 100),
     items
   };
+};
+
+/** Link de compartilhamento do agendamento pelo WhatsApp (publicação). */
+export const getChecklistWhatsAppShareHref = (barbershopName: string, bookingUrl: string): string => {
+  const text = `Olá! Agora você pode agendar seu horário na ${barbershopName} pelo link: ${bookingUrl}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
 };
 
 export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
@@ -245,6 +258,25 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
         </div>
       </div>
 
+      <div className="mb-5">
+        <p className="text-sm font-bold text-foreground">
+          {checklist.completedCount} de {checklist.totalCount} etapas concluídas ({checklist.progressPercent}%)
+        </p>
+        <div
+          role="progressbar"
+          aria-label="Progresso da configuração inicial"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={checklist.progressPercent}
+          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-border,#3a352c)]"
+        >
+          <div
+            className="h-full rounded-full bg-[var(--color-gold,#c9a227)]"
+            style={{ width: `${checklist.progressPercent}%` }}
+          />
+        </div>
+      </div>
+
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {checklist.items.map((item) => (
           <div
@@ -270,6 +302,11 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
             <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{item.description}</p>
             {!item.complete && (
               <p className="ui-owner-pending-copy mt-2 text-xs leading-relaxed">{item.nextStep}</p>
+            )}
+            {!item.complete && item.actionHref && item.actionLabel && (
+              <a href={item.actionHref} className="ui-button ui-button-secondary mt-3">
+                {item.actionLabel}
+              </a>
             )}
           </div>
         ))}
@@ -318,6 +355,22 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
               <Copy size={14} />
               Copiar link
             </button>
+            {checklist.ready && barbershop && (
+              <a
+                href={getChecklistWhatsAppShareHref(
+                  barbershop.name,
+                  typeof window !== 'undefined'
+                    ? new URL(checklist.publicBookingPath, window.location.origin).href
+                    : checklist.publicBookingPath
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="ui-button ui-button-secondary"
+              >
+                <MessageCircle size={14} />
+                Publicar no WhatsApp
+              </a>
+            )}
           </div>
           {copyFeedback && (
             <p className="mt-2 text-xs text-muted-foreground">{copyFeedback}</p>
