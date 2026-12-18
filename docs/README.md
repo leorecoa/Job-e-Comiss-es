@@ -20,6 +20,7 @@
 - [billing-foundation.md](billing-foundation.md) — modelo de dados e estados da assinatura (`commercial_plans`, `tenant_subscriptions`).
 - [commercial-access-policy.md](commercial-access-policy.md) — política de acesso comercial e estados da assinatura.
 - [tenant-plan-foundation.md](tenant-plan-foundation.md) — fundação de planos por tenant.
+- [super-admin.md](super-admin.md) — painel global do dono do SaaS (fase 3): permissão, MRR, auditoria e como ativar.
 
 ## Arquitetura, segurança e deploy
 
