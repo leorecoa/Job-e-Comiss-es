@@ -53,4 +53,39 @@ describe('owner dashboard shell', () => {
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('Clientes');
   });
+
+  it('renders the five-item bottom navigation, avatar initials and topbar logout', () => {
+    const bottomItems = [
+      { id: 'today', label: 'Hoje', description: 'Resumo', icon: <Calendar /> },
+      { id: 'appointments', label: 'Agenda', description: 'Operação do dia', icon: <Calendar /> },
+      { id: 'clients', label: 'Clientes', description: 'Histórico', icon: <Users /> },
+      { id: 'sales', label: 'Vendas', description: 'Período', icon: <Calendar /> },
+      { id: 'commissions', label: 'Comissões', description: 'Equipe', icon: <Users /> }
+    ];
+    const html = renderToStaticMarkup(
+      <DashboardShell
+        barbershopName="Barbearia"
+        userName="Leo Silva"
+        roleLabel="OWNER"
+        activeItemId="appointments"
+        items={items}
+        bottomItems={bottomItems}
+        activeBottomItemId="sales"
+        onNavigate={vi.fn()}
+        onLogout={vi.fn()}
+      >
+        <p>Conteúdo</p>
+      </DashboardShell>
+    );
+
+    expect(html).toContain('aria-label="Navegação principal"');
+    for (const label of ['Hoje', 'Agenda', 'Clientes', 'Vendas', 'Comissões']) {
+      expect(html).toContain(label);
+    }
+    expect(html).toContain('ui-dashboard-bottom-item');
+    expect(html).toContain('LS');
+    expect(html).toContain('aria-label="Sair da conta"');
+    expect(html).toContain('aria-label="Recolher navegação"');
+    expect(html).toContain('aria-expanded="true"');
+  });
 });

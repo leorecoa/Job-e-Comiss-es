@@ -1755,6 +1755,10 @@ test.describe('owner operational dashboard e2e', () => {
     const desktopNavigation = page.getByRole('navigation', { name: 'Seções do painel', exact: true });
     await expect(page.getByRole('main')).toBeVisible();
     await expect(desktopNavigation.getByRole('button', { name: 'Agenda' })).toHaveAttribute('aria-current', 'page');
+    await page.getByRole('button', { name: 'Recolher navegação' }).click();
+    await expect(page.getByRole('button', { name: 'Expandir navegação' })).toHaveAttribute('aria-expanded', 'false');
+    await page.getByRole('button', { name: 'Expandir navegação' }).click();
+    await expect(page.getByRole('button', { name: 'Recolher navegação' })).toBeVisible();
     await desktopNavigation.getByRole('button', { name: 'Clientes' }).click();
     await expect(page.getByRole('heading', { name: 'Clientes', exact: true })).toBeVisible();
     await expect(desktopNavigation.getByRole('button', { name: 'Clientes' })).toHaveAttribute('aria-current', 'page');
@@ -1785,6 +1789,20 @@ test.describe('owner operational dashboard e2e', () => {
     await page.keyboard.press('Escape');
     await expect(mobileNavigation).toBeHidden();
     await expect(page.getByRole('button', { name: 'Abrir navegação' })).toBeFocused();
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const bottomNavigation = page.getByRole('navigation', { name: 'Navegação principal', exact: true });
+    await expect(bottomNavigation).toBeVisible();
+    for (const label of ['Hoje', 'Agenda', 'Clientes', 'Vendas', 'Comissões']) {
+      await expect(bottomNavigation.getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
+    await bottomNavigation.getByRole('button', { name: 'Hoje', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Hoje', exact: true })).toBeVisible();
+    await expect(bottomNavigation.getByRole('button', { name: 'Hoje', exact: true })).toHaveAttribute('aria-current', 'page');
+    await bottomNavigation.getByRole('button', { name: 'Vendas', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible();
+    await bottomNavigation.getByRole('button', { name: 'Comissões', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Comissões', exact: true })).toBeVisible();
 
     await page.setViewportSize({ width: 195, height: 422 });
     const zoomDimensions = await page.evaluate(() => ({

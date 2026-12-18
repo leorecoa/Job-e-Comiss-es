@@ -13,6 +13,8 @@ export type { CardProps, SurfaceProps } from './ui/Card';
 export { Skeleton } from './ui/Skeleton';
 export type { SkeletonProps, SkeletonVariant } from './ui/Skeleton';
 export { EmptyState } from './ui/EmptyState';
+export { Avatar, getAvatarInitials } from './ui/Avatar';
+export type { AvatarProps, AvatarSize } from './ui/Avatar';
 export type { EmptyStateProps } from './ui/EmptyState';
 
 export interface PageHeaderProps extends React.HTMLAttributes<HTMLElement> {
