@@ -1,0 +1,90 @@
+import React from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { TURNSTILE_SITE_KEY } from '../../hooks/useTurnstile';
+import type { PublicBookingState } from '../../hooks/usePublicBooking';
+import { SummaryRow } from './PublicBookingUi';
+
+/**
+ * Honeypot sempre montado, Turnstile só na confirmação, rodapé fixo com
+ * Voltar/Continuar e o único botão de enviar, e o resumo lateral.
+ */
+
+export const PublicBookingFooter: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
+  const {
+    website,
+    setWebsite,
+    bookingStep,
+    turnstileContainerRef,
+    stickySummary,
+    goToBookingStep,
+    canContinueStep,
+    primaryActionStyle,
+    isSubmitDisabled,
+    isSubmitting
+  } = booking;
+  return (
+    <>
+{/* Campo-armadilha anti-robô: invisível para pessoas, fora da tela e fora da navegação por teclado. */}
+<div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '1px', height: '1px', overflow: 'hidden' }}>
+  <label>
+    Website
+    <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" />
+  </label>
+</div>
+
+{bookingStep === 3 && TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
+
+{/* Rodapé fixo no celular: resumo + Voltar/Continuar por etapa e,
+    na confirmação, o único botão de enviar do formulário (sem
+    duplicar envio). Honeypot fica sempre montado acima; o
+    Turnstile só monta nesta etapa final. No desktop o rodapé
+    volta ao fluxo do formulário. */}
+<div className="ui-public-booking-footer fixed inset-x-0 bottom-0 z-40 lg:static">
+  <div className="mx-auto flex w-full max-w-5xl items-center gap-2 sm:gap-3 lg:max-w-none">
+    <div className="min-w-0 flex-1 lg:hidden" aria-live="polite">
+      <p className="truncate text-sm font-bold text-foreground">{stickySummary.title}</p>
+      <p className="truncate text-xs text-muted-foreground">{stickySummary.detail}</p>
+    </div>
+    {bookingStep > 0 && (
+      <button type="button" onClick={() => goToBookingStep(bookingStep - 1)} className="ui-button ui-button-secondary min-h-11 shrink-0">
+        <ArrowLeft size={16} aria-hidden="true" /> Voltar
+      </button>
+    )}
+    {bookingStep < 3 ? (
+      <button type="button" disabled={!canContinueStep} onClick={() => goToBookingStep(bookingStep + 1)} style={primaryActionStyle} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-2xl px-5 py-3 font-bold text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1 lg:justify-center">
+        Continuar <ArrowRight size={16} aria-hidden="true" />
+      </button>
+    ) : (
+      <button type="submit" disabled={isSubmitDisabled} style={primaryActionStyle} className="min-h-11 shrink-0 rounded-2xl px-5 py-3 font-bold text-black shadow-lg disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1">
+        {isSubmitting ? 'Confirmando...' : 'Reservar horário'}
+      </button>
+    )}
+  </div>
+</div>
+    </>
+  );
+};
+
+export const PublicBookingSummaryAside: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
+  const { selectedBarber, selectedService, selectedSlot, bookingSummary, selectedDateTimeLabel, contactLinks } = booking;
+  return (
+    <>
+<aside aria-label="Resumo da reserva" className="ui-surface rounded-3xl p-4 lg:sticky lg:top-5">
+  <h2 className="font-display text-lg font-bold mb-3">Sua reserva</h2>
+  {!selectedBarber && !selectedService && !selectedSlot && (
+    <p className="text-sm text-muted-foreground">Escolha profissional, serviço e horário para montar sua reserva.</p>
+  )}
+  <div className="space-y-2">
+    {selectedBarber && <SummaryRow label="Barbeiro" value={bookingSummary.barberName} />}
+    {selectedService && <>
+      <SummaryRow label="Serviço" value={bookingSummary.serviceName} />
+      <SummaryRow label="Valor" value={bookingSummary.serviceValue} />
+      <SummaryRow label="Duração" value={bookingSummary.duration} />
+    </>}
+    {selectedSlot && <SummaryRow label="Horário" value={selectedDateTimeLabel} highlight />}
+    {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
+  </div>
+</aside>
+    </>
+  );
+};

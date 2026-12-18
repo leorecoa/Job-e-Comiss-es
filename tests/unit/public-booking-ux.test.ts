@@ -163,7 +163,18 @@ describe('booking público: calendário e compartilhamento da confirmação', ()
 });
 
 describe('booking público: proteções anti-robô continuam presentes', () => {
-  const source = readFileSync(new URL('../../components/PublicBookingPage.tsx', import.meta.url), 'utf8');
+  // Etapa 6: a página foi dividida em hook, utils e componentes de etapa;
+  // as mesmas asserções de fonte leem o conjunto dos arquivos do fluxo.
+  const source = [
+    '../../components/PublicBookingPage.tsx',
+    '../../components/public-booking/PublicBookingChoiceSteps.tsx',
+    '../../components/public-booking/PublicBookingDateConfirmSteps.tsx',
+    '../../components/public-booking/PublicBookingFooter.tsx',
+    '../../components/public-booking/PublicBookingHeader.tsx',
+    '../../components/public-booking/PublicBookingStates.tsx',
+    '../../hooks/usePublicBooking.ts',
+    '../../hooks/useTurnstile.ts'
+  ].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8')).join('\n');
 
   it('mantém honeypot, tempo mínimo e Turnstile no envio', () => {
     // Campo-armadilha invisível, fora da navegação por teclado.
@@ -214,3 +225,4 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('formatBrazilianWhatsApp(e.target.value)');
   });
 });
+
