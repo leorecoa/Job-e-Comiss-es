@@ -472,7 +472,7 @@ test.describe('public booking /book/:slug', () => {
     await page.goto('/book/leo-do-leo');
     await continueBookingStep(page);
     await continueBookingStep(page);
-    await expect(page.getByRole('status')).toHaveText('Consultando horários...');
+    await expect(page.getByRole('status')).toHaveText('Consultando horários…');
     await expect(page.locator('.ui-booking-slot-skeleton')).toHaveCount(12);
     await expect.poll(() => Boolean(finish)).toBe(true);
     await finish!();
@@ -531,7 +531,7 @@ test.describe('public booking /book/:slug', () => {
     await continueBookingStep(page);
     await page.locator('input[type="date"]').fill('2030-01-08');
     await expect.poll(() => Boolean(releaseOld)).toBe(true);
-    await expect(page.getByRole('status')).toHaveText('Consultando horários...');
+    await expect(page.getByRole('status')).toHaveText('Consultando horários…');
     await page.locator('input[type="date"]').fill('2030-01-09');
     await expect(page.getByRole('button', { name: 'Escolher horário: 11:00', exact: true })).toBeVisible();
     await releaseOld!();
