@@ -165,7 +165,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
           <Button type="button" variant="secondary" onClick={props.onRefresh} disabled={loading}>
             Atualizar
           </Button>
-          <a className="ui-button ui-button-secondary" href="/">Voltar ao painel</a>
+          <a className="ui-button ui-button-secondary inline-flex items-center no-underline" href="/">Voltar ao painel</a>
         </div>
       </div>
       <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
