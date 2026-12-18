@@ -110,7 +110,7 @@ npm run dev
 
 Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–045**) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–046**) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
 
 ## Variáveis de ambiente
 
@@ -162,7 +162,7 @@ utils/                Funções puras e utilidades
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
-  migrations/         Migrações 001–045
+  migrations/         Migrações 001–046
   tests/              Testes SQL para staging
 scripts/              Validação portável e test:db
 docs/                 Documentação (índice em docs/README.md)

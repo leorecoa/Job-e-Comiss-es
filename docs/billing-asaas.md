@@ -17,6 +17,7 @@ já usa continua no grandfather (`unassigned`).
 | Testes com mocks | `tests/security/billing-asaas.test.ts`, `tests/security/billing-health.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
 | Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
 | Bloqueio suave interno + limite de barbeiros | `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql` |
+| Robustez do webhook (fase 2): pendente reprocessável + ordem | `supabase/migrations/20260809004600_billing_webhook_robustness.sql` (**preparada, aplicação remota pendente**) |
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
 barbearia do perfil → preço/limite/teste vêm de `commercial_plans` no banco
@@ -30,8 +31,22 @@ Webhook (token validado, cada evento aplicado uma única vez):
 
 - `PAYMENT_CONFIRMED` / `PAYMENT_RECEIVED` → `active` + novo período mensal;
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
-- `PAYMENT_DELETED` / `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
-  → `canceled` + dados mantidos por 30 dias.
+- `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
+  → `canceled` + dados mantidos por 30 dias;
+- `PAYMENT_DELETED` → registrado sem efeito (fase 2): excluir uma cobrança
+  não cancela a assinatura nem pausa a agenda.
+
+Robustez (fase 2, migração 046): evento que chega antes de a assinatura ser
+gravada fica **pendente** (`pending_unknown_subscription`), não é consumido
+como duplicado — é reaplicado automaticamente quando a assinatura é gravada
+e reprocessa a cada reenvio do Asaas (inclusive linhas antigas
+`ignored_unknown_subscription`). Evento antigo/fora de ordem não regride
+estado mais novo: vencimento com período já pago, vencimento durante teste
+vigente, pagamento de ciclo antigo com tolerância de ciclo mais novo e
+evento de assinatura antiga após reassinar viram `ignored_stale_event`, sem
+tocar no estado atual. Todo evento não casado gera alerta estruturado nos
+logs da Vercel (`BILLING_WEBHOOK_UNMATCHED`, só id/tipo/resultado/
+tentativas — sem payload, token ou dado pessoal).
 
 ## Passo a passo para o Leandro (sandbox primeiro)
 
@@ -43,7 +58,11 @@ Webhook (token validado, cada evento aplicado uma única vez):
 No painel do Supabase → **SQL Editor**, rode, nessa ordem, o conteúdo de
 `supabase/migrations/20260809004300_billing_foundation.sql`, depois o de
 `supabase/migrations/20260809004400_billing_asaas_integration.sql` e por
-fim o de `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql`.
+fim o de `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql`
+e, por último, o de
+`supabase/migrations/20260809004600_billing_webhook_robustness.sql` (fase 2:
+pendente reprocessável e guardas de ordem do webhook; o código já funciona
+antes dela, mas a correção completa só vale depois de aplicar).
 Sem isso, os endpoints de cobrança respondem indisponível e a tela de
 planos mostra o estado como indisponível — a agenda segue funcionando.
 
@@ -228,9 +247,13 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
    momento — o Asaas tenta de novo sozinho; se persistir, confira
    `billingRpcResponding` e se as migrações 043–045 estão aplicadas.
 6. **Assinatura correspondente:** o evento só aplica se existir assinatura
-   nossa com o mesmo id do Asaas. Pagamento de assinatura criada fora do
-   painel (direto no Asaas) é registrado como ignorado e não libera
-   barbearia nenhuma — assine sempre pela tela de planos.
+   nossa com o mesmo id do Asaas. Sem assinatura correspondente, ele fica
+   **pendente** no banco (com alerta `BILLING_WEBHOOK_UNMATCHED` nos logs da
+   Vercel) e reprocessa no reenvio ou quando a assinatura for gravada —
+   não libera barbearia nenhuma sozinho. Assinatura criada fora do painel
+   (direto no Asaas) fica pendente para sempre: assine sempre pela tela de
+   planos. Para conferir pendentes, no SQL Editor do Supabase:
+   `select event_id, event_type, attempts, last_seen_at from public.billing_webhook_events where result in ('pending_unknown_subscription','ignored_unknown_subscription') order by processed_at;`
 7. **Depois de corrigir:** no Asaas, reenvie o evento pelo histórico do
    webhook (ou aguarde a próxima tentativa) e confira na tela de planos
    o estado virar ativo/tolerância conforme o evento. Reenvio repetido

@@ -25,7 +25,7 @@
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — camadas, rotas, persistência, cobrança e limites atuais.
 - [security-model.md](security-model.md) — modelo de segurança e isolamento por tenant.
-- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–045.
+- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–046.
 - [decisions.md](decisions.md) — decisões registradas.
 - [dependency-audit.md](dependency-audit.md) — auditoria de dependências.
 - [performance-notes.md](performance-notes.md) — notas de performance.
@@ -57,7 +57,7 @@
 - [transactional-financial-completion.md](transactional-financial-completion.md) — conclusão financeira transacional.
 - [white-label-barbershop-settings.md](white-label-barbershop-settings.md) e [white-label-storage-upload.md](white-label-storage-upload.md) — white-label e upload de branding.
 
-Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–045 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
+Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–046 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
 
 ## Processo
 
