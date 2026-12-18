@@ -368,7 +368,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
       </div>
 
       {props.charges && props.charges.length > 0 && (
-        <div className="mt-8">
+        <div className="mt-8" aria-label="Histórico de cobranças">
           <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>
           <ul className="mt-3 divide-y divide-border border border-border">
             {props.charges.map((charge) => (
