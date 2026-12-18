@@ -12,8 +12,9 @@ já usa continua no grandfather (`unassigned`).
 | Cliente Asaas (só servidor) | `api/billing/_asaas.ts` |
 | Assinar / trocar plano / cancelar (dono autenticado) | `POST /api/billing/subscription` |
 | Webhook do Asaas (token + idempotente) | `POST /api/billing/webhook` |
+| Saúde da cobrança (só booleanos, dono autenticado) | `GET /api/billing/health` (`api/billing/health.ts`) |
 | RPCs `service_role` + registro de eventos | `supabase/migrations/20260809004400_billing_asaas_integration.sql` |
-| Testes com mocks | `tests/security/billing-asaas.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
+| Testes com mocks | `tests/security/billing-asaas.test.ts`, `tests/security/billing-health.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
 | Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
 | Bloqueio suave interno + limite de barbeiros | `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql` |
 
@@ -167,3 +168,70 @@ recusa cadastrar/reativar acima do limite com
 `BILLING_BARBER_LIMIT_EXCEEDED`. Barbearia sem assinatura (grandfather) e
 plano legado sem limite não têm trava, e editar barbeiro já ativo nunca
 trava.
+
+## Diagnóstico: saúde da cobrança e webhook (etapa 4)
+
+### `GET /api/billing/health`
+
+Endpoint somente de servidor, consultado pela tela **Gestão → Plano** com
+a sessão do dono. Sem sessão válida responde `401` e não mostra dado
+nenhum de configuração. Para o dono autenticado, responde só booleanos —
+valor de chave ou token nunca aparece:
+
+| Campo | Significado |
+| --- | --- |
+| `ready` | Cobrança pronta: chave válida + token do webhook + RPC respondendo |
+| `asaasApiKeyConfigured` | `ASAAS_API_KEY` existe na Vercel |
+| `asaasWebhookTokenConfigured` | `ASAAS_WEBHOOK_TOKEN` existe na Vercel |
+| `asaasEnvConfigured` / `asaasEnvValid` | `ASAAS_ENV` existe / é `sandbox` ou `production` |
+| `environment` | Ambiente efetivo (`sandbox` é o padrão quando `ASAAS_ENV` falta; `null` se inválido) |
+| `supabaseServerConfigured` | `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` existem no servidor |
+| `billingRpcResponding` | A RPC `billing_owner_context` respondeu (migrações 043–045 aplicadas) |
+
+HTTP `200` quando `ready` é verdadeiro e `503` quando falta configuração,
+com o mesmo corpo nos dois casos. Na tela de planos, `ready` falso vira o
+alerta humano "A cobrança ainda não está ativada por completo nesta
+barbearia… Nada foi cobrado e a agenda segue funcionando normalmente",
+dizendo em linguagem simples o que falta (chave de cobrança, confirmação
+automática de pagamento, ambiente válido ou ligação com o banco), sem
+nome de variável nem valor de segredo.
+
+### Se o pagamento não confirma (webhook não chega ou não aplica)
+
+Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
+
+1. **Saúde primeiro:** abra Gestão → Plano. Se aparecer o alerta de
+   cobrança não ativada, falta configuração no servidor: confira na
+   Vercel (Settings → Environment Variables, Production) que
+   `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e `ASAAS_ENV` existem **sem**
+   prefixo `VITE_`, e faça um novo deploy depois de qualquer troca —
+   variável nova só vale no deploy seguinte.
+2. **Ambiente certo:** `environment` precisa bater com a conta onde a
+   assinatura foi criada. Chave de sandbox (`$aact_hmlg_...`) com
+   `ASAAS_ENV=production` (ou o contrário) faz o Asaas recusar as
+   chamadas e o webhook nunca confirmar nada.
+3. **Webhook no painel do Asaas** (mesmo ambiente da chave):
+   Integrações → Webhooks → o webhook precisa estar **habilitado**, com
+   URL `https://SEU-DOMINIO/api/billing/webhook`, API versão 3, envio
+   sequencial e os eventos `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`,
+   `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `SUBSCRIPTION_DELETED` e
+   `SUBSCRIPTION_INACTIVATED` marcados.
+4. **Token igual dos dois lados:** o token gerado no webhook do Asaas é o
+   mesmo valor colado em `ASAAS_WEBHOOK_TOKEN` na Vercel. Token trocado
+   ou de outro ambiente = webhook responde `401` e nada é aplicado.
+   Sem token configurado na Vercel, responde `503` (fail-closed).
+   Em dúvida, gere um token novo no Asaas, cole na Vercel e faça deploy.
+5. **Logs de envio do Asaas:** no painel, abra o histórico do webhook e
+   veja o status de cada entrega. `200` = recebido (evento repetido é
+   ignorado por idempotência, sem mudar nada de novo); `401` = token
+   errado (passo 4); `503` = nosso servidor/banco indisponível naquele
+   momento — o Asaas tenta de novo sozinho; se persistir, confira
+   `billingRpcResponding` e se as migrações 043–045 estão aplicadas.
+6. **Assinatura correspondente:** o evento só aplica se existir assinatura
+   nossa com o mesmo id do Asaas. Pagamento de assinatura criada fora do
+   painel (direto no Asaas) é registrado como ignorado e não libera
+   barbearia nenhuma — assine sempre pela tela de planos.
+7. **Depois de corrigir:** no Asaas, reenvie o evento pelo histórico do
+   webhook (ou aguarde a próxima tentativa) e confira na tela de planos
+   o estado virar ativo/tolerância conforme o evento. Reenvio repetido
+   não cobra nem aplica duas vezes.

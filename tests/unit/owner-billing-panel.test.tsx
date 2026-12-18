@@ -149,6 +149,16 @@ describe('tela de planos do dono (E3)', () => {
     expect(html).toContain('Tentar novamente');
   });
 
+  it('alerta de saúde da cobrança aparece no topo quando falta configuração', () => {
+    const html = render({
+      healthAlert: 'A cobrança ainda não está ativada por completo nesta barbearia. '
+        + 'Nada foi cobrado e a agenda segue funcionando normalmente.'
+    });
+    expect(html).toContain('ainda não está ativada por completo');
+    expect(html).toContain('agenda segue funcionando');
+    expect(render()).not.toContain('ainda não está ativada por completo');
+  });
+
   it('confirmação de cancelamento explica o efeito antes de cancelar', () => {
     const html = render({
       state: state({ ...essencial, status: 'active', effectiveStatus: 'active' }),

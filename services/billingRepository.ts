@@ -128,3 +128,80 @@ export const postBillingAction = async (
     invoiceUrl: sanitizeInvoiceUrl(body.invoiceUrl)
   };
 };
+
+/**
+ * Saúde da cobrança (etapa 4): GET /api/billing/health com a sessão do
+ * dono. O servidor responde só booleanos de configuração (nunca valores
+ * de chave/token); aqui a tela transforma "falta configuração" em alerta
+ * humano. Qualquer falha de leitura vira null e nenhum alerta é mostrado —
+ * a tela de planos continua funcionando como antes.
+ */
+export type BillingHealth = {
+  ready: boolean;
+  asaasApiKeyConfigured: boolean;
+  asaasWebhookTokenConfigured: boolean;
+  asaasEnvConfigured: boolean;
+  asaasEnvValid: boolean;
+  environment: 'sandbox' | 'production' | null;
+  supabaseServerConfigured: boolean;
+  billingRpcResponding: boolean;
+};
+
+const asBoolean = (value: unknown): boolean => value === true;
+
+export const parseBillingHealth = (value: unknown): BillingHealth | null => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const body = value as Record<string, unknown>;
+  if (typeof body.ready !== 'boolean') return null;
+  return {
+    ready: body.ready,
+    asaasApiKeyConfigured: asBoolean(body.asaasApiKeyConfigured),
+    asaasWebhookTokenConfigured: asBoolean(body.asaasWebhookTokenConfigured),
+    asaasEnvConfigured: asBoolean(body.asaasEnvConfigured),
+    asaasEnvValid: asBoolean(body.asaasEnvValid),
+    environment: body.environment === 'sandbox' || body.environment === 'production'
+      ? body.environment
+      : null,
+    supabaseServerConfigured: asBoolean(body.supabaseServerConfigured),
+    billingRpcResponding: asBoolean(body.billingRpcResponding)
+  };
+};
+
+/**
+ * Alerta humano quando a cobrança está indisponível por configuração.
+ * Fala em linguagem de barbearia, sem nome de variável nem valor de
+ * segredo; o passo a passo de correção fica em docs/billing-asaas.md.
+ */
+export const billingHealthAlert = (health: BillingHealth | null): string | null => {
+  if (!health || health.ready) return null;
+  const missing: string[] = [];
+  if (!health.asaasApiKeyConfigured) missing.push('a chave de cobrança');
+  if (!health.asaasWebhookTokenConfigured) missing.push('a confirmação automática de pagamento');
+  if (!health.asaasEnvValid) missing.push('o ambiente de cobrança válido');
+  if (!health.billingRpcResponding) missing.push('a ligação com o banco de dados');
+  const detail = missing.length > 0 ? ` Falta configurar ${missing.join(', ')}.` : '';
+  return `A cobrança ainda não está ativada por completo nesta barbearia.${detail} `
+    + 'Nada foi cobrado e a agenda segue funcionando normalmente. '
+    + 'Quem cuida do sistema precisa conferir a configuração do servidor e publicar de novo.';
+};
+
+export const getBillingHealth = async (
+  fetchFn: typeof fetch = fetch
+): Promise<BillingHealth | null> => {
+  if (!isSupabaseConfigured || shouldUseLocalFallback || !supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  const accessToken = data.session?.access_token;
+  if (!accessToken) return null;
+
+  try {
+    const response = await fetchFn('/api/billing/health', {
+      method: 'GET',
+      headers: { authorization: `Bearer ${accessToken}` }
+    });
+    // 503 também traz o diagnóstico (falta configuração); 401/403, não.
+    if (response.status !== 200 && response.status !== 503) return null;
+    return parseBillingHealth(await response.json().catch(() => null));
+  } catch {
+    return null;
+  }
+};

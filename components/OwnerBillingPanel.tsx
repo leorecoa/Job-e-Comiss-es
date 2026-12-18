@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   BillingError,
+  billingHealthAlert,
+  getBillingHealth,
   postBillingAction,
-  type BillingAction
+  type BillingAction,
+  type BillingHealth
 } from '../services/billingRepository';
 import {
   getTenantSubscriptionState,
@@ -109,6 +112,8 @@ export type OwnerBillingPanelViewProps = {
   confirmingCancel: boolean;
   feedback: BillingFeedback | null;
   invoiceUrl: string | null;
+  /** Alerta humano quando a cobrança falta configuração no servidor. */
+  healthAlert?: string | null;
   onSelectPlan: (plan: PlanCode) => void;
   onPaymentMethodChange: (method: SubscriptionPaymentMethod) => void;
   onCpfCnpjChange: (value: string) => void;
@@ -144,6 +149,9 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.
       </p>
 
+      {props.healthAlert && (
+        <InlineNotice className="mt-4">{props.healthAlert}</InlineNotice>
+      )}
       {loading && <InlineNotice className="mt-4">Carregando sua assinatura...</InlineNotice>}
       {!loading && loadError && (
         <div className="mt-4">
@@ -357,6 +365,15 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [feedback, setFeedback] = useState<BillingFeedback | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  const [health, setHealth] = useState<BillingHealth | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    getBillingHealth().then((data) => {
+      if (current) setHealth(data);
+    });
+    return () => { current = false; };
+  }, [attempt]);
 
   useEffect(() => {
     let current = true;
@@ -437,6 +454,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       confirmingCancel={confirmingCancel}
       feedback={feedback}
       invoiceUrl={invoiceUrl}
+      healthAlert={billingHealthAlert(health)}
       onSelectPlan={setSelectedPlan}
       onPaymentMethodChange={setPaymentMethod}
       onCpfCnpjChange={setCpfCnpj}
