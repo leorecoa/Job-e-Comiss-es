@@ -9,9 +9,10 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 ### Added
 
 - Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis sem cartão, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, tela de planos do dono, endpoints `api/billing/*` e webhook idempotente (migrações 043–045 aplicadas; ativação em produção após o teste em sandbox). Barbearias existentes sem assinatura seguem no grandfather.
-- Proteção do booking público (validação de telefone, honeypot/tempo mínimo e Turnstile no código, aguardando ativação das chaves).
+- Proteção do booking público (validação de telefone, honeypot/tempo mínimo e Turnstile ativado em produção em 2026-12-18).
 - Redesign visual do painel em grafite/dourado: login/recuperação/criação de acesso, booking público em etapas, casca do painel, tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados acessíveis.
 - Índice da documentação em `docs/README.md`.
+- Auditoria da fase 1 da finalização comercial em `docs/auditoria-fase1-2026-12-18.md`.
 
 ### Changed
 
