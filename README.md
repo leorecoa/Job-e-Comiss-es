@@ -526,9 +526,9 @@ Screenshots reais podem ser adicionados em `docs/screenshots/` quando houver mat
 
 ---
 
-## Licenca
+## Licença
 
-Consulte o arquivo [LICENSE](./LICENSE).
+Software proprietário — todos os direitos reservados. Este repositório não é open source: nenhum uso, cópia, modificação ou distribuição é permitido sem autorização prévia e por escrito do titular. Consulte o arquivo [LICENSE](./LICENSE).
 
 ---
 

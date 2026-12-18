@@ -9,8 +9,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "check": "npm run test && npm run typecheck && npm run build",
-    "validate": "powershell -ExecutionPolicy Bypass -File scripts/check.ps1",
-    "preview": "vite preview"
+    "validate": "node scripts/check.mjs",
+    "preview": "vite preview",
+    "validate:ps1": "powershell -ExecutionPolicy Bypass -File scripts/check.ps1"
   },
   "dependencies": {
     "@sentry/react": "10.69.0",
@@ -39,5 +40,6 @@
   "overrides": {
     "dompurify": "^3.5.0",
     "semver": "^6.3.2"
-  }
+  },
+  "license": "UNLICENSED"
 }
