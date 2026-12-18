@@ -12,6 +12,7 @@ import {
 } from '../services/automationRepository';
 import {
   buildMessageQueue,
+  DEFAULT_MESSAGE_TEMPLATES,
   MESSAGE_KIND_LABELS,
   type MessageKind,
   type MessageQueueItem,
@@ -48,12 +49,13 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
   const [sentKeys, setSentKeys] = useState<Set<string>>(new Set());
   const [optOutPhones, setOptOutPhones] = useState<Set<string>>(new Set());
   const [source, setSource] = useState<AutomationSource>('local');
-  const [templates, setTemplates] = useState<MessageTemplates>(() => loadMessageTemplates(barbershopId));
+  const [templates, setTemplates] = useState<MessageTemplates>(DEFAULT_MESSAGE_TEMPLATES);
   const [showSent, setShowSent] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    setTemplates(loadMessageTemplates(barbershopId));
     let cancelled = false;
     void loadMessageMarkings(barbershopId).then((markings) => {
       if (cancelled) return;
