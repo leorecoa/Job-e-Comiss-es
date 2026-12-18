@@ -41,7 +41,7 @@ import {
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
-import { InlineNotice, LoadingState, Surface, Tabs } from './components/ui';
+import { Button, InlineNotice, Skeleton, Surface, Tabs } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
 import { OwnerBillingPanel } from './components/OwnerBillingPanel';
@@ -657,12 +657,20 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
               {/* Lists */}
               {activeTab === 'appointments' && isAppointmentsLoading && (
-                <Surface className="ui-schedule-loading">
-                  <LoadingState title="Carregando agenda online" description="Aguarde enquanto atualizamos os horários." />
-                </Surface>
+                <div className="ui-schedule-loading" role="status" aria-live="polite" aria-busy="true">
+                  <span className="ui-today-loading-label">Carregando agenda online…</span>
+                  <Skeleton height="4rem" />
+                  <Skeleton height="7rem" />
+                  <Skeleton height="7rem" />
+                </div>
               )}
               {activeTab === 'appointments' && appointmentsError && (
-                <InlineNotice tone="error" className="mb-4">{appointmentsError}</InlineNotice>
+                <InlineNotice tone="error" className="ui-today-error mb-4">
+                  <span>{appointmentsError}</span>
+                  <Button variant="secondary" size="sm" type="button" onClick={() => window.location.reload()}>
+                    Tentar novamente
+                  </Button>
+                </InlineNotice>
               )}
               <div className={activeTab === 'appointments' ? 'ui-schedule-host' : 'ui-owner-list overflow-hidden'}>
                  <div className="min-h-[200px]">

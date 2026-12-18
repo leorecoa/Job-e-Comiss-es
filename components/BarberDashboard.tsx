@@ -22,7 +22,7 @@ import { AppointmentModal } from './AppointmentModal';
 import { SubscriptionNoticeBanner } from './SubscriptionNoticeBanner';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from '../utils/subscription';
 import type { SubscriptionAccess } from '../hooks/useTenantSubscription';
-import { Button, InlineNotice, Surface } from './ui';
+import { Avatar, Button, ConfirmDialog, InlineNotice, Surface } from './ui';
 
 type BarberDashboardProps = {
   remote?: boolean;
@@ -114,6 +114,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
     return () => { current = false; };
   }, [remote, context, authSession.barbershopId, authSession.barberId]);
   const [isAppointmentModalOpen, setAppointmentModalOpen] = useState(false);
+  const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [isSigningOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const signOutInFlightRef = useRef(false);
@@ -282,6 +283,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
         <div className="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <img src="/brand-mark.svg" alt="Marca da barbearia" className="w-12 h-12 shrink-0" />
+            <Avatar name={barberName} />
 
             <div className="min-w-0">
               <h1 className="font-bold truncate">{barberName}</h1>
@@ -296,11 +298,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
 
           <button
             type="button"
-            onClick={() => {
-              void onSignOut().catch(() => {
-                addToast('Não foi possível sair agora. Tente novamente.', 'error');
-              });
-            }}
+            onClick={() => setConfirmingSignOut(true)}
             className="ui-button ui-button-ghost shrink-0"
             title="Sair"
             aria-label="Sair"
@@ -427,6 +425,19 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
         </section>
       </main>
 
+      <ConfirmDialog
+        open={confirmingSignOut}
+        title="Deseja sair?"
+        description="Você precisará entrar novamente para acessar sua agenda."
+        confirmLabel="Sair"
+        onCancel={() => setConfirmingSignOut(false)}
+        onConfirm={() => {
+          setConfirmingSignOut(false);
+          void onSignOut(false).catch(() => {
+            addToast('Não foi possível sair agora. Tente novamente.', 'error');
+          });
+        }}
+      />
       <AppointmentModal
         key={context}
         remoteBarber={remote}
