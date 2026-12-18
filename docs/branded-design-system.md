@@ -2,17 +2,17 @@
 
 ## Principles
 
-Job e Comissoes is an operational tool for barbershops. The visual language uses warm ivory and sand, charcoal text, restrained aged brass, deep green for success, and terracotta for destructive states. Surfaces are solid, shadows are quiet, radii are moderate, and focus is always visible.
+Job e Comissões is an operational tool for barbershops. The visual language (redesign stage 1, keeping the #291 direction) uses graphite ink and restrained gold on neutral paper, white surfaces, deep green for success, and terracotta for destructive states. Surfaces are solid, the shadow is warm and quiet, corners are firm, and focus is always visible.
 
 Typography pairs IBM Plex Sans for dense operational reading with Fraunces for short product headings. Motion is optional and must communicate state rather than decorate the interface.
 
 ## Semantic palette
 
-Tokens live in `styles.css`: `background`, `foreground`, `surface`, `surface-muted`, `border`, `primary`, `primary-hover`, `primary-foreground`, `accent`, `success`, `warning`, `destructive`, `muted`, `focus-ring`, and `disabled`. Components must consume these meanings instead of spreading color names through JSX. Radius, surface shadow, field spacing, and font families are tokens too.
+Tokens live in `styles.css` as the single source of truth: `--bg`, `--surface`, `--surface-muted`, `--ink`, `--ink-strong`, `--muted`, `--line`, `--line-strong`, `--gold`, `--gold-soft`, `--gold-bright`, `--success`, `--danger`, `--warning`, and `--disabled`. The historical `--color-*` names are aliases pointing at these tokens, never redefining values. Type scale tokens are `--text-12/14/16/20/24/32/44/56`, radii are `--radius-sm/md/lg` (10/16/22px), and `--shadow`, `--touch-min` (44px), `--leading-body` (1.6), `--leading-heading` (1.15), and `--tracking-heading` (-0.03em) complete the foundation. Components must consume these meanings instead of spreading color names through JSX.
 
 ## Foundations
 
-`components/ui.tsx` provides `Button`, `Input`, `Label`, `Textarea`, `Surface`, `Badge`, `FieldMessage`, `PageHeader`, and `EmptyState`. Props stay close to native HTML, accept `className`, and preserve keyboard behavior. Loading buttons expose `aria-busy`; labels and field messages use native IDs and ARIA relationships.
+Base components live in their own files under `components/ui/` (`Button`, `Input`, `Badge`, `Card`, `Skeleton`, `EmptyState`) and are re-exported from `components/ui.tsx`, which also provides `Label`, `Textarea`, `Surface` (historical alias of `Card`), `FieldMessage`, `PageHeader`, `AuthLayout`, `InlineNotice`, and `LoadingState`. `Button` supports `primary`/`secondary`/`ghost`/`danger` variants (plus the historical filled `destructive`), `sm`/`md`/`lg` sizes, and a loading state; `Input` accepts `label`, `hint`, and `error` wired through ARIA; `Skeleton` is decorative (`aria-hidden`) and the containing region announces loading. Props stay close to native HTML, accept `className`, and preserve keyboard behavior. Loading buttons expose `aria-busy`; labels and field messages use native IDs and ARIA relationships.
 
 ## Usage rules
 
@@ -25,7 +25,7 @@ Tokens live in `styles.css`: `background`, `foreground`, `surface`, `surface-mut
 
 ## Gradual migration
 
-Authentication and owner onboarding share `AuthLayout`: a mobile-first ivory workspace with one primary surface, a compact product mark, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
+Authentication and owner onboarding share `AuthLayout`: a mobile-first neutral-paper workspace with one primary surface, a compact product mark, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
 
 Forms keep labels above controls, required fields explicit, one primary submit action, and messages associated through IDs. Fraunces is reserved for page and state titles; all controls and operational copy use IBM Plex Sans. At narrow widths the layout becomes one column without hiding actions, and reduced-motion preferences remove the authentication entrance animation.
 
@@ -36,3 +36,5 @@ The owner operational shell separates navigation from feature content. Desktop u
 Scheduling uses a compact operational toolbar, labelled date and professional controls, and a chronological list rather than a compressed table. Each appointment presents time, client, service, professional and a textual status before its actions. Primary actions remain visually distinct, secondary actions stay quiet, and destructive actions use the destructive token without competing with completion. On mobile, details and actions reflow vertically while retaining 44px touch targets and chronological scanning.
 
 Administrative work belongs in a separate owner workspace rather than ahead of daily operations. Group public presence, readiness, team and catalog under one short navigation destination, then use labelled in-page links for long forms. Administrative grids must use shrinkable columns; media previews remain proportional, and file controls, URLs and long names wrap inside the available width. Keep component state and persistence contracts in their existing owners when reorganizing composition.
+
+Redesign stage 1 only establishes tokens and base components; screens are not redesigned yet beyond safe adoption of the shared foundation (focus ring, touch targets, viewport zoom, and reduced motion). Later stages migrate one bounded area at a time.
