@@ -3,8 +3,8 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#f4efe4" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#efede8" />
     <meta name="description" content="Job e Comissões: sistema operacional para agenda, serviços e comissões de barbearias." />
 
     <meta name="mobile-web-app-capable" content="yes" />
@@ -32,8 +32,8 @@
 
     <style>
       body {
-        background: #f4efe4;
-        color: #25231f;
+        background: #efede8;
+        color: #1c1a17;
         -webkit-tap-highlight-color: transparent;
         margin: 0;
         padding: 0;
@@ -41,7 +41,7 @@
       }
 
       * {
-        scrollbar-color: #958a78 #ece4d5;
+        scrollbar-color: #a89f8f #e3ded2;
       }
 
       button,
@@ -67,23 +67,23 @@
       }
 
       ::-webkit-scrollbar-track {
-        background: #ece4d5;
+        background: #e3ded2;
       }
 
       ::-webkit-scrollbar-thumb {
-        background: #958a78;
+        background: #a89f8f;
         border-radius: 3px;
       }
 
       ::-webkit-scrollbar-thumb:hover {
-        background: #70695e;
+        background: #5f5a52;
       }
 
       #splash-screen {
         position: fixed;
         inset: 0;
         z-index: 9999;
-        background-color: #f4efe4;
+        background-color: #efede8;
         background-image: linear-gradient(90deg, rgba(154,113,50,0.06) 1px, transparent 1px);
         background-size: 48px 100%;
         display: flex;
@@ -103,7 +103,7 @@
       #splash-screen::before {
         width: min(56vw, 340px);
         height: min(56vw, 340px);
-        border: 1px solid #cfc4b2;
+        border: 1px solid #d8d2c6;
         border-radius: 34%;
         transform: rotate(16deg);
         background: radial-gradient(circle, rgba(154,113,50,0.08), transparent 58%);
@@ -121,10 +121,10 @@
         flex-direction: column;
         align-items: center;
         padding: 22px;
-        border: 1px solid #958a78;
+        border: 1px solid #a89f8f;
         border-radius: 22px;
-        background: #fffdf7;
-        box-shadow: 0 12px 32px rgba(52,45,34,0.09);
+        background: #ffffff;
+        box-shadow: 0 12px 32px rgba(58,45,24,0.08);
         animation: splash-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
 
@@ -139,16 +139,17 @@
         font-family: 'Fraunces', serif;
         font-size: 22px;
         font-weight: 700;
-        color: #25231f;
+        letter-spacing: -0.03em;
+        color: #1c1a17;
         margin-bottom: 6px;
         text-align: center;
-        line-height: 1.1;
+        line-height: 1.15;
       }
 
       .splash-loader {
         width: 96px;
         height: 3px;
-        background: #ece4d5;
+        background: #e3ded2;
         border-radius: 2px;
         overflow: hidden;
         margin-top: 14px;
@@ -157,13 +158,13 @@
       .splash-loader-bar {
         height: 100%;
         width: 44%;
-        background: #9a7132;
+        background: #9c7422;
         border-radius: 2px;
         animation: loading 1.5s infinite ease-in-out;
       }
 
       .splash-kicker {
-        color: #9a7132;
+        color: #9c7422;
         font-size: 9px;
         font-weight: 700;
         letter-spacing: 0.18em;
@@ -178,6 +179,18 @@
       @keyframes loading {
         0% { transform: translateX(-100%); }
         100% { transform: translateX(200%); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .animate-slide-in,
+        .splash-brand-shell,
+        .splash-loader-bar {
+          animation: none;
+        }
+
+        #splash-screen {
+          transition: none;
+        }
       }
 
       .splash-hidden {

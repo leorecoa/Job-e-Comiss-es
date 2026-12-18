@@ -1,11 +1,11 @@
 .partner-page { background: var(--color-background); color: var(--color-foreground); font-family: var(--font-body); line-height: 1.6; }
 .partner-page * { box-sizing: border-box; }
-.partner-page h1, .partner-page h2 { font-family: var(--font-heading); font-weight: 600; line-height: 1.13; letter-spacing: -.035em; text-wrap: balance; }
+.partner-page h1, .partner-page h2 { font-family: var(--font-heading); font-weight: 600; line-height: var(--leading-heading); letter-spacing: var(--tracking-heading); text-wrap: balance; }
 .partner-page h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
 .partner-page h3 { font-size: 1.12rem; font-weight: 600; line-height: 1.4; }
 .partner-page p { margin: 0; }
 .partner-page a { text-decoration: none; }
-.partner-page a:focus-visible, .partner-page button:focus-visible { outline: 3px solid var(--color-foreground); outline-offset: 5px; }
+.partner-page a:focus-visible, .partner-page button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .partner-page section { scroll-margin-top: 1.5rem; }
 .partner-container { width: min(1160px, calc(100% - 3rem)); margin-inline: auto; }
 .partner-skip { position: absolute; left: 1rem; top: -100px; z-index: 10; padding: .75rem; background: var(--color-surface); }

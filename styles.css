@@ -6,28 +6,111 @@
 }
 
 :root {
-  --color-background: #efede8;
-  --color-foreground: #1c1a17;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f3f1ec;
-  --color-border: #d8d2c6;
-  --color-primary: #171512;
-  --color-primary-hover: #000000;
-  --color-primary-foreground: #f7ead2;
-  --color-accent: #9c7422;
-  --color-success: #1f5a46;
-  --color-warning: #7d5018;
-  --color-destructive: #8a3e35;
-  --color-muted: #5f5a52;
-  --color-focus-ring: #b98a2f;
-  --color-disabled: #ddd8ce;
-  --radius-control: 0.375rem;
-  --radius-surface: 0.625rem;
-  --shadow-surface: 0 1px 2px rgb(28 26 23 / 0.06), 0 10px 28px rgb(28 26 23 / 0.07);
-  --space-field: 0.5rem;
+  /* Tokens do redesign (etapa 1) — fonte única de verdade.
+     Direção do #291: grafite e dourado contido sobre papel neutro,
+     superfícies brancas e cantos firmes. Não voltar ao bege anterior. */
+  --bg: #efede8;
+  --surface: #ffffff;
+  --surface-muted: #f3f1ec;
+  --ink: #1c1a17;
+  --ink-strong: #171512;
+  --muted: #5f5a52;
+  --line: #d8d2c6;
+  --line-strong: #a89f8f;
+  --gold: #9c7422;
+  --gold-soft: #f3e8d2;
+  --gold-bright: #d5ad69;
+  --success: #1f5a46;
+  --danger: #8a3e35;
+  --warning: #7d5018;
+  --disabled: #ddd8ce;
+  --on-ink: #f7ead2;
+
+  /* Escala tipográfica: 12 / 14 / 16 / 20 / 24 / 32 / 44 / 56. */
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-24: 1.5rem;
+  --text-32: 2rem;
+  --text-44: 2.75rem;
+  --text-56: 3.5rem;
   --font-body: "IBM Plex Sans", sans-serif;
   --font-heading: "Fraunces", serif;
+  --leading-body: 1.6;
+  --leading-heading: 1.15;
+  --tracking-heading: -0.03em;
+
+  /* Raios e sombra quente suave. */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --shadow: 0 1px 2px rgb(58 45 24 / 0.06), 0 12px 32px rgb(58 45 24 / 0.08);
+  --touch-min: 2.75rem;
+  --space-field: 0.5rem;
+
+  /* Apelidos semânticos históricos: apontam para os tokens acima,
+     sem redefinir valores, para as telas atuais seguirem a mesma fonte. */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--line);
+  --color-primary: var(--ink-strong);
+  --color-primary-hover: #000000;
+  --color-primary-foreground: var(--on-ink);
+  --color-accent: var(--gold);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--danger);
+  --color-muted: var(--muted);
+  --color-focus-ring: var(--gold);
+  --color-disabled: var(--disabled);
+  --radius-control: var(--radius-sm);
+  --radius-surface: var(--radius-md);
+  --shadow-surface: var(--shadow);
 }
+
+/* Base: corpo em IBM Plex Sans, títulos em Fraunces (fontes já carregadas
+   no index.html, sem dependência nova). */
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-16);
+  line-height: var(--leading-body);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.ui-display,
+.ui-heading {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.ui-display { font-size: var(--text-56); }
+.ui-heading-44 { font-size: var(--text-44); }
+.ui-heading-32 { font-size: var(--text-32); }
+.ui-heading-24 { font-size: var(--text-24); font-weight: 600; }
+.ui-heading-20 { font-size: var(--text-20); font-weight: 600; }
+.ui-text-12 { font-size: var(--text-12); }
+.ui-text-14 { font-size: var(--text-14); }
+.ui-text-16 { font-size: var(--text-16); }
+
+/* Foco visível único dos controles base: contorno dourado de 2px. */
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
 
 .ui-modal-backdrop {
   position: fixed;
@@ -64,8 +147,8 @@
 }
 
 .ui-modal-close:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-barber-shell {
@@ -207,9 +290,9 @@
   margin: 0;
   font-family: var(--font-heading);
   font-size: clamp(1.75rem, 5vw, 2.25rem);
-  font-weight: 650;
-  letter-spacing: -0.025em;
-  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 
 .ui-page-header p {
@@ -278,8 +361,8 @@
 .ui-textarea:focus-visible,
 .ui-button:focus-visible,
 .ui-auth-link:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent) !important;
-  outline-offset: 2px;
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 3px;
   box-shadow: none !important;
 }
 
@@ -445,6 +528,9 @@
 }
 
 .ui-auth-link-button {
+  display: inline-flex;
+  min-height: var(--touch-min);
+  align-items: center;
   border: 0;
   padding: 0;
   background: transparent;
@@ -465,18 +551,18 @@
 }
 
 .ui-password-field .ui-input {
-  padding-right: 3rem;
+  padding-right: 3.25rem;
 }
 
 .ui-password-toggle {
   position: absolute;
   top: 50%;
-  right: 0.25rem;
+  right: 0.125rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: var(--touch-min);
+  height: var(--touch-min);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -490,8 +576,8 @@
 }
 
 .ui-password-toggle:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent) !important;
-  outline-offset: 2px;
+  outline: 2px solid var(--gold) !important;
+  outline-offset: 3px;
 }
 
 .ui-role-fieldset {
@@ -532,8 +618,8 @@
 }
 
 .ui-role-card:has(input:focus-visible) {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-role-card-icon {
@@ -914,8 +1000,8 @@
 .ui-dashboard-mobile-heading button:focus-visible,
 .ui-dashboard-nav-item:focus-visible,
 .ui-dashboard-help:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-schedule-host {
@@ -1096,8 +1182,8 @@
 }
 
 .ui-appointment-action:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-schedule-loading {
@@ -1142,8 +1228,8 @@
 }
 
 .ui-settings-navigation a:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-settings-content,
@@ -1281,8 +1367,8 @@
 .ui-owner-toolbar button:focus-visible,
 .ui-owner-date-input:focus-visible,
 .ui-owner-filter:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-branding-file:disabled {
@@ -1394,8 +1480,8 @@
 .ui-owner-input::placeholder { color: var(--color-muted); opacity: 1; }
 .ui-owner-input-icon { color: var(--color-muted); }
 .ui-owner-input:focus-visible, .ui-owner-button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--color-focus-ring) 45%, transparent);
-  outline-offset: 2px;
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .ui-owner-input:disabled, .ui-owner-button:disabled {
@@ -1505,7 +1591,7 @@
     min-width: 0;
     flex-direction: column;
     background: #292722;
-    color: #f4efe4;
+    color: var(--on-ink);
   }
 
   .ui-dashboard-menu-button {
@@ -1565,12 +1651,27 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-loading-mark {
-    animation-duration: 1.8s;
+  html {
+    scroll-behavior: auto;
   }
 
-  .ui-auth-panel {
-    scroll-behavior: auto;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* O indicador de carregamento continua legível, apenas mais lento. */
+  .ui-loading-mark,
+  .ui-button-spinner {
+    animation-duration: 1.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .ui-skeleton {
+    animation: none;
   }
 }
 
@@ -1584,7 +1685,8 @@
 }
 .ui-dashboard-section-heading h1 {
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 .ui-dashboard-section-heading > span {
   color: var(--color-accent);
@@ -1607,9 +1709,10 @@
 }
 .ui-billing-panel h2 {
   font-family: var(--font-heading);
-  font-size: 1.5rem;
+  font-size: var(--text-24);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 .ui-billing-plan {
   border-radius: var(--radius-surface);
@@ -1626,11 +1729,113 @@
 }
 .ui-billing-price {
   font-family: var(--font-heading);
-  font-size: 2rem;
+  font-size: var(--text-32);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 .ui-billing-payment {
   border-top: 1px solid var(--color-border);
   padding-top: 1.25rem;
+}
+
+/* Componentes base do redesign (etapa 1): Button, Input, Badge, Card,
+   Skeleton e EmptyState consomem apenas os tokens de :root. */
+.ui-button-sm {
+  min-height: var(--touch-min);
+  padding: 0.5rem 0.875rem;
+  font-size: var(--text-14);
+}
+
+.ui-button-lg {
+  min-height: 3.25rem;
+  padding: 0.875rem 1.5rem;
+  font-size: var(--text-16);
+}
+
+.ui-button-spinner {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin 800ms linear infinite;
+}
+
+.ui-badge-danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+}
+
+.ui-badge-gold {
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  background: var(--gold-soft);
+  color: var(--warning);
+}
+
+.ui-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.ui-card-muted {
+  background: var(--surface-muted);
+  box-shadow: none;
+}
+
+.ui-card-lg {
+  border-radius: var(--radius-lg);
+}
+
+.ui-skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-muted), var(--gold-soft), var(--surface-muted));
+  background-size: 200% 100%;
+  animation: ui-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.ui-skeleton-text {
+  height: 0.875rem;
+  border-radius: 999px;
+}
+
+.ui-skeleton-rect {
+  min-height: 5rem;
+}
+
+.ui-skeleton-circle {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+}
+
+@keyframes ui-skeleton-pulse {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.ui-empty-state-icon {
+  display: inline-grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+  color: var(--gold);
+}
+
+.ui-empty-state p {
+  margin: 0.5rem auto 0;
+  max-width: 28rem;
+  line-height: var(--leading-body);
+}
+
+.ui-empty-state .ui-button {
+  margin-top: 1rem;
 }
