@@ -12,7 +12,7 @@ test.describe('owner auth callback', () => {
       { waitUntil: 'load' }
     );
 
-    await expect(page.getByRole('heading', { name: 'Nao foi possivel confirmar seu email' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Não foi possível confirmar seu email' })).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/callback$/);
     expect(page.url()).not.toContain('evil.example');
     expect(consoleMessages.join('\n')).not.toMatch(/access_denied|sensitive|evil\.example/);

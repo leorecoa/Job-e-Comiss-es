@@ -278,7 +278,7 @@ describe('Public Booking Page Logic', () => {
   it('/book/gestao-maxima keeps a clean fallback header without image fields', () => {
     const branding = getPublicBookingBranding({
       id: DEFAULT_BARBERSHOP_ID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: DEFAULT_BARBERSHOP_SLUG,
       active: true,
       phone: null,
@@ -292,7 +292,7 @@ describe('Public Booking Page Logic', () => {
       secondaryColor: null
     }, DEFAULT_SETTINGS, DEFAULT_BARBERSHOP_SLUG);
 
-    expect(branding.shopName).toBe('Gestao Maxima');
+    expect(branding.shopName).toBe('Gestão Máxima');
     expect(branding.logoUrl).toBeNull();
     expect(branding.coverImageUrl).toBeNull();
     expect(branding.hasVisualBranding).toBe(false);
@@ -302,21 +302,21 @@ describe('Public Booking Page Logic', () => {
     const branding = getPublicBookingBranding(null, DEFAULT_SETTINGS);
 
     expect(branding.shopName).toBe('Escolha uma barbearia');
-    expect(branding.shopName).not.toBe('Gestao Maxima');
+    expect(branding.shopName).not.toBe('Gestão Máxima');
   });
 
   it('online runtime ignores localStorage tenant settings when bootstrapping app state', () => {
     const storage = {
       getItem: vi.fn((key: string) => {
         if (key === 'barbearia_profile') {
-          return JSON.stringify({ ownerName: 'Leo', shopName: 'Gestao Maxima' });
+          return JSON.stringify({ ownerName: 'Leo', shopName: 'Gestão Máxima' });
         }
 
         if (key === 'barbearia_settings') {
           return JSON.stringify({
             ...DEFAULT_SETTINGS,
-            shopName: 'Gestao Maxima',
-            barbers: [{ id: 'barber-gm', name: 'Gestao Maxima Barber', barbershopId: 'shop-gm' }],
+            shopName: 'Gestão Máxima',
+            barbers: [{ id: 'barber-gm', name: 'Gestão Máxima Barber', barbershopId: 'shop-gm' }],
             services: [{ id: 'service-gm', name: 'Corte GM', price: 50, durationMinutes: 30, barbershopId: 'shop-gm' }]
           });
         }
@@ -333,7 +333,7 @@ describe('Public Booking Page Logic', () => {
     });
   });
 
-  it('owner dashboard resolves the visible shop name from the authenticated tenant instead of Gestao Maxima', () => {
+  it('owner dashboard resolves the visible shop name from the authenticated tenant instead of Gestão Máxima', () => {
     const shopName = getResolvedDashboardShopName({
       ownerBarbershop: {
         id: '0aaf2f1b-6e5d-4a4a-a90d-fd2008d397ce',
@@ -343,7 +343,7 @@ describe('Public Booking Page Logic', () => {
       },
       userProfile: {
         ownerName: 'Leo',
-        shopName: 'Gestao Maxima',
+        shopName: 'Gestão Máxima',
         email: 'leo@example.com',
         startDate: Date.now(),
         isPro: true,
@@ -351,13 +351,13 @@ describe('Public Booking Page Logic', () => {
       },
       settings: {
         ...DEFAULT_SETTINGS,
-        shopName: 'Gestao Maxima'
+        shopName: 'Gestão Máxima'
       },
       supabaseConfigured: true
     });
 
     expect(shopName).toBe('leo do leo');
-    expect(shopName).not.toBe('Gestao Maxima');
+    expect(shopName).not.toBe('Gestão Máxima');
   });
 
   it('/book/leo-do-leo resolves the public branding name from the explicit slug', () => {
@@ -369,10 +369,10 @@ describe('Public Booking Page Logic', () => {
     expect(landingContent.subheadline).toBe('Agende seu horário');
   });
 
-  it('/book/leo-do-leo does not fall back to Gestao Maxima in the public branding', () => {
+  it('/book/leo-do-leo does not fall back to Gestão Máxima in the public branding', () => {
     const branding = getPublicBookingBranding(null, DEFAULT_SETTINGS, 'leo-do-leo');
 
-    expect(branding.shopName).not.toBe('Gestao Maxima');
+    expect(branding.shopName).not.toBe('Gestão Máxima');
   });
 
   it('/book/:slug exposes public branding when fields exist', () => {
@@ -409,7 +409,7 @@ describe('Public Booking Page Logic', () => {
       ...DEFAULT_SETTINGS,
       barbers: [
         { id: 'barber-leo', name: 'Leo', barbershopId: 'shop-leo' },
-        { id: 'barber-gm', name: 'Gestao Maxima Barber', barbershopId: DEFAULT_BARBERSHOP_ID }
+        { id: 'barber-gm', name: 'Gestão Máxima Barber', barbershopId: DEFAULT_BARBERSHOP_ID }
       ],
       services: [
         { id: 'service-leo', name: 'Corte Leo', price: 70, durationMinutes: 45, barbershopId: 'shop-leo' },
@@ -434,7 +434,7 @@ describe('Public Booking Page Logic', () => {
     const scopedSettings = getPublicBookingScopedSettings({
       ...DEFAULT_SETTINGS,
       barbers: [
-        { id: 'barber-gm', name: 'Gestao Maxima Barber', barbershopId: DEFAULT_BARBERSHOP_ID }
+        { id: 'barber-gm', name: 'Gestão Máxima Barber', barbershopId: DEFAULT_BARBERSHOP_ID }
       ],
       services: [
         { id: 'service-gm', name: 'Corte GM', price: 50, durationMinutes: 30, barbershopId: DEFAULT_BARBERSHOP_ID }
@@ -969,7 +969,7 @@ describe('Public Booking Page Logic', () => {
   it('public booking landing content uses a better fallback description', () => {
     const branding = getPublicBookingBranding({
       id: DEFAULT_BARBERSHOP_ID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: DEFAULT_BARBERSHOP_SLUG,
       active: true
     }, DEFAULT_SETTINGS, DEFAULT_BARBERSHOP_SLUG);
@@ -994,7 +994,7 @@ describe('Public Booking Page Logic', () => {
 
     const withoutLinks = getPublicBookingContactLinks(getPublicBookingBranding({
       id: DEFAULT_BARBERSHOP_ID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: DEFAULT_BARBERSHOP_SLUG,
       active: true
     }, DEFAULT_SETTINGS, DEFAULT_BARBERSHOP_SLUG));
@@ -1072,7 +1072,7 @@ describe('Public Booking Page Logic', () => {
       <BarbershopBrandingSettings
         barbershop={{
           id: DEFAULT_BARBERSHOP_ID,
-          name: 'Gestao Maxima',
+          name: 'Gestão Máxima',
           slug: DEFAULT_BARBERSHOP_SLUG,
           active: true,
           logoUrl: 'https://cdn.example.com/logo.png',
@@ -1096,7 +1096,7 @@ describe('Public Booking Page Logic', () => {
       <BarbershopBrandingSettings
         barbershop={{
           id: DEFAULT_BARBERSHOP_ID,
-          name: 'Gestao Maxima',
+          name: 'Gestão Máxima',
           slug: DEFAULT_BARBERSHOP_SLUG,
           active: true
         }}
@@ -1112,14 +1112,14 @@ describe('Public Booking Page Logic', () => {
   it('barbershop branding form loads current data and keeps slug read-only', () => {
     const formData = getBarbershopBrandingFormData({
       id: DEFAULT_BARBERSHOP_ID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: DEFAULT_BARBERSHOP_SLUG,
       active: true,
       phone: '558500000000',
       address: 'Rua Principal',
       description: 'Agenda premium',
       whatsapp: '5585999999999',
-      instagramUrl: 'https://instagram.com/gestao',
+      instagramUrl: 'https://instagram.com/gestão',
       logoUrl: 'https://cdn.example.com/logo.png',
       coverImageUrl: 'https://cdn.example.com/cover.jpg',
       primaryColor: '#f59e0b',
@@ -1128,7 +1128,7 @@ describe('Public Booking Page Logic', () => {
       slotStepMinutes: DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES
     });
 
-    expect(formData.name).toBe('Gestao Maxima');
+    expect(formData.name).toBe('Gestão Máxima');
     expect(formData.description).toBe('Agenda premium');
     expect(formData.logoUrl).toBe('https://cdn.example.com/logo.png');
     expect('slug' in formData).toBe(false);
@@ -1141,11 +1141,11 @@ describe('Public Booking Page Logic', () => {
 
   it('saving white label settings sends only allowed fields', () => {
     const payload = getBarbershopBrandingSaveInput({
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       phone: '558500000000',
       address: 'Rua Principal',
       whatsapp: '5585999999999',
-      instagramUrl: 'https://instagram.com/gestao',
+      instagramUrl: 'https://instagram.com/gestão',
       description: 'Agenda premium',
       logoUrl: 'https://cdn.example.com/logo.png',
       coverImageUrl: 'https://cdn.example.com/cover.jpg',
@@ -1156,11 +1156,11 @@ describe('Public Booking Page Logic', () => {
     });
 
     expect(payload).toEqual({
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       phone: '558500000000',
       address: 'Rua Principal',
       whatsapp: '5585999999999',
-      instagramUrl: 'https://instagram.com/gestao',
+      instagramUrl: 'https://instagram.com/gestão',
       description: 'Agenda premium',
       logoUrl: 'https://cdn.example.com/logo.png',
       coverImageUrl: 'https://cdn.example.com/cover.jpg',
@@ -1176,7 +1176,7 @@ describe('Public Booking Page Logic', () => {
   it('branding form exposes business hours and slot interval defaults', () => {
     const formData = getBarbershopBrandingFormData({
       id: DEFAULT_BARBERSHOP_ID,
-      name: 'Gestao Maxima',
+      name: 'Gestão Máxima',
       slug: DEFAULT_BARBERSHOP_SLUG,
       active: true
     });
@@ -1192,12 +1192,12 @@ describe('Public Booking Page Logic', () => {
       <BarbershopBrandingSettings
         barbershop={{
           id: DEFAULT_BARBERSHOP_ID,
-          name: 'Gestao Maxima',
+          name: 'Gestão Máxima',
           slug: DEFAULT_BARBERSHOP_SLUG,
           active: true,
           description: 'Agenda premium',
           whatsapp: '5585999999999',
-          instagramUrl: 'https://instagram.com/gestao',
+          instagramUrl: 'https://instagram.com/gestão',
           logoUrl: 'https://cdn.example.com/logo.png',
           coverImageUrl: 'https://cdn.example.com/cover.jpg',
           primaryColor: '#111111',
@@ -1393,7 +1393,7 @@ describe('Public Booking Page Logic', () => {
     }
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Selecione um servico.');
+    expect(result.errors).toContain('Selecione um serviço.');
     expect(createAppointment).not.toHaveBeenCalled();
   });
 
@@ -1409,7 +1409,7 @@ describe('Public Booking Page Logic', () => {
 
     const result = validatePublicBookingInput(input, []);
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('Barbearia nao encontrada ou indisponivel.');
+    expect(result.errors).toContain('Barbearia não encontrada ou indisponível.');
   });
 });
 
@@ -1433,7 +1433,7 @@ describe('Owner onboarding UI helpers', () => {
   });
 
   it('slug preview uses the normalized public booking path', () => {
-    expect(getOwnerBarbershopOnboardingPreview('Barbearia São João Premium')).toBe('/book/barbearia-sao-joao-premium');
+    expect(getOwnerBarbershopOnboardingPreview('Barbearia São João Premium')).toBe('/book/barbearia-são-joao-premium');
   });
 
   it('onboarding payload normalizes slug and trims optional fields', () => {
@@ -1445,7 +1445,7 @@ describe('Owner onboarding UI helpers', () => {
       description: ' Agenda premium '
     })).toEqual({
       name: 'Barbearia Premium',
-      slug: 'barbearia-sao-joao',
+      slug: 'barbearia-são-joao',
       phone: '5585999999999',
       address: 'Rua Central',
       whatsapp: '5585999999999',

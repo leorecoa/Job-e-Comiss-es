@@ -115,7 +115,7 @@ export const generateReportPDF = (
   doc.setFontSize(8);
   doc.setTextColor(colorGray);
   doc.setFont("helvetica", "normal");
-  doc.text("Comissoes sao valores calculados com base nos atendimentos registrados; este relatorio nao confirma pagamento de repasse.", 14, currentY);
+  doc.text("Comissões são valores calculados com base nos atendimentos registrados; este relatório não confirma pagamento de repasse.", 14, currentY);
 
   currentY += 8;
 
@@ -241,7 +241,7 @@ export const generateReportPDF = (
       
       doc.setFontSize(8);
       doc.setTextColor(150, 150, 150);
-      doc.text("Gerado via Job e Comissoes", 105, pageHeight - 8, { align: 'center' });
+      doc.text("Gerado via Job e Comissões", 105, pageHeight - 8, { align: 'center' });
       doc.text(`Página ${i} de ${pageCount}`, 195, pageHeight - 8, { align: 'right' });
   }
 

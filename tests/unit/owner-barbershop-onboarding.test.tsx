@@ -37,7 +37,7 @@ describe('onboarding enxuto: WhatsApp único', () => {
     expect(formatBrazilianWhatsApp(input)).toBe(expected);
   });
 
-  it('valida de forma amigável e aceita vazio', () => {
+  it('válida de forma amigável e aceita vazio', () => {
     expect(getOnboardingWhatsAppError('')).toBeNull();
     expect(getOnboardingWhatsAppError('(81) 99999-9999')).toBeNull();
     expect(getOnboardingWhatsAppError('(81) 3333-4444')).toBeNull();

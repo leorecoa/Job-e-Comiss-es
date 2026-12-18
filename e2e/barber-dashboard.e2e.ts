@@ -449,7 +449,7 @@ const fillBarberAppointmentModal = async (page: Page, clientName: string) => {
   await page.getByLabel('Cliente').fill(clientName);
   await page.getByLabel('Telefone WhatsApp').fill('81987324097');
   await page.getByLabel('Data', { exact: true }).fill(today);
-  await page.getByLabel('Servico').selectOption({ label: 'Corte' });
+  await page.getByLabel('Serviço').selectOption({ label: 'Corte' });
   await page.getByLabel('Valor').fill('60');
   await page.getByLabel('Observacoes').fill('teste e2e barbeiro');
   await page.getByRole('button', { name: '14:00 – 14:30', exact: true }).click();
@@ -469,7 +469,7 @@ test.describe('barber dashboard e2e', () => {
     await expect.poll(() => pending.length).toBe(1);
     await expect(page.getByText('Consultando horários...')).toBeVisible();
     await expect(page.getByLabel('Barbeiro', { exact: true })).toBeDisabled();
-    await page.getByLabel('Servico').selectOption(secondServiceId);
+    await page.getByLabel('Serviço').selectOption(secondServiceId);
     await expect.poll(() => pending.length).toBe(2);
     const day = pending[1].body.p_local_date;
     const slot = { start_at: `${day}T14:00:00-03:00`, end_at: `${day}T14:30:00-03:00` };
@@ -512,7 +512,7 @@ test.describe('barber dashboard e2e', () => {
     await expect.poll(() => pending.length).toBe(1);
     await fulfillJson(pending[0], 200, [{ start_at: '2030-10-01T14:00:00-03:00', end_at: '2030-10-01T14:30:00-03:00' }]);
     await page.getByRole('button', { name: '14:00 – 14:30', exact: true }).click();
-    await page.getByLabel('Servico').selectOption({ label: 'Barba' });
+    await page.getByLabel('Serviço').selectOption({ label: 'Barba' });
     await expect.poll(() => pending.length).toBe(2);
     await expect(page.getByRole('button', { name: /Salvar agendamento/i })).toBeDisabled();
     await expect(page.getByText('Consultando horários...')).toBeVisible();
@@ -563,11 +563,11 @@ test.describe('barber dashboard e2e', () => {
 
   test('a completed appointment in loaded state does not preempt remote availability or creation', async ({ page }) => {
     const network = await installBarberSupabaseMocks(page, { appointments: [{
-      ...makeAppointmentRow({ id: 'completed', clientName: 'Historico', barberId: BARBER_ID, barberName: BARBER_DISPLAY_NAME, date: getTodayString(), time: '14:00' }),
+      ...makeAppointmentRow({ id: 'completed', clientName: 'Histórico', barberId: BARBER_ID, barberName: BARBER_DISPLAY_NAME, date: getTodayString(), time: '14:00' }),
       status: 'completed'
     }] });
     await signInAsBarber(page);
-    await expect(page.getByText('Historico')).toBeVisible();
+    await expect(page.getByText('Histórico')).toBeVisible();
     await openNewAppointmentModal(page);
     await fillBarberAppointmentModal(page, 'Nova Reserva');
     await page.getByRole('button', { name: /Salvar agendamento/i }).click();
@@ -586,7 +586,7 @@ test.describe('barber dashboard e2e', () => {
     await expect(page.getByText(/Cliente do Leo/i)).toBeVisible();
     await expect(page.getByText(/Cliente do Outro/i)).toHaveCount(0);
     await expect(page.getByText(/Cliente Outro Tenant/i)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Gestao', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Gestão', exact: true })).toHaveCount(0);
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
 
     await expect(page.getByTitle(/Marcar como Concluido/i)).toHaveCount(0);
@@ -644,7 +644,7 @@ test.describe('barber dashboard e2e', () => {
       expect(payload).not.toHaveProperty(field);
     }
     expect(network.appointmentReadRequests).toHaveLength(0);
-    expect(JSON.stringify(payload)).not.toContain('Gestao Maxima');
+    expect(JSON.stringify(payload)).not.toContain('Gestão Máxima');
   });
 
   for (const [code, message] of [
@@ -680,7 +680,7 @@ test.describe('barber dashboard e2e', () => {
     await signInAsBarber(page);
     await openNewAppointmentModal(page);
     await expect(page.getByLabel('Min', { exact: true })).toHaveValue('30');
-    await page.getByLabel('Servico').selectOption({ label: 'Barba' });
+    await page.getByLabel('Serviço').selectOption({ label: 'Barba' });
     await expect(page.getByLabel('Min', { exact: true })).toHaveValue('20');
     await expect(page.getByLabel('Min', { exact: true })).not.toBeEditable();
   });

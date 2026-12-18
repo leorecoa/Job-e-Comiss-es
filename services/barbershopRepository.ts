@@ -251,17 +251,17 @@ const OWNER_ONBOARDING_ERROR_MESSAGES: Record<string, string> = {
   INVALID_OPERATIONAL_TIMEZONE: OPERATIONAL_TIMEZONE_ERROR,
   INVALID_FINANCIAL_TIMEZONE: FINANCIAL_TIMEZONE_ERROR,
   OWNER_ONBOARDING_AUTH_REQUIRED: 'Entre novamente para criar sua barbearia.',
-  OWNER_ONBOARDING_PROFILE_NOT_FOUND: 'Seu perfil ainda nao esta disponivel. Entre novamente e tente outra vez.',
-  OWNER_ONBOARDING_NOT_AUTHORIZED: 'Esta conta nao possui permissao para criar uma barbearia.',
-  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Esta conta owner ja possui uma barbearia configurada.',
-  OWNER_ONBOARDING_SLUG_TAKEN: 'Este slug ja esta em uso. Escolha outro.',
+  OWNER_ONBOARDING_PROFILE_NOT_FOUND: 'Seu perfil ainda não está disponível. Entre novamente e tente outra vez.',
+  OWNER_ONBOARDING_NOT_AUTHORIZED: 'Está conta não possui permissão para criar uma barbearia.',
+  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Está conta owner já possui uma barbearia configurada.',
+  OWNER_ONBOARDING_SLUG_TAKEN: 'Este slug já está em uso. Escolha outro.',
   OWNER_ONBOARDING_INVALID_INPUT: 'Revise os dados da barbearia e tente novamente.'
 };
 
 const mapOwnerOnboardingError = (error: { message?: string; details?: string; hint?: string }): Error => {
   const searchable = [error.message, error.details, error.hint].filter(Boolean).join(' ');
   const code = Object.keys(OWNER_ONBOARDING_ERROR_MESSAGES).find((candidate) => searchable.includes(candidate));
-  const mapped = new Error(code ? OWNER_ONBOARDING_ERROR_MESSAGES[code] : 'Nao foi possivel criar a barbearia. Tente novamente.');
+  const mapped = new Error(code ? OWNER_ONBOARDING_ERROR_MESSAGES[code] : 'Não foi possível criar a barbearia. Tente novamente.');
 
   if (code) {
     (mapped as Error & { code?: string }).code = code;
@@ -286,7 +286,7 @@ export const validateBarbershopBrandingImageFile = (
   }
 
   if (file.size > BRANDING_MAX_BYTES[type]) {
-    throw new Error(type === 'logo' ? 'A logo deve ter no maximo 2MB.' : 'A imagem de capa deve ter no maximo 5MB.');
+    throw new Error(type === 'logo' ? 'A logo deve ter no máximo 2MB.' : 'A imagem de capa deve ter no máximo 5MB.');
   }
 
   return extension;
@@ -361,7 +361,7 @@ export const updateCurrentBarbershopBranding = async (
 };
 
 export const updateBarbershopFinancialTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Esta configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
   assertOperationalSupabase();
   const financialTimezone = requireFinancialTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -375,7 +375,7 @@ export const updateBarbershopFinancialTimezone = async (barbershopId: string, ti
 };
 
 export const updateBarbershopOperationalTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Esta configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
   assertOperationalSupabase();
   const operationalTimezone = requireOperationalTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -399,11 +399,11 @@ export const createBarbershopForCurrentOwner = async (
   }
 
   if (!normalizedSlug) {
-    throw new Error('Informe um slug valido.');
+    throw new Error('Informe um slug válido.');
   }
 
   if (shouldUseLocalFallback) {
-    throw new Error('Onboarding automatico requer Supabase configurado.');
+    throw new Error('Onboarding automático requer Supabase configurado.');
   }
   assertOperationalSupabase();
 
@@ -444,11 +444,11 @@ export const uploadBarbershopBrandingImage = async ({
   type
 }: BarbershopBrandingImageUploadInput): Promise<string> => {
   if (!barbershopId?.trim()) {
-    throw new Error('Barbearia nao encontrada para upload.');
+    throw new Error('Barbearia não encontrada para upload.');
   }
 
   if (shouldUseLocalFallback) {
-    throw new Error('Supabase Storage nao esta configurado para upload de imagens.');
+    throw new Error('Supabase Storage não está configurado para upload de imagens.');
   }
   assertOperationalSupabase();
 
@@ -464,7 +464,7 @@ export const uploadBarbershopBrandingImage = async ({
 
   const { data } = bucket.getPublicUrl(path);
   if (!data.publicUrl) {
-    throw new Error('Nao foi possivel gerar a URL publica da imagem.');
+    throw new Error('Não foi possível gerar a URL pública da imagem.');
   }
 
   return data.publicUrl;

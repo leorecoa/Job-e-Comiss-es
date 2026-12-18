@@ -17,7 +17,7 @@ interface OwnerClientsListProps {
 }
 
 // Lista de clientes do painel do dono (estado vazio, cards no mobile e tabela
-// no desktop), extraida do App.tsx na etapa 15 da organizacao, sem mudar
+// no desktop), extraída do App.tsx na etapa 15 da organização, sem mudar
 // textos, classes nem handlers.
 export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
   clients: filteredClients,
@@ -37,7 +37,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                 {selectedBarberFilter === 'TODOS' ? 'Nenhum atendimento registrado ainda.' : `Nenhum atendimento para ${selectedBarberLabel}.`}
                               </p>
                               <p className="mx-auto mt-2 max-w-md text-sm">
-                                Quando voce registrar um atendimento manual ou concluir agendamentos, o historico de clientes aparecera aqui.
+                                Quando você registrar um atendimento manual ou concluir agendamentos, o histórico de clientes aparecerá aqui.
                               </p>
                               <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-300">Use o botao Agendar para criar o primeiro agendamento.</p>
                             </div>
@@ -111,7 +111,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                 <tr>
                                                     <th className="p-4">Hora</th>
                                                     <th className="p-4">Cliente</th>
-                                                    <th className="p-4">Servico</th>
+                                                    <th className="p-4">Serviço</th>
                                                     <th className="p-4 text-right">Valor</th>
                                                     <th className="p-4 w-20"></th>
                                                 </tr>

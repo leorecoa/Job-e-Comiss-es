@@ -84,7 +84,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   return (
     <div className="ui-dashboard-shell">
-      <aside className="ui-dashboard-sidebar" aria-label="Navegacao principal do owner">
+      <aside className="ui-dashboard-sidebar" aria-label="Navegação principal do owner">
         <div className="ui-dashboard-brand">
           <span className="ui-dashboard-brand-mark"><Scissors size={20} aria-hidden="true" /></span>
           <div className="ui-dashboard-name-group">
@@ -92,7 +92,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <Badge>{roleLabel}</Badge>
           </div>
         </div>
-        <nav aria-label="Secoes do painel">
+        <nav aria-label="Seções do painel">
           <NavigationItems activeItemId={activeItemId} items={items} onNavigate={navigate} />
         </nav>
         <div className="ui-dashboard-user">
@@ -112,7 +112,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             ref={menuButtonRef}
             type="button"
             className="ui-dashboard-menu-button"
-            aria-label="Abrir navegacao"
+            aria-label="Abrir navegação"
             aria-expanded={mobileOpen}
             aria-controls="owner-mobile-navigation"
             onClick={() => setMobileOpen(true)}
@@ -134,15 +134,15 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
       {mobileOpen && (
         <div className="ui-dashboard-mobile-layer">
-          <button className="ui-dashboard-backdrop" type="button" aria-label="Fechar navegacao" onClick={closeMobileNavigation} />
-          <aside id="owner-mobile-navigation" className="ui-dashboard-mobile-panel" aria-label="Navegacao mobile">
+          <button className="ui-dashboard-backdrop" type="button" aria-label="Fechar navegação" onClick={closeMobileNavigation} />
+          <aside id="owner-mobile-navigation" className="ui-dashboard-mobile-panel" aria-label="Navegação mobile">
             <div className="ui-dashboard-mobile-heading">
               <strong title={barbershopName}>{barbershopName}</strong>
-              <button ref={closeButtonRef} type="button" aria-label="Fechar navegacao" onClick={closeMobileNavigation}>
+              <button ref={closeButtonRef} type="button" aria-label="Fechar navegação" onClick={closeMobileNavigation}>
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <nav aria-label="Secoes do painel mobile">
+            <nav aria-label="Seções do painel mobile">
               <NavigationItems activeItemId={activeItemId} items={items} onNavigate={navigate} />
             </nav>
             <Button variant="secondary" type="button" onClick={onLogout}>

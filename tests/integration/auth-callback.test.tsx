@@ -45,7 +45,7 @@ describe('owner email confirmation callback', () => {
   it('recognizes an invalid callback without exposing its raw error', () => {
     expect(hasAuthCallbackError('?error=access_denied&error_description=sensitive', '')).toBe(true);
     const html = renderToStaticMarkup(<AuthCallbackScreen loading={false} session={null} />);
-    expect(html).toContain('Nao foi possivel confirmar seu email');
+    expect(html).toContain('Não foi possível confirmar seu email');
     expect(html).not.toContain('access_denied');
     expect(html).not.toContain('sensitive');
   });

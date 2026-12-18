@@ -232,7 +232,7 @@ export const TourOverlay: React.FC<TourOverlayProps> = ({ steps, isOpen, onCompl
               onClick={handleNext}
               className="flex items-center gap-2 rounded-lg bg-gold-500 px-4 py-2 text-sm font-bold text-black transition-colors hover:bg-gold-600 focus:outline-none focus:ring-2 focus:ring-gold-500"
             >
-              {isLastStep ? 'Concluir' : 'Proximo'}
+              {isLastStep ? 'Concluir' : 'Próximo'}
               {isLastStep ? <Check size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
             </button>
           </div>

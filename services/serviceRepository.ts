@@ -137,7 +137,7 @@ export const listServices = async (barbershopId?: string, options?: ListServices
 export const listPublicServices = async (barbershopSlug: string, barbershopId?: string): Promise<Service[]> => {
   const scopedSlug = barbershopSlug.trim().toLowerCase();
 
-  if (!scopedSlug) throw new Error('Barbearia nao encontrada ou indisponivel.');
+  if (!scopedSlug) throw new Error('Barbearia não encontrada ou indisponível.');
   if (shouldUseLocalFallback) return listLocalServices(barbershopId);
   assertOperationalSupabase();
 
@@ -166,7 +166,7 @@ export const createService = async (service: CreateServiceInput): Promise<Servic
   const commissionRate = service.commissionRate === undefined ? undefined : Math.max(0, Math.min(100, Number(service.commissionRate) || 0));
 
   if (!name) {
-    throw new Error('Informe o nome do servico.');
+    throw new Error('Informe o nome do serviço.');
   }
 
   if (shouldUseLocalFallback) {
@@ -186,11 +186,11 @@ export const createService = async (service: CreateServiceInput): Promise<Servic
   assertOperationalSupabase();
 
   if (!service.barbershopId) {
-    throw new Error('Barbearia nao encontrada para criar servico.');
+    throw new Error('Barbearia não encontrada para criar serviço.');
   }
 
   if (!isUuid(service.barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para cadastrar servico.');
+    throw new Error('Sua conta não possui uma barbearia válida para cadastrar serviço.');
   }
 
   const { data, error } = await supabase
@@ -216,13 +216,13 @@ export const updateService = async (
   barbershopId?: string
 ): Promise<Service> => {
   if (!serviceId.trim()) {
-    throw new Error('Servico nao encontrado.');
+    throw new Error('Serviço não encontrado.');
   }
 
   const normalizedName = typeof patch.name === 'string' ? patch.name.trim() : undefined;
 
   if (normalizedName !== undefined && !normalizedName) {
-    throw new Error('Informe o nome do servico.');
+    throw new Error('Informe o nome do serviço.');
   }
 
   const updatePayload = {
@@ -249,13 +249,13 @@ export const updateService = async (
     ));
     writeLocalServices(next);
     const updated = next.find((service) => service.id === serviceId);
-    if (!updated) throw new Error('Servico nao encontrado.');
+    if (!updated) throw new Error('Serviço não encontrado.');
     return updated;
   }
   assertOperationalSupabase();
 
   if (barbershopId && !isUuid(barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para atualizar servico.');
+    throw new Error('Sua conta não possui uma barbearia válida para atualizar serviço.');
   }
 
   let query = supabase
@@ -281,7 +281,7 @@ export const removeService = async (
   barbershopId?: string
 ): Promise<RemoveServiceResult> => {
   if (!serviceId.trim()) {
-    throw new Error('Servico nao encontrado.');
+    throw new Error('Serviço não encontrado.');
   }
 
   if (shouldUseLocalFallback) {
@@ -310,11 +310,11 @@ export const removeService = async (
   assertOperationalSupabase();
 
   if (!barbershopId) {
-    throw new Error('Barbearia nao encontrada para remover servico.');
+    throw new Error('Barbearia não encontrada para remover serviço.');
   }
 
   if (!isUuid(barbershopId)) {
-    throw new Error('Sua conta nao possui uma barbearia valida para remover servico.');
+    throw new Error('Sua conta não possui uma barbearia válida para remover serviço.');
   }
 
   const appointmentsCount = await countAppointmentsForService(serviceId, barbershopId);

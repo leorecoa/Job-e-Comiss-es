@@ -64,7 +64,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
       {/* Revenue Chart */}
       <div className="ui-owner-card-solid flex flex-col p-5">
         <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {period === 'monthly' ? 'Faturamento bruto do mes por dia' : 'Faturamento bruto dos ultimos 7 dias'}
+            {period === 'monthly' ? 'Faturamento bruto do mês por dia' : 'Faturamento bruto dos últimos 7 dias'}
         </h3>
         
         {/* Scroll container for monthly view if needed */}
@@ -94,13 +94,13 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
 
       {/* Services Chart */}
       <div className="ui-owner-card-solid p-5">
-         <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Mix de servicos por atendimento</h3>
+         <h3 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">Mix de serviços por atendimento</h3>
          <div className="space-y-4 max-h-[160px] overflow-y-auto custom-scrollbar pr-2">
             {pieData.length === 0 ? (
               <>
                 <div className="pt-4 text-center text-sm text-muted-foreground">
-                    <p className="font-bold text-foreground">Ainda sem mix de servicos.</p>
-                    <p className="mt-1">O grafico aparece depois que houver atendimentos registrados no periodo.</p>
+                    <p className="font-bold text-foreground">Ainda sem mix de serviços.</p>
+                    <p className="mt-1">O gráfico aparece depois que houver atendimentos registrados no período.</p>
                 </div>
                 <p className="py-4 text-center text-sm text-muted-foreground">Sem dados no período.</p>
               </>

@@ -194,11 +194,11 @@ describe('financial reporting clarity', () => {
     expect(html).toContain('Resumo financeiro mensal');
     expect(html).toContain('Periodo analisado:');
     expect(html).toContain('Faturamento bruto');
-    expect(html).toContain('Comissao calculada');
-    expect(html).toContain('Liquido estimado da barbearia');
+    expect(html).toContain('Comissão calculada');
+    expect(html).toContain('Líquido estimado da barbearia');
     expect(html).toContain('Saldo estimado da equipe');
-    expect(html).toContain('Este painel nao controla pagamento de repasse.');
-    expect(html).not.toContain('Comissoes a Pagar');
+    expect(html).toContain('Este painel não controla pagamento de repasse.');
+    expect(html).not.toContain('Comissões a Pagar');
     expect(html).not.toContain('A Receber');
   });
 
@@ -221,8 +221,8 @@ describe('financial reporting clarity', () => {
       />
     );
 
-    expect(html).not.toContain('Comissao calculada do dia');
-    expect(html).not.toContain('Comissao calculada do mes');
+    expect(html).not.toContain('Comissão calculada do dia');
+    expect(html).not.toContain('Comissão calculada do mês');
     expect(html).not.toContain('pagamento de repasse');
   });
 
@@ -246,7 +246,7 @@ describe('financial reporting clarity', () => {
 
     expect(textCalls).toContain('FATURAMENTO BRUTO');
     expect(textCalls).toContain('SALDO ESTIMADO');
-    expect(textCalls).toContain('Comissoes sao valores calculados com base nos atendimentos registrados; este relatorio nao confirma pagamento de repasse.');
+    expect(textCalls).toContain('Comissões são valores calculados com base nos atendimentos registrados; este relatório não confirma pagamento de repasse.');
     expect(textCalls.join(' ')).not.toMatch(/L.quido \(Comiss.o\)/);
   });
 });

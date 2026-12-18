@@ -90,8 +90,8 @@ export const useOwnerBarbershopCatalog = ({
         logOperationalError('owner:load-barbershop', error);
         setOwnerBarbershopError(getOperationalErrorMessage(
           error,
-          'Nao foi possivel carregar os dados da sua barbearia. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar sua barbearia.' }
+          'Não foi possível carregar os dados da sua barbearia. Tente novamente.',
+          { networkMessage: 'Não foi possível conectar ao Supabase para carregar sua barbearia.' }
         ));
       } finally {
         if (active) setOwnerBarbershopLoading(false);
@@ -153,8 +153,8 @@ export const useOwnerBarbershopCatalog = ({
         logOperationalError('owner:load-catalog', error);
         setOwnerCatalogError(getOperationalErrorMessage(
           error,
-          'Nao foi possivel carregar barbeiros e servicos. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar o catalogo.' }
+          'Não foi possível carregar barbeiros e serviços. Tente novamente.',
+          { networkMessage: 'Não foi possível conectar ao Supabase para carregar o catalogo.' }
         ));
       } finally {
         if (active) setOwnerCatalogLoading(false);
@@ -186,8 +186,8 @@ export const useOwnerBarbershopCatalog = ({
     const message = rawMessage.includes('BILLING_BARBER_LIMIT_EXCEEDED')
       ? 'Sua equipe atingiu o limite de barbeiros ativos do plano. Troque para o plano Equipe na tela de planos para cadastrar mais um.'
       : getOperationalErrorMessage(error, fallbackMessage, {
-        authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-        networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o catalogo.'
+        authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
+        networkMessage: 'Não foi possível conectar ao Supabase para atualizar o catalogo.'
       });
     setOwnerCatalogError(message);
     addToast(message, 'error');
@@ -303,7 +303,7 @@ export const useOwnerBarbershopCatalog = ({
         .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
       setOwnerCatalogServices(nextServices);
       syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
-      addToast('Servico cadastrado!', 'success');
+      addToast('Serviço cadastrado!', 'success');
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:create-service', error, 'Não foi possível cadastrar o serviço. Tente novamente.');
     }
@@ -357,7 +357,7 @@ export const useOwnerBarbershopCatalog = ({
       syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
       addToast(
         result.action === 'deleted'
-          ? 'Servico removido.'
+          ? 'Serviço removido.'
           : 'Serviço com histórico foi desativado para preservar os agendamentos.',
         'success'
       );

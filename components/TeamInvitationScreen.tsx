@@ -90,7 +90,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
     setError(null);
     try { await action(generation); }
     catch {
-      if (epoch.current === generation) setError('Não foi possível concluir esta ação. Tente novamente.');
+      if (epoch.current === generation) setError('Não foi possível concluir está ação. Tente novamente.');
     } finally {
       if (epoch.current === generation) { locked.current = false; setBusy(false); }
     }
@@ -169,7 +169,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
           <InlineNotice tone="success">Vínculo concluído.</InlineNotice>
           <Button loading={busy} onClick={() => void run((generation) => refresh(generation, session!.userId))}>Atualizar acesso</Button>
         </> : session ? <>
-          <p>{session.role === 'owner' ? 'Esta conta é de owner. Entre com uma conta de barbeiro para continuar.' : 'Use a conta destinatária do convite. O vínculo será verificado ao aceitar.'}</p>
+          <p>{session.role === 'owner' ? 'Está conta é de owner. Entre com uma conta de barbeiro para continuar.' : 'Use a conta destinatária do convite. O vínculo será verificado ao aceitar.'}</p>
           {session.role === 'barber' && <Button loading={busy} onClick={() => void accept()}>Aceitar convite</Button>}
           <Button variant="secondary" disabled={busy} onClick={() => void switchAccount()}>Sair e trocar de conta</Button>
         </> : <p>Entre ou crie uma conta de barbeiro para continuar. O convite será verificado somente no aceite.</p>}

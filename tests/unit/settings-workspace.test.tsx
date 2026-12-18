@@ -36,6 +36,6 @@ describe('owner settings workspace', () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('Configurações da barbearia');
     expect(html).toContain('Catálogo operacional');
-    expect(html).not.toMatch(/Gestao|Configuracoes|Prontidao|Catalogo/);
+    expect(html).not.toMatch(/Gestão|Configurações|Prontidao|Catalogo/);
   });
 });

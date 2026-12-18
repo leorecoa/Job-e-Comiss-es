@@ -131,7 +131,7 @@ test('owner stays on invitation, cannot accept or be converted, can switch accou
   state.role = 'owner';
   await page.goto(`/convite#token=${token}`);
   await login(page);
-  await expect(page.getByText('Esta conta é de owner.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Está conta é de owner.', { exact: false })).toBeVisible();
   await expect(page).toHaveURL(/\/convite$/);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toHaveCount(0);
   expect(state.accepts).toEqual([]);
@@ -147,7 +147,7 @@ test('unavailable response is generic without token, recipient or automatic retr
   await page.goto(`/convite#token=${token}`);
   await login(page);
   await page.getByRole('button', { name: 'Aceitar convite' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Não foi possível concluir esta ação com o convite.');
+  await expect(page.getByRole('alert')).toHaveText('Não foi possível concluir está ação com o convite.');
   expect(await page.locator('body').innerHTML()).not.toContain(token);
   expect(state.accepts).toHaveLength(1);
   await expect(page.getByRole('button', { name: 'Sair e trocar de conta' })).toBeEnabled();

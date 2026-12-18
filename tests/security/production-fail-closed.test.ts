@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Appointment, DEFAULT_SETTINGS } from '../../types';
 
 const { productionError } = vi.hoisted(() => ({
-  productionError: 'Configuracao do banco indisponivel. O sistema nao pode operar em producao sem Supabase configurado.'
+  productionError: 'Configuração do banco indisponível. O sistema não pode operar em produção sem Supabase configurado.'
 }));
 
 vi.mock('../../lib/supabase', () => ({

@@ -254,10 +254,10 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   });
 
   const ownerNavigationItems: DashboardNavigationItem[] = [
-    { id: 'appointments', label: 'Agenda', description: 'Acompanhe horarios e operacao do dia.', icon: <Calendar size={18} /> },
+    { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={18} /> },
     { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={18} /> },
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
-    { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
+    { id: 'reports', label: 'Relatórios', description: 'Análise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
     { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> }
   ];
 
@@ -270,8 +270,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         <ToastContainer toasts={toasts} removeToast={removeToast} />
         <div className="min-h-screen flex items-center justify-center px-4 text-foreground">
           <div className="ui-surface max-w-xl p-8 text-center">
-            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-red-300">Configuracao indisponivel</p>
-            <h1 className="mb-3 text-2xl font-bold text-foreground">Supabase obrigatorio em producao</h1>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-red-300">Configuração indisponível</p>
+            <h1 className="mb-3 text-2xl font-bold text-foreground">Supabase obrigatório em produção</h1>
             <p className="text-sm text-muted-foreground">{operationalBlockingMessage}</p>
           </div>
         </div>
@@ -309,7 +309,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       <>
         <ToastContainer toasts={toasts} removeToast={removeToast} />
         <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Validando sessao...
+          Validando sessão...
         </div>
       </>
     );
@@ -512,7 +512,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                     <button
                       onClick={() => setValeModalOpen(true)}
                       disabled={!shouldUseLocalFallback}
-                      title={!shouldUseLocalFallback ? 'Vales ainda nao estao disponiveis no ambiente online.' : undefined}
+                      title={!shouldUseLocalFallback ? 'Vales ainda não estão disponíveis no ambiente online.' : undefined}
                       className="ui-button ui-button-secondary flex-1 md:flex-none"
                     >
                         <MinusCircle size={18} /> Vale
@@ -532,7 +532,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                     <div className="ui-owner-date-control flex items-center rounded-xl p-0.5 flex-1 justify-between md:flex-none min-w-[140px]" id="tour-date-picker">
                         <button type="button" aria-label="Dia anterior" onClick={() => changeDate(-1)} className="p-2"><ChevronLeft size={20} aria-hidden="true" /></button>
                         <input aria-label={activeTab === 'clients' && !shouldUseLocalFallback ? 'Data de conclusão' : 'Data operacional'} type="date" value={activeTab === 'clients' && !shouldUseLocalFallback ? financialDate : selectedDate} onChange={(e) => activeTab === 'clients' && !shouldUseLocalFallback ? setFinancialDate(e.target.value) : setSelectedDate(e.target.value)} className="ui-owner-date-input text-sm text-center w-full md:w-32" />
-                        <button type="button" aria-label="Proximo dia" onClick={() => changeDate(1)} className="p-2"><ChevronRight size={20} aria-hidden="true" /></button>
+                        <button type="button" aria-label="Próximo dia" onClick={() => changeDate(1)} className="p-2"><ChevronRight size={20} aria-hidden="true" /></button>
                     </div>
                     {barberFilterOptions.length > 1 && (
                         <div className="relative shrink-0">
@@ -585,17 +585,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
              <div id="tour-stats" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                 <StatsCard title="Atendimentos" value={stats.totalClients.toString()} icon={<Users size={20} />} />
                 <StatsCard title="Faturamento bruto" value={formatCurrency(stats.totalSales)} icon={<DollarSign size={20} />} colorClass="ui-owner-metric" />
-                <StatsCard title="Saldo estimado de comissao" value={formatCurrency(stats.netCommission)} subtitle="Comissao calculada menos vales" icon={<TrendingUp size={20} />} colorClass="ui-owner-metric" />
+                <StatsCard title="Saldo estimado de comissão" value={formatCurrency(stats.netCommission)} subtitle="Comissão calculada menos vales" icon={<TrendingUp size={20} />} colorClass="ui-owner-metric" />
              </div>
 
               <div className="mb-6 rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-100">
-                Os valores de comissao sao calculados a partir dos atendimentos registrados. Este painel nao confirma pagamento de repasse.
+                Os valores de comissão são calculados a partir dos atendimentos registrados. Este painel não confirma pagamento de repasse.
               </div>
 
               {/* Lists */}
               {activeTab === 'appointments' && isAppointmentsLoading && (
                 <Surface className="ui-schedule-loading">
-                  <LoadingState title="Carregando agenda online" description="Aguarde enquanto atualizamos os horarios." />
+                  <LoadingState title="Carregando agenda online" description="Aguarde enquanto atualizamos os horários." />
                 </Surface>
               )}
               {activeTab === 'appointments' && appointmentsError && (
@@ -634,8 +634,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                           onDeleteClient={handleDeleteClient}
                         />
                     ) : activeTab === 'vales' && !shouldUseLocalFallback ? (
-                        <InlineNotice tone="info" title="Vales indisponiveis no ambiente online">
-                          A persistencia remota de vales ainda nao esta disponivel. Nenhum vale sera incluido nos totais ou relatorios.
+                        <InlineNotice tone="info" title="Vales indisponíveis no ambiente online">
+                          A persistência remota de vales ainda não está disponível. Nenhum vale será incluído nos totais ou relatórios.
                         </InlineNotice>
                     ) : (
                         <OwnerValesList

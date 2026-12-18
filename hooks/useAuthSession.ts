@@ -65,10 +65,10 @@ export const useAuthSession = ({
         logOperationalError('auth:load-session', error);
         setAuthError(getOperationalErrorMessage(
           error,
-          'Nao foi possivel validar sua sessao. Entre novamente.',
+          'Não foi possível validar sua sessão. Entre novamente.',
           {
-            authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-            networkMessage: 'Nao foi possivel conectar ao Supabase para validar sua sessao.'
+            authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
+            networkMessage: 'Não foi possível conectar ao Supabase para validar sua sessão.'
           }
         ));
       } finally {
@@ -115,10 +115,10 @@ export const useAuthSession = ({
       logOperationalError('auth:sign-in', error);
       setAuthError(getOperationalErrorMessage(
         error,
-        'Email ou senha invalidos.',
+        'Email ou senha inválidos.',
         {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para entrar.'
+          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
+          networkMessage: 'Não foi possível conectar ao Supabase para entrar.'
         }
       ));
     } finally {
@@ -141,8 +141,8 @@ export const useAuthSession = ({
       logOperationalError('auth:sign-up', error);
       setAuthError(getOperationalErrorMessage(
         error,
-        'Nao foi possivel criar o acesso. Revise os dados e tente novamente.',
-        { networkMessage: 'Nao foi possivel conectar ao Supabase para criar o acesso.' }
+        'Não foi possível criar o acesso. Revise os dados e tente novamente.',
+        { networkMessage: 'Não foi possível conectar ao Supabase para criar o acesso.' }
       ));
     } finally {
       setAuthLoading(false);

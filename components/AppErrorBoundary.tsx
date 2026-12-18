@@ -19,8 +19,8 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, S
       return (
         <main className="ui-auth-shell min-h-screen flex items-center justify-center px-6 text-center">
           <div className="ui-surface p-8">
-            <h1 className="text-2xl font-bold">Nao foi possivel carregar esta tela.</h1>
-            <p className="ui-owner-help mt-3">Recarregue a pagina para tentar novamente.</p>
+            <h1 className="text-2xl font-bold">Não foi possível carregar esta tela.</h1>
+            <p className="ui-owner-help mt-3">Recarregue a página para tentar novamente.</p>
           </div>
         </main>
       );

@@ -184,7 +184,7 @@ describe('controlled internal appointment access', () => {
       clientName: 'Cliente Teste',
       clientPhone: '85999999999',
       barberName: 'Nome adulterado',
-      serviceType: 'Servico adulterado',
+      serviceType: 'Serviço adulterado',
       serviceValue: 999,
       commissionRate: 100,
       startAt: '2099-08-24T09:00:12.123456-03:00',

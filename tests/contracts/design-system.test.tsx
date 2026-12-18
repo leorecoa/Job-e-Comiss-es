@@ -8,17 +8,17 @@ describe('branded design system foundations', () => {
   it('exposes predictable component variants without page context', () => {
     const html = renderToStaticMarkup(
       <Surface muted>
-        <PageHeader title="Agenda" description="Operacao do dia" />
+        <PageHeader title="Agenda" description="Operação do dia" />
         <Badge tone="success">Ativo</Badge>
         <Button variant="destructive">Excluir</Button>
-        <EmptyState title="Sem horarios" description="Ajuste os filtros." />
+        <EmptyState title="Sem horários" description="Ajuste os filtros." />
       </Surface>
     );
 
     expect(html).toContain('ui-surface-muted');
     expect(html).toContain('ui-badge-success');
     expect(html).toContain('ui-button-destructive');
-    expect(html).toContain('Sem horarios');
+    expect(html).toContain('Sem horários');
   });
 
   it('makes loading buttons busy and disabled', () => {

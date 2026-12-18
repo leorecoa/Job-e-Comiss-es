@@ -226,7 +226,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         const data = JSON.parse(content);
 
         if (!hasValidBackupShape(data)) {
-          alert('Arquivo de backup invalido ou incompleto.');
+          alert('Arquivo de backup inválido ou incompleto.');
           return;
         }
 
@@ -353,7 +353,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <div className="p-4 rounded-xl border border-gold-500/20 bg-gold-500/5 space-y-3">
             <div className="flex items-center gap-2 text-gold-400 mb-2">
               <DollarSign size={18} />
-              <h3 className="font-bold text-sm">Servicos da Agenda</h3>
+              <h3 className="font-bold text-sm">Serviços da Agenda</h3>
             </div>
 
             <div className="space-y-2">

@@ -215,7 +215,7 @@ const main = async () => {
     await page.goto(BOOKING_URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
     await page.waitForTimeout(1800);
 
-    const bookingUnavailable = page.getByText(/Selecione uma barbearia para agendar|Barbearia nao encontrada|Barbearia não encontrada/i);
+    const bookingUnavailable = page.getByText(/Selecione uma barbearia para agendar|Barbearia não encontrada|Barbearia não encontrada/i);
     if (await bookingUnavailable.first().isVisible().catch(() => false)) {
       throw new Error(`Booking page did not resolve a tenant for ${BOOKING_URL}.`);
     }
@@ -232,7 +232,7 @@ const main = async () => {
     await barberButtons.nth(0).click();
 
     const serviceSection = page.locator('form .space-y-3').filter({
-      has: page.getByText(/Servico/i)
+      has: page.getByText(/Serviço/i)
     }).first();
     const serviceButtons = serviceSection.locator('button[type="button"]');
 
@@ -256,7 +256,7 @@ const main = async () => {
     await page.locator('label').filter({ hasText: 'WhatsApp' }).locator('xpath=..').locator('input').fill(BOOKING_PHONE);
     await page.locator('label').filter({ hasText: 'Observacoes' }).locator('xpath=..').locator('textarea').fill(BOOKING_NOTES);
 
-    await page.getByRole('button', { name: /Reservar horario/i }).click();
+    await page.getByRole('button', { name: /Reservar horário/i }).click();
     await page.waitForTimeout(15000);
   } catch (error) {
     flowError = error instanceof Error ? error.stack || error.message : String(error);

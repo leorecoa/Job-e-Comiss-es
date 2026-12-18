@@ -197,10 +197,10 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
       const availabilityMessage = remote ? BARBER_AVAILABILITY_ERRORS.get(backendCode) : undefined;
       addToast(remote && isAppointmentConflictError(error) ? error.message : availabilityMessage ?? getOperationalErrorMessage(
         error,
-        'Nao foi possivel salvar o agendamento. Tente novamente.',
+        'Não foi possível salvar o agendamento. Tente novamente.',
         {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de salvar.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para salvar o agendamento.'
+          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de salvar.',
+          networkMessage: 'Não foi possível conectar ao Supabase para salvar o agendamento.'
         }
       ), 'error');
     }
@@ -371,7 +371,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           {todayAppointments.length === 0 ? (
             <div className="ui-owner-empty rounded-2xl p-5 text-sm">
               <p className="ui-owner-foreground font-bold">Nenhum agendamento para hoje.</p>
-              <p className="mt-1">Quando clientes reservarem pelo booking publico ou voce criar um agendamento manual, eles aparecerao nesta lista.</p>
+              <p className="mt-1">Quando clientes reservarem pelo booking público ou você criar um agendamento manual, eles aparecerão nesta lista.</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -403,7 +403,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           {upcomingAppointments.length === 0 ? (
             <div className="ui-owner-empty rounded-2xl p-5 text-sm">
               <p className="ui-owner-foreground font-bold">Nenhum agendamento futuro.</p>
-              <p className="mt-1">Proximas reservas feitas pelos clientes ou criadas manualmente aparecerao aqui.</p>
+              <p className="mt-1">Próximas reservas feitas pelos clientes ou criadas manualmente aparecerão aqui.</p>
             </div>
           ) : (
             <div className="space-y-4">

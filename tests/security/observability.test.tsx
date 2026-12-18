@@ -114,7 +114,7 @@ describe('privacy-safe production observability', () => {
     initializeObservability({ dsn: 'https://public@example.invalid/1', environment: 'preview' });
 
     expect(sentry.init).toHaveBeenCalledWith(expect.objectContaining({
-      release: 'job-e-comissoes@unversioned'
+      release: 'job-e-comissões@unversioned'
     }));
   });
 
@@ -135,7 +135,7 @@ describe('privacy-safe production observability', () => {
     for (const message of [
       'Aguarde um minuto antes de tentar agendar novamente com este WhatsApp.',
       'Este WhatsApp já possui três agendamentos futuros ativos nesta barbearia.',
-      'Barbeiro indisponivel para agendamento.'
+      'Barbeiro indisponível para agendamento.'
     ]) {
       expect(reportUnexpectedError('public-booking:submit', new Error(message))).toBeUndefined();
     }
@@ -163,7 +163,7 @@ describe('privacy-safe production observability', () => {
 
   it('does not report an expected financial completion error', () => {
     initializeObservability({ dsn: 'https://public@example.invalid/1' });
-    const error = new OperationalError('Voce nao tem permissao para concluir este agendamento.', {
+    const error = new OperationalError('Você não tem permissão para concluir este agendamento.', {
       publicCode: 'FINANCIAL_COMPLETION_FORBIDDEN',
       providerCode: 'P0001',
       httpStatus: 403
@@ -213,7 +213,7 @@ describe('privacy-safe production observability', () => {
     boundary.state = { hasError: true };
     const html = renderToStaticMarkup(boundary.render());
 
-    expect(html).toContain('Nao foi possivel carregar esta tela.');
+    expect(html).toContain('Não foi possível carregar esta tela.');
     expect(html).not.toContain('Error:');
   });
 });

@@ -40,7 +40,7 @@ describe('public booking proxy contract', () => {
     expect(rollout).toContain('public-booking-create-rate-limit');
     expect(rollout).toContain('`/api/public-booking/create`');
     expect(rollout).toContain('5 requisicoes por 10 minutos');
-    expect(rollout).toContain('uma unica regra');
+    expect(rollout).toContain('uma única regra');
     expect(rollout).not.toMatch(/regra WAF[^\n]*slots/i);
   });
 

@@ -116,13 +116,13 @@ const leoBarbershop: MockBarbershop = {
 
 const gestaoBarbershop: MockBarbershop = {
   id: GESTAO_BARBERSHOP_ID,
-  name: 'Gestao Maxima',
+  name: 'Gestão Máxima',
   slug: 'gestao-maxima',
   phone: '81888888888',
   address: 'Rua Central, 1',
   logo_url: null,
   cover_image_url: null,
-  description: 'Nao deve vazar para outro tenant.',
+  description: 'Não deve vazar para outro tenant.',
   instagram_url: null,
   whatsapp: null,
   primary_color: '#6366f1',
@@ -137,12 +137,12 @@ const scenarioDefaults: Required<MockScenario> = {
   barbers: [
     { id: LEO_BARBER_ID, name: 'test', barbershop_id: LEO_BARBERSHOP_ID, active: true },
     { id: '44ff8c5c-3a89-4ef0-98c1-d345c613fa00', name: 'Leo Inativo', barbershop_id: LEO_BARBERSHOP_ID, active: false },
-    { id: OTHER_BARBER_ID, name: 'Barbeiro Gestao', barbershop_id: GESTAO_BARBERSHOP_ID, active: true }
+    { id: OTHER_BARBER_ID, name: 'Barbeiro Gestão', barbershop_id: GESTAO_BARBERSHOP_ID, active: true }
   ],
   services: [
     { id: LEO_SERVICE_ID, name: 'corte', barbershop_id: LEO_BARBERSHOP_ID, price: 60, duration_minutes: 30, commission_rate: 50, active: true },
-    { id: '4dc85c40-d7f9-4fc9-88bb-e202e56f1b9b', name: 'Servico Inativo', barbershop_id: LEO_BARBERSHOP_ID, price: 80, duration_minutes: 45, commission_rate: 50, active: false },
-    { id: OTHER_SERVICE_ID, name: 'combo gestao', barbershop_id: GESTAO_BARBERSHOP_ID, price: 70, duration_minutes: 50, commission_rate: 50, active: true }
+    { id: '4dc85c40-d7f9-4fc9-88bb-e202e56f1b9b', name: 'Serviço Inativo', barbershop_id: LEO_BARBERSHOP_ID, price: 80, duration_minutes: 45, commission_rate: 50, active: false },
+    { id: OTHER_SERVICE_ID, name: 'combo gestão', barbershop_id: GESTAO_BARBERSHOP_ID, price: 70, duration_minutes: 50, commission_rate: 50, active: true }
   ],
   slots: [],
   appointmentInsertResponse: {
@@ -530,9 +530,9 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByText(/R\$\s*60,00/i).first()).toBeVisible();
     await expect(page.getByText(/30 min/i).first()).toBeVisible();
     await expect(page.getByText(/Leo Inativo/i)).toHaveCount(0);
-    await expect(page.getByText(/Barbeiro Gestao/i)).toHaveCount(0);
-    await expect(page.getByText(/Servico Inativo/i)).toHaveCount(0);
-    await expect(page.getByText(/combo gestao/i)).toHaveCount(0);
+    await expect(page.getByText(/Barbeiro Gestão/i)).toHaveCount(0);
+    await expect(page.getByText(/Serviço Inativo/i)).toHaveCount(0);
+    await expect(page.getByText(/combo gestão/i)).toHaveCount(0);
 
     expect(network.barbersRequests.some((url) => url.includes(`barbershop_id=eq.${LEO_BARBERSHOP_ID}`))).toBeTruthy();
     expect(network.barbersRequests.some((url) => url.includes('active=eq.true'))).toBeTruthy();
@@ -772,7 +772,7 @@ test.describe('public booking /book/:slug', () => {
     expect(payload.formStartedAt as number).toBeGreaterThan(0);
   });
 
-  test('shows a friendly error for an unknown slug without falling back to Gestao Maxima', async ({ page }) => {
+  test('shows a friendly error for an unknown slug without falling back to Gestão Máxima', async ({ page }) => {
     await installSupabaseMocks(page, {
       barbershops: [gestaoBarbershop]
     });

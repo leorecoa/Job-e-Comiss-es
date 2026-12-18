@@ -29,7 +29,7 @@ export const appointmentStatusLabels: Record<AppointmentStatus, string> = {
   confirmed: 'Confirmado',
   completed: 'Concluido',
   cancelled: 'Cancelado',
-  no_show: 'Nao veio'
+  no_show: 'Não veio'
 };
 
 const formatAppointmentTime = (iso: string) => (
@@ -63,9 +63,9 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
     <section className="ui-schedule" aria-labelledby="daily-schedule-title">
       <Surface className="ui-schedule-toolbar">
         <div className="ui-schedule-toolbar-copy">
-          <span>Operacao do dia</span>
+          <span>Operação do dia</span>
           <h2 id="daily-schedule-title">Agenda do dia</h2>
-          <p>Organize horarios futuros sem misturar com o financeiro.</p>
+          <p>Organize horários futuros sem misturar com o financeiro.</p>
         </div>
 
         <div className="ui-schedule-controls">
@@ -96,8 +96,8 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
             <EmptyState
               title="Nenhum agendamento nesta data."
               description={selectedBarber === 'TODOS'
-                ? 'Quando clientes agendarem pelo booking publico ou voce criar um agendamento manual, eles aparecerao aqui.'
-                : `Quando ${barberOptions.map(barber => typeof barber === 'string' ? { id: barber, name: barber } : barber).find(barber => barber.id === selectedBarber)?.name || 'o barbeiro'} tiver agendamentos nesta data, eles aparecerao aqui.`}
+                ? 'Quando clientes agendarem pelo booking público ou você criar um agendamento manual, eles aparecerão aqui.'
+                : `Quando ${barberOptions.map(barber => typeof barber === 'string' ? { id: barber, name: barber } : barber).find(barber => barber.id === selectedBarber)?.name || 'o barbeiro'} tiver agendamentos nesta data, eles aparecerão aqui.`}
               action={<Button type="button" className="mt-5" onClick={onNew} disabled={newAppointmentDisabled}
                 title={newAppointmentDisabled ? newAppointmentDisabledReason : undefined}>Criar agendamento</Button>}
             />
@@ -111,7 +111,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
               <div className="ui-appointment-time">
                 <Clock size={16} aria-hidden="true" />
                 <span>{displayTime(appointment.startAt)}</span>
-                <small>ate {displayTime(appointment.endAt)}</small>
+                <small>até {displayTime(appointment.endAt)}</small>
               </div>
 
               <div className="ui-appointment-details">
@@ -126,7 +126,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
                 {appointment.notes && <p className="ui-appointment-notes">{appointment.notes}</p>}
               </div>
 
-              <div className="ui-appointment-actions" aria-label={`Acoes do agendamento de ${appointment.clientName}`}>
+              <div className="ui-appointment-actions" aria-label={`Ações do agendamento de ${appointment.clientName}`}>
                 {whatsappLink && (
                   <a href={whatsappLink} target="_blank" rel="noreferrer" className="ui-appointment-action ui-appointment-action-success">
                     <MessageCircle size={15} aria-hidden="true" /> WhatsApp
@@ -146,7 +146,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
                       <CheckCircle size={15} aria-hidden="true" /> Concluir
                     </Button>
                     <Button variant="ghost" type="button" onClick={() => onStatusChange(appointment, 'no_show')}>
-                      <UserX size={15} aria-hidden="true" /> Nao veio
+                      <UserX size={15} aria-hidden="true" /> Não veio
                     </Button>
                     <Button variant="destructive" type="button" onClick={() => onCancel(appointment)}>
                       <XCircle size={15} aria-hidden="true" /> Cancelar

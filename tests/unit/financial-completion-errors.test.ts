@@ -33,7 +33,7 @@ describe('financial completion error metadata', () => {
 
     expect(error).toBeInstanceOf(OperationalError);
     expect(error).toMatchObject({
-      message: 'Voce nao tem permissao para concluir este agendamento.',
+      message: 'Você não tem permissão para concluir este agendamento.',
       publicCode: 'FINANCIAL_COMPLETION_FORBIDDEN',
       providerCode: 'P0001',
       httpStatus: 403
@@ -57,7 +57,7 @@ describe('financial completion error metadata', () => {
     const error = await completeAppointmentWithFinancialRecord('appointment-1').catch((caught) => caught);
 
     expect(error).toMatchObject({
-      message: 'Nao foi possivel concluir o agendamento e salvar o financeiro. Tente novamente.',
+      message: 'Não foi possível concluir o agendamento e salvar o financeiro. Tente novamente.',
       publicCode: undefined,
       providerCode: '23514',
       httpStatus: 500
@@ -71,7 +71,7 @@ describe('financial completion error metadata', () => {
     const error = await completeAppointmentWithFinancialRecord('appointment-1').catch((caught) => caught);
 
     expect(error).toMatchObject({
-      message: 'Nao foi possivel conectar ao Supabase para concluir o agendamento.',
+      message: 'Não foi possível conectar ao Supabase para concluir o agendamento.',
       providerCode: 'NETWORK_ERROR'
     });
     expect(JSON.stringify(error)).not.toContain('Private Client');
@@ -87,7 +87,7 @@ describe('financial completion error metadata', () => {
     const error = await completeAppointmentWithFinancialRecord('appointment-1').catch((caught) => caught);
 
     expect(error).toMatchObject({
-      message: 'Nao foi possivel conectar ao Supabase para concluir o agendamento.',
+      message: 'Não foi possível conectar ao Supabase para concluir o agendamento.',
       providerCode: 'NETWORK_ERROR',
       httpStatus: undefined
     });

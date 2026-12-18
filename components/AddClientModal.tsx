@@ -195,12 +195,12 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
     const numericCommission = Number(commissionValue);
 
     if (numericService < 0 || numericExtra < 0) {
-      setFormError('Valores de servico e adicionais nao podem ser negativos.');
+      setFormError('Valores de serviço e adicionais não podem ser negativos.');
       return;
     }
 
     if (!Number.isFinite(numericCommission) || numericCommission < 0) {
-      setFormError('Informe uma comissao valida, maior ou igual a zero.');
+      setFormError('Informe uma comissão válida, maior ou igual a zero.');
       return;
     }
 

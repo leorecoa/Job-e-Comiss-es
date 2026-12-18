@@ -13,19 +13,19 @@ const steps: TourStep[] = [
   {
     targetId: 'tour-stats',
     title: 'Resumo do dia',
-    content: 'Resumo do periodo.',
+    content: 'Resumo do período.',
     position: 'bottom'
   },
   {
     targetId: 'tour-actions',
-    title: 'Acoes rapidas',
-    content: 'Acoes operacionais.',
+    title: 'Ações rápidas',
+    content: 'Ações operacionais.',
     position: 'bottom'
   },
   {
     targetId: 'tour-filters',
-    title: 'Relatorios',
-    content: 'Relatorios do periodo.',
+    title: 'Relatórios',
+    content: 'Relatórios do período.',
     position: 'bottom'
   }
 ];
@@ -42,7 +42,7 @@ describe('responsive onboarding tour', () => {
   it('uses the expected dashboard target ids and neutral persistence key', () => {
     expect(TOUR_TARGET_IDS).toEqual(['tour-stats', 'tour-actions', 'tour-filters']);
     expect(TOUR_STORAGE_KEY).toBe('hasSeenTour');
-    expect(TOUR_STORAGE_KEY).not.toMatch(/gestao|gestão|maxima|máxima/i);
+    expect(TOUR_STORAGE_KEY).not.toMatch(/gestão|gestão|máxima|máxima/i);
   });
 
   it('detects when every tour target is ready in the DOM', () => {

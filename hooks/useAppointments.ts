@@ -184,7 +184,7 @@ export const useAppointments = ({
         }
 
         if (isPublicBookingRoute && !currentBarbershopId) {
-          throw new Error('Barbearia nao encontrada ou indisponivel.');
+          throw new Error('Barbearia não encontrada ou indisponível.');
         }
 
         const [remoteAppointments, remoteBarbers, remoteServices] = await Promise.all([ //
@@ -219,9 +219,9 @@ export const useAppointments = ({
         setAppointmentsError(getOperationalErrorMessage(
           error,
           isPublicBookingRoute
-            ? 'Nao foi possivel carregar a disponibilidade da barbearia. Tente novamente.'
-            : 'Nao foi possivel carregar os agendamentos. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para carregar os agendamentos.' }
+            ? 'Não foi possível carregar a disponibilidade da barbearia. Tente novamente.'
+            : 'Não foi possível carregar os agendamentos. Tente novamente.',
+          { networkMessage: 'Não foi possível conectar ao Supabase para carregar os agendamentos.' }
         ));
       } finally {
         if (active) setAppointmentsLoading(false);
@@ -262,7 +262,7 @@ export const useAppointments = ({
     const scopedAppointment = scopeOwnerAppointmentToTenant(appointment, barbershopId);
     const editingId = editingAppointment?.id;
     if (shouldUseLocalFallback && hasAppointmentConflict(appointments, scopedAppointment, editingId)) {
-      addToast('Horario indisponivel para este barbeiro.', 'error');
+      addToast('Horário indisponível para este barbeiro.', 'error');
       return;
     }
 
@@ -305,10 +305,10 @@ export const useAppointments = ({
           ? SUBSCRIPTION_BLOCKED_MESSAGE
           : (error as { message?: string })?.message?.includes('APPOINTMENT_HISTORY_PROTECTED')
           ? 'Este atendimento possui histórico financeiro e não pode ser alterado.'
-          : 'Nao foi possivel salvar o agendamento. Tente novamente.',
+          : 'Não foi possível salvar o agendamento. Tente novamente.',
         {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de salvar.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para salvar o agendamento.'
+          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de salvar.',
+          networkMessage: 'Não foi possível conectar ao Supabase para salvar o agendamento.'
         }
       ), 'error');
     }
@@ -317,7 +317,7 @@ export const useAppointments = ({
   // Function for barber to create appointments
   const handleCreateBarberAppointment = async (appointment: Appointment) => {
     if (shouldUseLocalFallback && hasAppointmentConflict(appointments, appointment)) {
-      throw createAppointmentConflictError('Horario indisponivel para este barbeiro.');
+      throw createAppointmentConflictError('Horário indisponível para este barbeiro.');
     }
 
     const savedAppointment = await createBarberAppointment(appointment, appointments);
@@ -342,8 +342,8 @@ export const useAppointments = ({
       } else {
         addToast(getOperationalErrorMessage(
           error,
-          'Nao foi possivel confirmar este horario. Tente novamente.',
-          { networkMessage: 'Nao foi possivel conectar ao Supabase para confirmar o agendamento.' }
+          'Não foi possível confirmar este horário. Tente novamente.',
+          { networkMessage: 'Não foi possível conectar ao Supabase para confirmar o agendamento.' }
         ), 'error');
       }
       throw error;
@@ -385,20 +385,20 @@ export const useAppointments = ({
             : [client, ...prev]);
         } catch (error) {
           logOperationalError('dashboard:load-completed-financial-record', error);
-          addToast('Atendimento concluido, mas nao foi possivel atualizar o financeiro. Atualize a pagina.', 'error');
+          addToast('Atendimento concluído, mas não foi possível atualizar o financeiro. Atualize a página.', 'error');
           return;
         }
         addToast(appointment.financialRecordId
-          ? 'Agendamento concluido sem duplicar financeiro.'
-          : 'Agendamento concluido e financeiro lancado!', 'success');
+          ? 'Agendamento concluído sem duplicar financeiro.'
+          : 'Agendamento concluído e financeiro lançado!', 'success');
       } catch (error) {
         logOperationalError('dashboard:complete-appointment', error);
         addToast(getOperationalErrorMessage(
           error,
-          'Nao foi possivel concluir o agendamento e salvar o financeiro.',
+          'Não foi possível concluir o agendamento e salvar o financeiro.',
           {
-            authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de concluir.',
-            networkMessage: 'Nao foi possivel conectar ao Supabase para concluir o agendamento.'
+            authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de concluir.',
+            networkMessage: 'Não foi possível conectar ao Supabase para concluir o agendamento.'
           }
         ), 'error');
       }
@@ -426,7 +426,7 @@ export const useAppointments = ({
       setAppointments(prev => prev.map(item => item.id === appointment.id ? savedAppointment : item));
 
       if (status === 'completed') {
-        addToast(createdFinancialRecord ? 'Agendamento concluido e financeiro lancado!' : 'Agendamento concluido sem duplicar financeiro.', 'success');
+        addToast(createdFinancialRecord ? 'Agendamento concluído e financeiro lançado!' : 'Agendamento concluído sem duplicar financeiro.', 'success');
         return;
       }
 
@@ -435,10 +435,10 @@ export const useAppointments = ({
       logOperationalError('dashboard:update-appointment-status', error);
       addToast(getOperationalErrorMessage(
         error,
-        'Nao foi possivel atualizar o status do agendamento.',
+        'Não foi possível atualizar o status do agendamento.',
         {
-          authExpiredMessage: 'Sua sessao pode ter expirado. Entre novamente antes de atualizar.',
-          networkMessage: 'Nao foi possivel conectar ao Supabase para atualizar o agendamento.'
+          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de atualizar.',
+          networkMessage: 'Não foi possível conectar ao Supabase para atualizar o agendamento.'
         }
       ), 'error');
     }

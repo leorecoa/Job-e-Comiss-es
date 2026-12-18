@@ -11,7 +11,7 @@ interface OwnerValesListProps {
 }
 
 // Lista de vales do painel do dono (estado vazio, cards no mobile e tabela
-// no desktop), extraida do App.tsx na etapa 14 da organizacao, sem mudar
+// no desktop), extraída do App.tsx na etapa 14 da organização, sem mudar
 // textos, classes nem handlers.
 export const OwnerValesList: React.FC<OwnerValesListProps> = ({
   vales: filteredVales,
@@ -27,7 +27,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
             {selectedBarberFilter === 'TODOS' ? 'Nenhum vale registrado ainda.' : `Nenhum vale para ${selectedBarberLabel}.`}
           </p>
           <p className="mx-auto mt-2 max-w-md text-sm">
-            Vales lancados para barbeiros aparecem aqui e entram no resumo financeiro do periodo.
+            Vales lançados para barbeiros aparecem aqui e entram no resumo financeiro do período.
           </p>
           <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-300">Use o botao Vale quando precisar registrar o primeiro desconto.</p>
         </div>
@@ -72,7 +72,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                         <thead className="ui-owner-table-head text-xs uppercase">
                             <tr>
                                 <th className="p-4">Hora</th>
-                                <th className="p-4">Descricao</th>
+                                <th className="p-4">Descrição</th>
                                 <th className="p-4 text-right">Valor</th>
                                 <th className="p-4 w-16"></th>
                             </tr>
