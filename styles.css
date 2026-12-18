@@ -209,6 +209,27 @@ textarea {
   }
 }
 
+/* Booking público (etapa 4): faixa horizontal de 14 dias sem barra visível
+   e barra de progresso das etapas, respeitando movimento reduzido. */
+.ui-booking-date-strip {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ui-booking-date-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ui-booking-progress-bar {
+  transition: width 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-booking-progress-bar {
+    transition: none;
+  }
+}
+
 .ui-public-hero {
   border: 1px solid #4b463d;
   background: #292722;
