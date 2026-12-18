@@ -34,6 +34,8 @@ import {
   ChevronRight,
   Filter,
   FileText,
+  Percent,
+  Sun,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
@@ -199,6 +201,28 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     isPublicBookingRoute, isAuthCallbackRoute, isOnboardingRoute
   });
 
+  // Subvisões de apresentação do redesign (etapa 5): Hoje/Agenda dividem a
+  // seção de agendamentos e Vendas/Comissões dividem Relatórios. Sem rota
+  // nova: o hash continua sendo o das seções existentes.
+  const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda'>('agenda');
+  const [reportsView, setReportsView] = React.useState<'sales' | 'commissions'>('sales');
+  const handlePanelNavigation = (itemId: string) => {
+    if (itemId === 'today') { setOwnerHomeView('today'); handleOwnerNavigation('appointments'); return; }
+    if (itemId === 'appointments') { setOwnerHomeView('agenda'); handleOwnerNavigation('appointments'); return; }
+    if (itemId === 'sales') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
+    if (itemId === 'commissions') { setReportsView('commissions'); handleOwnerNavigation('reports'); return; }
+    if (itemId === 'reports') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
+    handleOwnerNavigation(itemId);
+  };
+  const activeSidebarItemId = viewMode === 'monthly'
+    ? (reportsView === 'commissions' ? 'commissions' : 'reports')
+    : activeTab === 'appointments'
+      ? (ownerHomeView === 'today' ? 'today' : 'appointments')
+      : activeTab;
+  const activeBottomItemId = viewMode === 'monthly'
+    ? (reportsView === 'commissions' ? 'commissions' : 'sales')
+    : activeSidebarItemId;
+
   // Assinatura (E3): banner, bloqueio suave e limite de barbeiros.
   // Leitura indisponível = sem banner/bloqueio de tela (servidor manda).
   const { subscriptionAccess, refreshSubscription } = useTenantSubscription({
@@ -253,12 +277,24 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     activeShopName, addToast
   });
 
+  // Mapeamento do redesign (etapa 5): Hoje e Agenda são subvisões da seção
+  // de agendamentos; Vendas e Comissões são subvisões de Relatórios.
+  // Vales, Relatórios e Gestão seguem na sidebar/gaveta, sem sumir.
   const ownerNavigationItems: DashboardNavigationItem[] = [
+    { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={18} /> },
     { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={18} /> },
     { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={18} /> },
+    { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={18} /> },
     { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
-    { id: 'reports', label: 'Relatórios', description: 'Análise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
+    { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
     { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> }
+  ];
+  const ownerBottomNavigationItems: DashboardNavigationItem[] = [
+    { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={20} /> },
+    { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={20} /> },
+    { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={20} /> },
+    { id: 'sales', label: 'Vendas', description: 'Faturamento e resultados do período.', icon: <DollarSign size={20} /> },
+    { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={20} /> }
   ];
 
   // Public Booking Route
@@ -396,9 +432,11 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         barbershopName={activeShopName}
         userName={userProfile.ownerName}
         roleLabel={roleBadgeLabel}
-        activeItemId={activeOwnerSection}
+        activeItemId={activeSidebarItemId}
         items={ownerNavigationItems}
-        onNavigate={handleOwnerNavigation}
+        bottomItems={ownerBottomNavigationItems}
+        activeBottomItemId={activeBottomItemId}
+        onNavigate={handlePanelNavigation}
         onLogout={handleLogout}
         headerAction={(
           <button

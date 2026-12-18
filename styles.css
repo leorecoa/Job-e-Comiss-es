@@ -2236,3 +2236,140 @@ textarea {
     padding-right: 1.125rem;
   }
 }
+
+/* Painel do dono (redesign, etapa 5): sidebar de 240px colapsável, barra
+   inferior de 5 itens no celular, avatar e sair no topo. Grafite/dourado
+   sobre papel neutro, como nas etapas 1 a 4. */
+.ui-avatar {
+  display: inline-grid;
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--ink-strong);
+  color: var(--on-ink);
+  font-size: var(--text-14);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.ui-avatar-sm { width: 2.25rem; height: 2.25rem; font-size: var(--text-12); }
+.ui-avatar-lg { width: 3.5rem; height: 3.5rem; font-size: var(--text-20); }
+.ui-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+.ui-dashboard-header-user {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ui-dashboard-header-user-name {
+  display: none;
+  max-width: 10rem;
+  overflow: hidden;
+  color: var(--color-foreground);
+  font-size: var(--text-14);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-dashboard-header-logout {
+  display: inline-grid;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-foreground);
+}
+.ui-dashboard-header-logout:focus-visible,
+.ui-dashboard-collapse:focus-visible,
+.ui-dashboard-bottom-item:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.ui-dashboard-user-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+.ui-dashboard-collapse {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  padding: 0.65rem 0.75rem;
+  background: transparent;
+  color: #e9e3d8;
+  font-weight: 600;
+  text-align: left;
+}
+.ui-dashboard-collapse:hover { background: rgb(255 255 255 / 0.07); }
+
+.ui-dashboard-bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-surface);
+  box-shadow: 0 -6px 24px rgb(58 45 24 / 0.10);
+}
+.ui-dashboard-bottom-item {
+  display: grid;
+  min-width: 0;
+  min-height: 3.75rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.15rem;
+  border: 0;
+  border-top: 3px solid transparent;
+  padding: 0.4rem 0.125rem;
+  background: transparent;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.ui-dashboard-bottom-item[aria-current="page"] {
+  border-top-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink-strong);
+}
+.ui-dashboard-bottom-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-dashboard-main { padding-bottom: 7rem; }
+
+@media (min-width: 48rem) {
+  .ui-dashboard-header-user-name { display: block; }
+}
+
+@media (min-width: 64rem) {
+  .ui-dashboard-shell { grid-template-columns: 15rem minmax(0, 1fr); }
+  .ui-dashboard-shell-collapsed { grid-template-columns: 4.5rem minmax(0, 1fr); }
+  .ui-dashboard-bottom-nav { display: none; }
+  .ui-dashboard-main { padding-bottom: 4rem; }
+  .ui-dashboard-shell-collapsed .ui-dashboard-nav-label,
+  .ui-dashboard-shell-collapsed .ui-dashboard-name-group,
+  .ui-dashboard-shell-collapsed .ui-dashboard-user-copy { display: none; }
+  .ui-dashboard-shell-collapsed .ui-dashboard-brand,
+  .ui-dashboard-shell-collapsed .ui-dashboard-user-row { justify-content: center; }
+  .ui-dashboard-shell-collapsed .ui-dashboard-nav-item,
+  .ui-dashboard-shell-collapsed .ui-dashboard-collapse,
+  .ui-dashboard-shell-collapsed .ui-dashboard-user .ui-button { justify-content: center; }
+}

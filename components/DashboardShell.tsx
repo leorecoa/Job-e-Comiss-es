@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { LogOut, Menu, Scissors, X } from 'lucide-react';
-import { Badge, Button } from './ui';
+import { ChevronLeft, ChevronRight, LogOut, Menu, Scissors, X } from 'lucide-react';
+import { Avatar, Badge, Button } from './ui';
 
 export type DashboardNavigationItem = {
   id: string;
@@ -15,6 +15,9 @@ type DashboardShellProps = {
   roleLabel: string;
   activeItemId: string;
   items: DashboardNavigationItem[];
+  /** Barra inferior do celular (5 itens). Sem ela, só a gaveta lateral. */
+  bottomItems?: DashboardNavigationItem[];
+  activeBottomItemId?: string;
   onNavigate: (itemId: string) => void;
   onLogout: () => void;
   headerAction?: React.ReactNode;
@@ -24,8 +27,9 @@ type DashboardShellProps = {
 const NavigationItems: React.FC<{
   activeItemId: string;
   items: DashboardNavigationItem[];
+  collapsed?: boolean;
   onNavigate: (itemId: string) => void;
-}> = ({ activeItemId, items, onNavigate }) => (
+}> = ({ activeItemId, items, collapsed = false, onNavigate }) => (
   <div className="ui-dashboard-nav-list">
     {items.map((item) => (
       <button
@@ -33,27 +37,38 @@ const NavigationItems: React.FC<{
         type="button"
         className="ui-dashboard-nav-item"
         aria-current={activeItemId === item.id ? 'page' : undefined}
+        aria-label={collapsed ? item.label : undefined}
+        title={collapsed ? item.label : undefined}
         onClick={() => onNavigate(item.id)}
       >
         <span className="ui-dashboard-nav-icon" aria-hidden="true">{item.icon}</span>
-        <span>{item.label}</span>
+        <span className="ui-dashboard-nav-label">{item.label}</span>
       </button>
     ))}
   </div>
 );
 
+/**
+ * Casca do painel (redesign, etapa 5): sidebar de 240px colapsável no
+ * desktop, barra inferior de 5 itens no celular e gaveta lateral para as
+ * seções restantes. Só apresentação: os ids continuam mapeando as views
+ * existentes, sem rota nova.
+ */
 export const DashboardShell: React.FC<DashboardShellProps> = ({
   barbershopName,
   userName,
   roleLabel,
   activeItemId,
   items,
+  bottomItems,
+  activeBottomItemId,
   onNavigate,
   onLogout,
   headerAction,
   children
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const activeItem = items.find((item) => item.id === activeItemId) || items[0];
@@ -83,7 +98,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
   };
 
   return (
-    <div className="ui-dashboard-shell">
+    <div className={`ui-dashboard-shell${collapsed ? ' ui-dashboard-shell-collapsed' : ''}`}>
       <aside className="ui-dashboard-sidebar" aria-label="Navegação principal do owner">
         <div className="ui-dashboard-brand">
           <span className="ui-dashboard-brand-mark"><Scissors size={20} aria-hidden="true" /></span>
@@ -93,16 +108,29 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
           </div>
         </div>
         <nav aria-label="Seções do painel">
-          <NavigationItems activeItemId={activeItemId} items={items} onNavigate={navigate} />
+          <NavigationItems activeItemId={activeItemId} items={items} collapsed={collapsed} onNavigate={navigate} />
         </nav>
         <div className="ui-dashboard-user">
-          <div className="ui-dashboard-user-copy">
-            <span>Conta ativa</span>
-            <strong title={userName}>{userName}</strong>
+          <div className="ui-dashboard-user-row">
+            <Avatar name={userName} size="sm" />
+            <div className="ui-dashboard-user-copy">
+              <span>Conta ativa</span>
+              <strong title={userName}>{userName}</strong>
+            </div>
           </div>
-          <Button variant="ghost" type="button" onClick={onLogout}>
-            <LogOut size={17} aria-hidden="true" /> Sair
+          <Button variant="ghost" type="button" onClick={onLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
+            <LogOut size={17} aria-hidden="true" /> <span className="ui-dashboard-nav-label">Sair</span>
           </Button>
+          <button
+            type="button"
+            className="ui-dashboard-collapse"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expandir navegação' : 'Recolher navegação'}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            {collapsed ? <ChevronRight size={17} aria-hidden="true" /> : <ChevronLeft size={17} aria-hidden="true" />}
+            <span className="ui-dashboard-nav-label">Recolher</span>
+          </button>
         </div>
       </aside>
 
@@ -124,13 +152,37 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <h1>{activeItem?.label}</h1>
             <p>{activeItem?.description}</p>
           </div>
-          {headerAction && <div className="ui-dashboard-header-action">{headerAction}</div>}
+          <div className="ui-dashboard-header-user">
+            {headerAction}
+            <Avatar name={userName} size="sm" />
+            <span className="ui-dashboard-header-user-name" title={userName}>{userName}</span>
+            <button type="button" className="ui-dashboard-header-logout" aria-label="Sair da conta" title="Sair" onClick={onLogout}>
+              <LogOut size={17} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <main className="ui-dashboard-main" id="owner-main-content" tabIndex={-1}>
           {children}
         </main>
       </div>
+
+      {bottomItems && bottomItems.length > 0 && (
+        <nav className="ui-dashboard-bottom-nav" aria-label="Navegação principal">
+          {bottomItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="ui-dashboard-bottom-item"
+              aria-current={activeBottomItemId === item.id ? 'page' : undefined}
+              onClick={() => onNavigate(item.id)}
+            >
+              <span className="ui-dashboard-nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="ui-dashboard-bottom-label">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       {mobileOpen && (
         <div className="ui-dashboard-mobile-layer">
