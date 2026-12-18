@@ -20,9 +20,9 @@ test.describe('authentication visual QA', () => {
   test('/cadastro/barbeiro uses the regular authentication entry point', async ({ page }) => {
     await page.goto('/cadastro/barbeiro?role=barber#role=barber');
 
-    await expect(page.getByLabel('Tipo de acesso').getByRole('button', { name: 'Entrar' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
     await expect(page.getByText('Este cadastro cria um acesso de barbeiro.')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Criar acesso', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Criar acesso', exact: true }).click();
     await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
     await expect(page.getByText('Sou barbeiro convidado')).toBeVisible();
     await expect(page.getByRole('radio', { name: /Sou dono de barbearia/ })).toBeChecked();
@@ -38,7 +38,7 @@ test.describe('authentication visual QA', () => {
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
       await page.goto('/');
-      await expect(page.getByRole('heading', { name: 'Painel interno' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
       await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
       await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
       await expect(page.getByRole('button', { name: 'Esqueci minha senha' })).toBeVisible();
@@ -63,13 +63,13 @@ test.describe('authentication visual QA', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
 
-    const loginMode = page.getByLabel('Tipo de acesso').getByRole('button', { name: 'Entrar' });
-    for (let step = 0; step < 8 && !(await loginMode.evaluate((element) => element === document.activeElement)); step += 1) {
+    const emailField = page.getByLabel('Email');
+    for (let step = 0; step < 8 && !(await emailField.evaluate((element) => element === document.activeElement)); step += 1) {
       await page.keyboard.press('Tab');
     }
-    await expect(loginMode).toBeFocused();
+    await expect(emailField).toBeFocused();
     await page.setViewportSize({ width: 195, height: 422 });
-    await expect(page.getByRole('button', { name: 'Entrar', exact: true }).last()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
     await assertNoHorizontalOverflow(page);
   });
 });

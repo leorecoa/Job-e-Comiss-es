@@ -1839,3 +1839,232 @@ textarea {
 .ui-empty-state .ui-button {
   margin-top: 1rem;
 }
+
+/* Telas de acesso (redesign, etapas 2 e 3): casca em duas colunas no
+   desktop — marca grafite à esquerda, formulário à direita — e uma
+   coluna no mobile, com a marca compacta no topo. Só tokens da etapa 1. */
+.ui-auth-shell-split {
+  place-items: center;
+}
+
+.ui-auth-grid {
+  display: grid;
+  width: min(100%, 28rem);
+  gap: 1rem;
+}
+
+.ui-auth-brand-col {
+  border-radius: var(--radius-lg);
+  background: var(--ink-strong);
+  color: var(--on-ink);
+  padding: 1.5rem 1.75rem;
+}
+
+.ui-auth-kicker {
+  margin: 0;
+  color: var(--gold-bright);
+  font-size: var(--text-12);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ui-auth-wordmark {
+  margin: 0.5rem 0 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-32);
+  font-weight: 700;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+}
+
+.ui-auth-brand-support {
+  margin: 0.75rem 0 0;
+  color: var(--on-ink);
+  font-size: var(--text-16);
+  line-height: var(--leading-body);
+  opacity: 0.85;
+}
+
+/* Prévia ilustrativa da agenda: só no desktop, para o formulário
+   continuar em primeiro plano no mobile. */
+.ui-auth-preview {
+  display: none;
+}
+
+.ui-auth-preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: var(--text-14);
+}
+
+.ui-auth-preview-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-auth-preview-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  padding: 0.625rem 0.75rem;
+  font-size: var(--text-14);
+}
+
+.ui-auth-preview-time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-auth-preview-service {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-auth-preview-status {
+  color: var(--success);
+  font-size: var(--text-12);
+  font-weight: 700;
+}
+
+.ui-auth-form-col {
+  min-width: 0;
+}
+
+.ui-auth-page-footer {
+  color: var(--muted);
+  font-size: var(--text-12);
+  text-align: center;
+}
+
+/* Rótulo com ação à direita (ex.: "Esqueci minha senha"). */
+.ui-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ui-auth-forgot-link {
+  min-height: var(--touch-min);
+  margin: -0.625rem 0;
+  font-size: var(--text-14);
+  white-space: nowrap;
+}
+
+/* Faixa inline de erro do formulário (credencial recusada etc.). */
+.ui-auth-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  padding: 0.75rem 0.875rem;
+  font-size: var(--text-14);
+  line-height: 1.45;
+}
+
+.ui-auth-alert svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+
+.ui-auth-alert-error {
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  color: var(--danger);
+}
+
+.ui-auth-switch {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-14);
+  text-align: center;
+}
+
+.ui-auth-switch .ui-auth-link-button {
+  font-size: var(--text-14);
+}
+
+/* Entrada do cliente separada do acesso da equipe. */
+.ui-auth-client {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  font-size: var(--text-14);
+  text-align: center;
+}
+
+.ui-auth-client .ui-auth-link {
+  display: inline-flex;
+  min-height: var(--touch-min);
+  align-items: center;
+}
+
+@media (min-width: 64rem) {
+  .ui-auth-grid {
+    width: min(100%, 68rem);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    grid-template-areas:
+      "brand form"
+      "footer footer";
+    align-items: stretch;
+    gap: 1.5rem;
+  }
+
+  .ui-auth-brand-col {
+    grid-area: brand;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 3rem;
+  }
+
+  .ui-auth-wordmark {
+    font-size: var(--text-44);
+  }
+
+  .ui-auth-brand-support {
+    max-width: 24rem;
+    font-size: var(--text-20);
+  }
+
+  .ui-auth-preview {
+    display: block;
+    margin-top: 2.5rem;
+    padding: 1.25rem;
+    color: var(--ink);
+  }
+
+  .ui-auth-form-col {
+    grid-area: form;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .ui-auth-page-footer {
+    grid-area: footer;
+  }
+}
+
+@media (max-width: 30rem) {
+  .ui-auth-brand-col {
+    padding: 1.25rem 1.125rem;
+  }
+
+  .ui-auth-wordmark {
+    font-size: var(--text-24);
+  }
+
+  .ui-auth-brand-support {
+    font-size: var(--text-14);
+  }
+}

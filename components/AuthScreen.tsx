@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Lock, ArrowRight, Scissors, Store } from 'lucide-react';
+import { AlertCircle, ArrowRight, Lock, Scissors, Store } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AppRole, PASSWORD_MIN_LENGTH } from '../services/authRepository';
+import { AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
-import { AuthLayout, Button, FieldMessage, Input, Label, PageHeader, Surface } from './ui';
+import { Button, FieldMessage, Input, Label, PageHeader, Surface } from './ui';
 
 interface AuthScreenProps {
   onSignIn: (email: string, password: string) => Promise<void>;
@@ -38,6 +39,30 @@ export const ROLE_OPTIONS: Array<{
   }
 ];
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const validateEmail = (value: string): string | undefined => {
+  if (!value.trim()) return 'Informe seu email.';
+  if (!EMAIL_PATTERN.test(value.trim())) return 'Confira o email: ele parece incompleto.';
+  return undefined;
+};
+
+const validatePassword = (value: string, mode: AuthMode): string | undefined => {
+  if (!value) return 'Informe sua senha.';
+  if (mode === 'signup' && value.length < PASSWORD_MIN_LENGTH) {
+    return `A senha precisa ter no mínimo ${PASSWORD_MIN_LENGTH} caracteres.`;
+  }
+  return undefined;
+};
+
+/**
+ * Mensagem de credencial recusada vinda da sessão (useAuthSession).
+ * Na tela ela vira a faixa inline do redesign, sem revelar se o email
+ * existe; mensagens mais específicas (rede, sessão expirada) passam como são.
+ */
+const CREDENTIAL_ERROR_MESSAGE = 'Email ou senha inválidos.';
+const CREDENTIAL_ERROR_DISPLAY = 'Email ou senha incorretos. Confira e tente de novo.';
+
 export const AuthScreen: React.FC<AuthScreenProps> = ({
   onSignIn,
   onSignUp,
@@ -48,7 +73,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   embedded = false
 }) => {
   const reduceMotion = useReducedMotion();
-  const Layout = embedded ? React.Fragment : AuthLayout;
   const [mode, setMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,9 +80,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const [role, setRole] = useState<AppRole>('owner');
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [emailError, setEmailError] = useState<string | undefined>(undefined);
+  const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
+  const [nameError, setNameError] = useState<string | undefined>(undefined);
+
+  const busy = mode === 'forgot' ? forgotLoading : loading;
+  const displayError = mode === 'signin' && error === CREDENTIAL_ERROR_MESSAGE
+    ? CREDENTIAL_ERROR_DISPLAY
+    : error;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+
+    const nextEmailError = validateEmail(email);
+    const nextPasswordError = mode === 'forgot' ? undefined : validatePassword(password, mode);
+    const nextNameError = mode === 'signup' && !displayName.trim() ? 'Informe seu nome.' : undefined;
+    setEmailError(nextEmailError);
+    setPasswordError(nextPasswordError);
+    setNameError(nextNameError);
+    if (nextEmailError || nextPasswordError || nextNameError) return;
 
     if (mode === 'forgot') {
       if (!onRequestPasswordReset) return;
@@ -85,15 +125,192 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   const goToMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setForgotSent(false);
+    setEmailError(undefined);
+    setPasswordError(undefined);
+    setNameError(undefined);
   };
 
-  return (
-    <Layout>
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: reduceMotion ? 0 : 0.22 }}
-      >
+  const header = embedded ? (
+    mode === 'forgot' ? (
+      <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha." eyebrow="Acesso da equipe" />
+    ) : (
+      <PageHeader title="Painel interno" description="Entre para ver sua agenda e suas comissões." eyebrow="Acesso da equipe" />
+    )
+  ) : mode === 'forgot' ? (
+    <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha." />
+  ) : mode === 'signup' ? (
+    <PageHeader title="Criar acesso" description="Crie seu acesso para cuidar da agenda e das comissões." />
+  ) : (
+    <PageHeader title="Entrar no painel" description="Entre para ver sua agenda e suas comissões." />
+  );
+
+  const form = (
+    <Surface>
+      {header}
+      <form onSubmit={handleSubmit} className="ui-auth-form" noValidate aria-busy={busy || undefined}>
+        {embedded && mode !== 'forgot' && (
+          <div className="ui-auth-tabs" aria-label="Tipo de acesso">
+            <Button variant="ghost" type="button" aria-pressed={mode === 'signin'} onClick={() => goToMode('signin')}>Entrar</Button>
+            <Button variant="ghost" type="button" aria-pressed={mode === 'signup'} onClick={() => goToMode('signup')}>Criar acesso</Button>
+          </div>
+        )}
+
+        {displayError && mode !== 'forgot' && (
+          <div id="auth-form-error" className="ui-auth-alert ui-auth-alert-error" role="alert">
+            <AlertCircle size={18} aria-hidden="true" />
+            <span>{displayError}</span>
+          </div>
+        )}
+
+        {mode === 'signup' && (
+          <div className="ui-field">
+            <Label htmlFor="auth-display-name">Nome</Label>
+            <Input
+              id="auth-display-name"
+              autoComplete="name"
+              required
+              aria-invalid={Boolean(nameError) || undefined}
+              aria-describedby={nameError ? 'auth-display-name-error' : undefined}
+              value={displayName}
+              onBlur={() => setNameError(displayName.trim() ? undefined : 'Informe seu nome.')}
+              onChange={(e) => { setDisplayName(e.target.value); if (nameError) setNameError(undefined); }}
+            />
+            {nameError && <FieldMessage id="auth-display-name-error" tone="error">{nameError}</FieldMessage>}
+          </div>
+        )}
+
+        <div className="ui-field">
+          <Label htmlFor="auth-email">Email</Label>
+          <Input
+            id="auth-email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            required
+            aria-invalid={Boolean(emailError) || (Boolean(displayError) && mode !== 'forgot') || undefined}
+            aria-describedby={[
+              emailError ? 'auth-email-error' : undefined,
+              displayError && mode !== 'forgot' ? 'auth-form-error' : undefined
+            ].filter(Boolean).join(' ') || undefined}
+            value={email}
+            onBlur={() => setEmailError(validateEmail(email))}
+            onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(undefined); }}
+          />
+          {emailError && <FieldMessage id="auth-email-error" tone="error">{emailError}</FieldMessage>}
+        </div>
+
+        {mode !== 'forgot' && (
+          <PasswordField
+            id="auth-password"
+            label="Senha"
+            value={password}
+            onChange={(value) => { setPassword(value); if (passwordError) setPasswordError(undefined); }}
+            onBlur={() => setPasswordError(validatePassword(password, mode))}
+            error={passwordError}
+            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            required
+            minLength={PASSWORD_MIN_LENGTH}
+            hint={mode === 'signup' ? `Mínimo ${PASSWORD_MIN_LENGTH} caracteres.` : undefined}
+            ariaInvalid={Boolean(displayError)}
+            describedBy={displayError ? 'auth-form-error' : undefined}
+            labelAction={mode === 'signin' && onRequestPasswordReset ? (
+              <button type="button" className="ui-auth-link ui-auth-link-button ui-auth-forgot-link" onClick={() => goToMode('forgot')}>
+                Esqueci minha senha
+              </button>
+            ) : undefined}
+          />
+        )}
+
+        {mode === 'forgot' && forgotSent && (
+          <FieldMessage tone="success" role="status">
+            Se esse email tiver uma conta, enviamos um link para redefinir a senha. Confira sua caixa de entrada e também o spam.
+          </FieldMessage>
+        )}
+
+        {mode === 'signup' && !signupRole && (
+          <fieldset className="ui-field ui-role-fieldset">
+            <legend className="ui-label">Quem é você?</legend>
+            <div className="ui-role-cards">
+              {ROLE_OPTIONS.map((option) => (
+                <label key={option.value} className="ui-role-card">
+                  <input
+                    type="radio"
+                    name="auth-role"
+                    value={option.value}
+                    checked={role === option.value}
+                    onChange={() => setRole(option.value)}
+                    className="sr-only"
+                  />
+                  <span className="ui-role-card-icon">{option.icon}</span>
+                  <span className="ui-role-card-text">
+                    <strong>{option.title}</strong>
+                    <span>{option.description}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {/* Sem "Manter conectado": a sessão já é persistida sempre
+            (persistSession em lib/supabase.ts) e o login não tem suporte
+            a alternar isso por acesso; um interruptor aqui seria falso. */}
+        <Button loading={busy} type="submit" size="lg" className="w-full">
+          {mode === 'forgot'
+            ? forgotLoading ? 'Enviando…' : forgotSent ? 'Enviar novamente' : 'Enviar link de recuperação'
+            : loading
+              ? mode === 'signin' ? 'Entrando…' : 'Criando acesso…'
+              : mode === 'signin' ? 'Entrar' : 'Criar acesso'}
+          {!busy && <ArrowRight size={18} aria-hidden="true" />}
+        </Button>
+
+        {!embedded && mode === 'signin' && (
+          <>
+            <p className="ui-auth-switch">
+              Primeira vez?{' '}
+              <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('signup')}>
+                Criar acesso
+              </button>
+            </p>
+            <div className="ui-auth-client">
+              <a href="/book" className="ui-auth-link">Sou cliente → agendar</a>
+            </div>
+          </>
+        )}
+
+        {!embedded && mode === 'signup' && (
+          <p className="ui-auth-switch">
+            Já tem acesso?{' '}
+            <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('signin')}>
+              Entrar
+            </button>
+          </p>
+        )}
+
+        {mode === 'forgot' && (
+          <div className="ui-auth-footer">
+            <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('signin')}>
+              Voltar para entrar
+            </button>
+          </div>
+        )}
+
+        {embedded && mode !== 'forgot' && (
+          <div className="ui-auth-footer">
+            <a href="/book" className="ui-auth-link">Abrir agendamento público</a>
+          </div>
+        )}
+      </form>
+    </Surface>
+  );
+
+  const content = (
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: reduceMotion ? 0 : 0.22 }}
+    >
+      {embedded && (
         <div className="ui-auth-brand" aria-label="Job e Comissões">
           <span className="ui-auth-mark"><Lock size={22} aria-hidden="true" /></span>
           <div>
@@ -101,108 +318,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             <span className="text-xs text-[var(--color-muted)]">Operação de barbearia</span>
           </div>
         </div>
-
-        <Surface>
-          {mode === 'forgot' ? (
-            <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha." eyebrow="Acesso da equipe" />
-          ) : (
-            <PageHeader title="Painel interno" description="Entre para ver sua agenda e suas comissões." eyebrow="Acesso da equipe" />
-          )}
-          <form onSubmit={handleSubmit} className="ui-auth-form">
-            {mode !== 'forgot' && (
-              <div className="ui-auth-tabs" aria-label="Tipo de acesso">
-                <Button variant="ghost" type="button" aria-pressed={mode === 'signin'} onClick={() => goToMode('signin')}>Entrar</Button>
-                <Button variant="ghost" type="button" aria-pressed={mode === 'signup'} onClick={() => goToMode('signup')}>Criar acesso</Button>
-              </div>
-            )}
-
-            {error && mode !== 'forgot' && <FieldMessage id="auth-form-error" tone="error" aria-live="assertive">{error}</FieldMessage>}
-
-            {mode === 'signup' && (
-              <div className="ui-field">
-                <Label htmlFor="auth-display-name">Nome</Label>
-                <Input id="auth-display-name" autoComplete="name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-              </div>
-            )}
-
-            <div className="ui-field">
-              <Label htmlFor="auth-email">Email</Label>
-              <Input id="auth-email" type="email" autoComplete="email" required aria-invalid={Boolean(error) && mode !== 'forgot'} aria-describedby={error && mode !== 'forgot' ? 'auth-form-error' : undefined} value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-
-            {mode !== 'forgot' && (
-              <PasswordField
-                id="auth-password"
-                label="Senha"
-                value={password}
-                onChange={setPassword}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                required
-                minLength={PASSWORD_MIN_LENGTH}
-                hint={mode === 'signup' ? `Mínimo ${PASSWORD_MIN_LENGTH} caracteres.` : undefined}
-                ariaInvalid={Boolean(error)}
-                describedBy={error ? 'auth-form-error' : undefined}
-              />
-            )}
-
-            {mode === 'signin' && onRequestPasswordReset && (
-              <div className="ui-auth-forgot">
-                <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('forgot')}>
-                  Esqueci minha senha
-                </button>
-              </div>
-            )}
-
-            {mode === 'forgot' && forgotSent && (
-              <FieldMessage tone="success" role="status">
-                Se esse email tiver uma conta, enviamos um link para redefinir a senha. Confira sua caixa de entrada e também o spam.
-              </FieldMessage>
-            )}
-
-            {mode === 'signup' && !signupRole && (
-              <fieldset className="ui-field ui-role-fieldset">
-                <legend className="ui-label">Quem é você?</legend>
-                <div className="ui-role-cards">
-                  {ROLE_OPTIONS.map((option) => (
-                    <label key={option.value} className="ui-role-card">
-                      <input
-                        type="radio"
-                        name="auth-role"
-                        value={option.value}
-                        checked={role === option.value}
-                        onChange={() => setRole(option.value)}
-                        className="sr-only"
-                      />
-                      <span className="ui-role-card-icon">{option.icon}</span>
-                      <span className="ui-role-card-text">
-                        <strong>{option.title}</strong>
-                        <span>{option.description}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-
-            <Button loading={mode === 'forgot' ? forgotLoading : loading} type="submit" className="w-full">
-              {mode === 'forgot'
-                ? forgotLoading ? 'Enviando...' : forgotSent ? 'Enviar novamente' : 'Enviar link de recuperação'
-                : loading ? 'Aguarde...' : mode === 'signin' ? 'Entrar' : 'Criar acesso'}
-              <ArrowRight size={18} aria-hidden="true" />
-            </Button>
-
-            <div className="ui-auth-footer">
-              {mode === 'forgot' ? (
-                <button type="button" className="ui-auth-link ui-auth-link-button" onClick={() => goToMode('signin')}>
-                  Voltar para entrar
-                </button>
-              ) : (
-                <a href="/book" className="ui-auth-link">Abrir agendamento público</a>
-              )}
-            </div>
-          </form>
-        </Surface>
-      </motion.div>
-    </Layout>
+      )}
+      {form}
+    </motion.div>
   );
+
+  if (embedded) return content;
+  return <AuthShell>{content}</AuthShell>;
 };
