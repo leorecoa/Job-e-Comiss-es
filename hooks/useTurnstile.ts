@@ -10,7 +10,7 @@ type TurnstileApi = {
 declare global {
   interface Window { turnstile?: TurnstileApi }
 }
-const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
+export const TURNSTILE_SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
 
 /**
  * Widget do Cloudflare Turnstile (camada 2 anti-robô): só monta na etapa de
