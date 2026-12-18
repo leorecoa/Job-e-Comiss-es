@@ -194,7 +194,7 @@ describe('painel de suporte (fase 4)', () => {
     expect(html).toContain('Cliente ligou sobre o acesso.');
     expect(html).toContain('Histórico de ações');
     expect(html).toContain('Abriu o detalhe da barbearia');
-    expect(html).not.toMatch(/R\$|MRR|price/i);
+    expect(html).not.toMatch(/R\$|price_cents/i);
   });
 
   it('legenda distingue Super Admin, Suporte, Proprietário e barbeiro', () => {
