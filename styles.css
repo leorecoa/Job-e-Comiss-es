@@ -2529,3 +2529,8 @@ textarea {
   gap: 0.625rem;
   min-width: 0;
 }
+@media (max-width: 30rem) {
+  .ui-schedule-week { gap: 0.25rem; }
+  .ui-schedule-week-day { min-width: 0; overflow: hidden; padding-right: 0; padding-left: 0; font-size: 0.625rem; }
+  .ui-schedule-week-day span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
