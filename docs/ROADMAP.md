@@ -1,46 +1,40 @@
 # Roadmap
 
-Este roadmap organiza melhorias futuras por impacto e complexidade.
+Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto e complexidade. Índice geral: [README.md](README.md).
+
+## Já entregue
+
+- Booking público por slug (`/book/:slug`) com proteção contra abuso e disponibilidade por RPC tenant-aware.
+- Painel do dono e do barbeiro, agenda, catálogo por tenant, comissões, vales e relatórios PDF/CSV.
+- Convite de barbeiro com aceite explícito e isolamento multi-tenant por `barbershop_id` com RLS.
+- Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, webhook idempotente e tela de planos do dono — ver [billing-asaas.md](billing-asaas.md). Migrações 043–045 aplicadas, dentro da sequência completa 001–045; barbearias existentes sem assinatura seguem no grandfather.
+- Redesign visual do painel (grafite/dourado), tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados.
 
 ## Curto prazo
 
-- Validar policies Supabase em um projeto real com dados ficticios.
-- Melhorar a tela publica de booking com link copiavel e tema por barbearia.
-- Refinar a agenda diaria com atalhos de horario e filtros de status.
-- Capturar screenshots publicas com dados ficticios.
-- Criar ambiente de demonstracao.
-- Adicionar testes de interface para cadastro de atendimento.
-- Melhorar mensagens de erro em backup/restauracao.
-- Documentar exemplos de relatorio PDF e CSV.
+- Concluir o teste da cobrança Asaas em sandbox (assinar, pagar, cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
+- Validar o piloto controlado com uma barbearia real e coletar o retorno do uso diário.
+- Capturar screenshots públicas atualizadas com dados fictícios.
+- Documentar exemplos de relatório PDF e CSV.
 
-## Medio prazo
+## Médio prazo
 
-- Ativar Supabase Auth para painel interno.
-- Criar roles de owner/barber com policies por permissao.
-- Endurecer RLS para appointments, barbers e services.
-- Adicionar suporte multi-barbearia com isolamento por tenant.
-- Criar link publico por barbearia com slug configuravel.
-- Migrar agenda e financeiro para Supabase com sincronizacao multi-dispositivo.
-- Compartilhar agenda entre dispositivos em tempo real.
-- Persistencia em backend para multi-dispositivo.
-- Autenticacao real e controle de plano fora do frontend.
-- Autenticacao com papeis para dono, barbeiro e cliente.
-- Lembretes automaticos para agendamentos confirmados.
-- Fechamento mensal por barbeiro.
-- Historico de pagamentos e status de comissao.
-- Exportacao de backup versionado com migracoes.
+- Convite formal de equipe por e-mail.
+- Admin global e suporte operacional multi-tenant.
+- Lembretes automáticos para agendamentos confirmados.
+- Fechamento mensal por barbeiro e histórico de pagamentos e status de comissão.
+- Exportação de backup versionado com migrações.
 
 ## Longo prazo
 
-- Painel administrativo para barbearias com equipe.
 - Controle de estoque de produtos.
-- Integracao com pagamentos.
 - Dashboard de indicadores comerciais.
-- Deploy com dominio proprio e monitoramento.
+- Deploy com domínio próprio e monitoramento/observabilidade externa.
+- Rate limit externo e CAPTCHA adicionais para o booking público, se o abuso justificar.
 
-## Criterios de priorizacao
+## Critérios de priorização
 
 1. Protege dados financeiros ou reduz risco operacional.
-2. Melhora fluxo diario de cadastro e fechamento.
-3. Aumenta confiabilidade via testes e automacao.
-4. Melhora apresentacao publica do projeto.
+2. Melhora fluxo diário de cadastro e fechamento.
+3. Aumenta confiabilidade via testes e automação.
+4. Melhora apresentação pública do projeto.

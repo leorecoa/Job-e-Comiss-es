@@ -131,7 +131,7 @@ Checklist:
 
 ## 11. Limites conhecidos antes do piloto
 
-- [ ] Billing e assinatura ainda nao foram implementados.
+- [x] Cobrança e assinatura via Asaas implementadas (planos Essencial/Equipe, 14 dias grátis, tolerância de 3 dias, bloqueio suave); falta concluir o teste em sandbox antes de ativar em produção — ver `docs/billing-asaas.md`.
 - [ ] Convite formal por e-mail ainda nao foi implementado.
 - [ ] Admin global e suporte interno ainda nao foram implementados.
 - [ ] Observabilidade, rate limit e CAPTCHA ainda podem evoluir.

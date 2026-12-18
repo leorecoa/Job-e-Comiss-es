@@ -1,0 +1,63 @@
+# Documentação — Job e Comissões
+
+Índice da documentação do projeto. Comece pelo [README principal](../README.md) para visão geral, stack e comandos.
+
+## Produto e operação
+
+- [product.md](product.md) — definição do produto.
+- [ROADMAP.md](ROADMAP.md) — entregas recentes e próximos passos.
+- [owner-barber-operational-flow.md](owner-barber-operational-flow.md) — fluxo operacional de dono e barbeiro.
+- [owner-barbershop-onboarding.md](owner-barbershop-onboarding.md) — onboarding da barbearia do dono.
+- [owner-catalog-management.md](owner-catalog-management.md) — catálogo de barbeiros e serviços.
+- [owner-operational-settings.md](owner-operational-settings.md) — configurações operacionais.
+- [team-invitations.md](team-invitations.md) — convite de barbeiro com aceite explícito.
+- [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
+- [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
+
+## Cobrança e assinatura (Asaas)
+
+- [billing-asaas.md](billing-asaas.md) — integração Asaas, tela de planos do dono, webhook, sandbox e ativação em produção (planos Essencial R$ 49,90/mês e Equipe R$ 79,90/mês, 14 dias grátis, tolerância de 3 dias, bloqueio suave).
+- [billing-foundation.md](billing-foundation.md) — modelo de dados e estados da assinatura (`commercial_plans`, `tenant_subscriptions`).
+- [commercial-access-policy.md](commercial-access-policy.md) — política de acesso comercial e estados da assinatura.
+- [tenant-plan-foundation.md](tenant-plan-foundation.md) — fundação de planos por tenant.
+
+## Arquitetura, segurança e deploy
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — camadas, rotas, persistência, cobrança e limites atuais.
+- [security-model.md](security-model.md) — modelo de segurança e isolamento por tenant.
+- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–045.
+- [decisions.md](decisions.md) — decisões registradas.
+- [dependency-audit.md](dependency-audit.md) — auditoria de dependências.
+- [performance-notes.md](performance-notes.md) — notas de performance.
+- [production-error-visibility.md](production-error-visibility.md) — visibilidade de erros em produção.
+- [privacy-safe-production-observability.md](privacy-safe-production-observability.md) — observabilidade com privacidade.
+- [branded-design-system.md](branded-design-system.md) — sistema visual grafite/dourado.
+
+## Booking público
+
+- [public-booking-tenant-contract.md](public-booking-tenant-contract.md) — contrato do booking por tenant.
+- [public-booking-abuse-protection.md](public-booking-abuse-protection.md) — proteção contra abuso no booking público.
+- [public-booking-branding.md](public-booking-branding.md) — branding público da barbearia.
+- [public-booking-vercel-proxy.md](public-booking-vercel-proxy.md) — proxy do booking na Vercel.
+- [public-appointment-creation-rpc-rollout.md](public-appointment-creation-rpc-rollout.md) — RPC de criação pública de agendamento.
+- [public-appointment-entity-id-hardening.md](public-appointment-entity-id-hardening.md) — endurecimento de IDs no fluxo público.
+- [internal-appointment-access.md](internal-appointment-access.md) — acesso interno a agendamentos.
+
+## Supabase e dados
+
+- [supabase-local-development.md](supabase-local-development.md) — desenvolvimento local com Supabase.
+- [supabase-security-advisors.md](supabase-security-advisors.md) — advisors de segurança do Supabase.
+- [supabase-tenant-isolation-validation.md](supabase-tenant-isolation-validation.md) — validação do isolamento por tenant.
+- [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação.
+- [barbershop-business-hours.md](barbershop-business-hours.md) — horários de funcionamento por barbearia.
+- [barbershop-financial-timezone-rollout.md](barbershop-financial-timezone-rollout.md) — fuso horário financeiro.
+- [transactional-financial-completion.md](transactional-financial-completion.md) — conclusão financeira transacional.
+- [white-label-barbershop-settings.md](white-label-barbershop-settings.md) e [white-label-storage-upload.md](white-label-storage-upload.md) — white-label e upload de branding.
+
+Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–045 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
+
+## Processo
+
+- [RELEASE_PROCESS.md](RELEASE_PROCESS.md) — processo de release.
+- [ISSUE_LABELS.md](ISSUE_LABELS.md) — labels de issues e pull requests.
+- [../CHANGELOG.md](../CHANGELOG.md) — histórico de entregas.

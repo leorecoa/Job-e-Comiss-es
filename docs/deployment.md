@@ -43,14 +43,14 @@ O cadastro envia `emailRedirectTo` para `/auth/callback` na origem atual. O "Esq
 
 Para testar Preview, adicione somente a URL exata do deploy Preview sob o dominio controlado da Vercel. Nao use wildcard amplo. A configuracao do Dashboard e um gate manual e nao e executada por esta alteracao.
 
-O estado atual do app depende de schema, RLS tenant-aware, RPC publica de disponibilidade, indice contra slot duplicado e RPCs de convites de equipe.
+O estado atual do app depende de schema, RLS tenant-aware, RPC pública de disponibilidade, índice contra slot duplicado, RPCs de convites de equipe e das tabelas/RPCs de cobrança (`commercial_plans`, `tenant_subscriptions`, migrações 043–045). A ativação da cobrança Asaas (variáveis somente de servidor na Vercel e webhook) está em [billing-asaas.md](billing-asaas.md); sem as chaves, nenhuma barbearia é cobrada.
 
 Nao aplique apenas um SQL isolado em ambiente novo. Aplique e valide manualmente a sequencia completa.
 
 Ordem recomendada para um projeto Supabase novo:
 
 ```txt
-supabase/migrations (sequencia completa 001-034; revisao e aplicacao remota manuais)
+supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
 ```
 
 Arquivos de estado aplicado/historico, como `docs/supabase-tenant-rls-applied.md`, `docs/supabase-barbershop-id-not-null-applied.md` e `docs/supabase-appointment-barbershop-trigger-removal-applied.md`, servem para auditoria do ambiente atual. Eles nao substituem revisao antes de aplicar SQL em outro projeto.

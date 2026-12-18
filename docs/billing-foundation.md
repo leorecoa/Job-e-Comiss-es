@@ -1,7 +1,6 @@
 # Cobrança — fundação (etapa E1)
 
-Modelo de dados e estados da assinatura, **sem integração Asaas ainda**
-(nenhum checkout, webhook, cobrança ou chave). Migração:
+Modelo de dados e estados da assinatura (etapa E1). A integração Asaas (checkout, webhook e tela do dono) foi ligada depois, nas etapas E2+E3 — ver [billing-asaas.md](billing-asaas.md). Migração:
 `supabase/migrations/20260809004300_billing_foundation.sql` (aplicação remota
 manual, como as demais).
 
@@ -71,13 +70,13 @@ fim do teste/período/tolerância, método e `can_create_new_appointments`.
 No frontend: `getTenantSubscriptionState()` em
 `services/tenantCommercialRepository.ts`, com validação estrita da resposta.
 
-## Variáveis futuras (E2)
+## Variáveis do servidor (E2, já ligadas)
 
-Documentadas só em `.env.example`, sem valores e **somente no servidor**
+Documentadas em `.env.example`, sem valores e **somente no servidor**
 (Vercel), nunca com prefixo `VITE_` nem no chat: `ASAAS_API_KEY`,
 `ASAAS_WEBHOOK_TOKEN`, `ASAAS_ENV` (`sandbox` ou `production`).
 
-## O que a E2 vai ligar
+## O que a E2/E3 ligou (histórico da fundação)
 
 1. Conta Asaas + chaves na Vercel (sandbox primeiro) e checkout Pix/cartão.
 2. Criação da assinatura no cadastro: `trialing` por 14 dias sem cartão,

@@ -13,7 +13,8 @@ O app combina:
 - painel interno para barber;
 - catalogo de barbeiros e servicos por tenant;
 - agenda de appointments;
-- controle financeiro, comissoes, vales e relatorios PDF/CSV;
+- controle financeiro, comissões, vales e relatórios PDF/CSV;
+- cobrança por assinatura via Asaas (Essencial R$ 49,90/mês e Equipe R$ 79,90/mês, 14 dias grátis, tolerância de 3 dias e bloqueio suave);
 - Supabase Auth, Database, Storage e RLS.
 
 ## Camadas
@@ -26,7 +27,8 @@ O app combina:
 | `scheduling.ts` | Regras puras de appointments, slots, conflitos e validacao de booking |
 | `utils.ts` | Formatacao, datas locais, CSV e regras financeiras compartilhadas |
 | `types.ts` | Tipos e enums centrais |
-| `docs/` | Schema de referencia, RLS, SQL manual, seguranca e operacao |
+| `api/billing/` | Endpoints somente de servidor da cobrança Asaas: assinatura do dono e webhook |
+| `docs/` | Schema de referência, RLS, SQL manual, segurança e operação (índice em `docs/README.md`) |
 
 ## Persistencia
 
@@ -90,7 +92,7 @@ Regras atuais:
 SQL manual de referencia:
 
 ```txt
-supabase/migrations (sequencia completa 001-034; revisao e aplicacao remota manuais)
+supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
 ```
 
 `docs/supabase-schema.sql` e a referencia de schema base. Ele nao deve recriar policies MVP permissivas. As policies atuais ficam em `docs/supabase-tenant-rls-plan.sql`.
@@ -104,8 +106,22 @@ Comissoes sao calculadas em `calculateClientCommission`. Produtos nao geram comi
 - CSV e montado em `utils.ts`.
 - PDF e gerado sob demanda via import dinamico de `services/pdfService.ts`.
 
+## Cobrança e assinatura (Asaas)
+
+A cobrança recorrente via Asaas faz parte da arquitetura atual:
+
+- `api/billing/_asaas.ts`: cliente Asaas, somente no servidor (chave nunca vai ao navegador);
+- `POST /api/billing/subscription`: assinar, trocar de plano e cancelar, com o dono autenticado e o tenant derivado do perfil — preço e limite vêm de `commercial_plans` no banco, nunca do navegador;
+- `POST /api/billing/webhook`: eventos do Asaas com token validado e processamento idempotente (cada evento aplicado uma única vez);
+- tabelas `commercial_plans` (planos Essencial R$ 49,90/mês até 2 barbeiros e Equipe R$ 79,90/mês até 5, com 14 dias de teste) e `tenant_subscriptions` (assinatura atual por barbearia, estados, tolerância de 3 dias via `grace_until` e retenção de 30 dias após cancelamento), além do registro de eventos do webhook;
+- migrações 043 (fundação), 044 (integração Asaas e RPCs `service_role`) e 045 (bloqueio suave no agendamento interno e limite de barbeiros por plano), dentro da sequência completa 001–045;
+- tela de planos do dono e avisos de teste/tolerância/bloqueio no painel; barbearia sem assinatura segue no grandfather (`unassigned`), sem cobrança nem bloqueio;
+- sem as chaves configuradas na Vercel, os endpoints respondem indisponível e nada é cobrado.
+
+Detalhes de fluxo, segurança e ativação: [billing-asaas.md](billing-asaas.md) e [billing-foundation.md](billing-foundation.md).
+
 ## Limites arquiteturais atuais
 
 - `App.tsx` ainda concentra muita orquestracao de estado e handlers.
 - Os SQLs sao aplicados manualmente via docs, nao por migrations automatizadas.
-- Observabilidade externa, CAPTCHA/rate limit e billing ainda nao fazem parte da arquitetura atual.
+- Observabilidade externa e CAPTCHA/rate limit ainda não fazem parte da arquitetura atual.

@@ -227,7 +227,7 @@ Implemented and operational does not mean feature-complete SaaS.
 
 Known limits:
 
-- billing and subscription management are not implemented yet
+- billing/subscription via Asaas is implemented (Essencial/Equipe plans, 14-day trial, 3-day grace, soft block; see `docs/billing-asaas.md`); production activation still depends on the sandbox test and server keys
 - formal invitation flow by email is not implemented yet
 - global admin and support flows are not implemented yet
 - external CAPTCHA or rate limiting can still be added

@@ -11,7 +11,7 @@
 -- removal and barber profile linking RPC.
 --
 -- Current manual setup order:
--- Review the complete versioned migration sequence in supabase/migrations (001-034).
+-- Review the complete versioned migration sequence in supabase/migrations (001-045).
 --
 -- Historical order used during the original backfill:
 -- 1. Infrastructure: Create barbershops table.

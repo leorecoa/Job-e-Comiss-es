@@ -78,7 +78,7 @@ If any of these permissions still depend on manual setup, document and apply the
 
 ## Current Limitations
 
-- No payment or subscription step yet.
+- Subscription/billing via Asaas is available after onboarding in Gestão → Plano (14-day trial, Essencial/Equipe plans; see `docs/billing-asaas.md`); existing barbershops without a subscription stay on grandfather.
 - No invite flow for additional barbers yet.
 - No global admin flow for provisioning multiple barbershops.
 - No automatic setup of default barbers or services in this phase.
@@ -86,6 +86,6 @@ If any of these permissions still depend on manual setup, document and apply the
 ## Next Steps
 
 1. Add invite flow for barbers.
-2. Add subscription/billing gate for SaaS activation.
+2. Finish the Asaas sandbox test and activate production billing (the subscription gate already exists).
 3. Add owner onboarding analytics and better completion tracking.
 4. Evaluate an admin/global management flow only after the owner self-serve path is stable.

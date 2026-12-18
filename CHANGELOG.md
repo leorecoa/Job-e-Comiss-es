@@ -4,6 +4,20 @@ Todas as mudancas relevantes deste projeto serao documentadas aqui.
 
 O formato segue uma versao simples inspirada em Keep a Changelog, com versoes baseadas em tags do GitHub.
 
+## [Não lançado] - 2026-12-18
+
+### Added
+
+- Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis sem cartão, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, tela de planos do dono, endpoints `api/billing/*` e webhook idempotente (migrações 043–045 aplicadas; ativação em produção após o teste em sandbox). Barbearias existentes sem assinatura seguem no grandfather.
+- Proteção do booking público (validação de telefone, honeypot/tempo mínimo e Turnstile no código, aguardando ativação das chaves).
+- Redesign visual do painel em grafite/dourado: login/recuperação/criação de acesso, booking público em etapas, casca do painel, tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados acessíveis.
+- Índice da documentação em `docs/README.md`.
+
+### Changed
+
+- Documentação atualizada para a sequência completa de migrações 001–045 e para a cobrança Asaas já implementada (README, arquitetura, roadmap e guias operacionais).
+- Textos visíveis revisados com acentuação em português.
+
 ## [v0.1.1] - 2026-06-05
 
 ### Added
