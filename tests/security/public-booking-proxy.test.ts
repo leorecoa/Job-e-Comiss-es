@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POST as createHandler } from '../../api/public-booking/create';
-import { GET as slotsHandler } from '../../api/public-booking/slots';
-import { GET as availabilityHandler } from '../../api/public-booking/availability';
+import { POST as createHandler } from '../../api/public-booking/_create';
+import { GET as slotsHandler } from '../../api/public-booking/_slots';
+import { GET as availabilityHandler } from '../../api/public-booking/_availability';
 
 const validPayload = {
   barbershopId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',

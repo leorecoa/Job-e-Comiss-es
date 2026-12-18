@@ -4,10 +4,10 @@ import {
   buildSupportDetail,
   buildSupportOverview
 } from '../../api/support/_support';
-import { POST as actionHandler, parseSupportAction } from '../../api/support/action';
-import { GET as detailHandler } from '../../api/support/barbershop';
-import { GET as overviewHandler } from '../../api/support/overview';
-import { GET as sessionHandler } from '../../api/support/session';
+import { POST as actionHandler, parseSupportAction } from '../../api/support/_action';
+import { GET as detailHandler } from '../../api/support/_barbershop';
+import { GET as overviewHandler } from '../../api/support/_overview';
+import { GET as sessionHandler } from '../../api/support/_session';
 
 const SUPPORT_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
 const OWNER_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1';

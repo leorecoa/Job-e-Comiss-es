@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 // inserir direto em `appointments` (nem ler a tabela direto) usando a
 // credencial service_role. A criação pública oficial é a RPC
 // `create_public_appointment` (security definer, com locks, validações e
-// entitlement), chamada pelo proxy em api/public-booking/create.ts.
+// entitlement), chamada pelo proxy em api/public-booking/_create.ts.
 // Ver docs/service-role-hardening.md.
 const apiRoot = join(process.cwd(), 'api');
 
@@ -64,7 +64,7 @@ describe('service_role e appointments (etapa 7)', () => {
   });
 
   it('a criação pública continua pela RPC create_public_appointment', () => {
-    const create = apiFiles.find(({ path }) => path === 'api/public-booking/create.ts');
+    const create = apiFiles.find(({ path }) => path === 'api/public-booking/_create.ts');
     expect(create).toBeDefined();
     expect(create?.text).toContain("callBookingRpc<string>('create_public_appointment'");
   });

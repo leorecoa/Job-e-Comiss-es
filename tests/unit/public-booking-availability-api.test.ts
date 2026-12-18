@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET } from '../../api/public-booking/availability';
+import { GET } from '../../api/public-booking/_availability';
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock('../../api/public-booking/_shared.js', async (original) => ({

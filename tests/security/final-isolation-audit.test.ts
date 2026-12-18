@@ -107,9 +107,9 @@ describe('fase 7 — RBAC: suporte sem financeiro, dono comum sem admin', () => 
   it('suporte não lê registros financeiros nem comissões da barbearia', () => {
     const supportApi = [
       read('api/support/_support.ts'),
-      read('api/support/overview.ts'),
-      read('api/support/barbershop.ts'),
-      read('api/support/action.ts')
+      read('api/support/_overview.ts'),
+      read('api/support/_barbershop.ts'),
+      read('api/support/_action.ts')
     ].join('\n');
     for (const forbidden of ['financial_records', 'commission', 'financial_month_closings']) {
       expect(migrations.support).not.toContain(forbidden);
@@ -119,17 +119,17 @@ describe('fase 7 — RBAC: suporte sem financeiro, dono comum sem admin', () => 
 
   it('endpoints de admin e suporte exigem sessão (401) e papel (403 sem dado)', () => {
     for (const path of [
-      'api/admin/overview.ts',
-      'api/support/overview.ts',
-      'api/support/barbershop.ts',
-      'api/support/action.ts'
+      'api/admin/_overview-endpoint.ts',
+      'api/support/_overview.ts',
+      'api/support/_barbershop.ts',
+      'api/support/_action.ts'
     ]) {
       const source = read(path);
       expect(source).toContain('401');
       expect(source).toContain('403');
       expect(source).toContain('authenticate');
     }
-    for (const path of ['api/admin/session.ts', 'api/support/session.ts']) {
+    for (const path of ['api/admin/_session.ts', 'api/support/_session.ts']) {
       const source = read(path);
       expect(source).toContain('401');
       // A checagem de sessão só devolve o estado do próprio usuário.
@@ -139,22 +139,22 @@ describe('fase 7 — RBAC: suporte sem financeiro, dono comum sem admin', () => 
 
   it('cobrança e convite exigem sessão; tenant nunca vem do corpo da requisição', () => {
     for (const path of [
-      'api/billing/subscription.ts',
-      'api/billing/history.ts',
-      'api/billing/health.ts',
+      'api/billing/_subscription.ts',
+      'api/billing/_history.ts',
+      'api/billing/_health.ts',
       'api/invitations/send-email.ts'
     ]) {
       expect(read(path)).toContain('401');
     }
     // O id usado nas RPCs é o da sessão validada no servidor.
-    expect(read('api/billing/health.ts')).toContain('p_user_id: user.id');
+    expect(read('api/billing/_health.ts')).toContain('p_user_id: user.id');
     expect(read('api/invitations/send-email.ts')).toContain('p_actor_id: user.id');
   });
 });
 
 describe('fase 7 — webhook, logs e segredos', () => {
   it('webhook falha fechado sem token, compara em tempo constante e não loga payload', () => {
-    const webhook = read('api/billing/webhook.ts');
+    const webhook = read('api/billing/_webhook.ts');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAVAILABLE');
     expect(webhook).toContain('timingSafeTokenEqual');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAUTHORIZED');
@@ -170,22 +170,22 @@ describe('fase 7 — webhook, logs e segredos', () => {
   it('nenhum endpoint registra log além do alerta estruturado do webhook', () => {
     for (const path of [
       'api/admin/_overview.ts',
-      'api/admin/overview.ts',
-      'api/admin/session.ts',
+      'api/admin/_overview-endpoint.ts',
+      'api/admin/_session.ts',
       'api/support/_support.ts',
-      'api/support/overview.ts',
-      'api/support/barbershop.ts',
-      'api/support/action.ts',
-      'api/support/session.ts',
+      'api/support/_overview.ts',
+      'api/support/_barbershop.ts',
+      'api/support/_action.ts',
+      'api/support/_session.ts',
       'api/billing/_asaas.ts',
       'api/billing/_shared.ts',
-      'api/billing/subscription.ts',
-      'api/billing/history.ts',
-      'api/billing/health.ts',
+      'api/billing/_subscription.ts',
+      'api/billing/_history.ts',
+      'api/billing/_health.ts',
       'api/invitations/_email.ts',
       'api/invitations/send-email.ts',
       'api/public-booking/_shared.ts',
-      'api/public-booking/create.ts'
+      'api/public-booking/_create.ts'
     ]) {
       expect(read(path)).not.toContain('console.');
     }
@@ -212,7 +212,7 @@ describe('fase 7 — webhook, logs e segredos', () => {
   });
 
   it('booking público mantém honeypot, Turnstile e limite de taxa', () => {
-    const create = read('api/public-booking/create.ts');
+    const create = read('api/public-booking/_create.ts');
     expect(create).toContain('website');
     expect(create).toContain('passesTurnstileCheck');
     expect(read('api/public-booking/_shared.ts')).toContain('PUBLIC_APPOINTMENT_RATE_LIMITED');

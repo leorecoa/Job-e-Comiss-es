@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GET as healthHandler } from '../../api/billing/health';
+import { GET as healthHandler } from '../../api/billing/_health';
 import {
   billingHealthAlert,
   parseBillingHealth

@@ -6,10 +6,10 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8'
 
 describe('public booking proxy contract', () => {
   const repository = read('services/appointmentRepository.ts');
-  const createEndpoint = read('api/public-booking/create.ts');
-  const slotsEndpoint = read('api/public-booking/slots.ts');
-  const availabilityEndpoint = read('api/public-booking/availability.ts');
-  const catalogEndpoint = read('api/public-booking/catalog.ts');
+  const createEndpoint = read('api/public-booking/_create.ts');
+  const slotsEndpoint = read('api/public-booking/_slots.ts');
+  const availabilityEndpoint = read('api/public-booking/_availability.ts');
+  const catalogEndpoint = read('api/public-booking/_catalog.ts');
   const serviceRepository = read('services/serviceRepository.ts');
   const shared = read('api/public-booking/_shared.ts');
   const rollout = read('docs/public-booking-vercel-proxy.md');
@@ -46,9 +46,9 @@ describe('public booking proxy contract', () => {
 
   it('keeps the API paths distinct and explicit', () => {
     const vercelConfig = JSON.parse(read('vercel.json')) as { rewrites?: Array<{ source: string; destination: string }> };
-    expect(existsSync(resolve(process.cwd(), 'api/public-booking/create.ts'))).toBe(true);
-    expect(existsSync(resolve(process.cwd(), 'api/public-booking/slots.ts'))).toBe(true);
-    expect(existsSync(resolve(process.cwd(), 'api/public-booking/catalog.ts'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'api/public-booking/_create.ts'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'api/public-booking/_slots.ts'))).toBe(true);
+    expect(existsSync(resolve(process.cwd(), 'api/public-booking/_catalog.ts'))).toBe(true);
     expect(vercelConfig.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
     expect(createEndpoint).toContain("request.method !== 'POST'");
     expect(slotsEndpoint).toContain("request.method !== 'GET'");

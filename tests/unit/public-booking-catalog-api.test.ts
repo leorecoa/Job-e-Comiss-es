@@ -7,7 +7,7 @@ vi.mock('../../api/public-booking/_shared.js', async (importOriginal) => ({
   callBookingRpc
 }));
 
-import { GET } from '../../api/public-booking/catalog';
+import { GET } from '../../api/public-booking/_catalog';
 
 const request = (url: string): Request => ({ method: 'GET', url } as Request);
 
