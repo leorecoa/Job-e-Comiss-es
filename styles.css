@@ -2722,3 +2722,54 @@ textarea {
 @media (min-width: 64rem) {
   .ui-toast-region { bottom: 1rem; }
 }
+
+/* Comissões (redesign, etapa 5d): seção dentro de Relatórios. */
+.ui-commissions { display: grid; gap: 1rem; }
+.ui-commissions-heading {
+  display: flex;
+  align-items: start;
+  gap: 1rem;
+}
+.ui-commissions-heading h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-24);
+  line-height: var(--leading-heading);
+}
+.ui-commissions-heading p {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-14);
+}
+.ui-commissions-filters {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  box-shadow: none;
+}
+.ui-commissions-table-card { padding: 0; overflow: hidden; box-shadow: none; }
+@media (min-width: 48rem) {
+  .ui-commissions-filters {
+    grid-template-columns: minmax(10rem, 14rem) minmax(12rem, 18rem) auto;
+    align-items: end;
+  }
+}
+.ui-tabs { max-width: 100%; overflow-x: auto; }
+.ui-tab { min-width: 0; }
+@media (max-width: 30rem) {
+  .ui-tab { flex: 1 1 0; padding-right: 0.5rem; padding-left: 0.5rem; font-size: 0.8125rem; }
+}
+.ui-commissions-filters > * { min-width: 0; }
+.ui-commissions-filters input,
+.ui-commissions-filters select { width: 100%; min-width: 0; }
+.ui-commissions-heading > div { min-width: 0; }
+.ui-toast-region { left: 1rem; }
+.ui-toast { max-width: 100%; box-sizing: border-box; }
+.ui-toast p { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 48rem) {
+  .ui-toast-region { left: auto; }
+}
+@media (max-width: 30rem) {
+  .ui-commissions-heading h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  .ui-commissions-heading p { overflow-wrap: anywhere; }
+}

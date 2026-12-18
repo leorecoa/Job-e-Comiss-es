@@ -1806,8 +1806,11 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(bottomNavigation.getByRole('button', { name: 'Hoje', exact: true })).toHaveAttribute('aria-current', 'page');
     await bottomNavigation.getByRole('button', { name: 'Vendas', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Relatórios', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Vendas' })).toHaveAttribute('aria-selected', 'true');
     await bottomNavigation.getByRole('button', { name: 'Comissões', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Comissões', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Comissões por profissional' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Exportar CSV' })).toBeVisible();
 
     await page.setViewportSize({ width: 195, height: 422 });
     const zoomDimensions = await page.evaluate(() => ({

@@ -139,7 +139,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
           </button>
           <div>
             <h2 className="font-display text-xl font-bold text-foreground">Resumo financeiro mensal</h2>
-            <p className="text-sm text-muted-foreground">Periodo analisado: {selectedMonthLabel}</p>
+            <p className="text-sm text-muted-foreground">Período analisado: {selectedMonthLabel}</p>
           </div>
         </div>
 
