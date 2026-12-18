@@ -21,6 +21,7 @@
 - [commercial-access-policy.md](commercial-access-policy.md) — política de acesso comercial e estados da assinatura.
 - [tenant-plan-foundation.md](tenant-plan-foundation.md) — fundação de planos por tenant.
 - [super-admin.md](super-admin.md) — painel global do dono do SaaS (fase 3): permissão, MRR, auditoria e como ativar.
+- [suporte.md](suporte.md) — módulo de suporte (fase 4): papéis distintos, permissões limitadas, diagnóstico de acesso, reenvio de convite, desbloqueio operacional, auditoria e como ativar.
 
 ## Arquitetura, segurança e deploy
 
