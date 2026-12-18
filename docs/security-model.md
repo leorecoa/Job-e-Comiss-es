@@ -19,7 +19,7 @@ The application must not assume a global default tenant for operational actions.
 For a new Supabase environment, treat these files as the reviewed reference set:
 
 ```txt
-supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
+supabase/migrations (sequência completa 001–050; 001–045 aplicadas em produção, 046–050 aguardando aplicação manual na ordem de docs/checklist-producao.md)
 ```
 
 `docs/supabase-schema.sql` is the base schema reference. It must not be used as a shortcut to create broad MVP policies. Tenant-aware RLS belongs in `docs/supabase-tenant-rls-plan.sql`.

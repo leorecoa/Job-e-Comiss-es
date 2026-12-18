@@ -110,7 +110,7 @@ npm run dev
 
 Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–046**) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–050**; em produção, 001–045 aplicadas e 046–050 aguardando a ordem do [checklist de produção](./docs/checklist-producao.md)) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
 
 ## Variáveis de ambiente
 
@@ -129,6 +129,8 @@ Nomes apenas — valores reais ficam na Vercel/Supabase e nunca neste repositór
 | `ASAAS_API_KEY` | Servidor | Chave da API do Asaas |
 | `ASAAS_WEBHOOK_TOKEN` | Servidor | Token do webhook do Asaas |
 | `ASAAS_ENV` | Servidor | `sandbox` ou `production` |
+| `RESEND_API_KEY` | Servidor | Chave do Resend para convite por e-mail (opcional) |
+| `INVITATION_EMAIL_FROM` | Servidor | Remetente verificado do convite (opcional) |
 
 Sem as chaves do Turnstile ou do Asaas, os recursos correspondentes ficam desligados/indisponíveis sem quebrar o restante do app.
 
@@ -162,7 +164,7 @@ utils/                Funções puras e utilidades
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
-  migrations/         Migrações 001–046
+  migrations/         Migrações 001–050
   tests/              Testes SQL para staging
 scripts/              Validação portável e test:db
 docs/                 Documentação (índice em docs/README.md)
@@ -198,8 +200,7 @@ Próximos passos, em ordem de impacto:
 2. Validar o piloto controlado com uma barbearia real no uso diário.
 3. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI.
 4. Capturar screenshots públicas atualizadas, com dados fictícios.
-5. Convite formal de equipe por e-mail e admin global de suporte.
-6. Lembretes automáticos de agendamento e fechamento mensal por barbeiro.
+5. Aplicar as migrações 046–050 e liberar o piloto seguindo o [checklist de produção](./docs/checklist-producao.md) (Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal já entregues nas fases 3–6).
 
 Itens já entregues e critérios de priorização: [docs/ROADMAP.md](./docs/ROADMAP.md).
 

@@ -9,6 +9,8 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 - Convite de barbeiro com aceite explícito e isolamento multi-tenant por `barbershop_id` com RLS.
 - Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, webhook idempotente e tela de planos do dono — ver [billing-asaas.md](billing-asaas.md). Migrações 043–045 aplicadas, dentro da sequência completa 001–045; barbearias existentes sem assinatura seguem no grandfather.
 - Redesign visual do painel (grafite/dourado), tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados.
+- Super Admin global (fase 3), módulo de suporte auditado (fase 4) e convite de equipe por e-mail via Resend opcional (fase 5) — ver [super-admin.md](super-admin.md), [suporte.md](suporte.md) e [onboarding.md](onboarding.md). Migrações 047–049 preparadas, aplicação manual pendente.
+- Auditoria final de segurança e produção (fase 7): testes negativos consolidados de isolamento/RBAC e [checklist de produção](checklist-producao.md) com a ordem de liberação do piloto e da cobrança.
 - Automação sem custo e fechamento financeiro (fase 6): fila de mensagens assistidas wa.me (confirmação, lembrete, cancelamento, inativos, opt-out, modelos editáveis), fechamento mensal por barbeiro com histórico pago/pendente e auditoria financeira — ver [automacao-financeiro.md](automacao-financeiro.md). Migração 050 preparada, aplicação manual pendente; sem ela, marcações ficam no aparelho.
 
 ## Curto prazo
@@ -20,8 +22,6 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 
 ## Médio prazo
 
-- Convite formal de equipe por e-mail.
-- Admin global e suporte operacional multi-tenant.
 - Envio automático de lembretes pela API oficial do WhatsApp (paga por conversa; hoje o envio é manual assistido e gratuito).
 - Exportação de backup versionado com migrações.
 
