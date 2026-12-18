@@ -1,12 +1,16 @@
-import React from 'react';
-import { Clock, Pencil, Scissors, Trash2, User } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Clock, Pencil, Scissors, Search, Trash2, User } from 'lucide-react';
 import { ClientType, type Appointment, type Client } from '../types';
 import { formatCurrency } from '../utils';
-import { formatFinancialTime } from '../utils/financialTimezone';
+import { formatFinancialDate, formatFinancialTime } from '../utils/financialTimezone';
+import { buildClientHistory, clientHistoryKey, matchesClientSearch } from '../utils/clientHistory';
 import { canDeleteClientHistory, getClientHistoryEditLabel } from '../clientEditing';
+import { Avatar, Button, EmptyState, Input } from './ui';
 
 interface OwnerClientsListProps {
   clients: Client[];
+  /** Todos os registros já carregados, para última visita/total/etiqueta. */
+  allClients?: Client[];
   appointments: Appointment[];
   selectedBarberFilter: string;
   selectedBarberLabel: string | undefined;
@@ -21,6 +25,7 @@ interface OwnerClientsListProps {
 // textos, classes nem handlers.
 export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
   clients: filteredClients,
+  allClients,
   appointments,
   selectedBarberFilter,
   selectedBarberLabel,
@@ -29,23 +34,45 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
   onEditClient: handleEditClient,
   onDeleteClient: handleDeleteClient
 }) => {
+  const [search, setSearch] = useState('');
+  const history = useMemo(
+    () => buildClientHistory(allClients || filteredClients),
+    [allClients, filteredClients]
+  );
+  const visibleClients = filteredClients.filter((client) => matchesClientSearch(client, search));
+  const historyLine = (client: Client) => {
+    const summary = history.get(clientHistoryKey(client));
+    if (!summary) return null;
+    return `Última visita ${formatFinancialDate(summary.lastVisit, financialTimezone)} · ${summary.visits} visita${summary.visits === 1 ? '' : 's'} · total ${formatCurrency(summary.totalSpent)}`;
+  };
   return (
                         <>
+                           <div className="ui-clients-search">
+                             <Search size={17} aria-hidden="true" />
+                             <Input
+                               label="Buscar cliente"
+                               type="search"
+                               value={search}
+                               onChange={(event) => setSearch(event.target.value)}
+                               placeholder="Nome, telefone, serviço ou barbeiro"
+                             />
+                           </div>
                            {filteredClients.length === 0 ? (
-                            <div className="ui-owner-empty m-4 text-center">
-                              <p className="font-bold text-foreground">
-                                {selectedBarberFilter === 'TODOS' ? 'Nenhum atendimento registrado ainda.' : `Nenhum atendimento para ${selectedBarberLabel}.`}
-                              </p>
-                              <p className="mx-auto mt-2 max-w-md text-sm">
-                                Quando você registrar um atendimento manual ou concluir agendamentos, o histórico de clientes aparecerá aqui.
-                              </p>
-                              <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-300">Use o botao Agendar para criar o primeiro agendamento.</p>
-                            </div>
+                            <EmptyState
+                              title={selectedBarberFilter === 'TODOS' ? 'Nenhum atendimento registrado ainda.' : `Nenhum atendimento para ${selectedBarberLabel}.`}
+                              description="Quando você registrar um atendimento manual ou concluir agendamentos, o histórico de clientes aparecerá aqui. Use o botão Agendar para criar o primeiro agendamento."
+                            />
+                           ) : visibleClients.length === 0 ? (
+                            <EmptyState
+                              title="Nenhum cliente encontrado nesta busca."
+                              description="Confira o nome, telefone, serviço ou barbeiro digitado."
+                              action={<Button variant="secondary" type="button" className="mt-5" onClick={() => setSearch('')}>Limpar busca</Button>}
+                            />
                            ) : (
                                 <>
                                     {/* Mobile View: Cards */}
                                     <div className="md:hidden p-4 space-y-3">
-                                        {filteredClients.map(c => (
+                                        {visibleClients.map(c => (
                                             <div key={c.id} className={`ui-owner-record-card relative transition-colors ${c.clientType === ClientType.NEW ? 'border-l-4 border-l-green-600' : 'border-l-4 border-l-gold-700'}`}>
                                                 
                                                 <div className="flex justify-between items-start mb-2">
@@ -64,8 +91,12 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
 
                                                 <div className="mb-4">
                                                     <h3 className="flex items-center gap-2 text-lg font-bold text-foreground">
+                                                        <Avatar name={c.name} size="sm" />
                                                         {c.name}
                                                     </h3>
+                                                    {historyLine(c) && (
+                                                      <p className="mt-1 text-xs text-muted-foreground">{historyLine(c)}</p>
+                                                    )}
                                                     <p className="mt-1 flex items-center gap-1 text-sm text-foreground">
                                                         <Scissors size={14} className="text-muted-foreground"/>
                                                         {c.serviceType}
@@ -117,12 +148,18 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {filteredClients.map(c => (
+                                                {visibleClients.map(c => (
                                                     <tr key={c.id} className="ui-owner-table-row group">
                                                         <td className="p-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{formatFinancialTime(c.timestamp, financialTimezone)}</td>
                                                         <td className="min-w-[100px] p-4 font-medium text-foreground">
-                                                            {c.name}
-                                                            <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-green-400' : 'text-gold-500'}`}>{c.clientType}</span>
+                                                            <span className="ui-clients-name">
+                                                              <Avatar name={c.name} size="sm" />
+                                                              <span>
+                                                                {c.name}
+                                                                <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-green-400' : 'text-gold-500'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
+                                                                {historyLine(c) && <span className="block text-xs font-normal text-muted-foreground">{historyLine(c)}</span>}
+                                                              </span>
+                                                            </span>
                                                         </td>
                                                         <td className="p-4 text-sm whitespace-nowrap text-foreground">
                                                             {c.serviceType}

@@ -2474,3 +2474,63 @@ textarea {
   .ui-today-timeline-item { grid-template-columns: 4.75rem minmax(0, 1fr); }
   .ui-today-timeline-item .ui-badge { grid-column: 2; justify-self: start; }
 }
+
+/* Agenda e Clientes (redesign, etapa 5c). */
+.ui-schedule-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+.ui-schedule-week-day {
+  display: grid;
+  min-height: 3.5rem;
+  place-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 0.4rem 0.125rem;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: var(--text-12);
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.ui-schedule-week-day strong {
+  color: var(--color-foreground);
+  font-size: var(--text-16);
+  font-variant-numeric: tabular-nums;
+}
+.ui-schedule-week-day[aria-current="date"] {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--ink-strong);
+}
+.ui-schedule-week-day:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.ui-schedule-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ui-clients-search {
+  display: flex;
+  align-items: end;
+  gap: 0.5rem;
+  padding: 1rem 1rem 0;
+}
+.ui-clients-search > svg { margin-bottom: 0.85rem; color: var(--color-muted); }
+.ui-clients-search .ui-field { flex: 1; min-width: 0; }
+.ui-clients-name {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+@media (max-width: 30rem) {
+  .ui-schedule-week { gap: 0.25rem; }
+  .ui-schedule-week-day { min-width: 0; overflow: hidden; padding-right: 0; padding-left: 0; font-size: 0.625rem; }
+  .ui-schedule-week-day span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

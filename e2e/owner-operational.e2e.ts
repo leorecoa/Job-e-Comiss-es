@@ -1182,7 +1182,7 @@ test.describe('owner operational dashboard e2e', () => {
         await expect(page.getByRole('cell', { name: /^Excluded/ })).toHaveCount(0);
         await expect(page.locator('#tour-stats')).toContainText('R$ 60,00');
         await page.getByTitle('Exportar Dados (PDF/Excel)').click();
-        await page.getByRole('button', { name: 'Hoje', exact: true }).click();
+        await page.locator('.ui-modal-backdrop').getByRole('button', { name: 'Hoje', exact: true }).click();
         const download = page.waitForEvent('download');
         await page.getByRole('button', { name: 'Gerar Excel' }).click();
         const stream = await (await download).createReadStream();

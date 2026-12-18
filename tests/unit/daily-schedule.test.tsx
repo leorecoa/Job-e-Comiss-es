@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DailySchedule, appointmentStatusLabels } from '../../components/DailySchedule';
+import { DailySchedule, appointmentStatusLabels, getScheduleWeek } from '../../components/DailySchedule';
 import { Appointment, AppointmentStatus, ServiceType } from '../../types';
 
 const makeAppointment = (status: AppointmentStatus, hour: number): Appointment => ({
@@ -58,6 +58,22 @@ describe('daily scheduling workspace', () => {
     for (const action of ['Editar', 'Confirmar', 'Concluir', 'Não veio', 'Cancelar']) {
       expect(html).toContain(action);
     }
+  });
+
+  it('mostra a faixa da semana e o resumo por status', () => {
+    const week = getScheduleWeek('2026-08-12');
+    expect(week).toHaveLength(7);
+    expect(week[0].date).toBe('2026-08-10');
+    expect(week[6].date).toBe('2026-08-16');
+    const html = renderSchedule([
+      makeAppointment('scheduled', 9),
+      makeAppointment('confirmed', 10),
+      makeAppointment('completed', 11)
+    ]);
+    expect(html).toContain('Dias da semana');
+    expect(html).toContain('aria-current="date"');
+    expect(html).toContain('Resumo por status');
+    expect(html).toContain('Concluído: 1');
   });
 
   it('provides an actionable empty state without changing the current filter', () => {

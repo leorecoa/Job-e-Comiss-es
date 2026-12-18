@@ -27,7 +27,7 @@ interface DailyScheduleProps {
 export const appointmentStatusLabels: Record<AppointmentStatus, string> = {
   scheduled: 'Agendado',
   confirmed: 'Confirmado',
-  completed: 'Concluido',
+  completed: 'Concluído',
   cancelled: 'Cancelado',
   no_show: 'Não veio'
 };
@@ -35,6 +35,29 @@ export const appointmentStatusLabels: Record<AppointmentStatus, string> = {
 const formatAppointmentTime = (iso: string) => (
   new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 );
+
+/**
+ * Semana (segunda a domingo) que contém a data selecionada, para a faixa
+ * de dias da Agenda. Só apresentação: trocar o dia usa o mesmo
+ * `onDateChange` do campo de data existente.
+ */
+export const getScheduleWeek = (selectedDate: string): { date: string; weekday: string; day: string }[] => {
+  const [year, month, day] = selectedDate.split('-').map(Number);
+  if (!year || !month || !day) return [];
+  const base = new Date(Date.UTC(year, month - 1, day));
+  const mondayOffset = (base.getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(base);
+    date.setUTCDate(base.getUTCDate() - mondayOffset + index);
+    const key = date.toISOString().slice(0, 10);
+    return {
+      date: key,
+      weekday: new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' })
+        .format(date).replace('.', ''),
+      day: String(date.getUTCDate())
+    };
+  });
+};
 
 export const DailySchedule: React.FC<DailyScheduleProps> = ({
   appointments,
@@ -57,6 +80,11 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
     : formatAppointmentTime(iso);
   const orderedAppointments = [...appointments].sort(
     (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
+  );
+  const weekDays = getScheduleWeek(selectedDate);
+  const statusCounts = orderedAppointments.reduce<Partial<Record<AppointmentStatus, number>>>(
+    (acc, appointment) => ({ ...acc, [appointment.status]: (acc[appointment.status] || 0) + 1 }),
+    {}
   );
 
   return (
@@ -86,6 +114,36 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
             className="ui-schedule-primary-action">Agendar</Button>
         </div>
       </Surface>
+
+      {weekDays.length > 0 && (
+        <div className="ui-schedule-week" role="group" aria-label="Dias da semana">
+          {weekDays.map((weekDay) => (
+            <button
+              key={weekDay.date}
+              type="button"
+              className="ui-schedule-week-day"
+              aria-current={weekDay.date === selectedDate ? 'date' : undefined}
+              aria-label={`Ver agenda de ${weekDay.date.split('-').reverse().join('/')}`}
+              onClick={() => onDateChange(weekDay.date)}
+            >
+              <span>{weekDay.weekday}</span>
+              <strong>{weekDay.day}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {orderedAppointments.length > 0 && (
+        <div className="ui-schedule-status-summary" aria-label="Resumo por status">
+          {(Object.keys(appointmentStatusLabels) as AppointmentStatus[])
+            .filter((status) => statusCounts[status])
+            .map((status) => (
+              <Badge key={status} className={`ui-appointment-status ui-appointment-status-${status}`}>
+                {appointmentStatusLabels[status]}: {statusCounts[status]}
+              </Badge>
+            ))}
+        </div>
+      )}
 
       {remoteOwner && !operationalTimezone && <p className="ui-owner-status-info rounded-lg p-3 text-sm" role="status">
         Fuso operacional não configurado. Exibindo o histórico sem filtro de data; configure o fuso para consultar horários.
