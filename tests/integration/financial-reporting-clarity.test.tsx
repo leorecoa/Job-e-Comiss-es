@@ -192,7 +192,7 @@ describe('financial reporting clarity', () => {
     );
 
     expect(html).toContain('Resumo financeiro mensal');
-    expect(html).toContain('Periodo analisado:');
+    expect(html).toContain('Período analisado:');
     expect(html).toContain('Faturamento bruto');
     expect(html).toContain('Comissão calculada');
     expect(html).toContain('Líquido estimado da barbearia');
