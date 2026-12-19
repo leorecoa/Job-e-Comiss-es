@@ -8,7 +8,7 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Changed
 
-- Interface e documentação alinhadas ao estado real: vales sinalizados como indisponíveis no ambiente online (saldos sem desconto de adiantamentos), fechamento mensal apresentado como conferência aguardando pagamento, sem afirmar comissão paga, e indicador administrativo rotulado como MRR contratado, sem relação com receita recebida ou lucro.
+- Interface e documentação alinhadas ao estado real: vales sinalizados como indisponíveis no ambiente online (saldos sem desconto de adiantamentos), fechamento mensal apresentado como conferência aguardando pagamento, sem afirmar comissão paga, e indicador administrativo rotulado como MRR contratado, que não representa receita recebida nem lucro.
 
 ## [Não lançado] - 2026-12-18
 
