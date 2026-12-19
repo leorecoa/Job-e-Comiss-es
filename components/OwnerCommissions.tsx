@@ -4,7 +4,7 @@ import type { Client, Vale } from '../types';
 import { formatCurrency } from '../utils';
 import { formatCalendarDate } from '../utils/financialTimezone';
 import { buildCommissionsSummary, downloadCommissionsCsv } from '../utils/commissions';
-import { Button, EmptyState, InlineNotice, Input, Select, Surface, Table } from './ui';
+import { Button, EmptyState, Input, Select, Surface, Table } from './ui';
 import { OwnerMonthClosing } from './OwnerMonthClosing';
 
 interface OwnerCommissionsProps {
@@ -77,11 +77,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
         </Button>
         <div>
           <h2 id="owner-commissions-title">Comissões por profissional</h2>
-          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse.</p>
-          <InlineNotice tone="info">
-            Saldo sem desconto de vales: adiantamentos ainda não são registrados
-            no ambiente online, portanto o saldo estimado não os desconta.
-          </InlineNotice>
+          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse. Saldo sem desconto de vales: adiantamentos ainda não são registrados no ambiente online.</p>
         </div>
       </div>
 
