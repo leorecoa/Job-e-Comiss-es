@@ -1,9 +1,10 @@
 # Checklist de produção final (fase 7)
 
-Estado ao fim das fases 2–7 da finalização comercial (2026-12-18): código
-completo e mergeado com CI verde; migrações **001–050 aplicadas em
-produção** (046–050 aplicadas em 2026-12-18, com 50 migrações registradas
-no histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
+Estado atual: código completo e mergeado com CI verde; migrações
+**001–051 aplicadas em produção** (046–050 aplicadas em 2026-12-18 e a
+051, dos vales persistidos, aplicada em 2026-12-19 com backup prévio,
+verificação retornando só `true` e 51 migrações registradas no
+histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
 sandbox aguardando o teste completo. Este documento é a ordem segura para
 liberar.
 
@@ -33,11 +34,11 @@ liberar.
 3. Repita o backup antes de cada passo que mexe em produção (novas
    migrações e ativação da cobrança).
 
-## Passo 2 — Migrações 046–050 aplicadas em produção (concluído)
+## Passo 2 — Migrações 046–051 aplicadas em produção (concluído)
 
-As cinco migrações abaixo foram aplicadas em produção em 2026-12-18,
-nesta ordem, e constam no histórico de migrações do Supabase (50
-migrações registradas, 001–050). **Não reaplique** estes arquivos em
+As migrações 046–050 foram aplicadas em produção em 2026-12-18 e a 051
+em 2026-12-19, nesta ordem, e constam no histórico de migrações do
+Supabase (51 migrações registradas, 001–051). **Não reaplique** estes arquivos em
 produção. Em um ambiente novo, aplique a sequência completa na ordem, um
 arquivo por vez, conferindo que a última consulta de cada um retorna só
 `true`:
@@ -49,26 +50,25 @@ arquivo por vez, conferindo que a última consulta de cada um retorna só
 4. `20260809004900_invitation_email_context.sql` — convite por e-mail.
 5. `20260809005000_message_queue_and_financial_closing.sql` — fila de
    mensagens, fechamento mensal e auditoria financeira.
+6. `20260809005100_barber_advances.sql` — vales persistidos por
+   profissional, com estorno auditado e desconto no saldo (aplicada em
+   2026-12-19, com backup prévio e verificação retornando só `true`).
 
 Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
-ficam no aparelho). Em produção, as cinco já estão aplicadas.
+ficam no aparelho). Em produção, as seis já estão aplicadas; não
+reaplique nenhum destes arquivos.
 
-### Migração 051 — vales persistidos (pendente de aplicação)
+### Migração 051 — vales persistidos (aplicada em 2026-12-19)
 
-A migração `20260809005100_barber_advances.sql` já está no repositório e
-o código publicado degrada com segurança sem ela: a tela sinaliza vales
-indisponíveis, nenhum lançamento online é aceito e os saldos exibem a
-ressalva de não descontar adiantamentos. Para ativar:
+A migração `20260809005100_barber_advances.sql` foi aplicada em produção
+em 2026-12-19, com backup prévio, verificação retornando só `true` e
+histórico em 51 migrações. Os vales persistidos estão ativos, com
+desconto no saldo do profissional. **Não reaplique** o arquivo.
 
-1. Backup/exportação do banco (passo 1) e autorização explícita.
-2. Aplicar somente o arquivo 051 no SQL Editor, uma vez, conferindo que
-   a última consulta retorna só `true`.
-3. Conferir no app, com o dono: registrar um vale de teste para um
-   profissional, ver o desconto no saldo e nas comissões, estornar o
-   vale e confirmar que ele sai do saldo preservando o histórico.
-4. Não reaplicar o arquivo depois de aplicado; registrar data e hora da
-   aplicação neste checklist.
+Conferência pendente no app: registrar um vale de teste para um
+profissional, ver o desconto no saldo e nas comissões, estornar o vale
+e confirmar que ele sai do saldo preservando o histórico.
 
 ## Passo 3 — Tornar-se super admin
 
@@ -125,8 +125,10 @@ Só avance com os cinco itens verdes.
       "Já enviei" tira da fila; opt-out respeitado.
 - [ ] Fechamento mensal: fechar e reabrir um mês de teste registra na
       auditoria; a tela deixa claro que fechar não confirma pagamento de
-      comissão; antes da migração 051, o saldo sinaliza que não desconta
-      vales, e depois dela os vales registrados são descontados.
+      comissão; os vales registrados (migração 051 aplicada) são
+      descontados do saldo.
+- [ ] Vales: lançar um vale de teste, ver o desconto no saldo do
+      profissional e estornar, confirmando que o histórico é preservado.
 - [ ] "Esqueci minha senha" chega e abre a tela de nova senha.
 
 ## Monitoramento e backup (sem custo novo)

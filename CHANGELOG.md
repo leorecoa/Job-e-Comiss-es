@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Migração 051 (vales persistidos, `barber_advances`) aplicada em produção em 2026-12-19, com backup prévio, verificação retornando só `true` e histórico em 51 migrações (sequência completa 001–051 aplicada; não reaplicar). Vales ativos com desconto no saldo do profissional; conferência no app (lançamento de teste, desconto e estorno) pendente.
+
 - Vales (adiantamentos) persistidos no banco: tabela com isolamento por barbearia e profissional, criação e estorno por funções dedicadas com idempotência e auditoria, desconto no saldo por identificador do profissional e degradação segura com avisos na interface enquanto a migração 051 não for aplicada em produção (aplicação manual pendente, com backup antes).
 
 - Interface e documentação alinhadas ao estado real: vales sinalizados como indisponíveis no ambiente online (saldos sem desconto de adiantamentos), fechamento mensal apresentado como conferência aguardando pagamento, sem afirmar comissão paga, e indicador administrativo rotulado como MRR contratado, que não representa receita recebida nem lucro.
