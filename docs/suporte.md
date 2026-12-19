@@ -4,8 +4,8 @@
 `GET /api/support/session`, `GET /api/support/overview`,
 `GET /api/support/barbershop` e `POST /api/support/action`, migração
 `supabase/migrations/20260809004800_platform_support.sql`
-(**preparada, aplicação remota pendente** — sem ela, a área responde
-indisponível e o restante do app não muda).
+(**aplicada em produção em 2026-12-18** — sem ela, em um ambiente novo,
+a área responde indisponível e o restante do app não muda).
 
 ## Papéis, claramente distintos
 
@@ -86,10 +86,11 @@ não aparece no menu.
 > Nunca cole chave ou token no chat, no GitHub ou em print. Este passo
 > não usa chave nenhuma: é só SQL no painel do Supabase.
 
-1. Aplique as migrações pendentes na ordem, no **SQL Editor** do
-   Supabase: 046 (se ainda não aplicou), 047 (Super Admin) e depois a
-   048 (`20260809004800_platform_support.sql`). A última consulta de
-   cada arquivo deve retornar só `true`.
+1. As migrações 046, 047 (Super Admin) e 048
+   (`20260809004800_platform_support.sql`) já estão aplicadas em
+   produção (2026-12-18); não as reaplique. Em um ambiente novo, aplique
+   as migrações na ordem, no **SQL Editor** do Supabase, conferindo que
+   a última consulta de cada arquivo retorna só `true`.
 2. Garanta que você é Super Admin (passo do
    [super-admin.md](super-admin.md)); quem já estava em
    `platform_admins` continua Super Admin automaticamente.

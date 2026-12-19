@@ -13,12 +13,13 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 - Redesign visual do painel em grafite/dourado: login/recuperação/criação de acesso, booking público em etapas, casca do painel, tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados acessíveis.
 - Índice da documentação em `docs/README.md`.
 - Auditoria da fase 1 da finalização comercial em `docs/auditoria-fase1-2026-12-18.md`.
+- Super Admin (`/admin`), módulo de suporte (`/suporte`), convite por e-mail, fila de mensagens assistidas, fechamento mensal e webhook de cobrança robusto (fases 2–6), com as migrações 046–050 aplicadas em produção em 2026-12-18 (sequência completa 001–050).
 
 ### Changed
 
 - Endpoints serverless consolidados em 5 funções (despachantes `[...path].ts` por grupo, handlers em `_*.ts`) para caber no limite de 12 do plano Hobby da Vercel, sem mudar URLs nem contratos.
 
-- Documentação atualizada para a sequência completa de migrações 001–045 e para a cobrança Asaas já implementada (README, arquitetura, roadmap e guias operacionais).
+- Documentação atualizada para a sequência completa de migrações 001–050 e para a cobrança Asaas já implementada (README, arquitetura, roadmap e guias operacionais).
 - Textos visíveis revisados com acentuação em português.
 
 ## [v0.1.1] - 2026-06-05

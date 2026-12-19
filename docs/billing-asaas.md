@@ -18,7 +18,7 @@ já usa continua no grandfather (`unassigned`).
 | Testes com mocks | `tests/security/billing-asaas.test.ts`, `tests/security/billing-health.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
 | Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
 | Bloqueio suave interno + limite de barbeiros | `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql` |
-| Robustez do webhook (fase 2): pendente reprocessável + ordem | `supabase/migrations/20260809004600_billing_webhook_robustness.sql` (**preparada, aplicação remota pendente**) |
+| Robustez do webhook (fase 2): pendente reprocessável + ordem | `supabase/migrations/20260809004600_billing_webhook_robustness.sql` (**aplicada em produção em 2026-12-18**) |
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
 barbearia do perfil → preço/limite/teste vêm de `commercial_plans` no banco
@@ -61,16 +61,17 @@ tentativas — sem payload, token ou dado pessoal).
 > Nunca cole chave ou token no chat, no GitHub ou em print. Chave vai só
 > direto no painel da Vercel.
 
-### 1. Aplicar as migrações E1 + E2 + E3 no Supabase (se ainda não aplicou)
+### 1. Migrações E1 + E2 + E3 e robustez do webhook (aplicadas em produção)
 
-No painel do Supabase → **SQL Editor**, rode, nessa ordem, o conteúdo de
+Em produção, as migrações 043–046 já estão aplicadas (046 em
+2026-12-18); não as reaplique. Em um ambiente novo, no painel do
+Supabase → **SQL Editor**, rode, nessa ordem, o conteúdo de
 `supabase/migrations/20260809004300_billing_foundation.sql`, depois o de
 `supabase/migrations/20260809004400_billing_asaas_integration.sql` e por
 fim o de `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql`
 e, por último, o de
 `supabase/migrations/20260809004600_billing_webhook_robustness.sql` (fase 2:
-pendente reprocessável e guardas de ordem do webhook; o código já funciona
-antes dela, mas a correção completa só vale depois de aplicar).
+pendente reprocessável e guardas de ordem do webhook).
 Sem isso, os endpoints de cobrança respondem indisponível e a tela de
 planos mostra o estado como indisponível — a agenda segue funcionando.
 

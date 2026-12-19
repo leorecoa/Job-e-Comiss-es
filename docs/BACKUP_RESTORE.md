@@ -7,8 +7,8 @@ completo, com comandos e ensaio de restauração, está em
 
 ## Quando fazer backup
 
-- Antes de aplicar qualquer migração em produção (ex.: 046–050, na ordem
-  do [checklist de produção](checklist-producao.md)).
+- Antes de aplicar qualquer migração futura em produção, seguindo o
+  [checklist de produção](checklist-producao.md).
 - Antes de ativar a cobrança em produção ou trocar chaves.
 - Em rotina fixa enquanto o backup for manual (ex.: toda semana, no mesmo
   dia), porque não há automação nem alerta de falha no plano atual.
