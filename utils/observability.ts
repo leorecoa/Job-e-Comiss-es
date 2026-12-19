@@ -26,7 +26,7 @@ const FALLBACK_RELEASE = 'job-e-comissões@unversioned';
 // Respostas esperadas do provedor de autenticação para uso normal da tela de
 // acesso: credencial inválida, confirmação pendente, validação e limite de
 // tentativas. São resultados tratados na interface, não defeitos do sistema.
-// Falhas de servidor (5xx) e de rede continuam sendo reportadas.
+// Falhas de servidor (5xx) e de rede continuam sendo reportadas ao monitoramento.
 const EXPECTED_AUTH_ERROR_CODES = new Set([
   'invalid_credentials',
   'email_not_confirmed',
