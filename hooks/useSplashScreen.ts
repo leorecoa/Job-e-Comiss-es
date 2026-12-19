@@ -1,33 +1,36 @@
 import { useEffect } from 'react';
 
 /**
- * Tela de abertura (splash): esconde e remove o elemento #splash-screen
- * logo após o primeiro frame, com tempo de reserva caso o frame demore.
- * Extraído do App.tsx sem mudança de comportamento (etapa 5 da quebra gradual).
+ * Tela de abertura (splash): mantém a animação da marca visível por um
+ * tempo mínimo curto após a navegação e então esconde e remove o elemento
+ * #splash-screen. Com prefers-reduced-motion, esconde de imediato.
  */
+const SPLASH_MIN_VISIBLE_MS = 1600;
+
 export const useSplashScreen = () => {
   useEffect(() => {
     const splash = document.getElementById('splash-screen');
-    if (splash) {
-      let hidden = false;
-      const hideSplash = () => {
-        if (hidden) return;
-        hidden = true;
-        splash.classList.add('splash-hidden');
-        setTimeout(() => {
-          splash.remove();
-        }, 240);
-      };
+    if (!splash) return;
 
-      const fallbackTimeout = window.setTimeout(hideSplash, 320);
-      const firstFrame = window.requestAnimationFrame(() => {
-        window.requestAnimationFrame(hideSplash);
-      });
+    let hidden = false;
+    let removeTimeout: number | undefined;
+    const hideSplash = () => {
+      if (hidden) return;
+      hidden = true;
+      splash.classList.add('splash-hidden');
+      removeTimeout = window.setTimeout(() => {
+        splash.remove();
+      }, 240);
+    };
 
-      return () => {
-        window.clearTimeout(fallbackTimeout);
-        window.cancelAnimationFrame(firstFrame);
-      };
-    }
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const elapsedMs = typeof performance !== 'undefined' ? performance.now() : SPLASH_MIN_VISIBLE_MS;
+    const delayMs = reducedMotion ? 0 : Math.max(0, SPLASH_MIN_VISIBLE_MS - elapsedMs);
+    const hideTimeout = window.setTimeout(hideSplash, delayMs);
+
+    return () => {
+      window.clearTimeout(hideTimeout);
+      if (removeTimeout !== undefined) window.clearTimeout(removeTimeout);
+    };
   }, []);
 };
