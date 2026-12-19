@@ -12,8 +12,8 @@ interface OwnerValesListProps {
 }
 
 // Lista de vales do painel do dono (estado vazio, cards no mobile e tabela
-// no desktop), extraída do App.tsx na etapa 14 da organização, sem mudar
-// textos, classes nem handlers.
+// no desktop). No ambiente online os vales estão indisponíveis; a lista só
+// mostra registros do modo local.
 export const OwnerValesList: React.FC<OwnerValesListProps> = ({
   vales: filteredVales,
   selectedBarberFilter,
@@ -26,7 +26,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
        {filteredVales.length === 0 ? (
         <EmptyState
           title={selectedBarberFilter === 'TODOS' ? 'Nenhum vale registrado ainda.' : `Nenhum vale para ${selectedBarberLabel}.`}
-          description="Vales lançados para barbeiros aparecem aqui e entram no resumo financeiro do período. Use o botão Vale quando precisar registrar o primeiro desconto."
+          description="Vales estão indisponíveis no ambiente online e os saldos não descontam adiantamentos. Registros do modo local, quando existirem, aparecem aqui."
         />
        ) : (
             <>

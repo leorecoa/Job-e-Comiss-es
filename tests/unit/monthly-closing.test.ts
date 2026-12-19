@@ -50,12 +50,13 @@ describe('fechamento mensal por barbeiro (fase 6)', () => {
     );
     expect(csv).toContain('Fechamento mensal;dezembro de 2026');
     expect(csv).toContain("'=Léo");
+    expect(csv).toContain('Vales indisponíveis no ambiente online');
     expect(csv).toContain('Histórico de vales do mês');
     expect(csv).toContain('Adiantamento');
     expect(csv).not.toContain('Mês passado');
   });
 
-  it('histórico separa comissão paga (mês fechado) de pendente (mês aberto)', () => {
+  it('histórico separa mês fechado aguardando pagamento de mês aberto', () => {
     const history = buildCommissionHistory(
       clients, vales, 50, [closing('2026-11')], 'America/Sao_Paulo'
     );
@@ -66,7 +67,7 @@ describe('fechamento mensal por barbeiro (fase 6)', () => {
     expect(history[1]).toMatchObject({ commission: 100, vales: 99, balance: 1 });
   });
 
-  it('mês reaberto volta a ficar pendente', () => {
+  it('mês reaberto volta a ficar aberto', () => {
     const closings = [closing('2026-12', '2027-01-05T12:00:00.000Z')];
     expect(isMonthClosed(closings, '2026-12')).toBe(false);
     expect(isMonthClosed([closing('2026-12')], '2026-12')).toBe(true);

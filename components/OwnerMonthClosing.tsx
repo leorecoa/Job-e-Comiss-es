@@ -35,10 +35,10 @@ const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR',
 }).format(new Date(iso));
 
 /**
- * Fechamento mensal (fase 6): trava o mês com o retrato dos valores por
- * profissional, mostra comissões pagas (meses fechados) e pendentes
- * (meses abertos), o histórico de vales do mês e exporta o fechamento em
- * CSV. Reabrir é possível e fica registrado (no banco, na auditoria).
+ * Fechamento mensal: grava o retrato dos valores por profissional para
+ * conferência e exporta em CSV. Fechar o mês não registra pagamento de
+ * comissão; o pagamento ao profissional ainda não é controlado pelo sistema.
+ * Reabrir é possível e fica registrado (no banco, na auditoria).
  */
 export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   barbershopId,
@@ -113,13 +113,18 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         {' '}(comissão de {formatCurrency(snapshot.totals.commission)} menos vales de {formatCurrency(snapshot.totals.vales)}).
         {closed && closing
           ? ` Fechado em ${formatDateTime(closing.closedAt)} com o retrato dos valores.`
-          : ' Fechar grava o retrato dos valores por profissional e marca o mês como pago.'}
+          : ' Fechar grava o retrato dos valores por profissional para conferência.'}
       </p>
+      <InlineNotice tone="warning">
+        Vales indisponíveis no ambiente online: este saldo não desconta adiantamentos
+        feitos ao profissional. Fechar o mês registra a conferência dos valores e não
+        confirma pagamento de comissão.
+      </InlineNotice>
 
       {source === 'local' && (
         <InlineNotice tone="info">
-          O fechamento está salvo só neste aparelho por enquanto. Quando a atualização do banco
-          (migração 050) for aplicada, ele passa a valer para toda a equipe, com trilha de auditoria.
+          O fechamento está salvo só neste aparelho e ainda não foi confirmado no servidor.
+          Ele não vale para o restante da equipe até ser gravado no banco.
         </InlineNotice>
       )}
       {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
@@ -172,13 +177,13 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
 
       {history.length > 0 && (
         <div>
-          <h4 className="text-sm font-bold text-foreground">Comissões pagas e pendentes</h4>
+          <h4 className="text-sm font-bold text-foreground">Histórico de fechamentos</h4>
           <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
             {history.map((entry) => (
               <li key={entry.periodMonth} className="flex flex-wrap items-center gap-2">
                 <span>{entry.periodMonth}</span>
                 <Badge tone={entry.status === 'paid' ? 'success' : 'warning'}>
-                  {entry.status === 'paid' ? 'Paga (mês fechado)' : 'Pendente'}
+                  {entry.status === 'paid' ? 'Fechado — aguardando pagamento' : 'Aberto'}
                 </Badge>
                 <span>saldo de {formatCurrency(entry.balance)}</span>
               </li>

@@ -15,8 +15,8 @@ const vales: Vale[] = [
   { id: 'v1', barberName: 'Léo', value: 10, description: 'Adiantamento', timestamp: december }
 ];
 
-describe('cartão de fechamento mensal (fase 6)', () => {
-  it('mostra saldo, fechar mês, exportar, vales e histórico pago/pendente', () => {
+describe('cartão de fechamento mensal', () => {
+  it('mostra saldo sem vales, fechar mês, exportar e histórico de fechamentos sem afirmar pagamento', () => {
     const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
     const html = renderToStaticMarkup(
       <OwnerMonthClosing
@@ -36,7 +36,11 @@ describe('cartão de fechamento mensal (fase 6)', () => {
     expect(html).toContain('Exportar fechamento CSV');
     expect(html).toContain('Histórico de vales do mês');
     expect(html).toContain('Adiantamento');
-    expect(html).toContain('Comissões pagas e pendentes');
-    expect(html).toContain('Pendente');
+    expect(html).toContain('Histórico de fechamentos');
+    expect(html).toContain('Aberto');
+    expect(html).toContain('Vales indisponíveis no ambiente online');
+    expect(html).toContain('não confirma pagamento de comissão');
+    expect(html).not.toContain('Paga (mês fechado)');
+    expect(html).not.toContain('marca o mês como pago');
   });
 });

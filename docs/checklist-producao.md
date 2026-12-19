@@ -43,13 +43,12 @@ arquivo por vez, conferindo que a última consulta de cada um retorna só
 `true`:
 
 1. `20260809004600_billing_webhook_robustness.sql` — webhook que não perde
-   evento fora de ordem (fase 2).
-2. `20260809004700_platform_super_admin.sql` — Super Admin global (fase 3).
-3. `20260809004800_platform_support.sql` — módulo de suporte (fase 4).
-4. `20260809004900_invitation_email_context.sql` — convite por e-mail
-   (fase 5).
+   evento fora de ordem.
+2. `20260809004700_platform_super_admin.sql` — Super Admin global.
+3. `20260809004800_platform_support.sql` — módulo de suporte.
+4. `20260809004900_invitation_email_context.sql` — convite por e-mail.
 5. `20260809005000_message_queue_and_financial_closing.sql` — fila de
-   mensagens, fechamento mensal e auditoria financeira (fase 6).
+   mensagens, fechamento mensal e auditoria financeira.
 
 Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
@@ -109,7 +108,8 @@ Só avance com os cinco itens verdes.
 - [ ] Mensagens: fila aparece, botão abre o WhatsApp com texto pronto,
       "Já enviei" tira da fila; opt-out respeitado.
 - [ ] Fechamento mensal: fechar e reabrir um mês de teste registra na
-      auditoria.
+      auditoria; a tela deixa claro que fechar não confirma pagamento de
+      comissão e que o saldo não desconta vales no ambiente online.
 - [ ] "Esqueci minha senha" chega e abre a tela de nova senha.
 
 ## Monitoramento e backup (sem custo novo)

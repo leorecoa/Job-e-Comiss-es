@@ -50,9 +50,12 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
 
 - **Fechamento mensal por barbeiro** com retrato íntegro dos valores
   (atendimentos, base, comissão, vales e saldo por profissional).
-- **Histórico de comissões pagas/pendentes**: mês fechado = paga
-  (repasse conferido no fechamento); mês aberto com saldo = pendente.
-- **Histórico de vales do mês** dentro do fechamento e no CSV exportado.
+- **Histórico de fechamentos**: mês fechado = conferido, aguardando
+  pagamento (fechar não confirma pagamento de comissão); mês aberto
+  segue em aberto.
+- **Histórico de vales do mês** dentro do fechamento e no CSV exportado
+  (somente registros locais; no ambiente online os vales estão
+  indisponíveis e o saldo não desconta adiantamentos).
 - **Exportação do fechamento em CSV** (retrato + vales), além do CSV de
   comissões e do PDF de relatórios que já existiam.
 - **Reabertura registrada**: reabrir um mês fechado não apaga o

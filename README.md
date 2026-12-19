@@ -1,6 +1,6 @@
 # Job & Comissões
 
-SaaS multi-tenant para barbearias: agenda, agendamento público, catálogo por barbearia, comissões, vales, relatórios e cobrança por assinatura — em um único painel, com isolamento de dados por barbearia.
+SaaS multi-tenant para barbearias: agenda, agendamento público, catálogo por barbearia, comissões calculadas, relatórios e cobrança por assinatura — em um único painel, com isolamento de dados por barbearia.
 
 [![CI](https://github.com/leorecoa/Job-e-Comiss-es/actions/workflows/ci.yml/badge.svg)](https://github.com/leorecoa/Job-e-Comiss-es/actions/workflows/ci.yml)
 [![Licença proprietária](https://img.shields.io/badge/licen%C3%A7a-propriet%C3%A1ria-171512?style=flat-square)](./LICENSE)
@@ -21,12 +21,12 @@ O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbear
 
 | Frente | O que cobre |
 | --- | --- |
-| Operação interna | Agenda, clientes, vendas, comissões, vales e relatórios |
+| Operação interna | Agenda, clientes, vendas, comissões calculadas e relatórios |
 | Agendamento público | Link `/book/:slug` em 4 passos, sem login para o cliente |
 | Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
 | Operação da plataforma | Super Admin (`/admin`) e suporte (`/suporte`), com papéis separados e auditoria |
 
-Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–050 estão aplicadas em produção. Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal estão entregues no código e sobem no próximo redeploy de produção. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
+Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–050 estão aplicadas em produção, com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Limites atuais, explícitos na interface: **vales (adiantamentos) estão indisponíveis no ambiente online**, portanto os saldos de comissão não descontam adiantamentos; **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**, cujo registro ainda não existe; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
 ## Funcionalidades
 
@@ -35,8 +35,8 @@ Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança impl
 - **Hoje:** saudação, indicadores do dia e linha do tempo da agenda.
 - **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
 - **Clientes:** busca sem acento, última visita, total gasto e histórico.
-- **Vendas e comissões:** faturamento bruto, comissão calculada, saldo estimado, vales e relatórios com exportação.
-- **Fechamento mensal:** resumo por barbeiro do mês, pronto para conferência e pagamento.
+- **Vendas e comissões:** faturamento bruto, comissão calculada, saldo estimado sem desconto de vales (indisponíveis no ambiente online) e relatórios com exportação.
+- **Fechamento mensal:** retrato dos valores por barbeiro para conferência; não registra nem confirma o pagamento da comissão.
 - **Mensagens assistidas:** fila de mensagens prontas (confirmação, lembrete e retorno) abertas no WhatsApp via `wa.me` — o dono revisa e envia com um clique, sem custo de API e sem envio automático.
 - **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito (por e-mail via Resend, com link manual como alternativa) e tela de plano da assinatura.
 - Onboarding guiado para criar a barbearia e checklist de prontidão do agendamento público.
@@ -76,7 +76,7 @@ Detalhes: [docs/billing-asaas.md](./docs/billing-asaas.md) e [docs/billing-found
 
 ### Operação da plataforma
 
-- **Super Admin (`/admin`):** painel global somente leitura do dono do SaaS — barbearias, assinaturas, MRR, pagamentos e trilha de auditoria. Ninguém vira Super Admin por cadastro ou convite: a concessão é manual, via SQL. Detalhes: [docs/super-admin.md](./docs/super-admin.md).
+- **Super Admin (`/admin`):** painel global somente leitura do dono do SaaS — barbearias, assinaturas, MRR contratado (não é receita recebida nem lucro), eventos de pagamento e trilha de auditoria. Ninguém vira Super Admin por cadastro ou convite: a concessão é manual, via SQL. Detalhes: [docs/super-admin.md](./docs/super-admin.md).
 - **Suporte (`/suporte`):** papel separado e limitado, sem acesso financeiro, para diagnóstico de acesso, reenvio de convite e desbloqueio operacional — tudo com auditoria. Detalhes: [docs/suporte.md](./docs/suporte.md).
 
 ## Identidade visual
@@ -225,11 +225,13 @@ O índice completo, organizado por tema, está em [docs/README.md](./docs/README
 
 Próximos passos, em ordem de impacto:
 
-1. Concluir a liberação em produção: redeploy, concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas novas, seguindo o [checklist de produção](./docs/checklist-producao.md).
-2. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
-3. Validar o piloto controlado com uma barbearia real no uso diário.
-4. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI.
-5. Capturar screenshots públicas atualizadas, com dados fictícios.
+1. Concluir a liberação em produção: concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas, seguindo o [checklist de produção](./docs/checklist-producao.md).
+2. Persistir vales (adiantamentos) no banco, com isolamento por barbearia, para o saldo descontar adiantamentos de verdade.
+3. Registrar o pagamento de comissão separado do fechamento mensal (valor pago, data, método e responsável).
+4. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste), com livro de cobranças e reconciliação, e só depois ativar a cobrança em produção.
+5. Validar o piloto controlado com uma barbearia real no uso diário.
+6. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI e rotina de backup.
+7. Capturar screenshots públicas atualizadas, com dados fictícios.
 
 Itens já entregues e critérios de priorização: [docs/ROADMAP.md](./docs/ROADMAP.md).
 
