@@ -1,7 +1,7 @@
 # Super Admin global (fase 3)
 
 Painel administrativo do dono do SaaS: visão de todas as barbearias,
-assinaturas, MRR, pagamentos registrados e auditoria — somente leitura
+assinaturas, MRR contratado, eventos de pagamento e auditoria — somente leitura
 nesta fase. Rota `/admin`, endpoints `GET /api/admin/overview` e
 `GET /api/admin/session`, migração
 `supabase/migrations/20260809004700_platform_super_admin.sql`
@@ -34,7 +34,9 @@ tabela separada `platform_admins` (por `user_id` do Supabase Auth):
   (telefones distintos por barbearia, somados), assinaturas por estado
   efetivo (ativas, teste, pendentes, inadimplentes em tolerância,
   bloqueadas, canceladas, sem assinatura/grandfather).
-- **MRR**: soma do preço mensal dos planos em estado efetivo `active`.
+- **MRR contratado**: soma do preço mensal atual dos planos em estado
+  efetivo `active`. É valor contratado, não receita recebida nem lucro:
+  taxas, reembolsos e despesas ainda não são medidos neste painel.
   Tolerância (`past_due`/`blocked`) aparece como MRR em risco e teste
   grátis como potencial — nenhum dos dois entra no MRR.
 - Histórico de novas assinaturas (mais recentes), cancelamentos com

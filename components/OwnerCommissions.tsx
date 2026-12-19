@@ -4,7 +4,7 @@ import type { Client, Vale } from '../types';
 import { formatCurrency } from '../utils';
 import { formatCalendarDate } from '../utils/financialTimezone';
 import { buildCommissionsSummary, downloadCommissionsCsv } from '../utils/commissions';
-import { Button, EmptyState, Input, Select, Surface, Table } from './ui';
+import { Button, EmptyState, InlineNotice, Input, Select, Surface, Table } from './ui';
 import { OwnerMonthClosing } from './OwnerMonthClosing';
 
 interface OwnerCommissionsProps {
@@ -23,9 +23,10 @@ const formatRate = (rate: number | null): string => (
 );
 
 /**
- * Comissões (redesign, etapa 5d): seção dentro de Relatórios, sem rota
- * nova, com tabela por profissional a partir dos dados já no cliente.
- * Percentual exibido é o efetivo do período; valores não confirmam repasse.
+ * Comissões: seção dentro de Relatórios, sem rota nova, com tabela por
+ * profissional a partir dos dados já no cliente. Percentual exibido é o
+ * efetivo do período; valores não confirmam repasse e, no ambiente online,
+ * não descontam vales, que ainda estão indisponíveis.
  */
 export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
   clients,
@@ -77,6 +78,10 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
         <div>
           <h2 id="owner-commissions-title">Comissões por profissional</h2>
           <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse.</p>
+          <InlineNotice tone="warning">
+            Vales indisponíveis no ambiente online: o saldo estimado não desconta
+            adiantamentos feitos ao profissional.
+          </InlineNotice>
         </div>
       </div>
 
@@ -113,7 +118,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
         <Surface>
           <EmptyState
             title="Nenhuma comissão neste período."
-            description="Quando houver atendimentos concluídos ou vales lançados no mês, a comissão calculada por profissional aparece aqui."
+            description="Quando houver atendimentos concluídos no mês, a comissão calculada por profissional aparece aqui."
           />
         </Surface>
       ) : (

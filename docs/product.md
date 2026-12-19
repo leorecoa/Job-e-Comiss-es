@@ -2,23 +2,23 @@
 
 ## Proposta
 
-Job e Comissoes ajuda barbearias pequenas a organizar agenda, atendimentos, comissoes, vales e relatorios sem precisar de um sistema pesado.
+Job e Comissões ajuda barbearias pequenas a organizar agenda, atendimentos, comissões calculadas e relatórios sem precisar de um sistema pesado. Vales (adiantamentos) ainda estão indisponíveis no ambiente online e o pagamento de comissão ainda não é registrado pelo sistema.
 
-## Usuarios
+## Usuários
 
 - Dono da barbearia.
 - Barbeiro da equipe.
-- Cliente que agenda pelo link publico.
+- Cliente que agenda pelo link público.
 
 ## Fluxos Principais
 
 - Cliente cria agendamento em `/book` ou `/agendar`.
 - Dono/barbeiro visualiza e gerencia agenda interna.
-- Appointment concluido gera atendimento financeiro.
-- Painel mostra faturamento, comissoes e vales.
-- Usuario exporta PDF/CSV e pode fazer backup local.
+- Atendimento concluído gera registro financeiro.
+- Painel mostra faturamento e comissões calculadas, sem desconto de vales no ambiente online.
+- Usuário exporta PDF/CSV e pode fazer backup local.
 
-## Nao Objetivos Atuais
+## Não objetivos atuais
 
 - WhatsApp Business API.
 - SMS.
