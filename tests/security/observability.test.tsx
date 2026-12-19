@@ -174,6 +174,32 @@ describe('privacy-safe production observability', () => {
     expect(sentry.captureException).not.toHaveBeenCalled();
   });
 
+  it('does not report expected authentication outcomes', () => {
+    initializeObservability({ dsn: 'https://public@example.invalid/1' });
+
+    for (const error of [
+      { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' },
+      { code: 'email_not_confirmed', status: 400, message: 'Email not confirmed' },
+      { code: 'weak_password', status: 422, message: 'Password should be at least 6 characters' },
+      { code: 'over_request_rate_limit', status: 429, message: 'Request rate limit reached' },
+      { status: 400, message: 'Invalid login credentials' }
+    ]) {
+      expect(isExpectedOperationalError(error)).toBe(true);
+      expect(reportUnexpectedError('auth:sign-in', error)).toBeUndefined();
+    }
+
+    expect(sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('still reports authentication server and network failures', () => {
+    initializeObservability({ dsn: 'https://public@example.invalid/1' });
+
+    expect(isExpectedOperationalError({ code: 'invalid_credentials', status: 500 })).toBe(false);
+    expect(reportUnexpectedError('auth:sign-in', { code: 'unexpected_failure', status: 500 })).toBeDefined();
+    expect(reportUnexpectedError('auth:sign-in', new Error('Failed to fetch'))).toBeDefined();
+    expect(sentry.captureException).toHaveBeenCalledTimes(2);
+  });
+
   it('reports only allowlisted metadata for an unexpected provider error', () => {
     initializeObservability({ dsn: 'https://public@example.invalid/1' });
     const error = new OperationalError('Friendly fallback without provider details', {
