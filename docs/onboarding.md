@@ -40,8 +40,8 @@ Na fase 5, depois de gerar o convite, o proprietário pode clicar em
 estiver válido). O endpoint `POST /api/invitations/send-email` recebe
 só o token; destinatário, profissional e barbearia vêm da RPC
 `invitation_email_context` (migração
-`20260809004900_invitation_email_context.sql`, **preparada, aplicação
-remota pendente**), que exige o proprietário ativo da mesma barbearia.
+`20260809004900_invitation_email_context.sql`, **aplicada em produção
+em 2026-12-18**), que exige o proprietário ativo da mesma barbearia.
 Convite de outra barbearia, expirado, revogado ou já aceito responde
 404 sem vazar nada. Sem a migração ou sem provedor configurado, o
 endpoint responde 503 e a tela orienta compartilhar o link
@@ -77,10 +77,11 @@ senão o link do e-mail cai na URL padrão do projeto.
      e `http://127.0.0.1:3000/auth/callback`.
    Depois teste "Esqueci minha senha" com o seu e-mail e confira se o
    link abre a tela de nova senha no domínio certo.
-2. **Migração 049:** aplique as migrações pendentes na ordem, no
-   **SQL Editor** do Supabase: 046, 047, 048 e depois a 049
-   (`20260809004900_invitation_email_context.sql`). A última consulta
-   deve retornar só `true`.
+2. **Migração 049:** já aplicada em produção em 2026-12-18, junto com
+   as migrações 046–048; não a reaplique. Em um ambiente novo, aplique
+   as migrações na ordem, no **SQL Editor** do Supabase (046, 047, 048 e
+   depois a 049, `20260809004900_invitation_email_context.sql`),
+   conferindo que a última consulta retorna só `true`.
 3. **E-mail do convite (grátis):** crie a conta gratuita no Resend,
    verifique um domínio/remetente seu e gere a chave de API. Na
    Vercel (**Settings → Environment Variables**, ambiente Production),
@@ -93,8 +94,8 @@ senão o link do e-mail cai na URL padrão do projeto.
    que o barbeiro entra na agenda certa. Teste também **Reenviar por
    e-mail** antes do aceite.
 
-Enquanto os passos 2–3 não forem feitos, o convite segue pelo link
-manual (copiar/compartilhar), como hoje.
+Enquanto o passo 3 não for feito, o convite segue pelo link manual
+(copiar/compartilhar), como hoje.
 
 ## Limites conhecidos
 

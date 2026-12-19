@@ -14,7 +14,7 @@
 - [onboarding.md](onboarding.md) — fluxo de entrada/ativação (fase 5): cadastro, plano, teste de 14 dias, equipe, serviços, horários, publicação do link, assinatura, convite por e-mail e Redirect URLs.
 - [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
 - [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
-- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, migrações 046–050, super admin, sandbox e cobrança real.
+- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real (migrações 001–050 aplicadas em produção).
 
 ## Cobrança e assinatura (Asaas)
 

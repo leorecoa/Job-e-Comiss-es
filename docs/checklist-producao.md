@@ -1,9 +1,11 @@
 # Checklist de produção final (fase 7)
 
 Estado ao fim das fases 2–7 da finalização comercial (2026-12-18): código
-completo e mergeado com CI verde; migrações **046–050 criadas e ainda não
-aplicadas em produção**; Turnstile e CSP ativos; cobrança Asaas em sandbox
-aguardando o teste completo. Este documento é a ordem segura para liberar.
+completo e mergeado com CI verde; migrações **001–050 aplicadas em
+produção** (046–050 aplicadas em 2026-12-18, com 50 migrações registradas
+no histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
+sandbox aguardando o teste completo. Este documento é a ordem segura para
+liberar.
 
 > Nunca cole chave, token ou senha no chat, no GitHub ou em print. Valores
 > são digitados só nos painéis do Supabase, da Vercel, do Asaas e do Resend.
@@ -11,7 +13,7 @@ aguardando o teste completo. Este documento é a ordem segura para liberar.
 ## Recomendação de liberação
 
 - **Piloto (1 barbearia real, sem cobrar): liberar** depois dos passos
-  1–4 abaixo (backup, migrações 046–050, super admin, Redirect URLs) e das
+  1, 3 e 4 abaixo (backup, super admin, Redirect URLs) e das
   conferências de tela do passo 7.
 - **Cobrança real: não liberar** antes do teste sandbox completo do
   passo 5 (assinar → pagar → webhook → cancelar em barbearia descartável)
@@ -26,15 +28,19 @@ aguardando o teste completo. Este documento é a ordem segura para liberar.
 1. Faça o backup lógico do banco seguindo
    [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md)
    (seção "Create a logical backup") e guarde o arquivo fora do Supabase.
-2. Anote data/hora do backup. Se algo der errado nas migrações, a volta é
+2. Anote data/hora do backup. Se algo der errado em mudanças futuras, a volta é
    esse arquivo — não existe PITR no plano atual.
-3. Repita o backup antes de cada passo que mexe em produção (migrações e
-   ativação da cobrança).
+3. Repita o backup antes de cada passo que mexe em produção (novas
+   migrações e ativação da cobrança).
 
-## Passo 2 — Aplicar as migrações 046–050, nesta ordem
+## Passo 2 — Migrações 046–050 aplicadas em produção (concluído)
 
-No **SQL Editor** do Supabase, um arquivo por vez, conferindo que a última
-consulta de cada um retorna só `true`:
+As cinco migrações abaixo foram aplicadas em produção em 2026-12-18,
+nesta ordem, e constam no histórico de migrações do Supabase (50
+migrações registradas, 001–050). **Não reaplique** estes arquivos em
+produção. Em um ambiente novo, aplique a sequência completa na ordem, um
+arquivo por vez, conferindo que a última consulta de cada um retorna só
+`true`:
 
 1. `20260809004600_billing_webhook_robustness.sql` — webhook que não perde
    evento fora de ordem (fase 2).
@@ -47,7 +53,7 @@ consulta de cada um retorna só `true`:
 
 Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
-ficam no aparelho) — mas o piloto deve rodar com as cinco aplicadas.
+ficam no aparelho). Em produção, as cinco já estão aplicadas.
 
 ## Passo 3 — Tornar-se super admin
 

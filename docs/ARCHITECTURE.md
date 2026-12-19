@@ -92,7 +92,7 @@ Regras atuais:
 SQL manual de referencia:
 
 ```txt
-supabase/migrations (sequência completa 001–045; revisão e aplicação remota manuais)
+supabase/migrations (sequência completa 001–050, aplicada em produção; em ambiente novo, revisão e aplicação remotas manuais)
 ```
 
 `docs/supabase-schema.sql` e a referencia de schema base. Ele nao deve recriar policies MVP permissivas. As policies atuais ficam em `docs/supabase-tenant-rls-plan.sql`.
@@ -114,7 +114,7 @@ A cobrança recorrente via Asaas faz parte da arquitetura atual:
 - `POST /api/billing/subscription`: assinar, trocar de plano e cancelar, com o dono autenticado e o tenant derivado do perfil — preço e limite vêm de `commercial_plans` no banco, nunca do navegador;
 - `POST /api/billing/webhook`: eventos do Asaas com token validado e processamento idempotente (cada evento aplicado uma única vez);
 - tabelas `commercial_plans` (planos Essencial R$ 49,90/mês até 2 barbeiros e Equipe R$ 79,90/mês até 5, com 14 dias de teste) e `tenant_subscriptions` (assinatura atual por barbearia, estados, tolerância de 3 dias via `grace_until` e retenção de 30 dias após cancelamento), além do registro de eventos do webhook;
-- migrações 043 (fundação), 044 (integração Asaas e RPCs `service_role`) e 045 (bloqueio suave no agendamento interno e limite de barbeiros por plano), dentro da sequência completa 001–045;
+- migrações 043 (fundação), 044 (integração Asaas e RPCs `service_role`), 045 (bloqueio suave no agendamento interno e limite de barbeiros por plano) e 046 (robustez do webhook), dentro da sequência completa 001–050 aplicada em produção (046–050 em 2026-12-18);
 - tela de planos do dono e avisos de teste/tolerância/bloqueio no painel; barbearia sem assinatura segue no grandfather (`unassigned`), sem cobrança nem bloqueio;
 - sem as chaves configuradas na Vercel, os endpoints respondem indisponível e nada é cobrado.
 

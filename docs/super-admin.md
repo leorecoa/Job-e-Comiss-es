@@ -5,8 +5,8 @@ assinaturas, MRR, pagamentos registrados e auditoria — somente leitura
 nesta fase. Rota `/admin`, endpoints `GET /api/admin/overview` e
 `GET /api/admin/session`, migração
 `supabase/migrations/20260809004700_platform_super_admin.sql`
-(**preparada, aplicação remota pendente** — sem ela, o painel responde
-indisponível e o restante do app não muda).
+(**aplicada em produção em 2026-12-18** — sem ela, em um ambiente novo,
+o painel responde indisponível e o restante do app não muda).
 
 ## Modelo de permissão
 
@@ -64,11 +64,11 @@ e-mail de cliente). A trilha aparece no próprio painel.
 > Nunca cole chave ou token no chat, no GitHub ou em print. Este passo
 > não usa chave nenhuma: é só SQL no painel do Supabase.
 
-1. Aplique as migrações pendentes na ordem, no **SQL Editor** do
-   Supabase: primeiro a 046 (se ainda não aplicou,
-   `20260809004600_billing_webhook_robustness.sql`), depois a 047
-   (`20260809004700_platform_super_admin.sql`). A última consulta de
-   cada arquivo deve retornar só `true`.
+1. As migrações 046 (`20260809004600_billing_webhook_robustness.sql`) e
+   047 (`20260809004700_platform_super_admin.sql`) já estão aplicadas em
+   produção (2026-12-18); não as reaplique. Em um ambiente novo, aplique
+   as migrações na ordem, no **SQL Editor** do Supabase, conferindo que
+   a última consulta de cada arquivo retorna só `true`.
 2. Torne-se super admin com o e-mail da sua conta do app (troque pelo
    seu e-mail de login; rode uma vez):
 

@@ -71,7 +71,8 @@ cria `message_dispatches`, `message_opt_outs`,
 própria barbearia; fechamento e auditoria só do dono).
 
 Ela é **indispensável** para as marcações valerem entre aparelhos e para
-a equipe, e para a auditoria existir. Enquanto não for aplicada
-(manual, no SQL Editor, depois das migrações 046–049), o app degrada:
+a equipe, e para a auditoria existir, e foi aplicada em produção em
+2026-12-18. Em um ambiente novo, enquanto ela não for aplicada (manual,
+no SQL Editor, depois das migrações 046–049), o app degrada:
 enviado/opt-out/fechamento ficam no aparelho (localStorage escopado por
 barbearia) e a tela avisa isso. Nenhuma tela quebra sem a migração.
