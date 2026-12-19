@@ -61,7 +61,7 @@
 - [transactional-financial-completion.md](transactional-financial-completion.md) — conclusão financeira transacional.
 - [white-label-barbershop-settings.md](white-label-barbershop-settings.md) e [white-label-storage-upload.md](white-label-storage-upload.md) — white-label e upload de branding.
 
-Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–046 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
+Os arquivos `supabase-*-applied.md`, `supabase-*-plan.*` e os `.sql` desta pasta são registros históricos/de referência da aplicação manual das migrações (sequência completa 001–050 em `supabase/migrations/`); servem para auditoria e não substituem a revisão antes de aplicar SQL em outro projeto.
 
 ## Processo
 

@@ -17,15 +17,16 @@ SaaS multi-tenant para barbearias: agenda, agendamento público, catálogo por b
 
 ## Visão geral
 
-O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbearia e hoje é uma aplicação React + Supabase em baseline de piloto multi-tenant: cada barbearia (tenant) opera isolada por `barbershop_id`, com Row Level Security (RLS) no banco e fluxos separados para dono, barbeiro e cliente final.
+O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbearia e hoje é uma aplicação React + Supabase em piloto multi-tenant: cada barbearia (tenant) opera isolada por `barbershop_id`, com Row Level Security (RLS) no banco e fluxos separados para dono, barbeiro, cliente final e operação da plataforma.
 
 | Frente | O que cobre |
 | --- | --- |
 | Operação interna | Agenda, clientes, vendas, comissões, vales e relatórios |
 | Agendamento público | Link `/book/:slug` em 4 passos, sem login para o cliente |
 | Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
+| Operação da plataforma | Super Admin (`/admin`) e suporte (`/suporte`), com papéis separados e auditoria |
 
-Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança implementada (sandbox configurado; ativação em produção após o teste de assinatura). A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
+Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–050 estão aplicadas em produção. Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal estão entregues no código e sobem no próximo redeploy de produção. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
 ## Funcionalidades
 
@@ -35,7 +36,9 @@ Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança impl
 - **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
 - **Clientes:** busca sem acento, última visita, total gasto e histórico.
 - **Vendas e comissões:** faturamento bruto, comissão calculada, saldo estimado, vales e relatórios com exportação.
-- **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito e tela de plano da assinatura.
+- **Fechamento mensal:** resumo por barbeiro do mês, pronto para conferência e pagamento.
+- **Mensagens assistidas:** fila de mensagens prontas (confirmação, lembrete e retorno) abertas no WhatsApp via `wa.me` — o dono revisa e envia com um clique, sem custo de API e sem envio automático.
+- **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito (por e-mail via Resend, com link manual como alternativa) e tela de plano da assinatura.
 - Onboarding guiado para criar a barbearia e checklist de prontidão do agendamento público.
 
 ### Painel do barbeiro
@@ -46,7 +49,7 @@ Estado atual: MVP técnico concluído, piloto controlado pronto e cobrança impl
 
 ### Agendamento público (`/book/:slug`)
 
-Fluxo em 4 passos — **Serviço → Profissional → Data e hora → Confirmação** — pensado para o celular, em menos de 60 segundos:
+Fluxo em 4 passos — **Serviço → Profissional → Data e hora → Confirmação** — curto e pensado para o celular:
 
 - stepper clicável para voltar, resumo fixo com serviço, profissional, data, duração e preço;
 - faixa de 14 dias, horários agrupados em manhã/tarde/noite e estados completos (carregando, vazio e erro sempre com uma ação);
@@ -64,9 +67,17 @@ O fluxo público nunca lê a tabela de agendamentos: disponibilidade e criação
 - **Tolerância de 3 dias** após o vencimento, com a agenda funcionando normalmente.
 - **Bloqueio suave** depois da tolerância: novos agendamentos pausam (público e interno), mas a agenda continua visível e agendamentos existentes podem ser editados, concluídos ou cancelados.
 - Barbearias que já usavam o sistema sem assinatura seguem no _grandfather_, sem cobrança nem bloqueio.
-- Endpoints somente de servidor em `api/billing/*`, webhook com token validado e processamento idempotente, e `GET /api/billing/health` para diagnóstico de configuração sem expor segredos.
+- Endpoints somente de servidor em `api/billing/*`, webhook com token validado em tempo constante, processamento idempotente e tolerante a eventos fora de ordem, com reprocessamento de eventos pendentes e histórico de cobranças.
+- `GET /api/billing/health` para diagnóstico de configuração sem expor segredos, com alerta no painel quando a cobrança está mal configurada.
+
+A cobrança roda hoje em **sandbox**: a ativação em produção acontece depois do teste completo (assinar, pagar e cancelar em barbearia de teste), seguindo o [checklist de produção](./docs/checklist-producao.md).
 
 Detalhes: [docs/billing-asaas.md](./docs/billing-asaas.md) e [docs/billing-foundation.md](./docs/billing-foundation.md).
+
+### Operação da plataforma
+
+- **Super Admin (`/admin`):** painel global somente leitura do dono do SaaS — barbearias, assinaturas, MRR, pagamentos e trilha de auditoria. Ninguém vira Super Admin por cadastro ou convite: a concessão é manual, via SQL. Detalhes: [docs/super-admin.md](./docs/super-admin.md).
+- **Suporte (`/suporte`):** papel separado e limitado, sem acesso financeiro, para diagnóstico de acesso, reenvio de convite e desbloqueio operacional — tudo com auditoria. Detalhes: [docs/suporte.md](./docs/suporte.md).
 
 ## Identidade visual
 
@@ -78,9 +89,12 @@ Direção **grafite/dourado** sobre papel neutro: títulos em Fraunces, interfac
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Lucide |
 | Backend gerenciado | Supabase Auth, Database (Postgres), RLS, Storage para branding |
-| Endpoints de servidor | Vercel Functions (`api/public-booking/*`, `api/billing/*`) |
+| Endpoints de servidor | Vercel Functions consolidadas em 5 funções (`api/admin/*`, `api/billing/*`, `api/invitations/*`, `api/public-booking/*`, `api/support/*`), dentro do limite do plano Hobby |
 | Pagamentos | Asaas (Pix e cartão), via servidor |
+| E-mail transacional | Resend (convite de equipe), opcional, com link manual como alternativa |
 | Anti-robô | Cloudflare Turnstile no agendamento público |
+| Observabilidade | Sentry (opcional), logs técnicos sanitizados |
+| Exportação | jsPDF para relatórios |
 | Qualidade | Vitest, Playwright, typecheck, `npm audit`, GitHub Actions |
 | Deploy | Vercel |
 
@@ -88,10 +102,11 @@ Direção **grafite/dourado** sobre papel neutro: títulos em Fraunces, interfac
 
 - Isolamento por `barbershop_id` com RLS tenant-aware em todas as tabelas operacionais.
 - Dono opera a própria barbearia; barbeiro opera apenas o próprio escopo.
+- Super Admin e suporte são papéis de plataforma separados dos papéis de barbearia, concedidos manualmente e com trilha de auditoria; dono e barbeiro não acessam `/admin` nem `/suporte`.
 - Agendamento público sem `SELECT` público em `appointments`: disponibilidade por RPC estreita e criação por endpoint de servidor.
 - Proteção contra abuso no booking: honeypot, tempo mínimo de preenchimento, validação e normalização de telefone brasileiro, **Turnstile ativo em produção** e regra de rate limit no WAF documentada.
 - `Content-Security-Policy` ativa (enforcing) no deploy, com origens revisadas (Supabase, Sentry, Google Fonts e Turnstile).
-- Chaves de servidor (`service_role`, Asaas, segredo do Turnstile) nunca vão para o frontend nem para logs; webhook do Asaas valida token em tempo constante e falha fechado sem configuração.
+- Chaves de servidor (`service_role`, Asaas, segredo do Turnstile, Resend) nunca vão para o frontend nem para logs; webhook do Asaas valida token em tempo constante e falha fechado sem configuração.
 - Logs técnicos sanitizados, sem tokens, sessões ou dados pessoais; em produção sem Supabase configurado, o app falha fechado em vez de operar dados reais no navegador.
 
 Modelo completo: [docs/security-model.md](./docs/security-model.md). Auditoria e plano de endurecimento do `service_role`: [docs/service-role-hardening.md](./docs/service-role-hardening.md).
@@ -110,7 +125,9 @@ npm run dev
 
 Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–050**; em produção, 001–045 aplicadas e 046–050 aguardando a ordem do [checklist de produção](./docs/checklist-producao.md)) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites e cobrança fazem parte do estado operacional.
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–050**, todas aplicadas em produção) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites, cobrança, Super Admin, suporte e fechamento fazem parte do estado operacional.
+
+O plano gratuito do Supabase não tem backup automático: a rotina é exportação manual, descrita em [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md).
 
 ## Variáveis de ambiente
 
@@ -132,7 +149,7 @@ Nomes apenas — valores reais ficam na Vercel/Supabase e nunca neste repositór
 | `RESEND_API_KEY` | Servidor | Chave do Resend para convite por e-mail (opcional) |
 | `INVITATION_EMAIL_FROM` | Servidor | Remetente verificado do convite (opcional) |
 
-Sem as chaves do Turnstile ou do Asaas, os recursos correspondentes ficam desligados/indisponíveis sem quebrar o restante do app.
+Sem as chaves do Turnstile, do Asaas ou do Resend, os recursos correspondentes ficam desligados/indisponíveis sem quebrar o restante do app.
 
 ## Testes e qualidade
 
@@ -145,22 +162,27 @@ npx playwright test
 npm audit --audit-level=moderate
 ```
 
-- **Vitest:** regras de domínio, repositórios, booking público, cobrança, isolamento entre tenants e regressões de segurança.
+- **Vitest:** mais de 850 testes — regras de domínio, repositórios, booking público, cobrança, isolamento entre tenants e regressões de segurança.
 - **Playwright:** fluxos críticos de autenticação, painel do dono, painel do barbeiro e agendamento público — executados na CI a cada push e pull request.
-- **`test:db`:** aplica as migrações em um projeto Supabase de staging dedicado e roda os testes SQL de `supabase/tests/`; sem staging configurado, imprime “ignorado” e sai com sucesso, com travas para nunca apontar para produção.
+- **`test:db`:** aplica as migrações em um projeto Supabase de staging dedicado e roda os testes SQL de `supabase/tests/`; sem staging configurado, imprime "ignorado" e sai com sucesso, com travas para nunca apontar para produção.
 
 Nenhum merge entra na `main` com a CI vermelha ou pendente.
 
 ## Estrutura do projeto
 
 ```txt
-api/                  Endpoints de servidor (Vercel Functions)
+api/                  Endpoints de servidor (Vercel Functions, 5 funções)
+  admin/              Super Admin da plataforma
   billing/            Assinatura, webhook e health da cobrança
+  invitations/        Convite de equipe por e-mail
   public-booking/     Proxy do agendamento público
+  support/            Módulo de suporte
 components/           Telas e componentes (inclui public-booking/)
 hooks/                Estado e fluxos reutilizáveis
+lib/                  Infraestrutura compartilhada (clientes e utilidades de base)
 services/             Repositórios (Supabase e fallback local de dev)
 utils/                Funções puras e utilidades
+public/               Favicon, marca e manifesto do app
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
@@ -173,12 +195,14 @@ docs/                 Documentação (índice em docs/README.md)
 ## Rotas principais
 
 ```txt
-/                 Painel interno (dono ou barbeiro) ou entrada pública
-/book/:slug       Agendamento público da barbearia
-/book             Agendamento público sem slug explícito
-/agendar          Alias público
-/onboarding       Criação inicial da barbearia do dono
+/                     Painel interno (dono ou barbeiro) ou entrada pública
+/book/:slug           Agendamento público da barbearia
+/book                 Agendamento público sem slug explícito
+/agendar              Alias público
+/onboarding           Criação inicial da barbearia do dono
 /auth/reset-password  Redefinição de senha
+/admin                Super Admin da plataforma (acesso restrito)
+/suporte              Suporte da plataforma (acesso restrito)
 ```
 
 ## Documentação
@@ -187,20 +211,23 @@ O índice completo, organizado por tema, está em [docs/README.md](./docs/README
 
 - [Arquitetura](./docs/ARCHITECTURE.md) — camadas, rotas, persistência e limites.
 - [Cobrança Asaas](./docs/billing-asaas.md) — planos, sandbox, webhook e ativação.
+- [Super Admin](./docs/super-admin.md) e [Suporte](./docs/suporte.md) — operação da plataforma, papéis e como ativar.
+- [Onboarding](./docs/onboarding.md) — entrada da barbearia, trial, equipe e publicação do link.
 - [Modelo de segurança](./docs/security-model.md) — isolamento por tenant e proteções.
 - [Booking público](./docs/public-booking-vercel-proxy.md) — proxy, Turnstile e rate limit.
 - [Deploy](./docs/deployment.md) — Vercel, variáveis e sequência de migrações.
+- [Checklist de produção](./docs/checklist-producao.md) — ordem final de liberação.
 - [Roadmap](./docs/ROADMAP.md) e [Changelog](./CHANGELOG.md).
 
 ## Roadmap
 
 Próximos passos, em ordem de impacto:
 
-1. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
-2. Validar o piloto controlado com uma barbearia real no uso diário.
-3. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI.
-4. Capturar screenshots públicas atualizadas, com dados fictícios.
-5. Aplicar as migrações 046–050 e liberar o piloto seguindo o [checklist de produção](./docs/checklist-producao.md) (Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal já entregues nas fases 3–6).
+1. Concluir a liberação em produção: redeploy, concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas novas, seguindo o [checklist de produção](./docs/checklist-producao.md).
+2. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
+3. Validar o piloto controlado com uma barbearia real no uso diário.
+4. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI.
+5. Capturar screenshots públicas atualizadas, com dados fictícios.
 
 Itens já entregues e critérios de priorização: [docs/ROADMAP.md](./docs/ROADMAP.md).
 
