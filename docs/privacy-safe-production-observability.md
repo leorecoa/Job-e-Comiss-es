@@ -24,6 +24,7 @@ In Vercel project settings, open **Environment Variables** and enable **Automati
 - No Supabase payload, localStorage or sessionStorage content is reported.
 - Correlation IDs are random per error and are not tied to user identity.
 - Expected public booking outcomes are not reported as exceptions.
+- Expected authentication outcomes are not reported as exceptions: invalid credentials, pending confirmation, input validation and attempt rate limits are handled in the interface. Authentication server failures (5xx) and network failures are still reported.
 
 Review Sentry project retention before enabling Production. Keep the minimum retention needed for incident response and periodically audit sampled events against this privacy contract.
 

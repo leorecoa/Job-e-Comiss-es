@@ -95,7 +95,7 @@ A marca é a **tesoura dourada em quadrado escuro arredondado** (`public/favicon
 | Pagamentos | Asaas (Pix e cartão), via servidor |
 | E-mail transacional | Resend (convite de equipe), opcional, com link manual como alternativa |
 | Anti-robô | Cloudflare Turnstile no agendamento público |
-| Observabilidade | Sentry (opcional), logs técnicos sanitizados |
+| Observabilidade | Sentry (opcional), logs técnicos sanitizados; resultados esperados de agendamento e autenticação não geram exceção |
 | Exportação | jsPDF para relatórios |
 | Qualidade | Vitest, Playwright, typecheck, `npm audit`, GitHub Actions |
 | Deploy | Vercel |

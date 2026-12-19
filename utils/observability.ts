@@ -23,6 +23,39 @@ const PUBLIC_CODE_PATTERN = /(PUBLIC_APPOINTMENT_[A-Z_]+|FINANCIAL_COMPLETION_[A
 const SENSITIVE_TEXT_PATTERN = /(bearer\s+[a-z0-9._~+/=-]+|[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|\b(?:\+?\d[\s().-]*){8,}\b|(?:access_token|refresh_token|authorization|apikey|client_name|client_phone|telefone|e-?mail|notes?)\s*[:=]\s*[^\s,;]+)/gi;
 const FALLBACK_RELEASE = 'job-e-comissões@unversioned';
 
+// Respostas esperadas do provedor de autenticação para uso normal da tela de
+// acesso: credencial inválida, confirmação pendente, validação e limite de
+// tentativas. São resultados tratados na interface, não defeitos do sistema.
+// Falhas de servidor (5xx) e de rede continuam sendo reportadas.
+const EXPECTED_AUTH_ERROR_CODES = new Set([
+  'invalid_credentials',
+  'email_not_confirmed',
+  'phone_not_confirmed',
+  'user_banned',
+  'weak_password',
+  'same_password',
+  'user_already_exists',
+  'email_exists',
+  'phone_exists',
+  'email_address_invalid',
+  'validation_failed',
+  'captcha_failed',
+  'otp_expired',
+  'over_request_rate_limit',
+  'over_email_send_rate_limit',
+  'over_sms_send_rate_limit'
+]);
+
+const EXPECTED_AUTH_ERROR_MESSAGES = [
+  'invalid login credentials',
+  'email not confirmed',
+  'phone not confirmed',
+  'user already registered',
+  'password should be at least',
+  'new password should be different',
+  'token has expired or is invalid'
+];
+
 let initialized = false;
 
 const getMonitoringConfig = (): MonitoringConfig => ({
@@ -96,7 +129,25 @@ const getPublicCode = (error: unknown): string | undefined => {
   return searchable.match(PUBLIC_CODE_PATTERN)?.[1];
 };
 
+const isExpectedAuthError = (error: unknown): boolean => {
+  const errorLike = error as ErrorLike;
+  const statusValue = typeof errorLike?.httpStatus === 'number' ? errorLike.httpStatus : errorLike?.status;
+  // Erro de servidor nunca é tratado como resultado esperado de uso.
+  if (typeof statusValue === 'number' && statusValue >= 500) return false;
+
+  const providerCode = [errorLike?.code, errorLike?.providerCode]
+    .find((value): value is string => typeof value === 'string')
+    ?.trim()
+    .toLowerCase();
+  if (providerCode && EXPECTED_AUTH_ERROR_CODES.has(providerCode)) return true;
+
+  const message = String(errorLike?.message || '').toLowerCase();
+  return EXPECTED_AUTH_ERROR_MESSAGES.some((expected) => message.includes(expected));
+};
+
 export const isExpectedOperationalError = (error: unknown): boolean => {
+  if (isExpectedAuthError(error)) return true;
+
   const code = getPublicCode(error);
   if (code?.startsWith('PUBLIC_APPOINTMENT_') || code === 'APPOINTMENT_ACTIVE_SLOT_CONFLICT') return true;
   if (code?.startsWith('OWNER_ONBOARDING_')) return true;
