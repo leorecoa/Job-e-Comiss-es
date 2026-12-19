@@ -101,7 +101,8 @@ describe('painel do Super Admin (fase 3)', () => {
   it('mostra MRR, estados, planos com limites, busca, pagamentos, auditoria e legenda', () => {
     const html = renderToStaticMarkup(<PlatformAdminPanelView {...viewProps()} />);
     expect(html).toContain('Super Admin');
-    expect(html).toContain('MRR (receita mensal recorrente)');
+    expect(html).toContain('MRR contratado (assinaturas ativas)');
+    expect(html).toContain('não é receita em caixa nem lucro');
     expect(html).toContain('R$');
     expect(html).toContain('49,90');
     expect(html).toContain('Inadimplente (tolerância): 1');
@@ -124,7 +125,7 @@ describe('painel do Super Admin (fase 3)', () => {
     })} />);
     expect(html).toContain('não tem acesso à administração');
     expect(html).not.toContain('Barbearia Graças');
-    expect(html).not.toContain('MRR (receita');
+    expect(html).not.toContain('MRR contratado');
   });
 
   it('indisponível (sem migração) explica a ativação e oferece tentar de novo', () => {

@@ -84,7 +84,7 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
     {
       label: 'Comissão estimada do dia',
       value: formatCurrency(kpis.commissionBalanceToday),
-      detail: 'calculada menos vales; não confirma repasse'
+      detail: 'sem desconto de vales online; não confirma repasse'
     },
     {
       label: 'Ticket médio',

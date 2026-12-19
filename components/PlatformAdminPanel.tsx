@@ -197,8 +197,8 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
       {overview && metrics && counts && (
         <>
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <MetricCard label="MRR (receita mensal recorrente)" value={formatAdminMoney(metrics.mrrCents)}
-              detail={`Em risco (tolerância/bloqueio): ${formatAdminMoney(metrics.mrrAtRiskCents)} · potencial do teste grátis: ${formatAdminMoney(metrics.trialPotentialCents)}`} />
+            <MetricCard label="MRR contratado (assinaturas ativas)" value={formatAdminMoney(metrics.mrrCents)}
+              detail={`Contratado, não recebido: não é receita em caixa nem lucro. Em risco (tolerância/bloqueio): ${formatAdminMoney(metrics.mrrAtRiskCents)} · potencial do teste grátis: ${formatAdminMoney(metrics.trialPotentialCents)}`} />
             <MetricCard label="Estabelecimentos" value={String(metrics.totalBarbershops)}
               detail={`${metrics.activeBarbershops} ativos · ${metrics.totalClients} clientes atendidos`} />
             <MetricCard label="Usuários" value={String(metrics.totalUsers)}
@@ -360,8 +360,8 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
           <SectionTitle>Legenda — o que cada número e estado significa</SectionTitle>
           <Surface className="mt-3 p-4">
             <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-              <li><strong className="text-foreground">MRR</strong>: soma mensal dos planos com assinatura ativa e em dia. Quem está em teste grátis ainda não paga (é o “potencial”); quem venceu e está na tolerância ou bloqueado é o “em risco”.</li>
-              <li><strong className="text-foreground">Ativa</strong>: pagando e dentro do período. <strong className="text-foreground">Em teste grátis</strong>: nos 14 dias iniciais, sem cobrança. <strong className="text-foreground">Aguardando pagamento</strong>: assinatura criada, primeira confirmação ainda não chegou.</li>
+              <li><strong className="text-foreground">MRR contratado</strong>: soma mensal dos planos com assinatura ativa, pelo preço atual do plano. É valor contratado, não receita recebida nem lucro: taxas, reembolsos e despesas ainda não entram neste painel. Quem está em teste grátis ainda não paga (é o “potencial”); quem venceu e está na tolerância ou bloqueado é o “em risco”.</li>
+              <li><strong className="text-foreground">Ativa</strong>: assinatura dentro do período vigente; o estado não confirma, sozinho, o recebimento do valor. <strong className="text-foreground">Em teste grátis</strong>: nos 14 dias iniciais, sem cobrança. <strong className="text-foreground">Aguardando pagamento</strong>: assinatura criada, primeira confirmação ainda não chegou.</li>
               <li><strong className="text-foreground">Inadimplente (tolerância)</strong>: venceu há até 3 dias; a agenda do cliente continua funcionando. <strong className="text-foreground">Bloqueada</strong>: tolerância vencida; novos agendamentos pausados até pagar, dados preservados.</li>
               <li><strong className="text-foreground">Cancelada</strong>: assinatura encerrada; os dados ficam guardados por 30 dias. <strong className="text-foreground">Sem assinatura</strong>: barbearia antiga no grandfather, funcionando sem cobrança até assinar um plano.</li>
               <li><strong className="text-foreground">Clientes atendidos</strong>: telefones distintos já agendados em cada barbearia, somados. <strong className="text-foreground">Cancelamento/retenção</strong>: calculados sobre o estado atual das assinaturas já criadas.</li>

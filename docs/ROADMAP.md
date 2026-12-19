@@ -5,18 +5,21 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 ## Já entregue
 
 - Booking público por slug (`/book/:slug`) com proteção contra abuso e disponibilidade por RPC tenant-aware.
-- Painel do dono e do barbeiro, agenda, catálogo por tenant, comissões, vales e relatórios PDF/CSV.
+- Painel do dono e do barbeiro, agenda, catálogo por tenant, comissões calculadas e relatórios PDF/CSV. Vales (adiantamentos) ainda não estão disponíveis no ambiente online; os saldos não descontam adiantamentos.
 - Convite de barbeiro com aceite explícito e isolamento multi-tenant por `barbershop_id` com RLS.
 - Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, webhook idempotente e tela de planos do dono — ver [billing-asaas.md](billing-asaas.md). Migrações 043–045 aplicadas, dentro da sequência completa 001–050; barbearias existentes sem assinatura seguem no grandfather.
 - Redesign visual do painel (grafite/dourado), tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados.
-- Super Admin global (fase 3), módulo de suporte auditado (fase 4) e convite de equipe por e-mail via Resend opcional (fase 5) — ver [super-admin.md](super-admin.md), [suporte.md](suporte.md) e [onboarding.md](onboarding.md). Migrações 047–049 aplicadas em produção em 2026-12-18.
-- Auditoria final de segurança e produção (fase 7): testes negativos consolidados de isolamento/RBAC e [checklist de produção](checklist-producao.md) com a ordem de liberação do piloto e da cobrança.
-- Automação sem custo e fechamento financeiro (fase 6): fila de mensagens assistidas wa.me (confirmação, lembrete, cancelamento, inativos, opt-out, modelos editáveis), fechamento mensal por barbeiro com histórico pago/pendente e auditoria financeira — ver [automacao-financeiro.md](automacao-financeiro.md). Migração 050 aplicada em produção em 2026-12-18 (sequência completa 001–050 aplicada).
+- Super Admin global, módulo de suporte auditado e convite de equipe por e-mail via Resend opcional — ver [super-admin.md](super-admin.md), [suporte.md](suporte.md) e [onboarding.md](onboarding.md). Migrações 047–049 aplicadas em produção em 2026-12-18. O painel administrativo exibe MRR contratado, que não é receita recebida nem lucro.
+- Auditoria de segurança e produção: testes negativos consolidados de isolamento/RBAC e [checklist de produção](checklist-producao.md) com a ordem de liberação do piloto e da cobrança.
+- Automação sem custo e fechamento financeiro: fila de mensagens assistidas wa.me (confirmação, lembrete, cancelamento, inativos, opt-out, modelos editáveis), fechamento mensal por barbeiro para conferência e auditoria financeira — ver [automacao-financeiro.md](automacao-financeiro.md). Fechar o mês não registra pagamento de comissão. Migração 050 aplicada em produção em 2026-12-18 (sequência completa 001–050 aplicada).
 
 ## Curto prazo
 
-- Concluir a liberação em produção: redeploy, concessão do Super Admin, Redirect URLs e conferência das telas novas, seguindo o [checklist de produção](checklist-producao.md).
-- Concluir o teste da cobrança Asaas em sandbox (assinar, pagar, cancelar em barbearia de teste) e só depois ativar a cobrança em produção.
+- Concluir a liberação em produção: concessão do Super Admin, Redirect URLs e conferência das telas, seguindo o [checklist de produção](checklist-producao.md).
+- Persistir vales (adiantamentos) no banco com isolamento por barbearia e desconto no saldo do profissional.
+- Registrar o pagamento de comissão separado do fechamento mensal, com valor pago, data, método, responsável e histórico rastreável.
+- Remover o retorno silencioso do fechamento para armazenamento local: erro remoto deve significar operação não concluída.
+- Concluir o teste da cobrança Asaas em sandbox (assinar, pagar, cancelar em barbearia de teste), com livro de cobranças, reconciliação e indicadores de receita recebida e lucro efetivo, e só depois ativar a cobrança em produção.
 - Validar o piloto controlado com uma barbearia real e coletar o retorno do uso diário.
 - Capturar screenshots públicas atualizadas com dados fictícios.
 - Documentar exemplos de relatório PDF e CSV.

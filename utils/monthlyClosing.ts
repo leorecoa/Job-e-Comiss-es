@@ -5,11 +5,11 @@ import { financialMonthKey } from './financialTimezone';
 import type { MonthClosing } from '../services/automationRepository';
 
 /**
- * Fechamento mensal por barbeiro (fase 6 — financeiro).
+ * Fechamento mensal por barbeiro.
  *
- * O núcleo já existia (comissões calculadas, vales, PDF/CSV); a lacuna era
- * fechar o mês com um retrato íntegro dos valores e saber o que está pago
- * (mês fechado) e o que está pendente (mês aberto com saldo). O retrato é
+ * Fecha o mês com um retrato íntegro dos valores para conferência.
+ * Mês fechado não significa comissão paga: o pagamento ao profissional
+ * ainda não é registrado pelo sistema. O retrato é
  * gravado no fechamento (banco com a migração 050, aparelho sem ela) e a
  * reabertura fica registrada — no banco, também na trilha de auditoria.
  */
@@ -92,9 +92,10 @@ export interface CommissionHistoryEntry {
 }
 
 /**
- * Histórico de comissões pagas/pendentes: mês fechado conta como pago
- * (repasse conferido no fechamento); mês aberto com movimento fica
- * pendente. Meses sem movimento não aparecem.
+ * Histórico de fechamentos: mês fechado (status interno 'paid', nome
+ * legado) significa conferido e aguardando pagamento; mês aberto segue
+ * em aberto. Nenhum dos estados confirma pagamento de comissão.
+ * Meses sem movimento não aparecem.
  */
 export const buildCommissionHistory = (
   clients: Client[],
@@ -138,6 +139,7 @@ const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 export const buildMonthClosingCsv = (snapshot: MonthClosingSnapshot, periodLabel: string): string => {
   const lines: string[] = [
     ['Fechamento mensal', periodLabel].map(csvCell).join(';'),
+    ['Observação', 'Vales indisponíveis no ambiente online: o saldo não desconta adiantamentos. Fechar o mês não confirma pagamento de comissão.'].map(csvCell).join(';'),
     ['Profissional', 'Atendimentos', 'Base (R$)', 'Comissão (R$)', 'Vales (R$)', 'Saldo (R$)'].map(csvCell).join(';'),
     ...snapshot.rows.map((row) => [
       row.professional, row.services, csvNumber(row.base),
