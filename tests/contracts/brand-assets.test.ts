@@ -42,4 +42,26 @@ describe('brand assets', () => {
     expect(indexHtml).not.toContain('Gestao Maxima');
     expect(indexHtml).not.toContain('id="splash-screen" role="status"');
   });
+
+  it('publishes a styled link preview image with absolute social meta tags', () => {
+    const indexHtml = read('index.html');
+    expect(indexHtml).toContain(
+      '<meta property="og:image" content="https://job-e-comiss-es.vercel.app/og-image.png" />',
+    );
+    expect(indexHtml).toContain('<meta property="og:image:width" content="1200" />');
+    expect(indexHtml).toContain('<meta property="og:image:height" content="630" />');
+    expect(indexHtml).toContain('<meta name="twitter:card" content="summary_large_image" />');
+    expect(indexHtml).not.toContain('og:image" content="/brand-mark.svg"');
+
+    const source = read('public/og-image.svg');
+    expect(source).toContain('viewBox="0 0 1200 630"');
+    expect(source).toContain('JOB');
+    expect(source).toContain('COMISSÕES');
+
+    const encoded = read('scripts/og-image.base64.txt').replace(/\s/g, '');
+    const png = Buffer.from(encoded, 'base64');
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+  });
 });

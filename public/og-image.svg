@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Job e Comissões — agendamento, vendas e comissões para barbearias">
+  <!-- Fonte vetorial do cartão de compartilhamento (1200×630).
+       O PNG servido em /og-image.png é gerado no build a partir de
+       scripts/og-image.base64.txt; ao alterar este desenho, regenere o PNG. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#201b12"/>
+      <stop offset=".55" stop-color="#141109"/>
+      <stop offset="1" stop-color="#0b0a08"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".85" cy="0" r=".75">
+      <stop offset="0" stop-color="#e8c55a" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#e8c55a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold3d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbeec0"/>
+      <stop offset=".35" stop-color="#e8c55a"/>
+      <stop offset=".62" stop-color="#b98c1e"/>
+      <stop offset=".85" stop-color="#e8c55a"/>
+      <stop offset="1" stop-color="#8a6410"/>
+    </linearGradient>
+    <linearGradient id="goldEdge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff6d8"/>
+      <stop offset="1" stop-color="#c9a227"/>
+    </linearGradient>
+    <linearGradient id="boxbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#241e10"/>
+      <stop offset=".6" stop-color="#141109"/>
+    </linearGradient>
+    <linearGradient id="rule" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f6e2a0"/>
+      <stop offset="1" stop-color="#8a6410"/>
+    </linearGradient>
+    <g id="tesoura">
+      <circle cx="30" cy="74" r="13" fill="none" stroke="url(#gold3d)" stroke-width="7"/>
+      <path d="M40 66 L86 18 L80 12 L34 58 Z" fill="url(#gold3d)"/>
+      <path d="M40 66 L86 18" stroke="url(#goldEdge)" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="30" cy="26" r="13" fill="none" stroke="url(#gold3d)" stroke-width="7"/>
+      <path d="M40 34 L86 82 L80 88 L34 42 Z" fill="url(#gold3d)"/>
+      <path d="M40 34 L86 82" stroke="url(#goldEdge)" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="50" cy="50" r="5.5" fill="#fbeec0" stroke="#8a6410" stroke-width="1.6"/>
+    </g>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <text x="1160" y="430" text-anchor="end" font-family="IBM Plex Sans, Arial, sans-serif"
+        font-size="330" font-weight="700" fill="none" stroke="#c9a227" stroke-opacity=".16">JOB</text>
+
+  <g transform="translate(96 92)">
+    <rect width="96" height="96" rx="24" fill="url(#boxbg)" stroke="#786024" stroke-width="2"/>
+    <g transform="translate(16 16) scale(0.64)"><use href="#tesoura"/></g>
+  </g>
+  <text x="226" y="132" font-family="IBM Plex Sans, Arial, sans-serif" font-size="21"
+        font-weight="700" letter-spacing="7" fill="#cbbd8f">SISTEMA PARA</text>
+  <text x="226" y="166" font-family="IBM Plex Sans, Arial, sans-serif" font-size="21"
+        font-weight="700" letter-spacing="7" fill="#cbbd8f">BARBEARIAS</text>
+
+  <text x="96" y="338" font-family="IBM Plex Sans, Arial, sans-serif" font-size="84"
+        font-weight="700" letter-spacing="2" fill="#f5f0e6">JOB <tspan fill="url(#gold3d)">&amp; COMISSÕES</tspan></text>
+  <rect x="96" y="378" width="220" height="4" fill="url(#rule)"/>
+
+  <text x="96" y="452" font-family="IBM Plex Sans, Arial, sans-serif" font-size="37"
+        fill="#e8e0cc">Agendamento, vendas e comissões</text>
+  <text x="96" y="506" font-family="IBM Plex Sans, Arial, sans-serif" font-size="37"
+        fill="#e8e0cc">para barbearias.</text>
+
+  <line x1="96" y1="540" x2="1104" y2="540" stroke="#c9a227" stroke-opacity=".3"/>
+  <text x="96" y="584" font-family="IBM Plex Sans, Arial, sans-serif" font-size="22"
+        fill="#a89c78">job-e-comiss-es.vercel.app</text>
+  <text x="1104" y="584" text-anchor="end" font-family="IBM Plex Sans, Arial, sans-serif"
+        font-size="17" font-weight="700" letter-spacing="4" fill="#96804a">AGENDA · VENDAS · COMISSÕES</text>
+</svg>
