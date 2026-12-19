@@ -49,7 +49,7 @@ describe('calculateClientCommission', () => {
   });
 });
 
-describe('vale runtime isolation', () => {
+describe('vales operacionais', () => {
   const vales: Vale[] = [{
     id: 'vale-1',
     barberName: 'Barbeiro',
@@ -58,13 +58,12 @@ describe('vale runtime isolation', () => {
     timestamp: Date.now()
   }];
 
-  it('excludes ephemeral vales when Supabase is active', () => {
-    expect(getOperationalVales(vales, false)).toEqual([]);
+  it('preserva vales ativos para desconto no saldo', () => {
+    expect(getOperationalVales(vales)).toHaveLength(1);
   });
 
-  it('preserves vales in local fallback mode', () => {
-    expect(getOperationalVales(vales, true)).toBe(vales);
-    expect(getOperationalVales(vales, true)).toHaveLength(1);
+  it('exclui vales estornados do saldo sem apagar a trilha', () => {
+    expect(getOperationalVales([{ ...vales[0], status: 'reversed' }])).toEqual([]);
   });
 });
 

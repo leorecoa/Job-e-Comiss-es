@@ -299,7 +299,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // Clientes, vales e financeiro (derivados e handlers)
   // — hooks/useClientsValesFinancial.ts
   const {
-    operationalVales, barberFilterOptions, selectedBarberLabel, chartClients,
+    operationalVales, valesAvailable, barberFilterOptions, selectedBarberLabel, chartClients,
     filteredClients, filteredVales, stats,
     handleSaveClient, handleEditClient, handleAddVale,
     handleDeleteClient, handleDeleteVale,
@@ -310,7 +310,10 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     selectedBarberFilter, setSelectedBarberFilter,
     editingClient, setEditingClient, setClientModalOpen,
     appointments, setEditingAppointment, setAppointmentModalOpen, setAppointmentReadOnly,
-    activeShopName, addToast
+    activeShopName,
+    barbershopId: ownerBarbershop?.id ?? authSession?.barbershopId,
+    authRole: authSession?.role,
+    addToast
   });
 
   // Mapeamento do redesign (etapa 5): Hoje e Agenda são subvisões da seção
@@ -605,8 +608,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                     </button>
                     <button
                       onClick={() => setValeModalOpen(true)}
-                      disabled={!shouldUseLocalFallback}
-                      title={!shouldUseLocalFallback ? 'Vales ainda não estão disponíveis no ambiente online.' : undefined}
+                      disabled={!valesAvailable}
+                      title={!valesAvailable ? 'Vales ainda não foram ativados neste ambiente.' : undefined}
                       className="ui-button ui-button-secondary flex-1 md:flex-none"
                     >
                         <MinusCircle size={18} /> Vale
@@ -677,6 +680,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                  ownerName={userProfile.ownerName}
                  clients={clients}
                  vales={operationalVales}
+                 valesAvailable={valesAvailable}
                  appointments={appointments}
                  commissionRate={settings.commissionRate}
                  financialDate={financialDate}
@@ -769,9 +773,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                           onEditClient={handleEditClient}
                           onDeleteClient={handleDeleteClient}
                         />
-                    ) : activeTab === 'vales' && !shouldUseLocalFallback ? (
+                    ) : activeTab === 'vales' && !valesAvailable ? (
                         <InlineNotice tone="info" title="Vales indisponíveis no ambiente online">
-                          A persistência remota de vales ainda não está disponível. Nenhum vale será incluído nos totais ou relatórios.
+                          A persistência de vales ainda não foi ativada neste ambiente. Nenhum vale será incluído nos totais ou relatórios até a ativação.
                         </InlineNotice>
                     ) : (
                         <OwnerValesList
@@ -779,6 +783,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                           selectedBarberFilter={selectedBarberFilter}
                           selectedBarberLabel={selectedBarberLabel}
                           onDeleteVale={handleDeleteVale}
+                          valesAvailable={valesAvailable}
+                          reverseMode={!shouldUseLocalFallback}
                         />
                     )}
                 </div>
@@ -805,6 +811,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                 <OwnerCommissions
                   clients={clients}
                   vales={operationalVales}
+                  valesAvailable={valesAvailable}
                   commissionRate={settings.commissionRate}
                   selectedMonth={selectedMonth}
                   onMonthChange={setSelectedMonth}
@@ -813,7 +820,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                   onBack={() => handlePanelNavigation('appointments')}
                 />
               ) : (
-                <MonthlySummary clients={clients} vales={operationalVales} settings={settings} onBack={() => handleOwnerNavigation('appointments')} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} financialTimezone={financialTimezone} />
+                <MonthlySummary clients={clients} vales={operationalVales} valesAvailable={valesAvailable} settings={settings} onBack={() => handleOwnerNavigation('appointments')} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} financialTimezone={financialTimezone} />
               )}
             </React.Suspense>
           </>
@@ -824,8 +831,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         {isClientModalOpen && (
           <AddClientModal isOpen={isClientModalOpen} onClose={() => setClientModalOpen(false)} settings={settings} onSave={handleSaveClient} initialData={editingClient} />
         )}
-        {isValeModalOpen && shouldUseLocalFallback && (
-          <AddValeModal isOpen={isValeModalOpen} onClose={() => setValeModalOpen(false)} onAdd={handleAddVale} settings={settings} />
+        {isValeModalOpen && valesAvailable && (
+          <AddValeModal isOpen={isValeModalOpen} onClose={() => setValeModalOpen(false)} onAdd={handleAddVale} settings={settings} remoteMode={!shouldUseLocalFallback} />
         )}
         {isSettingsModalOpen && (
           <SettingsModal

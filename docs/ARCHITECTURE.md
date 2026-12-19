@@ -13,7 +13,7 @@ O app combina:
 - painel interno para barber;
 - catalogo de barbeiros e servicos por tenant;
 - agenda de appointments;
-- controle financeiro, comissões calculadas e relatórios PDF/CSV (vales indisponíveis no ambiente online; fechamento mensal não registra pagamento de comissão);
+- controle financeiro, comissões calculadas, vales persistidos por profissional com estorno auditado (migração 051, aplicação em produção pendente; sem ela, a interface sinaliza saldos sem desconto) e relatórios PDF/CSV (fechamento mensal não registra pagamento de comissão);
 - cobrança por assinatura via Asaas (Essencial R$ 49,90/mês e Equipe R$ 79,90/mês, 14 dias grátis, tolerância de 3 dias e bloqueio suave);
 - Supabase Auth, Database, Storage e RLS.
 

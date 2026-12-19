@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ServiceType,
   type Appointment,
@@ -13,8 +13,15 @@ import {
   generateAndDownloadCSV,
   generateId,
   getFinancialBarberKey,
-  getOperationalVales
+  getOperationalVales,
+  isUuid
 } from '../utils';
+import {
+  createBarberAdvance,
+  listBarberAdvances,
+  reverseBarberAdvance,
+  type ValesStatus
+} from '../services/valeRepository';
 import {
   addCalendarDays,
   financialDateKey,
@@ -45,6 +52,8 @@ interface UseClientsValesFinancialParams {
   setAppointmentModalOpen: Dispatch<SetStateAction<boolean>>;
   setAppointmentReadOnly: Dispatch<SetStateAction<boolean>>;
   activeShopName: string;
+  barbershopId?: string;
+  authRole?: string;
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -83,12 +92,43 @@ export const useClientsValesFinancial = ({
   setAppointmentModalOpen,
   setAppointmentReadOnly,
   activeShopName,
+  barbershopId,
+  authRole,
   addToast
 }: UseClientsValesFinancialParams) => {
-  const operationalVales = useMemo(
-    () => getOperationalVales(vales, shouldUseLocalFallback),
-    [vales]
+  // Vales online vêm do banco; sem a migração aplicada no ambiente, o
+  // estado é 'unavailable' e a interface sinaliza saldos sem desconto,
+  // sem aceitar lançamento apenas no aparelho.
+  const [remoteVales, setRemoteVales] = useState<Vale[]>([]);
+  const [valesStatus, setValesStatus] = useState<ValesStatus>(
+    shouldUseLocalFallback ? 'local' : 'loading'
   );
+
+  useEffect(() => {
+    if (shouldUseLocalFallback) {
+      setValesStatus('local');
+      return;
+    }
+    if (authRole !== 'owner' || !barbershopId) {
+      setRemoteVales([]);
+      setValesStatus(authRole === 'owner' ? 'loading' : 'unavailable');
+      return;
+    }
+    let cancelled = false;
+    setValesStatus('loading');
+    void listBarberAdvances(barbershopId).then((result) => {
+      if (cancelled) return;
+      setRemoteVales(result.vales);
+      setValesStatus(result.available ? 'remote' : 'unavailable');
+    });
+    return () => { cancelled = true; };
+  }, [authRole, barbershopId]);
+
+  const operationalVales = useMemo(
+    () => getOperationalVales(shouldUseLocalFallback ? vales : remoteVales),
+    [vales, remoteVales]
+  );
+  const valesAvailable = shouldUseLocalFallback || valesStatus === 'remote';
 
   const barberFilterOptions = useMemo(() => {
     const options = new Map<string, string>();
@@ -215,12 +255,7 @@ export const useClientsValesFinancial = ({
     setClientModalOpen(true);
   };
 
-  const handleAddVale = (data: ValeFormData) => {
-    if (!shouldUseLocalFallback) {
-      addToast('Vales ainda não estão disponíveis no ambiente online.', 'info');
-      return;
-    }
-
+  const handleAddVale = async (data: ValeFormData): Promise<boolean> => {
     let timestamp = Date.now();
     const todayStr = getTodayString();
     if (selectedDate !== todayStr) {
@@ -229,9 +264,39 @@ export const useClientsValesFinancial = ({
         const d = new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds());
         timestamp = d.getTime();
     }
-    const newVale: Vale = { ...data, id: generateId(), timestamp: timestamp };
-    setVales(prev => [newVale, ...prev]);
-    addToast('Vale registrado!', 'success');
+
+    if (shouldUseLocalFallback) {
+      const { barberId: _localBarberId, ...localData } = data;
+      const newVale: Vale = { ...localData, id: generateId(), timestamp };
+      setVales(prev => [newVale, ...prev]);
+      addToast('Vale registrado!', 'success');
+      return true;
+    }
+
+    if (valesStatus !== 'remote') {
+      addToast('Vales ainda não foram ativados neste ambiente. Nada foi gravado.', 'error');
+      return false;
+    }
+    if (!isUuid(data.barberId)) {
+      addToast('Selecione um profissional ativo para registrar o vale.', 'error');
+      return false;
+    }
+
+    try {
+      const saved = await createBarberAdvance({
+        barberId: data.barberId,
+        value: data.value,
+        description: data.description,
+        occurredAt: new Date(timestamp).toISOString(),
+        idempotencyKey: globalThis.crypto?.randomUUID?.() ?? `${generateId()}-${timestamp}`
+      });
+      setRemoteVales(prev => [saved, ...prev.filter((vale) => vale.id !== saved.id)]);
+      addToast('Vale registrado!', 'success');
+      return true;
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : 'Não foi possível registrar o vale.', 'error');
+      return false;
+    }
   };
 
   // A confirmação de exclusão é da tela (ConfirmDialog, etapa 6).
@@ -240,14 +305,20 @@ export const useClientsValesFinancial = ({
     addToast('Cliente removido.', 'info');
   };
 
-  const handleDeleteVale = (id: string) => {
-    if (!shouldUseLocalFallback) {
-      addToast('Vales ainda não estão disponíveis no ambiente online.', 'info');
+  const handleDeleteVale = async (id: string): Promise<void> => {
+    if (shouldUseLocalFallback) {
+      setVales(prev => prev.filter(v => v.id !== id));
+      addToast('Vale removido.', 'info');
       return;
     }
 
-    setVales(prev => prev.filter(v => v.id !== id));
-    addToast('Vale removido.', 'info');
+    try {
+      await reverseBarberAdvance(id);
+      setRemoteVales(prev => prev.filter(v => v.id !== id));
+      addToast('Vale estornado. O registro fica preservado no histórico.', 'info');
+    } catch (error) {
+      addToast(error instanceof Error ? error.message : 'Não foi possível estornar o vale.', 'error');
+    }
   };
 
   const handleDownloadRange = async (startDate: string, endDate: string, format: 'pdf' | 'csv') => {
@@ -333,6 +404,8 @@ export const useClientsValesFinancial = ({
 
   return {
     operationalVales,
+    valesAvailable,
+    valesStatus,
     barberFilterOptions,
     selectedBarberLabel,
     chartClients,

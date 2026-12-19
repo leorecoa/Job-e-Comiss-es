@@ -3,8 +3,12 @@ import { Appointment, Client, ServiceType, AppSettings, Vale } from './types';
 import { BarberOption } from './types';
 import { formatFinancialDate, formatFinancialTime } from './utils/financialTimezone';
 
-export const getOperationalVales = (vales: Vale[], allowLocalFallback: boolean): Vale[] => (
-  allowLocalFallback ? vales : []
+/**
+ * Vales que entram nos saldos: apenas os ativos. Estornados preservam a
+ * trilha no banco, mas não descontam comissão.
+ */
+export const getOperationalVales = (vales: Vale[]): Vale[] => (
+  vales.filter((vale) => vale.status !== 'reversed')
 );
 
 export const getFinancialBarberKey = ({ barberId, barberName }: Pick<Client, 'barberId' | 'barberName'>): string => (

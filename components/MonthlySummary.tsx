@@ -11,6 +11,7 @@ import { ArrowLeft, DollarSign, TrendingUp, Calendar, MinusCircle, Users } from 
 interface MonthlySummaryProps {
   clients: Client[];
   vales: Vale[];
+  valesAvailable?: boolean;
   settings: AppSettings;
   onBack: () => void;
   selectedMonth: string; // YYYY-MM
@@ -21,6 +22,7 @@ interface MonthlySummaryProps {
 export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   clients,
   vales,
+  valesAvailable = false,
   settings,
   onBack,
   selectedMonth,
@@ -192,7 +194,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <StatsCard 
           title="Saldo estimado da equipe" 
           value={formatCurrency(monthlyData.netCommission)} 
-          subtitle="Comissão calculada; vales não descontados online"
+          subtitle={valesAvailable ? 'Comissão calculada menos vales registrados' : 'Comissão calculada; vales não descontados neste ambiente'}
           icon={<TrendingUp size={20} />} 
           colorClass="ui-owner-metric"
         />
@@ -202,7 +204,9 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <p className="font-bold text-foreground">Nota sobre comissões</p>
         <p className="mt-1">
           Os valores de comissão representam o cálculo com base nos atendimentos registrados. Este painel não controla pagamento de repasse.
-          Vales estão indisponíveis no ambiente online, portanto os saldos não descontam adiantamentos feitos ao profissional.
+          {valesAvailable
+            ? ' Os vales registrados são descontados dos saldos.'
+            : ' Vales ainda não foram ativados neste ambiente, portanto os saldos não descontam adiantamentos feitos ao profissional.'}
           {monthlyData.totalClients > 0 ? ` Ticket médio do período: ${formatCurrency(monthlyData.averageTicket)}.` : ''}
         </p>
       </div>

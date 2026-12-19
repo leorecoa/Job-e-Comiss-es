@@ -5,7 +5,7 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 ## Já entregue
 
 - Booking público por slug (`/book/:slug`) com proteção contra abuso e disponibilidade por RPC tenant-aware.
-- Painel do dono e do barbeiro, agenda, catálogo por tenant, comissões calculadas e relatórios PDF/CSV. Vales (adiantamentos) ainda não estão disponíveis no ambiente online; os saldos não descontam adiantamentos.
+- Painel do dono e do barbeiro, agenda, catálogo por tenant, comissões calculadas, vales persistidos por profissional (migração 051 no repositório, aplicação em produção pendente) e relatórios PDF/CSV. Até a aplicação, os saldos sinalizam que não descontam adiantamentos.
 - Convite de barbeiro com aceite explícito e isolamento multi-tenant por `barbershop_id` com RLS.
 - Cobrança por assinatura via Asaas: planos Essencial (R$ 49,90/mês, 1–2 barbeiros) e Equipe (R$ 79,90/mês, 3–5 barbeiros), 14 dias grátis, tolerância de 3 dias, bloqueio suave de novos agendamentos, limite de barbeiros por plano, webhook idempotente e tela de planos do dono — ver [billing-asaas.md](billing-asaas.md). Migrações 043–045 aplicadas, dentro da sequência completa 001–050; barbearias existentes sem assinatura seguem no grandfather.
 - Redesign visual do painel (grafite/dourado), tela Hoje, Agenda com faixa da semana, Clientes com busca e histórico, Comissões dentro de Relatórios e componentes padronizados.
@@ -16,7 +16,7 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 ## Curto prazo
 
 - Concluir a liberação em produção: concessão do Super Admin, Redirect URLs e conferência das telas, seguindo o [checklist de produção](checklist-producao.md).
-- Persistir vales (adiantamentos) no banco com isolamento por barbearia e desconto no saldo do profissional.
+- Aplicar a migração 051 em produção (backup antes) e conferir vales: lançamento, estorno, isolamento entre barbearias e desconto no saldo do profissional.
 - Registrar o pagamento de comissão separado do fechamento mensal, com valor pago, data, método, responsável e histórico rastreável.
 - Remover o retorno silencioso do fechamento para armazenamento local: erro remoto deve significar operação não concluída.
 - Concluir o teste da cobrança Asaas em sandbox (assinar, pagar, cancelar em barbearia de teste), com livro de cobranças, reconciliação e indicadores de receita recebida e lucro efetivo, e só depois ativar a cobrança em produção.

@@ -50,10 +50,21 @@ describe('fechamento mensal por barbeiro (fase 6)', () => {
     );
     expect(csv).toContain('Fechamento mensal;dezembro de 2026');
     expect(csv).toContain("'=Léo");
-    expect(csv).toContain('Vales indisponíveis no ambiente online');
+    expect(csv).toContain('Vales ainda não ativados neste ambiente');
     expect(csv).toContain('Histórico de vales do mês');
     expect(csv).toContain('Adiantamento');
     expect(csv).not.toContain('Mês passado');
+  });
+
+  it('CSV com vales ativos declara o desconto sem afirmar pagamento', () => {
+    const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
+    const csv = buildMonthClosingCsv(
+      buildMonthClosingSnapshot(summary, vales, '2026-12', 'America/Sao_Paulo'),
+      'dezembro de 2026',
+      { valesAvailable: true }
+    );
+    expect(csv).toContain('Vales registrados descontados do saldo');
+    expect(csv).not.toContain('não desconta adiantamentos');
   });
 
   it('histórico separa mês fechado aguardando pagamento de mês aberto', () => {
