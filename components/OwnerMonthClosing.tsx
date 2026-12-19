@@ -115,7 +115,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           ? ` Fechado em ${formatDateTime(closing.closedAt)} com o retrato dos valores.`
           : ' Fechar grava o retrato dos valores por profissional para conferência.'}
       </p>
-      <InlineNotice tone="warning">
+      <InlineNotice tone="info">
         Vales indisponíveis no ambiente online: este saldo não desconta adiantamentos
         feitos ao profissional. Fechar o mês registra a conferência dos valores e não
         confirma pagamento de comissão.
