@@ -79,8 +79,8 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
           <h2 id="owner-commissions-title">Comissões por profissional</h2>
           <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse.</p>
           <InlineNotice tone="info">
-            Vales indisponíveis no ambiente online: o saldo estimado não desconta
-            adiantamentos feitos ao profissional.
+            Saldo sem desconto de vales: adiantamentos ainda não são registrados
+            no ambiente online, portanto o saldo estimado não os desconta.
           </InlineNotice>
         </div>
       </div>

@@ -38,7 +38,7 @@ describe('cartão de fechamento mensal', () => {
     expect(html).toContain('Adiantamento');
     expect(html).toContain('Histórico de fechamentos');
     expect(html).toContain('Aberto');
-    expect(html).toContain('Vales indisponíveis no ambiente online');
+    expect(html).toContain('Saldo sem desconto de vales');
     expect(html).toContain('não confirma pagamento de comissão');
     expect(html).not.toContain('Paga (mês fechado)');
     expect(html).not.toContain('marca o mês como pago');
