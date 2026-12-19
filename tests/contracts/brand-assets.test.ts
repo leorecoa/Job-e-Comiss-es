@@ -40,5 +40,6 @@ describe('brand assets', () => {
     expect(indexHtml).toContain('SISTEMA PARA BARBEARIAS');
     expect(indexHtml).toContain('@media (prefers-reduced-motion: reduce)');
     expect(indexHtml).not.toContain('Gestao Maxima');
+    expect(indexHtml).not.toContain('id="splash-screen" role="status"');
   });
 });
