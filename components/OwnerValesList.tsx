@@ -9,24 +9,31 @@ interface OwnerValesListProps {
   selectedBarberFilter: string;
   selectedBarberLabel: string | undefined;
   onDeleteVale: (id: string) => void;
+  valesAvailable?: boolean;
+  reverseMode?: boolean;
 }
 
 // Lista de vales do painel do dono (estado vazio, cards no mobile e tabela
-// no desktop). No ambiente online os vales estão indisponíveis; a lista só
-// mostra registros do modo local.
+// no desktop). No ambiente online, remover é estornar: o registro fica
+// preservado no banco e sai do saldo.
 export const OwnerValesList: React.FC<OwnerValesListProps> = ({
   vales: filteredVales,
   selectedBarberFilter,
   selectedBarberLabel,
-  onDeleteVale: handleDeleteVale
+  onDeleteVale: handleDeleteVale,
+  valesAvailable = false,
+  reverseMode = false
 }) => {
+  const removeLabel = reverseMode ? 'Estornar vale' : 'Remover vale';
   const [pendingDelete, setPendingDelete] = useState<Vale | null>(null);
   return (
     <>
        {filteredVales.length === 0 ? (
         <EmptyState
           title={selectedBarberFilter === 'TODOS' ? 'Nenhum vale registrado ainda.' : `Nenhum vale para ${selectedBarberLabel}.`}
-          description="Vales estão indisponíveis no ambiente online e os saldos não descontam adiantamentos. Registros do modo local, quando existirem, aparecem aqui."
+          description={valesAvailable
+            ? 'Registre um vale pelo botão Vale e ele passa a descontar do saldo do profissional.'
+            : 'Vales ainda não foram ativados neste ambiente e os saldos não descontam adiantamentos.'}
         />
        ) : (
             <>
@@ -54,7 +61,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                             </div>
 
                             <Button variant="danger" type="button" className="w-full" onClick={() => setPendingDelete(v)}>
-                                <Trash2 size={16} aria-hidden="true" /> Remover vale
+                                <Trash2 size={16} aria-hidden="true" /> {removeLabel}
                             </Button>
                         </div>
                     ))}
@@ -89,9 +96,9 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
        )}
        <ConfirmDialog
          open={pendingDelete !== null}
-         title="Remover este vale?"
-         description={pendingDelete ? `${pendingDelete.description} · ${pendingDelete.barberName} · ${formatCurrency(pendingDelete.value)}.` : undefined}
-         confirmLabel="Remover vale"
+         title={reverseMode ? 'Estornar este vale?' : 'Remover este vale?'}
+         description={pendingDelete ? `${pendingDelete.description} · ${pendingDelete.barberName} · ${formatCurrency(pendingDelete.value)}.${reverseMode ? ' O registro fica preservado no histórico e sai do saldo.' : ''}` : undefined}
+         confirmLabel={removeLabel}
          destructive
          onCancel={() => setPendingDelete(null)}
          onConfirm={() => {

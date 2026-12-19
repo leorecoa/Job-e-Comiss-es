@@ -43,4 +43,24 @@ describe('cartão de fechamento mensal', () => {
     expect(html).not.toContain('Paga (mês fechado)');
     expect(html).not.toContain('marca o mês como pago');
   });
+
+  it('com vales ativos, declara o desconto e mantém o pagamento não confirmado', () => {
+    const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
+    const html = renderToStaticMarkup(
+      <OwnerMonthClosing
+        barbershopId="shop-1"
+        clients={clients}
+        vales={vales}
+        valesAvailable
+        commissionRate={50}
+        selectedMonth="2026-12"
+        periodLabel="dezembro de 2026"
+        summary={summary}
+        financialTimezone="America/Sao_Paulo"
+      />
+    );
+    expect(html).toContain('Os vales registrados no mês são descontados deste saldo');
+    expect(html).not.toContain('Saldo sem desconto de vales');
+    expect(html).toContain('não confirma pagamento de comissão');
+  });
 });

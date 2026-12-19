@@ -54,6 +54,22 @@ Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
 ficam no aparelho). Em produção, as cinco já estão aplicadas.
 
+### Migração 051 — vales persistidos (pendente de aplicação)
+
+A migração `20260809005100_barber_advances.sql` já está no repositório e
+o código publicado degrada com segurança sem ela: a tela sinaliza vales
+indisponíveis, nenhum lançamento online é aceito e os saldos exibem a
+ressalva de não descontar adiantamentos. Para ativar:
+
+1. Backup/exportação do banco (passo 1) e autorização explícita.
+2. Aplicar somente o arquivo 051 no SQL Editor, uma vez, conferindo que
+   a última consulta retorna só `true`.
+3. Conferir no app, com o dono: registrar um vale de teste para um
+   profissional, ver o desconto no saldo e nas comissões, estornar o
+   vale e confirmar que ele sai do saldo preservando o histórico.
+4. Não reaplicar o arquivo depois de aplicado; registrar data e hora da
+   aplicação neste checklist.
+
 ## Passo 3 — Tornar-se super admin
 
 Siga [super-admin.md](super-admin.md), seção "Passo a passo": `insert` em
@@ -109,7 +125,8 @@ Só avance com os cinco itens verdes.
       "Já enviei" tira da fila; opt-out respeitado.
 - [ ] Fechamento mensal: fechar e reabrir um mês de teste registra na
       auditoria; a tela deixa claro que fechar não confirma pagamento de
-      comissão e que o saldo não desconta vales no ambiente online.
+      comissão; antes da migração 051, o saldo sinaliza que não desconta
+      vales, e depois dela os vales registrados são descontados.
 - [ ] "Esqueci minha senha" chega e abre a tela de nova senha.
 
 ## Monitoramento e backup (sem custo novo)

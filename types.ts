@@ -131,13 +131,16 @@ export interface ClientFormData extends Omit<Client, 'id' | 'timestamp'> {
 
 export interface Vale {
   id: string;
+  barberId?: string;
+  barbershopId?: string;
   barberName: string;
   value: number;
   description: string;
   timestamp: number;
+  status?: 'active' | 'reversed';
 }
 
-export type ValeFormData = Omit<Vale, 'id' | 'timestamp'>;
+export type ValeFormData = Omit<Vale, 'id' | 'timestamp' | 'barbershopId' | 'status'>;
 
 export interface DailyHistory {
   id: string;

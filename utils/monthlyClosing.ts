@@ -136,10 +136,16 @@ const csvCell = (value: string | number): string => {
 const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 
 /** CSV do fechamento: retrato por profissional + histórico de vales do mês. */
-export const buildMonthClosingCsv = (snapshot: MonthClosingSnapshot, periodLabel: string): string => {
+export const buildMonthClosingCsv = (
+  snapshot: MonthClosingSnapshot,
+  periodLabel: string,
+  options: { valesAvailable?: boolean } = {}
+): string => {
   const lines: string[] = [
     ['Fechamento mensal', periodLabel].map(csvCell).join(';'),
-    ['Observação', 'Vales indisponíveis no ambiente online: o saldo não desconta adiantamentos. Fechar o mês não confirma pagamento de comissão.'].map(csvCell).join(';'),
+    ['Observação', options.valesAvailable
+      ? 'Vales registrados descontados do saldo. Fechar o mês não confirma pagamento de comissão.'
+      : 'Vales ainda não ativados neste ambiente: o saldo não desconta adiantamentos. Fechar o mês não confirma pagamento de comissão.'].map(csvCell).join(';'),
     ['Profissional', 'Atendimentos', 'Base (R$)', 'Comissão (R$)', 'Vales (R$)', 'Saldo (R$)'].map(csvCell).join(';'),
     ...snapshot.rows.map((row) => [
       row.professional, row.services, csvNumber(row.base),
@@ -159,8 +165,12 @@ export const buildMonthClosingCsv = (snapshot: MonthClosingSnapshot, periodLabel
   return `\uFEFF${lines.join('\n')}\n`;
 };
 
-export const downloadMonthClosingCsv = (snapshot: MonthClosingSnapshot, periodLabel: string): void => {
-  const blob = new Blob([buildMonthClosingCsv(snapshot, periodLabel)], { type: 'text/csv;charset=utf-8;' });
+export const downloadMonthClosingCsv = (
+  snapshot: MonthClosingSnapshot,
+  periodLabel: string,
+  options: { valesAvailable?: boolean } = {}
+): void => {
+  const blob = new Blob([buildMonthClosingCsv(snapshot, periodLabel, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);

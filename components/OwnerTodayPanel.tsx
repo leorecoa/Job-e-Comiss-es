@@ -11,6 +11,7 @@ interface OwnerTodayPanelProps {
   ownerName: string;
   clients: Client[];
   vales: Vale[];
+  valesAvailable?: boolean;
   appointments: Appointment[];
   commissionRate: number;
   financialDate: string;
@@ -43,6 +44,7 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
   ownerName,
   clients,
   vales,
+  valesAvailable = false,
   appointments,
   commissionRate,
   financialDate,
@@ -84,7 +86,9 @@ export const OwnerTodayPanel: React.FC<OwnerTodayPanelProps> = ({
     {
       label: 'Comissão estimada do dia',
       value: formatCurrency(kpis.commissionBalanceToday),
-      detail: 'sem desconto de vales online; não confirma repasse'
+      detail: valesAvailable
+        ? 'com vales registrados descontados; não confirma repasse'
+        : 'sem desconto de vales neste ambiente; não confirma repasse'
     },
     {
       label: 'Ticket médio',

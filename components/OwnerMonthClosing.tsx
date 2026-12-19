@@ -23,6 +23,7 @@ interface OwnerMonthClosingProps {
   barbershopId: string;
   clients: Client[];
   vales: Vale[];
+  valesAvailable?: boolean;
   commissionRate: number;
   selectedMonth: string;
   periodLabel: string;
@@ -44,6 +45,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   barbershopId,
   clients,
   vales,
+  valesAvailable = false,
   commissionRate,
   selectedMonth,
   periodLabel,
@@ -116,8 +118,10 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           : ' Fechar grava o retrato dos valores por profissional para conferência.'}
       </p>
       <p className="text-sm text-muted-foreground">
-        Saldo sem desconto de vales: adiantamentos ainda não são registrados no ambiente online, portanto este saldo não os desconta
-        feitos ao profissional. Fechar o mês registra a conferência dos valores e não
+        {valesAvailable
+          ? 'Os vales registrados no mês são descontados deste saldo. '
+          : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente, portanto este saldo não os desconta. '}
+        Fechar o mês registra a conferência dos valores e não
         confirma pagamento de comissão.
       </p>
 
@@ -154,7 +158,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           variant="secondary"
           type="button"
           disabled={summary.rows.length === 0}
-          onClick={() => downloadMonthClosingCsv(snapshot, periodLabel)}
+          onClick={() => downloadMonthClosingCsv(snapshot, periodLabel, { valesAvailable })}
         >
           <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
         </Button>

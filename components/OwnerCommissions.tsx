@@ -10,6 +10,7 @@ import { OwnerMonthClosing } from './OwnerMonthClosing';
 interface OwnerCommissionsProps {
   clients: Client[];
   vales: Vale[];
+  valesAvailable?: boolean;
   commissionRate: number;
   selectedMonth: string;
   onMonthChange: (month: string) => void;
@@ -25,12 +26,14 @@ const formatRate = (rate: number | null): string => (
 /**
  * Comissões: seção dentro de Relatórios, sem rota nova, com tabela por
  * profissional a partir dos dados já no cliente. Percentual exibido é o
- * efetivo do período; valores não confirmam repasse e, no ambiente online,
- * não descontam vales, que ainda estão indisponíveis.
+ * efetivo do período; valores não confirmam repasse. Vales registrados
+ * são descontados do saldo; sem a ativação no ambiente, a tela sinaliza
+ * que o saldo não desconta adiantamentos.
  */
 export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
   clients,
   vales,
+  valesAvailable = false,
   commissionRate,
   selectedMonth,
   onMonthChange,
@@ -77,7 +80,9 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
         </Button>
         <div>
           <h2 id="owner-commissions-title">Comissões por profissional</h2>
-          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse. Saldo sem desconto de vales: adiantamentos ainda não são registrados no ambiente online.</p>
+          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse. {valesAvailable
+            ? 'Os vales registrados são descontados do saldo de cada profissional.'
+            : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente.'}</p>
         </div>
       </div>
 
@@ -168,6 +173,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
             barbershopId={barbershopId}
             clients={clients}
             vales={vales}
+            valesAvailable={valesAvailable}
             commissionRate={commissionRate}
             selectedMonth={selectedMonth}
             periodLabel={periodLabel}

@@ -6,7 +6,9 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ## [Não lançado]
 
-### Changed
+### Added
+
+- Vales (adiantamentos) persistidos no banco: tabela com isolamento por barbearia e profissional, criação e estorno por funções dedicadas com idempotência e auditoria, desconto no saldo por identificador do profissional e degradação segura com avisos na interface enquanto a migração 051 não for aplicada em produção (aplicação manual pendente, com backup antes).
 
 - Interface e documentação alinhadas ao estado real: vales sinalizados como indisponíveis no ambiente online (saldos sem desconto de adiantamentos), fechamento mensal apresentado como conferência aguardando pagamento, sem afirmar comissão paga, e indicador administrativo rotulado como MRR contratado, que não representa receita recebida nem lucro.
 

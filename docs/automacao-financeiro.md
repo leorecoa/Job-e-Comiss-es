@@ -41,8 +41,12 @@ opcional para avisos futuros; nenhum e-mail novo é disparado nesta fase.
 
 ## Financeiro: o que já existia e o que fechou
 
-Já existia: comissões calculadas por profissional, vales (no modo local;
-a persistência remota de vales segue indisponível e sinalizada na tela),
+Já existia: comissões calculadas por profissional e vales no modo local.
+A persistência remota de vales foi implementada na migração 051
+(`barber_advances`, com isolamento por barbearia, escrita por funções
+dedicadas, estorno sem exclusão física e auditoria); enquanto ela não
+for aplicada no ambiente, a tela sinaliza saldos sem desconto e nenhum
+lançamento online é aceito.
 resumo mensal, relatórios PDF/CSV e o registro financeiro transacional
 ao concluir atendimento.
 
@@ -54,7 +58,8 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
   pagamento (fechar não confirma pagamento de comissão); mês aberto
   segue em aberto.
 - **Histórico de vales do mês** dentro do fechamento e no CSV exportado
-  (somente registros locais; no ambiente online os vales estão
+  (registros persistidos após a migração 051; antes da aplicação, os
+  vales online estão
   indisponíveis e o saldo não desconta adiantamentos).
 - **Exportação do fechamento em CSV** (retrato + vales), além do CSV de
   comissões e do PDF de relatórios que já existiam.
