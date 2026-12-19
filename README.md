@@ -26,7 +26,7 @@ O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbear
 | Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
 | Operação da plataforma | Super Admin (`/admin`) e suporte (`/suporte`), com papéis separados e auditoria |
 
-Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–050 estão aplicadas em produção, com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) já são persistidos no banco pelo código (migração 051, com isolamento por barbearia, estorno auditado e desconto no saldo), mas a migração 051 ainda aguarda aplicação manual em produção: até lá, a interface sinaliza que os saldos não descontam adiantamentos e nenhum lançamento online é aceito. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**, cujo registro ainda não existe; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
+Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–051 estão aplicadas em produção (a 051, dos vales, aplicada em 2026-12-19 com backup prévio), com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) são persistidos no banco com isolamento por barbearia, estorno auditado e desconto no saldo do profissional. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**, cujo registro ainda não existe; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
 ## Funcionalidades
 
@@ -35,7 +35,7 @@ Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativ
 - **Hoje:** saudação, indicadores do dia e linha do tempo da agenda.
 - **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
 - **Clientes:** busca sem acento, última visita, total gasto e histórico.
-- **Vendas e comissões:** faturamento bruto, comissão calculada, vales persistidos por profissional com desconto no saldo estimado (após a aplicação da migração 051) e relatórios com exportação.
+- **Vendas e comissões:** faturamento bruto, comissão calculada, vales persistidos por profissional com desconto no saldo estimado e relatórios com exportação.
 - **Fechamento mensal:** retrato dos valores por barbeiro para conferência; não registra nem confirma o pagamento da comissão.
 - **Mensagens assistidas:** fila de mensagens prontas (confirmação, lembrete e retorno) abertas no WhatsApp via `wa.me` — o dono revisa e envia com um clique, sem custo de API e sem envio automático.
 - **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito (por e-mail via Resend, com link manual como alternativa) e tela de plano da assinatura.
@@ -127,7 +127,7 @@ npm run dev
 
 Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–050**, todas aplicadas em produção) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites, cobrança, Super Admin, suporte e fechamento fazem parte do estado operacional.
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–051**, todas aplicadas em produção; não reaplique em produção) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites, cobrança, Super Admin, suporte e fechamento fazem parte do estado operacional.
 
 O plano gratuito do Supabase não tem backup automático: a rotina é exportação manual, descrita em [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md).
 
@@ -188,7 +188,7 @@ public/               Favicon (tesoura), marca, logo horizontal e manifesto do a
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
-  migrations/         Migrações 001–050
+  migrations/         Migrações 001–051
   tests/              Testes SQL para staging
 scripts/              Validação portável e test:db
 docs/                 Documentação (índice em docs/README.md)
@@ -226,7 +226,7 @@ O índice completo, organizado por tema, está em [docs/README.md](./docs/README
 Próximos passos, em ordem de impacto:
 
 1. Concluir a liberação em produção: concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas, seguindo o [checklist de produção](./docs/checklist-producao.md).
-2. Aplicar a migração 051 em produção (backup antes) para ativar os vales persistidos já implementados, conferindo lançamento, estorno e desconto no saldo.
+2. Conferir os vales persistidos no app: lançar um vale de teste, ver o desconto no saldo e estornar.
 3. Registrar o pagamento de comissão separado do fechamento mensal (valor pago, data, método e responsável).
 4. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste), com livro de cobranças e reconciliação, e só depois ativar a cobrança em produção.
 5. Validar o piloto controlado com uma barbearia real no uso diário.

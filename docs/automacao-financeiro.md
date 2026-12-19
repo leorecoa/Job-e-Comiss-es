@@ -44,9 +44,9 @@ opcional para avisos futuros; nenhum e-mail novo é disparado nesta fase.
 Já existia: comissões calculadas por profissional e vales no modo local.
 A persistência remota de vales foi implementada na migração 051
 (`barber_advances`, com isolamento por barbearia, escrita por funções
-dedicadas, estorno sem exclusão física e auditoria); enquanto ela não
-for aplicada no ambiente, a tela sinaliza saldos sem desconto e nenhum
-lançamento online é aceito.
+dedicadas, estorno sem exclusão física e auditoria), aplicada em
+produção em 2026-12-19 com backup prévio: os vales estão ativos e são
+descontados do saldo do profissional.
 resumo mensal, relatórios PDF/CSV e o registro financeiro transacional
 ao concluir atendimento.
 
@@ -58,9 +58,8 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
   pagamento (fechar não confirma pagamento de comissão); mês aberto
   segue em aberto.
 - **Histórico de vales do mês** dentro do fechamento e no CSV exportado
-  (registros persistidos após a migração 051; antes da aplicação, os
-  vales online estão
-  indisponíveis e o saldo não desconta adiantamentos).
+  (registros persistidos pela migração 051, aplicada em produção;
+  os vales registrados são descontados do saldo).
 - **Exportação do fechamento em CSV** (retrato + vales), além do CSV de
   comissões e do PDF de relatórios que já existiam.
 - **Reabertura registrada**: reabrir um mês fechado não apaga o
