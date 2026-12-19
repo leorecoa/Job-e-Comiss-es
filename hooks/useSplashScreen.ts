@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 
 /**
  * Tela de abertura (splash): na primeira abertura da sessão, mantém a
- * animação da marca visível por um tempo mínimo curto; nas navegações e
+ * animação da marca visível até a formação do nome e o brilho final concluírem; nas navegações e
  * recarregamentos seguintes da mesma sessão, esconde de imediato para não
  * atrasar o uso. Com prefers-reduced-motion, esconde de imediato.
  */
-const SPLASH_MIN_VISIBLE_MS = 1500;
+const SPLASH_MIN_VISIBLE_MS = 2600;
 const SPLASH_SESSION_KEY = 'job-splash-shown';
 
 const splashAlreadyShown = (): boolean => {
