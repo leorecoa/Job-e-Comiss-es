@@ -83,6 +83,8 @@ Detalhes: [docs/billing-asaas.md](./docs/billing-asaas.md) e [docs/billing-found
 
 Direção **grafite/dourado** sobre papel neutro: títulos em Fraunces, interface em IBM Plex Sans, textos em pt-BR acentuados, alvos de toque de pelo menos 44px, foco visível e respeito a `prefers-reduced-motion`. Tokens e componentes-base são únicos no projeto — login, agendamento público e painel compartilham o mesmo sistema.
 
+A marca é a **tesoura dourada em quadrado escuro arredondado** (`public/favicon.svg` e `public/brand-mark.svg`), com assinatura horizontal em `public/logo-horizontal.svg` e a navalha dourada em `public/navalha-ouro.svg` — tesoura ao lado do nome **JOB & COMISSÕES** em caixa alta. A tela de abertura (`index.html`) é animada em fundo escuro: letras vazadas ao fundo, tesoura cortando, crista sobre o nome e navalha dourada no lugar do sinal de e comercial, reluzindo ao fim da formação do nome; a animação é somente CSS e SVG, sem script inline, e respeita `prefers-reduced-motion`. Nome, cores e ícones do app instalado ficam em `public/site.webmanifest`, coerentes com a mesma marca.
+
 ## Stack
 
 | Camada | Tecnologias |
@@ -182,7 +184,7 @@ hooks/                Estado e fluxos reutilizáveis
 lib/                  Infraestrutura compartilhada (clientes e utilidades de base)
 services/             Repositórios (Supabase e fallback local de dev)
 utils/                Funções puras e utilidades
-public/               Favicon, marca e manifesto do app
+public/               Favicon (tesoura), marca, logo horizontal e manifesto do app
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
