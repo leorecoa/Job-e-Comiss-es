@@ -16,7 +16,7 @@ const vales: Vale[] = [
 ];
 
 describe('cartão de fechamento mensal', () => {
-  it('mostra saldo sem vales, fechar mês, exportar e histórico de fechamentos sem afirmar pagamento', () => {
+  it('mostra saldo sem vales, fechar mês, exportar e histórico de fechamentos separando conferência de pagamento', () => {
     const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
     const html = renderToStaticMarkup(
       <OwnerMonthClosing
@@ -39,12 +39,12 @@ describe('cartão de fechamento mensal', () => {
     expect(html).toContain('Histórico de fechamentos');
     expect(html).toContain('Aberto');
     expect(html).toContain('Saldo sem desconto de vales');
-    expect(html).toContain('não confirma pagamento de comissão');
+    expect(html).toContain('o pagamento efetivo é registrado separadamente');
     expect(html).not.toContain('Paga (mês fechado)');
     expect(html).not.toContain('marca o mês como pago');
   });
 
-  it('com vales ativos, declara o desconto e mantém o pagamento não confirmado', () => {
+  it('com vales ativos, declara o desconto e separa o pagamento da conferência', () => {
     const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
     const html = renderToStaticMarkup(
       <OwnerMonthClosing
@@ -61,6 +61,6 @@ describe('cartão de fechamento mensal', () => {
     );
     expect(html).toContain('Os vales registrados no mês são descontados deste saldo');
     expect(html).not.toContain('Saldo sem desconto de vales');
-    expect(html).toContain('não confirma pagamento de comissão');
+    expect(html).toContain('o pagamento efetivo é registrado separadamente');
   });
 });

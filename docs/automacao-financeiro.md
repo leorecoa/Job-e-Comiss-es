@@ -57,10 +57,19 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
 - **Histórico de fechamentos**: mês fechado = conferido, aguardando
   pagamento (fechar não confirma pagamento de comissão); mês aberto
   segue em aberto.
+- **Pagamento efetivo de comissão** (migração 052, no repositório;
+  aplicação em produção manual e pendente, com backup prévio): registro
+  separado do fechamento, por profissional e período, com valor
+  efetivamente pago, data, forma, responsável, observação e retrato dos
+  valores. Pagamento parcial é permitido e a soma dos pagamentos ativos
+  nunca passa do saldo do período; estorno preserva o histórico e entra
+  na auditoria. A tela de Comissões e os CSVs mostram pago × pendente.
+  Sem a migração aplicada, o painel sinaliza o recurso como não ativado
+  e nenhum lançamento é aceito.
 - **Histórico de vales do mês** dentro do fechamento e no CSV exportado
   (registros persistidos pela migração 051, aplicada em produção;
   os vales registrados são descontados do saldo).
-- **Exportação do fechamento em CSV** (retrato + vales), além do CSV de
+- **Exportação do fechamento em CSV** (retrato + vales + pagamentos, com pago e pendente), além do CSV de
   comissões e do PDF de relatórios que já existiam.
 - **Reabertura registrada**: reabrir um mês fechado não apaga o
   fechamento; fica marcado, e no banco entra na trilha de auditoria.

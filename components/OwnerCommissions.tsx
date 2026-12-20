@@ -4,6 +4,8 @@ import type { Client, Vale } from '../types';
 import { formatCurrency } from '../utils';
 import { formatCalendarDate } from '../utils/financialTimezone';
 import { buildCommissionsSummary, downloadCommissionsCsv } from '../utils/commissions';
+import { summarizeCommissionPayments } from '../utils/commissionPayments';
+import { useCommissionPayments } from '../hooks/useCommissionPayments';
 import { Button, EmptyState, Input, Select, Surface, Table } from './ui';
 import { OwnerMonthClosing } from './OwnerMonthClosing';
 
@@ -26,9 +28,10 @@ const formatRate = (rate: number | null): string => (
 /**
  * Comissões: seção dentro de Relatórios, sem rota nova, com tabela por
  * profissional a partir dos dados já no cliente. Percentual exibido é o
- * efetivo do período; valores não confirmam repasse. Vales registrados
- * são descontados do saldo; sem a ativação no ambiente, a tela sinaliza
- * que o saldo não desconta adiantamentos.
+ * efetivo do período. Vales registrados são descontados do saldo; sem a
+ * ativação no ambiente, a tela sinaliza que o saldo não desconta
+ * adiantamentos. Pago e pendente vêm do registro de pagamento efetivo,
+ * separado do fechamento de conferência.
  */
 export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
   clients,
@@ -45,6 +48,11 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
   const summary = useMemo(
     () => buildCommissionsSummary(clients, vales, commissionRate, selectedMonth, financialTimezone),
     [clients, vales, commissionRate, selectedMonth, financialTimezone]
+  );
+  const commissionPayments = useCommissionPayments(barbershopId, selectedMonth);
+  const paymentSummaries = useMemo(
+    () => summarizeCommissionPayments(summary.rows, commissionPayments.payments),
+    [summary.rows, commissionPayments.payments]
   );
   const visibleRows = professionalFilter === 'TODOS'
     ? summary.rows
@@ -80,7 +88,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
         </Button>
         <div>
           <h2 id="owner-commissions-title">Comissões por profissional</h2>
-          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; não confirmam pagamento de repasse. {valesAvailable
+          <p>Período analisado: {periodLabel}. Valores calculados dos atendimentos registrados; pago e pendente vêm do registro de pagamento de comissão. {valesAvailable
             ? 'Os vales registrados são descontados do saldo de cada profissional.'
             : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente.'}</p>
         </div>
@@ -108,7 +116,10 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
           type="button"
           disabled={visibleRows.length === 0}
           onClick={() => downloadCommissionsCsv(
-            { rows: visibleRows, totals: visibleTotals }, selectedMonth, periodLabel
+            { rows: visibleRows, totals: visibleTotals },
+            selectedMonth,
+            periodLabel,
+            commissionPayments.payments
           )}
         >
           <Download size={17} aria-hidden="true" /> Exportar CSV
@@ -134,7 +145,9 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
                 <th scope="col" className="ui-table-number">Percentual efetivo</th>
                 <th scope="col" className="ui-table-number">Comissão calculada</th>
                 <th scope="col" className="ui-table-number">Vales</th>
-                <th scope="col" className="ui-table-number">Saldo estimado</th>
+                <th scope="col" className="ui-table-number">Saldo</th>
+                <th scope="col" className="ui-table-number">Pago</th>
+                <th scope="col" className="ui-table-number">Pendente</th>
               </tr>
             </thead>
             <tbody>
@@ -148,6 +161,8 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
                   <td className="ui-table-number">{formatCurrency(row.commission)}</td>
                   <td className="ui-table-number">{row.vales > 0 ? `- ${formatCurrency(row.vales)}` : '—'}</td>
                   <td className="ui-table-number ui-table-strong">{formatCurrency(row.balance)}</td>
+                  <td className="ui-table-number">{formatCurrency(paymentSummaries.get(row.id)?.paid ?? 0)}</td>
+                  <td className="ui-table-number">{formatCurrency(paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0))}</td>
                 </tr>
               ))}
             </tbody>
@@ -179,6 +194,10 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
             periodLabel={periodLabel}
             summary={summary}
             financialTimezone={financialTimezone}
+            payments={commissionPayments.payments}
+            paymentsStatus={commissionPayments.status}
+            onRegisterPayment={commissionPayments.register}
+            onReversePayment={commissionPayments.reverse}
           />
         </div>
       )}

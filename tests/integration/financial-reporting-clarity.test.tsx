@@ -197,7 +197,7 @@ describe('financial reporting clarity', () => {
     expect(html).toContain('Comissão calculada');
     expect(html).toContain('Líquido estimado da barbearia');
     expect(html).toContain('Saldo estimado da equipe');
-    expect(html).toContain('Este painel não controla pagamento de repasse.');
+    expect(html).toContain('O pagamento efetivo é registrado na tela de Comissões');
     expect(html).not.toContain('Comissões a Pagar');
     expect(html).not.toContain('A Receber');
   });
@@ -246,7 +246,7 @@ describe('financial reporting clarity', () => {
 
     expect(textCalls).toContain('FATURAMENTO BRUTO');
     expect(textCalls).toContain('SALDO ESTIMADO');
-    expect(textCalls).toContain('Comissões são valores calculados com base nos atendimentos registrados; este relatório não confirma pagamento de repasse.');
+    expect(textCalls).toContain('Comissões são valores calculados com base nos atendimentos registrados; pago e pendente constam no registro de pagamento de comissão.');
     expect(textCalls.join(' ')).not.toMatch(/L.quido \(Comiss.o\)/);
   });
 });
