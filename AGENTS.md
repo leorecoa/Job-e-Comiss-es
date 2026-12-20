@@ -1,23 +1,37 @@
-# AGENTS.md - Job e Comissoes
+# AGENTS.md - Job e Comissões
 
 ## Contexto
 
-Este repositorio e uma SPA React 19 + TypeScript + Vite para barbearias.
+Este repositório é uma SPA React 19 + TypeScript + Vite para barbearias,
+publicada em https://www.jobecomissoes.com.br com deploy na Vercel.
 
 O app inclui:
 
-- Agenda interna de appointments.
-- Booking publico em `/book` e `/agendar`.
-- Dashboard financeiro, comissoes, vales e relatorios PDF/CSV.
-- Supabase persistence com fallback em `localStorage`.
-- Supabase Auth com roles `owner` e `barber`.
-- Testes com Vitest, CI no GitHub Actions e deploy na Vercel.
+- Agenda interna de atendimentos e agendamento público em `/book` e
+  `/agendar`, protegido por Cloudflare Turnstile.
+- Dashboard financeiro, comissões, vales persistidos, fechamento mensal
+  (conferência, não é registro de pagamento), registro de pagamento efetivo
+  de comissões e relatórios PDF/CSV.
+- Supabase (PostgreSQL com RLS) como fonte confiável dos dados;
+  `localStorage` não é persistência de dado financeiro. Migrações 001–052
+  aplicadas em produção.
+- Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
+  administrativo e fila assistida de mensagens de WhatsApp.
+- Cobrança recorrente com Asaas em sandbox; cobrança real ainda não
+  ativada e só é ligada com validação completa e aprovação explícita do
+  responsável.
+- E-mails transacionais via Resend, monitoramento com Sentry, testes com
+  Vitest e Playwright, CI no GitHub Actions.
 
 ## Regra Principal
 
 Estabilidade primeiro.
 
-Faca mudancas pequenas, focadas e revisaveis. Nao faca refatoracoes grandes sem pedido explicito.
+Faça mudanças pequenas, focadas e revisáveis. Não faça refatorações grandes
+sem pedido explícito. Nenhum arquivo de tela, componente, hook ou serviço
+passa de 400 linhas sem justificativa registrada no PR; o `App.tsx` é só
+composição (roteamento, provedores e montagem das telas). Confira com
+`npm run check:sizes`.
 
 ## Antes de Alterar
 
@@ -28,10 +42,11 @@ git status --short --branch
 ```
 
 2. Leia os arquivos relevantes antes de editar.
-3. Preserve alteracoes existentes do usuario.
-4. Nao toque em financeiro, comissao, PDF/CSV, dashboard ou schema Supabase sem relacao direta com a task.
+3. Preserve alterações existentes do usuário.
+4. Não toque em financeiro, comissão, PDF/CSV, dashboard ou schema Supabase
+   sem relação direta com a tarefa.
 
-## Validacao Padrao
+## Validação Padrão
 
 Antes de finalizar, rode:
 
@@ -41,17 +56,24 @@ npm run build
 npm audit --audit-level=moderate
 ```
 
-Se algum comando nao puder ser executado, explique o motivo.
+Se algum comando não puder ser executado, explique o motivo.
 
-## Supabase
+## Supabase e Migrações
 
-- Nunca commite `.env`.
-- Use `.env.example` para documentar variaveis.
-- Booking publico nao deve ler dados sensiveis de `appointments`.
-- Em fluxo publico, use `public.get_public_appointment_slots(uuid)` para disponibilidade ocupada por tenant. Nao consulte `public.appointments` nem `public_appointment_slots` diretamente no frontend publico.
-- Leitura completa de `appointments` deve ser restrita ao painel interno autenticado.
-- Nao resolva bugs de Supabase desativando RLS, concedendo SELECT publico em `appointments` ou criando fallback global de tenant.
-- Para tasks com Supabase, gere SQL review-only; a aplicacao remota e manual.
+- Nunca commite `.env`. Use `.env.example` para documentar variáveis.
+- Segredo nunca é pedido nem colado em chat, issue ou PR; o valor é
+  digitado direto no painel do serviço correspondente.
+- Booking público não deve ler dados sensíveis de `appointments`.
+- Em fluxo público, use `public.get_public_appointment_slots(uuid)` para
+  disponibilidade ocupada por tenant. Não consulte `public.appointments`
+  nem `public_appointment_slots` diretamente no frontend público.
+- Leitura completa de `appointments` deve ser restrita ao painel interno
+  autenticado.
+- Não resolva bugs de Supabase desativando RLS, concedendo SELECT público
+  em `appointments` ou criando fallback global de tenant.
+- Migração em produção só é aplicada com backup feito antes e aprovação
+  explícita do responsável. O código publicado antes da migração degrada
+  com segurança: recurso indisponível com aviso claro, nunca sucesso falso.
 
 ## SaaS Security
 
@@ -60,10 +82,28 @@ Se algum comando nao puder ser executado, explique o motivo.
 - Do not add global tenant fallback.
 - Do not grant public SELECT on `appointments`.
 - Prefer small review-only SQL files for schema/RLS/security changes.
-- Security PRs must be small, focused and auditable, with validation commands and rollout notes.
+- Security PRs must be small, focused and auditable, with validation
+  commands and rollout notes.
 
-## Git
+## Cobrança
 
-- Commits devem ser pequenos e com escopo claro.
-- Use `gh` para abrir PR quando a branch estiver pronta.
-- Nao inclua `node_modules`, `dist`, `.env` ou arquivos temporarios.
+- Sandbox e produção são ambientes separados; nunca use chave de produção
+  para teste nem chave de sandbox para cobrar.
+- Cobrança real só é ativada após validação completa em sandbox (incluindo
+  o webhook processando evento real), aprovação explícita do responsável,
+  teste real de baixo valor e caminho de volta definido.
+
+## Git, PR e Merge
+
+- Nomes e descrições sempre profissionais e técnicos, de acordo com o
+  projeto: branch, commit e PR descrevem o que mudou, por quê e como foi
+  testado, sem referência pessoal, apelido, linguagem de conversa ou
+  rótulo interno de fase/etapa.
+- Commits pequenos e com escopo claro; branch curta e descritiva
+  (`fix/`, `feat/`, `docs/`, `test/`).
+- README e documentação afetada são atualizados no mesmo PR da
+  implementação, dizendo o mesmo estado da produção.
+- Merge somente com CI totalmente verde, em squash com título e mensagem
+  explícitos. Depois do merge, confira também os checks de push da `main`
+  e a produção antes de considerar a entrega pronta.
+- Não inclua `node_modules`, `dist`, `.env` ou arquivos temporários.
