@@ -10,7 +10,11 @@ import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
  *   `asaas-access-token`; valide antes de processar.
  *   https://docs.asaas.com/docs/create-new-webhook-via-web-application
  * - Entrega "at least once" (pode repetir): o `id` do evento é a chave de
- *   idempotência. https://docs.asaas.com/docs/about-webhooks
+ *   idempotência. O formato real é `evt_<hash>&<sequência>` (com `&`),
+ *   conforme os exemplos oficiais; para persistir na tabela de eventos
+ *   (que aceita letras, números, `_` e `-`), o separador é normalizado
+ *   para `_` de forma determinística, sem perder a idempotência.
+ *   https://docs.asaas.com/docs/about-webhooks
  * - Eventos de cobrança: PAYMENT_CONFIRMED (pago, saldo ainda não liberado),
  *   PAYMENT_RECEIVED (valor na conta), PAYMENT_OVERDUE, PAYMENT_DELETED.
  *   https://docs.asaas.com/docs/payment-events
@@ -32,7 +36,7 @@ import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
  */
 
 const MAX_BODY_BYTES = 65_536;
-const EVENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const EVENT_ID_PATTERN = /^[A-Za-z0-9_&-]{1,128}$/;
 const EVENT_TYPE_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 const ASAAS_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -106,7 +110,9 @@ export async function POST(request: Request): Promise<Response> {
   }>(
     'billing_apply_webhook_event',
     {
-      p_event_id: event.id,
+      // Separador do formato real do Asaas normalizado para o alfabeto
+      // aceito pela tabela/RPC de eventos (ver cabeçalho do arquivo).
+      p_event_id: event.id.replace(/&/g, '_'),
       p_event_type: event.event,
       p_asaas_subscription_id: asaasSubscriptionId,
       p_external_reference: externalReference,

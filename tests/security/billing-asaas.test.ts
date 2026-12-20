@@ -513,6 +513,25 @@ describe('billing webhook endpoint', () => {
     }
   });
 
+  it('aceita o formato real do id de evento do Asaas e evento não processado', async () => {
+    routeFetch({
+      'billing_apply_webhook_event': () => json({ result: 'ignored_event', status: null })
+    });
+    const response = await webhookHandler(webhookRequest({
+      id: 'evt_05b708f961d739ea7eba7e4db318f621&368604920',
+      event: 'PAYMENT_CHECKOUT_VIEWED',
+      payment: {
+        id: 'pay_123', subscription: 'sub_123',
+        externalReference: SHOP_ID, dueDate: '2026-12-31', status: 'PENDING'
+      }
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, result: 'ignored_event' });
+    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(rpcBody.p_event_id).toBe('evt_05b708f961d739ea7eba7e4db318f621_368604920');
+    expect(rpcBody.p_event_type).toBe('PAYMENT_CHECKOUT_VIEWED');
+  });
+
   it('evento de assinatura excluída e payload inválido', async () => {
     routeFetch({
       'billing_apply_webhook_event': () => json({ result: 'processed', status: 'canceled' })
