@@ -14,7 +14,7 @@
 - [onboarding.md](onboarding.md) — fluxo de entrada/ativação (fase 5): cadastro, plano, teste de 14 dias, equipe, serviços, horários, publicação do link, assinatura, convite por e-mail e Redirect URLs.
 - [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
 - [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
-- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real (migrações 001–051 aplicadas em produção).
+- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real (migrações 001–052 aplicadas em produção).
 
 ## Cobrança e assinatura (Asaas)
 
@@ -29,7 +29,7 @@
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — camadas, rotas, persistência, cobrança e limites atuais.
 - [security-model.md](security-model.md) — modelo de segurança e isolamento por tenant.
-- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–051.
+- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–052.
 - [decisions.md](decisions.md) — decisões registradas.
 - [dependency-audit.md](dependency-audit.md) — auditoria de dependências.
 - [performance-notes.md](performance-notes.md) — notas de performance.

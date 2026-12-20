@@ -2,7 +2,7 @@
 
 ## Proposta
 
-Job e Comissões ajuda barbearias pequenas a organizar agenda, atendimentos, comissões calculadas e relatórios sem precisar de um sistema pesado. Vales (adiantamentos) são persistidos no banco com desconto no saldo do profissional (migração 051 aplicada em produção em 2026-12-19). O pagamento de comissão ainda não é registrado pelo sistema.
+Job e Comissões ajuda barbearias pequenas a organizar agenda, atendimentos, comissões calculadas e relatórios sem precisar de um sistema pesado. Vales (adiantamentos) são persistidos no banco com desconto no saldo do profissional (migração 051 aplicada em produção em 2026-12-19). O pagamento efetivo de comissão é registrado por profissional e período, separado da conferência do fechamento mensal, com pago × pendente e estorno auditado (migração 052 aplicada em produção em 2026-12-20).
 
 ## Usuários
 

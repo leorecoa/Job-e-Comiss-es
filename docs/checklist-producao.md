@@ -1,9 +1,10 @@
 # Checklist de produção final (fase 7)
 
 Estado atual: código completo e mergeado com CI verde; migrações
-**001–051 aplicadas em produção** (046–050 aplicadas em 2026-12-18 e a
-051, dos vales persistidos, aplicada em 2026-12-19 com backup prévio,
-verificação retornando só `true` e 51 migrações registradas no
+**001–052 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
+051, dos vales persistidos, aplicada em 2026-12-19 e a 052, do
+pagamento de comissão, aplicada em 2026-12-20, ambas com backup prévio
+e 52 migrações registradas no
 histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
 sandbox aguardando o teste completo. Este documento é a ordem segura para
 liberar.
@@ -34,11 +35,11 @@ liberar.
 3. Repita o backup antes de cada passo que mexe em produção (novas
    migrações e ativação da cobrança).
 
-## Passo 2 — Migrações 046–051 aplicadas em produção (concluído)
+## Passo 2 — Migrações 046–052 aplicadas em produção (concluído)
 
-As migrações 046–050 foram aplicadas em produção em 2026-12-18 e a 051
-em 2026-12-19, nesta ordem, e constam no histórico de migrações do
-Supabase (51 migrações registradas, 001–051). **Não reaplique** estes arquivos em
+As migrações 046–050 foram aplicadas em produção em 2026-12-18, a 051
+em 2026-12-19 e a 052 em 2026-12-20, nesta ordem, e constam no
+histórico de migrações do Supabase (52 migrações registradas, 001–052). **Não reaplique** estes arquivos em
 produção. Em um ambiente novo, aplique a sequência completa na ordem, um
 arquivo por vez, conferindo que a última consulta de cada um retorna só
 `true`:
@@ -53,10 +54,14 @@ arquivo por vez, conferindo que a última consulta de cada um retorna só
 6. `20260809005100_barber_advances.sql` — vales persistidos por
    profissional, com estorno auditado e desconto no saldo (aplicada em
    2026-12-19, com backup prévio e verificação retornando só `true`).
+7. `20260809005200_commission_payments.sql` — pagamento efetivo de
+   comissão por profissional e período, separado do fechamento, com
+   pago × pendente e estorno auditado (aplicada em 2026-12-20, com
+   backup prévio e verificação de RLS e permissões).
 
 Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
-ficam no aparelho). Em produção, as seis já estão aplicadas; não
+ficam no aparelho). Em produção, as sete já estão aplicadas; não
 reaplique nenhum destes arquivos.
 
 ### Migração 051 — vales persistidos (aplicada em 2026-12-19)
@@ -69,6 +74,20 @@ desconto no saldo do profissional. **Não reaplique** o arquivo.
 Conferência pendente no app: registrar um vale de teste para um
 profissional, ver o desconto no saldo e nas comissões, estornar o vale
 e confirmar que ele sai do saldo preservando o histórico.
+
+### Migração 052 — pagamento de comissão (aplicada em 2026-12-20)
+
+A migração `20260809005200_commission_payments.sql` foi aplicada em
+produção em 2026-12-20, com backup prévio, verificação de RLS ativa,
+acesso anônimo negado, escrita direta do cliente negada e funções de
+registro e estorno executáveis apenas por usuário autenticado, com
+histórico em 52 migrações. O registro de pagamento efetivo de comissão
+está ativo, separado da conferência do fechamento mensal. **Não
+reaplique** o arquivo.
+
+Conferência pendente no app: registrar um pagamento de comissão,
+conferir pago × pendente na tabela e nos CSVs, estornar e confirmar
+que o histórico permanece.
 
 ## Passo 3 — Tornar-se super admin
 
