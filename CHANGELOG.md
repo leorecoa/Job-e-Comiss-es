@@ -23,6 +23,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Added
+
+- Registro de pagamento efetivo de comissão por profissional e período (migração 052 no repositório; aplicação em produção manual e pendente, com backup prévio): valor efetivamente pago, data, forma, responsável, observação e retrato dos valores, pagamento parcial com soma limitada ao saldo do período, estorno sem exclusão física, idempotência, isolamento por barbearia e auditoria financeira. Fechar o mês continua sendo conferência; sem a migração aplicada, a interface sinaliza o recurso como não ativado e nenhum lançamento é aceito.
+
 ### Fixed
 
 - Webhook do Asaas passa a aceitar o formato real do identificador de evento (`evt_<hash>&<sequência>`), normalizando o separador ao persistir para preservar a idempotência. Antes, a validação rejeitava esses eventos com `400`, o que interrompia a fila de entregas do Asaas após falhas consecutivas. Eventos autenticados sem processamento continuam respondendo `200` sem efeito colateral; token ausente ou inválido continua `401`.
