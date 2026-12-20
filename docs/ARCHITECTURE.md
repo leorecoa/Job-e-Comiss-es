@@ -13,7 +13,7 @@ O app combina:
 - painel interno para barber;
 - catalogo de barbeiros e servicos por tenant;
 - agenda de appointments;
-- controle financeiro, comissões calculadas, vales persistidos por profissional com estorno auditado e desconto no saldo (migração 051 aplicada em produção em 2026-12-19) e relatórios PDF/CSV (fechamento mensal não registra pagamento de comissão);
+- controle financeiro, comissões calculadas, vales persistidos por profissional com estorno auditado e desconto no saldo (migração 051 aplicada em produção em 2026-12-19), registro de pagamento efetivo de comissão por profissional e período (migração 052 aplicada em produção em 2026-12-20) e relatórios PDF/CSV (fechamento mensal é conferência, separada do pagamento);
 - cobrança por assinatura via Asaas (Essencial R$ 49,90/mês e Equipe R$ 79,90/mês, 14 dias grátis, tolerância de 3 dias e bloqueio suave);
 - Supabase Auth, Database, Storage e RLS.
 
@@ -92,7 +92,7 @@ Regras atuais:
 SQL manual de referencia:
 
 ```txt
-supabase/migrations (sequência completa 001–051, aplicada em produção; não reaplicar; em ambiente novo, revisão e aplicação remotas manuais)
+supabase/migrations (sequência completa 001–052, aplicada em produção; não reaplicar; em ambiente novo, revisão e aplicação remotas manuais)
 ```
 
 `docs/supabase-schema.sql` e a referencia de schema base. Ele nao deve recriar policies MVP permissivas. As policies atuais ficam em `docs/supabase-tenant-rls-plan.sql`.
@@ -114,7 +114,7 @@ A cobrança recorrente via Asaas faz parte da arquitetura atual:
 - `POST /api/billing/subscription`: assinar, trocar de plano e cancelar, com o dono autenticado e o tenant derivado do perfil — preço e limite vêm de `commercial_plans` no banco, nunca do navegador;
 - `POST /api/billing/webhook`: eventos do Asaas com token validado e processamento idempotente (cada evento aplicado uma única vez);
 - tabelas `commercial_plans` (planos Essencial R$ 49,90/mês até 2 barbeiros e Equipe R$ 79,90/mês até 5, com 14 dias de teste) e `tenant_subscriptions` (assinatura atual por barbearia, estados, tolerância de 3 dias via `grace_until` e retenção de 30 dias após cancelamento), além do registro de eventos do webhook;
-- migrações 043 (fundação), 044 (integração Asaas e RPCs `service_role`), 045 (bloqueio suave no agendamento interno e limite de barbeiros por plano) e 046 (robustez do webhook), dentro da sequência completa 001–051 aplicada em produção (046–050 em 2026-12-18 e 051 em 2026-12-19);
+- migrações 043 (fundação), 044 (integração Asaas e RPCs `service_role`), 045 (bloqueio suave no agendamento interno e limite de barbeiros por plano) e 046 (robustez do webhook), dentro da sequência completa 001–052 aplicada em produção (046–050 em 2026-12-18, 051 em 2026-12-19 e 052 em 2026-12-20);
 - tela de planos do dono e avisos de teste/tolerância/bloqueio no painel; barbearia sem assinatura segue no grandfather (`unassigned`), sem cobrança nem bloqueio;
 - sem as chaves configuradas na Vercel, os endpoints respondem indisponível e nada é cobrado.
 

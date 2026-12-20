@@ -50,7 +50,7 @@ Nao aplique apenas um SQL isolado em ambiente novo. Aplique e valide manualmente
 Ordem recomendada para um projeto Supabase novo:
 
 ```txt
-supabase/migrations (sequência completa 001–051, aplicada em produção; não reaplicar; em ambiente novo, revisão e aplicação remotas manuais)
+supabase/migrations (sequência completa 001–052, aplicada em produção; não reaplicar; em ambiente novo, revisão e aplicação remotas manuais)
 ```
 
 Arquivos de estado aplicado/historico, como `docs/supabase-tenant-rls-applied.md`, `docs/supabase-barbershop-id-not-null-applied.md` e `docs/supabase-appointment-barbershop-trigger-removal-applied.md`, servem para auditoria do ambiente atual. Eles nao substituem revisao antes de aplicar SQL em outro projeto.

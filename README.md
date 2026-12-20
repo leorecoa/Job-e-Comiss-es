@@ -26,7 +26,7 @@ O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbear
 | Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
 | Operação da plataforma | Super Admin (`/admin`) e suporte (`/suporte`), com papéis separados e auditoria |
 
-Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–051 estão aplicadas em produção (a 051, dos vales, aplicada em 2026-12-19 com backup prévio), com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) são persistidos no banco com isolamento por barbearia, estorno auditado e desconto no saldo do profissional. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**; o registro de pagamento efetivo por profissional e período está implementado no código com a migração 052 no repositório, cuja aplicação em produção é manual e pendente (com backup prévio), e até lá a interface sinaliza o recurso como não ativado no ambiente; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
+Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–052 estão aplicadas em produção (a 051, dos vales, aplicada em 2026-12-19 e a 052, do pagamento de comissão, aplicada em 2026-12-20, ambas com backup prévio), com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) são persistidos no banco com isolamento por barbearia, estorno auditado e desconto no saldo do profissional. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**; o registro de pagamento efetivo por profissional e período está ativo em produção (migração 052 aplicada em 2026-12-20 com backup prévio), separado da conferência do fechamento; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
 ## Funcionalidades
 
@@ -36,7 +36,7 @@ Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativ
 - **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
 - **Clientes:** busca sem acento, última visita, total gasto e histórico.
 - **Vendas e comissões:** faturamento bruto, comissão calculada, vales persistidos por profissional com desconto no saldo estimado e relatórios com exportação.
-- **Fechamento mensal e pagamento de comissão:** retrato dos valores por barbeiro para conferência, separado do registro de pagamento efetivo (valor pago, data, forma, responsável, pagamento parcial com teto no saldo e estorno auditado, migração 052; aplicação em produção manual e pendente).
+- **Fechamento mensal e pagamento de comissão:** retrato dos valores por barbeiro para conferência, separado do registro de pagamento efetivo (valor pago, data, forma, responsável, pagamento parcial com teto no saldo e estorno auditado, migração 052 aplicada em produção em 2026-12-20).
 - **Mensagens assistidas:** fila de mensagens prontas (confirmação, lembrete e retorno) abertas no WhatsApp via `wa.me` — o dono revisa e envia com um clique, sem custo de API e sem envio automático.
 - **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito (por e-mail via Resend, com link manual como alternativa) e tela de plano da assinatura.
 - Onboarding guiado para criar a barbearia e checklist de prontidão do agendamento público.
@@ -127,7 +127,7 @@ npm run dev
 
 Acesse http://localhost:5173. Sem Supabase configurado, o app usa dados locais apenas para desenvolvimento e demonstração; em produção o comportamento esperado é falhar fechado.
 
-Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–051**, todas aplicadas em produção; não reaplique em produção) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites, cobrança, Super Admin, suporte e fechamento fazem parte do estado operacional.
+Para um ambiente Supabase novo, revise e aplique a sequência completa de migrações `supabase/migrations/` (**001–052**, todas aplicadas em produção; não reaplique em produção) seguindo [docs/deployment.md](./docs/deployment.md) e [docs/supabase-local-development.md](./docs/supabase-local-development.md). Não aplique só o schema base: RLS, RPCs públicas, índice de conflito de horário, convites, cobrança, Super Admin, suporte e fechamento fazem parte do estado operacional.
 
 O plano gratuito do Supabase não tem backup automático: a rotina é exportação manual, descrita em [docs/BACKUP_RESTORE.md](./docs/BACKUP_RESTORE.md).
 
@@ -188,7 +188,7 @@ public/               Favicon (tesoura), marca, logo horizontal, imagem de compa
 tests/                Vitest: unit, integration, security e contracts
 e2e/                  Playwright: fluxos críticos
 supabase/
-  migrations/         Migrações 001–051
+  migrations/         Migrações 001–052
   tests/              Testes SQL para staging
 scripts/              Validação portável e test:db
 docs/                 Documentação (índice em docs/README.md)
@@ -227,7 +227,7 @@ Próximos passos, em ordem de impacto:
 
 1. Concluir a liberação em produção: concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas, seguindo o [checklist de produção](./docs/checklist-producao.md).
 2. Conferir os vales persistidos no app: lançar um vale de teste, ver o desconto no saldo e estornar.
-3. Aplicar a migração 052 em produção (backup prévio e autorização explícita) e conferir o registro de pagamento de comissão no app: registrar, ver pago × pendente e estornar.
+3. Conferir o registro de pagamento de comissão no app após a aplicação da migração 052: registrar um pagamento, ver pago × pendente e estornar preservando o histórico.
 4. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste), com livro de cobranças e reconciliação, e só depois ativar a cobrança em produção.
 5. Validar o piloto controlado com uma barbearia real no uso diário.
 6. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI e rotina de backup.
