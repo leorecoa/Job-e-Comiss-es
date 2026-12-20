@@ -64,6 +64,7 @@ export function showLoadFallback(message: string): void {
 
 /** Falha de chunk após a abertura segue a mesma regra de uma tentativa. */
 export function installPreloadErrorRetry(): void {
+  if (typeof window.addEventListener !== 'function') return;
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     handleLoadFailure({
