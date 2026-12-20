@@ -4,6 +4,23 @@ Todas as mudancas relevantes deste projeto serao documentadas aqui.
 
 O formato segue uma versao simples inspirada em Keep a Changelog, com versoes baseadas em tags do GitHub.
 
+## [v1.0.0] - 2026-12-20
+
+Marco do piloto comercial controlado, com o produto publicado no domínio próprio.
+
+### Added
+
+- Domínio próprio `www.jobecomissoes.com.br` em produção, com redirecionamento do domínio raiz.
+- E-mail transacional de cadastro e convite pelo domínio próprio (Resend com SMTP configurado no provedor de autenticação), validado com cadastro real de teste.
+- Vales (adiantamentos) persistidos no banco (migração 051 aplicada em produção), com desconto no saldo do profissional, estorno auditado e isolamento por barbearia.
+- Painel de administração da plataforma (`/admin`) e módulo de suporte (`/suporte`).
+- Cobrança por assinatura via Asaas validada de ponta a ponta em ambiente sandbox (assinatura, pagamento, reconhecimento automático por webhook e cancelamento). A cobrança real em produção ainda não está ativada.
+
+### Changed
+
+- Arquivo principal da aplicação reduzido a composição (399 linhas), com teto de 400 linhas por arquivo registrado na documentação de contribuição e verificação de tamanhos disponível no projeto.
+- Interface e documentação alinhadas ao estado real do produto, incluindo fechamento mensal apresentado como conferência aguardando pagamento e indicador administrativo rotulado como MRR contratado.
+
 ## [Não lançado]
 
 ### Fixed
@@ -83,3 +100,5 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 [v0.1.1]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v0.1.1
 [v0.1.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v0.1.0
+
+[v1.0.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v1.0.0
