@@ -3,7 +3,10 @@ import { captureInvitation } from '../../utils/invitationBootstrap';
 
 const token = 'a'.repeat(64);
 const browser = (hash: string, pathname = '/convite') => ({
-  location: { pathname, hash }, history: { replaceState: vi.fn() }
+  location: { pathname, hash, reload: vi.fn() },
+  history: { replaceState: vi.fn() },
+  sessionStorage: { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() },
+  addEventListener: vi.fn(),
 }) as unknown as Pick<Window, 'location' | 'history'>;
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../bootstrap'); });
@@ -37,19 +40,28 @@ describe('invitation bootstrap', () => {
   });
   it('discards token and exposes a safe message when application mounting fails', async () => {
     const window = browser(`#token=${token}`);
-    const root = { textContent: '' };
+    const elements: Array<{ textContent: string }> = [];
+    const root = { textContent: '', append: vi.fn() };
     const splash = { remove: vi.fn() };
     let captured: { token: string | null } | undefined;
     vi.stubGlobal('window', window);
-    vi.stubGlobal('document', { getElementById: (id: string) => id === 'root' ? root : splash });
+    vi.stubGlobal('document', {
+      getElementById: (id: string) => id === 'root' ? root : splash,
+      createElement: () => {
+        const element = { textContent: '', style: {}, setAttribute: vi.fn(), addEventListener: vi.fn(), append: vi.fn(), focus: vi.fn() };
+        elements.push(element);
+        return element;
+      },
+    });
     vi.doMock('../../bootstrap', () => ({ mountApplication: (memory: { token: string | null }) => {
       captured = memory;
       throw new Error(token);
     } }));
     await import('../../index');
-    await vi.waitFor(() => expect(root.textContent).toContain('Não foi possível carregar'));
+    await vi.waitFor(() => expect(elements.some((element) => element.textContent.includes('Não foi possível carregar'))).toBe(true));
     expect(captured?.token).toBeNull();
-    expect(root.textContent).not.toContain(token);
+    expect(elements.map((element) => element.textContent).join(' ')).not.toContain(token);
+    expect(elements.some((element) => element.textContent === 'Tentar novamente')).toBe(true);
     expect(splash.remove).toHaveBeenCalledOnce();
   });
 });

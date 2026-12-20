@@ -8,6 +8,7 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Falha de carregamento inicial ou de módulo passa a recarregar a página uma única vez e, persistindo a falha, exibe tela de erro com botão "Tentar novamente", sem recarregamentos repetidos. Selo de prévia da tela de acesso e espaçamento do link de recuperação de senha ajustados para leitura.
 - Cartão de estado comercial na tela de planos passa a recarregar quando o estado da assinatura muda (assinatura, pagamento ou cancelamento) e, com a assinatura cancelada, exibe "Cancelado" sem as datas do período de teste.
 
 ### Added
