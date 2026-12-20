@@ -1,12 +1,6 @@
 
 import React from 'react';
-import { formatCurrency, generateId } from './utils';
-import { StatsCard } from './components/StatsCard';
-import { OwnerValesList } from './components/OwnerValesList';
-import { OwnerClientsList } from './components/OwnerClientsList';
-import { OwnerTodayPanel } from './components/OwnerTodayPanel';
-import { OwnerMessageQueue } from './components/OwnerMessageQueue';
-import { getBarbershopPublicBookingPath } from './services/barbershopRepository';
+import { generateId } from './utils';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
@@ -24,24 +18,10 @@ import { useOwnerNavigation } from './hooks/useOwnerNavigation';
 import { useDashboardIdentity } from './hooks/useDashboardIdentity';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import type { AuthSession } from './services/authRepository';
-import {
-  Users,
-  DollarSign,
-  Settings,
-  MinusCircle,
-  TrendingUp,
-  Download,
-  Calendar,
-  BarChart3,
-  ChevronLeft,
-  ChevronRight,
-  Filter,
-  FileText,
-} from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell } from './components/DashboardShell';
-import { Button, InlineNotice, Skeleton, Surface, Tabs } from './components/ui';
+import { Tabs } from './components/ui';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { SupportPanel } from './components/SupportPanel';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
@@ -49,6 +29,7 @@ import { useTenantSubscription } from './hooks/useTenantSubscription';
 import { usePlatformAccess } from './hooks/usePlatformAccess';
 import { buildOwnerBottomNavigationItems, buildOwnerNavigationItems } from './components/ownerNavigationItems';
 import { OwnerManagementSection } from './components/OwnerManagementSection';
+import { OwnerDailyView } from './components/OwnerDailyView';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
 import {
   AddClientModal,
@@ -56,8 +37,6 @@ import {
   AppointmentModal,
   AuthScreen,
   BarberDashboard,
-  DailySchedule,
-  DashboardCharts,
   LoginScreen,
   MonthlySummary,
   OwnerBarbershopOnboarding,
@@ -504,200 +483,53 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         />
 
         {viewMode === 'daily' && activeTab !== 'management' && (
-          <div className="animate-slide-in">
-             <div className="ui-owner-toolbar flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
-                 <div id="tour-actions" className="flex gap-2 w-full md:w-auto">
-                    <button onClick={handleOpenAppointmentGuarded} disabled={subscriptionBlocking}
-                      title={subscriptionBlocking ? SUBSCRIPTION_BLOCKED_MESSAGE : undefined}
-                      className="ui-button ui-button-secondary flex-1 md:flex-none">
-                        <Calendar size={18} /> Agendar
-                    </button>
-                    <button
-                      onClick={() => setValeModalOpen(true)}
-                      disabled={!valesAvailable}
-                      title={!valesAvailable ? 'Vales ainda não foram ativados neste ambiente.' : undefined}
-                      className="ui-button ui-button-secondary flex-1 md:flex-none"
-                    >
-                        <MinusCircle size={18} /> Vale
-                    </button>
-                    <button id="tour-settings-btn" onClick={() => setSettingsModalOpen(true)} className="ui-button ui-button-secondary shrink-0">
-                        <Settings size={18} />
-                    </button>
-                </div>
-
-                <div id="tour-filters" className="flex gap-2 w-full md:w-auto items-center overflow-x-auto pb-2 md:pb-0 no-scrollbar">
-                    <button onClick={() => handleOwnerNavigation('reports')} className="ui-owner-toolbar-button px-4 py-2.5 rounded-xl shrink-0">
-                        <BarChart3 size={18} />
-                    </button>
-                    {activeTab === 'clients' && !shouldUseLocalFallback && (
-                      <span className="shrink-0 text-xs font-semibold text-muted-foreground">Data de conclusão</span>
-                    )}
-                    <div className="ui-owner-date-control flex items-center rounded-xl p-0.5 flex-1 justify-between md:flex-none min-w-[140px]" id="tour-date-picker">
-                        <button type="button" aria-label="Dia anterior" onClick={() => changeDate(-1)} className="p-2"><ChevronLeft size={20} aria-hidden="true" /></button>
-                        <input aria-label={activeTab === 'clients' && !shouldUseLocalFallback ? 'Data de conclusão' : 'Data operacional'} type="date" value={activeTab === 'clients' && !shouldUseLocalFallback ? financialDate : selectedDate} onChange={(e) => activeTab === 'clients' && !shouldUseLocalFallback ? setFinancialDate(e.target.value) : setSelectedDate(e.target.value)} className="ui-owner-date-input text-sm text-center w-full md:w-32" />
-                        <button type="button" aria-label="Próximo dia" onClick={() => changeDate(1)} className="p-2"><ChevronRight size={20} aria-hidden="true" /></button>
-                    </div>
-                    {barberFilterOptions.length > 1 && (
-                        <div className="relative shrink-0">
-                            <Filter size={16} className="ui-owner-filter-icon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <select
-                                value={selectedBarberFilter}
-                                onChange={(e) => setSelectedBarberFilter(e.target.value)}
-                                className="ui-owner-filter text-sm rounded-xl pl-9 pr-3 py-2.5 appearance-none min-w-[180px]"
-                            >
-                                {barberFilterOptions.map((barber) => (
-                                    <option key={barber.id} value={barber.id}>
-                                        {barber.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    {/* Botão Baixar Relatório Diário */}
-                    <button 
-                        onClick={handleDownloadDaily}
-                        className="ui-button ui-button-secondary shrink-0"
-                        title="Baixar Relatório do Dia (PDF)"
-                    >
-                        <FileText size={18} />
-                    </button>
-                    {/* Botão Baixar Relatório por Período */}
-                    <button 
-                        onClick={() => setReportModalOpen(true)} 
-                        className="ui-button ui-button-secondary shrink-0"
-                        title="Exportar Dados (PDF/Excel)"
-                    >
-                        <Download size={18} />
-                    </button>
-                </div>
-             </div>
-             
-             {activeTab === 'appointments' && ownerHomeView === 'messages' ? (
-               <OwnerMessageQueue
-                 barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? 'local'}
-                 barbershopName={activeShopName}
-                 bookingUrl={ownerBarbershop?.slug ? `${window.location.origin}${getBarbershopPublicBookingPath(ownerBarbershop.slug)}` : undefined}
-                 appointments={appointments}
-                 clients={clients}
-                 timezone={ownerBarbershop?.operationalTimezone ?? undefined}
-               />
-             ) : activeTab === 'appointments' && ownerHomeView === 'today' ? (
-               <OwnerTodayPanel
-                 ownerName={userProfile.ownerName}
-                 clients={clients}
-                 vales={operationalVales}
-                 valesAvailable={valesAvailable}
-                 appointments={appointments}
-                 commissionRate={settings.commissionRate}
-                 financialDate={financialDate}
-                 financialTimezone={financialTimezone}
-                 operationalDateKey={selectedDate}
-                 operationalTimezone={ownerBarbershop?.operationalTimezone}
-                 remoteOwner={!shouldUseLocalFallback}
-                 selectedBarberFilter={selectedBarberFilter}
-                 loading={isAppointmentsLoading}
-                 error={appointmentsError}
-                 onRetry={() => window.location.reload()}
-                 onNewAppointment={handleOpenAppointmentGuarded}
-                 newAppointmentDisabled={subscriptionBlocking}
-                 newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
-                 onOpenAgenda={() => handlePanelNavigation('appointments')}
-                 onOpenMessages={() => handlePanelNavigation('messages')}
-               />
-             ) : (
-             <>
-             {/* New Dashboard Charts */}
-             <div className="mb-6">
-                <React.Suspense fallback={<SectionFallback />}>
-                  <DashboardCharts clients={chartClients} financialTimezone={financialTimezone} />
-                </React.Suspense>
-             </div>
-
-             {!shouldUseLocalFallback && activeTab !== 'clients' && (
-               <label className="mb-4 flex items-center gap-2 text-sm text-foreground">
-                 Data financeira
-                 <input aria-label="Data financeira" type="date" className="ui-input w-auto" value={financialDate} onChange={event => setFinancialDate(event.target.value)} />
-               </label>
-             )}
-             <div id="tour-stats" className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-                <StatsCard title="Atendimentos" value={stats.totalClients.toString()} icon={<Users size={20} />} />
-                <StatsCard title="Faturamento bruto" value={formatCurrency(stats.totalSales)} icon={<DollarSign size={20} />} colorClass="ui-owner-metric" />
-                <StatsCard title="Saldo estimado de comissão" value={formatCurrency(stats.netCommission)} subtitle="Comissão calculada menos vales" icon={<TrendingUp size={20} />} colorClass="ui-owner-metric" />
-             </div>
-
-              <div className="mb-6 rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-100">
-                Os valores de comissão são calculados a partir dos atendimentos registrados. Este painel não confirma pagamento de repasse.
-              </div>
-
-              {/* Lists */}
-              {activeTab === 'appointments' && isAppointmentsLoading && (
-                <div className="ui-schedule-loading" role="status" aria-live="polite" aria-busy="true">
-                  <span className="ui-today-loading-label">Carregando agenda online…</span>
-                  <Skeleton height="4rem" />
-                  <Skeleton height="7rem" />
-                  <Skeleton height="7rem" />
-                </div>
-              )}
-              {activeTab === 'appointments' && appointmentsError && (
-                <InlineNotice tone="error" className="ui-today-error mb-4">
-                  <span>{appointmentsError}</span>
-                  <Button variant="secondary" size="sm" type="button" onClick={() => window.location.reload()}>
-                    Tentar novamente
-                  </Button>
-                </InlineNotice>
-              )}
-              <div className={activeTab === 'appointments' ? 'ui-schedule-host' : 'ui-owner-list overflow-hidden'}>
-                 <div className="min-h-[200px]">
-                    {activeTab === 'appointments' ? (
-                      <React.Suspense fallback={<SectionFallback />}>
-                        <DailySchedule
-                          remoteOwner={!shouldUseLocalFallback}
-                          operationalTimezone={ownerBarbershop?.operationalTimezone}
-                          appointments={filteredAppointments}
-                          selectedDate={selectedDate}
-                          selectedBarber={selectedScheduleBarber}
-                          barberOptions={scheduleBarberOptions}
-                          onDateChange={setSelectedDate}
-                          onBarberChange={setSelectedScheduleBarber}
-                          onNew={handleOpenAppointmentGuarded}
-                          newAppointmentDisabled={subscriptionBlocking}
-                          newAppointmentDisabledReason={SUBSCRIPTION_BLOCKED_MESSAGE}
-                          onEdit={handleEditAppointment}
-                          onStatusChange={handleAppointmentStatusChange}
-                          onCancel={handleCancelAppointment}
-                        />
-                      </React.Suspense>
-                    ) : activeTab === 'clients' ? (
-                        <OwnerClientsList
-                          clients={filteredClients}
-                          allClients={clients}
-                          appointments={appointments}
-                          selectedBarberFilter={selectedBarberFilter}
-                          selectedBarberLabel={selectedBarberLabel}
-                          financialTimezone={financialTimezone}
-                          useLocalFallback={shouldUseLocalFallback}
-                          onEditClient={handleEditClient}
-                          onDeleteClient={handleDeleteClient}
-                        />
-                    ) : activeTab === 'vales' && !valesAvailable ? (
-                        <InlineNotice tone="info" title="Vales indisponíveis no ambiente online">
-                          A persistência de vales ainda não foi ativada neste ambiente. Nenhum vale será incluído nos totais ou relatórios até a ativação.
-                        </InlineNotice>
-                    ) : (
-                        <OwnerValesList
-                          vales={filteredVales}
-                          selectedBarberFilter={selectedBarberFilter}
-                          selectedBarberLabel={selectedBarberLabel}
-                          onDeleteVale={handleDeleteVale}
-                          valesAvailable={valesAvailable}
-                          reverseMode={!shouldUseLocalFallback}
-                        />
-                    )}
-                </div>
-             </div>
-             </>
-             )}
-          </div>
+          <OwnerDailyView
+            activeTab={activeTab}
+            ownerHomeView={ownerHomeView}
+            subscriptionBlocking={subscriptionBlocking}
+            handleOpenAppointmentGuarded={handleOpenAppointmentGuarded}
+            handleOwnerNavigation={handleOwnerNavigation}
+            handlePanelNavigation={handlePanelNavigation}
+            clients={clients}
+            settings={settings}
+            userProfile={userProfile}
+            activeShopName={activeShopName}
+            ownerBarbershop={ownerBarbershop}
+            authSession={authSession}
+            selectedBarberFilter={selectedBarberFilter}
+            setSelectedBarberFilter={setSelectedBarberFilter}
+            selectedScheduleBarber={selectedScheduleBarber}
+            setSelectedScheduleBarber={setSelectedScheduleBarber}
+            appointments={appointments}
+            isAppointmentsLoading={isAppointmentsLoading}
+            appointmentsError={appointmentsError}
+            scheduleBarberOptions={scheduleBarberOptions}
+            filteredAppointments={filteredAppointments}
+            handleEditAppointment={handleEditAppointment}
+            handleAppointmentStatusChange={handleAppointmentStatusChange}
+            handleCancelAppointment={handleCancelAppointment}
+            operationalVales={operationalVales}
+            valesAvailable={valesAvailable}
+            barberFilterOptions={barberFilterOptions}
+            selectedBarberLabel={selectedBarberLabel}
+            chartClients={chartClients}
+            filteredClients={filteredClients}
+            filteredVales={filteredVales}
+            stats={stats}
+            handleEditClient={handleEditClient}
+            handleDeleteClient={handleDeleteClient}
+            handleDeleteVale={handleDeleteVale}
+            handleDownloadDaily={handleDownloadDaily}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+            financialDate={financialDate}
+            setFinancialDate={setFinancialDate}
+            financialTimezone={financialTimezone}
+            changeDate={changeDate}
+            setValeModalOpen={setValeModalOpen}
+            setSettingsModalOpen={setSettingsModalOpen}
+            setReportModalOpen={setReportModalOpen}
+          />
         )}
 
         {viewMode === 'monthly' && (
