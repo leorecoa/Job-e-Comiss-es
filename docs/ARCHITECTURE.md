@@ -122,6 +122,6 @@ Detalhes de fluxo, segurança e ativação: [billing-asaas.md](billing-asaas.md)
 
 ## Limites arquiteturais atuais
 
-- `App.tsx` ainda concentra muita orquestracao de estado e handlers.
+- `App.tsx` voltou a ser composicao (399 linhas): telas de rota, visao diaria, gestao, relatorios e modais vivem em componentes proprios; arquivos acima do teto de 400 linhas sao listados por `npm run check:sizes`.
 - Os SQLs sao aplicados manualmente via docs, nao por migrations automatizadas.
 - CAPTCHA (Turnstile) ativo no booking público e rate limit em camadas (banco e regra de WAF documentada); observabilidade externa depende de DSN configurado.

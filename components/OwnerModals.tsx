@@ -3,7 +3,9 @@ import {
   AddClientModal,
   AddValeModal,
   AppointmentModal,
-  SettingsModal
+  ReportModal,
+  SettingsModal,
+  TourOverlay
 } from './lazyViews';
 import { generateId } from '../utils';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
@@ -14,6 +16,7 @@ import type { useAppDataState } from '../hooks/useAppDataState';
 import type { useAppUiState } from '../hooks/useAppUiState';
 import type { useClientsValesFinancial } from '../hooks/useClientsValesFinancial';
 import type { useOwnerDateSelection } from '../hooks/useOwnerDateSelection';
+import type { useAppTour } from '../hooks/useAppTour';
 
 export type OwnerModalsProps = Pick<
   ReturnType<typeof useAppUiState>,
@@ -24,7 +27,7 @@ export type OwnerModalsProps = Pick<
   | 'setAppointmentReadOnly'
 > & Pick<
   ReturnType<typeof useClientsValesFinancial>,
-  'operationalVales' | 'valesAvailable' | 'handleSaveClient' | 'handleAddVale'
+  'operationalVales' | 'valesAvailable' | 'handleSaveClient' | 'handleAddVale' | 'handleDownloadRange'
 > & Pick<
   ReturnType<typeof useAppointments>,
   'appointments' | 'handleSaveAppointment'
@@ -33,8 +36,14 @@ export type OwnerModalsProps = Pick<
   'setSettings'
 > & Pick<
   ReturnType<typeof useOwnerDateSelection>,
-  'selectedDate'
+  'selectedDate' | 'financialDate' | 'financialTimezone'
+> & Pick<
+  ReturnType<typeof useAppTour>,
+  'tourSteps' | 'handleTourComplete'
 > & {
+  isTourOpen: boolean;
+  isReportModalOpen: boolean;
+  setReportModalOpen: (open: boolean) => void;
   settings: AppSettings;
   userProfile: UserProfile;
   clients: Client[];
@@ -51,8 +60,21 @@ export const OwnerModals: React.FC<OwnerModalsProps> = ({
   setEditingAppointment, isAppointmentReadOnly, setAppointmentReadOnly,
   operationalVales, valesAvailable, handleSaveClient, handleAddVale,
   appointments, handleSaveAppointment, setSettings, selectedDate,
-  settings, userProfile, clients, ownerBarbershop, selectedScheduleBarber
+  settings, userProfile, clients, ownerBarbershop, selectedScheduleBarber,
+  handleDownloadRange, financialDate, financialTimezone,
+  tourSteps, handleTourComplete, isTourOpen, isReportModalOpen, setReportModalOpen
 }) => (
+  <>
+    {isTourOpen && (
+      <React.Suspense fallback={null}>
+        <TourOverlay steps={tourSteps} isOpen={isTourOpen} onComplete={handleTourComplete} />
+      </React.Suspense>
+    )}
+    {isReportModalOpen && (
+      <React.Suspense fallback={null}>
+        <ReportModal isOpen={isReportModalOpen} onClose={() => setReportModalOpen(false)} onDownload={handleDownloadRange} initialDate={financialDate} financialTimezone={financialTimezone} />
+      </React.Suspense>
+    )}
 <React.Suspense fallback={null}>
   {isClientModalOpen && (
     <AddClientModal isOpen={isClientModalOpen} onClose={() => setClientModalOpen(false)} settings={settings} onSave={handleSaveClient} initialData={editingClient} />
@@ -95,4 +117,5 @@ export const OwnerModals: React.FC<OwnerModalsProps> = ({
     />
   )}
 </React.Suspense>
+</>
 );
