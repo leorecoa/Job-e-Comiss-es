@@ -21,7 +21,7 @@ O app combina:
 
 | Camada | Responsabilidade |
 | --- | --- |
-| `App.tsx` | Composicao principal, guards simples de rota, estado de alto nivel e handlers operacionais |
+| `App.tsx` | Composicao principal: roteamento, guards simples de rota e montagem das telas (teto de 400 linhas, ver CONTRIBUTING.md) |
 | `components/` | Telas, modais, cards, agenda, booking publico e UI |
 | `services/` | Repositories Supabase/localStorage, auth, RPCs e geracao de PDF |
 | `scheduling.ts` | Regras puras de appointments, slots, conflitos e validacao de booking |

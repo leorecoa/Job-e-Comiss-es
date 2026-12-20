@@ -52,3 +52,20 @@ Quando o PR resolver uma issue, inclua no corpo do PR:
 ```text
 Closes #NUMERO_DA_ISSUE
 ```
+
+## Tamanho de arquivo
+
+Nenhum arquivo de tela, componente, hook ou serviço deve passar de 400 linhas
+sem justificativa registrada no PR. Arquivo que se aproxima do teto é quebrado
+em componentes ou hooks próprios, em PRs pequenos e sem mudança de
+comportamento, antes de receber funcionalidade nova. O `App.tsx` é só
+composição: roteamento, provedores e montagem das telas.
+
+Confira com:
+
+```bash
+npm run check:sizes
+```
+
+O comando roda em modo de aviso: lista os arquivos acima do teto sem travar a
+entrega, para a quebra ser planejada em frentes pequenas.
