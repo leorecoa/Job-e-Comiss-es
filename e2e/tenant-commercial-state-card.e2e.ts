@@ -87,6 +87,21 @@ test.describe('commercial card with real React lifecycle', () => {
     await settle(0, 'late error', true); await has('Ativo');
     expect(await page.locator('body').innerText()).not.toContain('indisponível');
   });
+  test('refreshes to canceled and hides trial dates after subscription change', async () => {
+    await render({ active: true, userId: 'owner', barbershopId: 'tenant', refreshKey: 'trial' } as any);
+    await page.waitForFunction(() => (window as any).requests.length === 2);
+    await settle(1, { ...row, status: 'trialing', planCode: 'essencial',
+      trialStartedAt: '2026-12-19T00:00:00Z', trialEndsAt: '2027-01-02T00:00:00Z' });
+    await has('Em período de teste');
+    await render({ active: true, userId: 'owner', barbershopId: 'tenant', refreshKey: 'canceled' } as any);
+    await page.waitForFunction(() => (window as any).requests.length === 4);
+    await settle(3, { ...row, status: 'canceled', planCode: 'essencial',
+      trialStartedAt: '2026-12-19T00:00:00Z', trialEndsAt: '2027-01-02T00:00:00Z' });
+    await has('Cancelado');
+    const text = await page.locator('body').innerText();
+    expect(text).not.toContain('Em período de teste');
+    expect(text).not.toContain('período de teste:');
+  });
   test('discards old tenant data and pending results on context change', async () => {
     await start(); await settle(1, { ...row, planCode: 'old plan', status: 'active' }); await has('old plan');
     await render({ active: true, userId: 'other', barbershopId: 'other' });
