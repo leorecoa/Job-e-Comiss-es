@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 
 let bundle: string;
 test.beforeAll(async () => {
-  // Exercise the actual JSX composition from App, without its unrelated operational loaders.
-  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  // Exercise the actual JSX composition from the management section, without unrelated operational loaders.
+  const app = readFileSync(new URL('../components/OwnerManagementSection.tsx', import.meta.url), 'utf8');
   const slot = app.slice(app.indexOf('commercialStateContent={'), app.indexOf('publicPresence={', app.indexOf('commercialStateContent={')));
   const output = await build({ configFile: false, logLevel: 'silent',
     define: { 'process.env.NODE_ENV': '"development"' },

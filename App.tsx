@@ -42,34 +42,26 @@ import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbac
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell } from './components/DashboardShell';
 import { Button, InlineNotice, Skeleton, Surface, Tabs } from './components/ui';
-import { SettingsWorkspace } from './components/SettingsWorkspace';
-import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
-import { OwnerBillingPanel } from './components/OwnerBillingPanel';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { SupportPanel } from './components/SupportPanel';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
 import { useTenantSubscription } from './hooks/useTenantSubscription';
 import { usePlatformAccess } from './hooks/usePlatformAccess';
 import { buildOwnerBottomNavigationItems, buildOwnerNavigationItems } from './components/ownerNavigationItems';
+import { OwnerManagementSection } from './components/OwnerManagementSection';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
-import { FinancialTimezoneSettings } from './components/FinancialTimezoneSettings';
-import { OperationalTimezoneSettings } from './components/OperationalTimezoneSettings';
 import {
   AddClientModal,
   AddValeModal,
   AppointmentModal,
   AuthScreen,
   BarberDashboard,
-  BarbershopBrandingSettings,
   DailySchedule,
   DashboardCharts,
   LoginScreen,
   MonthlySummary,
-  OwnerBarberProfileLinking,
   OwnerBarbershopOnboarding,
-  OwnerCatalogManager,
   OwnerCommissions,
-  OwnerSetupChecklist,
   ReportModal,
   SettingsModal,
   TourOverlay,
@@ -480,86 +472,36 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
           />
         )}
 
-        <div hidden={activeOwnerSection !== 'management'}>
-          <React.Suspense fallback={<SectionFallback />}>
-            <SettingsWorkspace
-              commercialStateContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
-                && authSession?.role === 'owner' && authSession.userId && authSession.barbershopId ? (
-                  <>
-                    <OwnerBillingPanel active={activeOwnerSection === 'management'}
-                      userId={authSession.userId} barbershopId={authSession.barbershopId}
-                      activeBarberCount={ownerCatalogBarbers.filter((barber) => barber.active !== false).length}
-                      onSubscriptionChange={refreshSubscription} />
-                    <div className="mt-6">
-                      <TenantCommercialStateCard active={activeOwnerSection === 'management'}
-                        userId={authSession.userId} barbershopId={authSession.barbershopId}
-                        refreshKey={subscriptionAccess?.effectiveStatus ?? ''} />
-                    </div>
-                  </>
-                ) : undefined}
-              publicPresence={(
-                <>
-                <BarbershopBrandingSettings
-                  barbershop={ownerBarbershop}
-                  role={authSession?.role || 'owner'}
-                  loading={isOwnerBarbershopLoading}
-                  saving={isSavingOwnerBarbershop}
-                  error={ownerBarbershopError}
-                  success={ownerBarbershopSuccess}
-                  onSave={handleSaveOwnerBarbershopBranding}
-                  onUploadImage={handleUploadOwnerBarbershopBrandingImage}
-                />
-                {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
-                  <FinancialTimezoneSettings key={ownerBarbershop.id} barbershop={ownerBarbershop}
-                    onSave={handleSaveOwnerFinancialTimezone} />
-                )}
-                {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
-                  <OperationalTimezoneSettings key={`operational:${ownerBarbershop.id}`} barbershop={ownerBarbershop}
-                    onSave={handleSaveOwnerOperationalTimezone} />
-                )}
-                </>
-              )}
-              readiness={(
-                <OwnerSetupChecklist
-                  role={authSession?.role || 'owner'}
-                  authSession={authSession}
-                  barbershop={ownerBarbershop}
-                  barbers={ownerCatalogBarbers}
-                  services={ownerCatalogServices}
-                />
-              )}
-              team={(
-                <OwnerBarberProfileLinking
-                  role={authSession?.role || 'owner'}
-                  barbers={ownerCatalogBarbers}
-                  invitationContext={`${authSession?.userId || ''}:${authSession?.barbershopId || ''}`}
-                  invitationActive={activeOwnerSection === 'management' && activeManagementSection === '#management-team'}
-                  onActivateInvitation={() => handleManagementNavigation('#management-team')}
-                />
-              )}
-              catalog={(
-                <OwnerCatalogManager
-                  barbers={ownerCatalogBarbers}
-                  services={ownerCatalogServices}
-                  loading={isOwnerCatalogLoading}
-                  error={ownerCatalogError}
-                  barberLimit={subscriptionAccess?.maxBarbers ?? null}
-                  planName={subscriptionAccess?.planName ?? null}
-                  onUpgradePlan={goToBillingPlans}
-                  onCreateBarber={handleCreateOwnerBarber}
-                  onUpdateBarber={handleUpdateOwnerBarber}
-                  onRemoveBarber={handleRemoveOwnerBarber}
-                  onUploadBarberPhoto={shouldUseLocalFallback ? undefined : handleUploadOwnerBarberPhoto}
-                  onCreateService={handleCreateOwnerService}
-                  onUpdateService={handleUpdateOwnerService}
-                  onRemoveService={handleRemoveOwnerService}
-                />
-              )}
-              activeSection={activeManagementSection}
-              onNavigate={handleManagementNavigation}
-            />
-          </React.Suspense>
-        </div>
+        <OwnerManagementSection
+          activeOwnerSection={activeOwnerSection}
+          activeManagementSection={activeManagementSection}
+          handleManagementNavigation={handleManagementNavigation}
+          authSession={authSession}
+          isAuthLoading={isAuthLoading}
+          ownerBarbershop={ownerBarbershop}
+          isOwnerBarbershopLoading={isOwnerBarbershopLoading}
+          isSavingOwnerBarbershop={isSavingOwnerBarbershop}
+          ownerBarbershopError={ownerBarbershopError}
+          ownerBarbershopSuccess={ownerBarbershopSuccess}
+          ownerCatalogBarbers={ownerCatalogBarbers}
+          ownerCatalogServices={ownerCatalogServices}
+          isOwnerCatalogLoading={isOwnerCatalogLoading}
+          ownerCatalogError={ownerCatalogError}
+          subscriptionAccess={subscriptionAccess}
+          refreshSubscription={refreshSubscription}
+          goToBillingPlans={goToBillingPlans}
+          handleSaveOwnerBarbershopBranding={handleSaveOwnerBarbershopBranding}
+          handleUploadOwnerBarbershopBrandingImage={handleUploadOwnerBarbershopBrandingImage}
+          handleSaveOwnerFinancialTimezone={handleSaveOwnerFinancialTimezone}
+          handleSaveOwnerOperationalTimezone={handleSaveOwnerOperationalTimezone}
+          handleCreateOwnerBarber={handleCreateOwnerBarber}
+          handleUpdateOwnerBarber={handleUpdateOwnerBarber}
+          handleRemoveOwnerBarber={handleRemoveOwnerBarber}
+          handleUploadOwnerBarberPhoto={handleUploadOwnerBarberPhoto}
+          handleCreateOwnerService={handleCreateOwnerService}
+          handleUpdateOwnerService={handleUpdateOwnerService}
+          handleRemoveOwnerService={handleRemoveOwnerService}
+        />
 
         {viewMode === 'daily' && activeTab !== 'management' && (
           <div className="animate-slide-in">
