@@ -102,6 +102,28 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
   };
 };
 
+
+// O navegador interno de aplicativos sociais injeta um script próprio de
+// medição de navegação (iabjs://navigation_performance_logger_android) que
+// ocasionalmente lança erro sem nenhuma participação do código da aplicação.
+// Evento cuja pilha inteira vem desse script é ruído do ambiente, não defeito
+// do produto: é descartado antes do envio. Se qualquer frame for da
+// aplicação, o evento segue normalmente para o monitoramento.
+const IN_APP_BROWSER_NOISE_PATTERN = /iabjs:\/\/navigation_performance_logger/i;
+
+const isInAppBrowserNoise = (event: ErrorEvent): boolean => {
+  const frames = (event.exception?.values || []).flatMap((value) => value.stacktrace?.frames || []);
+  if (frames.length === 0) return false;
+  return frames.every((frame) => IN_APP_BROWSER_NOISE_PATTERN.test(
+    [frame.filename, frame.abs_path, frame.module, frame.function].filter(Boolean).join(' ')
+  ));
+};
+
+export const beforeSendSentryEvent = (event: ErrorEvent, hint?: EventHint): ErrorEvent | null => {
+  if (isInAppBrowserNoise(event)) return null;
+  return sanitizeSentryEvent(event, hint);
+};
+
 export const initializeObservability = (config: MonitoringConfig = getMonitoringConfig()): boolean => {
   if (initialized || !config.dsn?.trim()) return false;
 
@@ -112,7 +134,7 @@ export const initializeObservability = (config: MonitoringConfig = getMonitoring
       release: config.release?.trim() || FALLBACK_RELEASE,
       sendDefaultPii: false,
       tracesSampleRate: 0,
-      beforeSend: sanitizeSentryEvent
+      beforeSend: beforeSendSentryEvent
     });
     initialized = true;
     return true;

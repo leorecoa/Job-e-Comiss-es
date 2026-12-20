@@ -21,6 +21,7 @@ import {
   isExpectedOperationalError,
   reportUnexpectedError,
   resetObservabilityForTests,
+  beforeSendSentryEvent,
   sanitizeSentryEvent
 } from '../../utils/observability';
 
@@ -44,7 +45,7 @@ describe('privacy-safe production observability', () => {
       tracesSampleRate: 0,
       environment: 'preview',
       release: 'commit-sha',
-      beforeSend: sanitizeSentryEvent
+      beforeSend: beforeSendSentryEvent
     }));
   });
 
@@ -108,6 +109,45 @@ describe('privacy-safe production observability', () => {
     expect(event.exception?.values?.[0]?.value).toBe('Unexpected application error');
     expect(event.request).toBeUndefined();
     expect(event.user).toBeUndefined();
+  });
+
+  it('drops in-app browser navigation logger noise but keeps real application errors', () => {
+    const noise = beforeSendSentryEvent({
+      type: undefined,
+      environment: 'production',
+      exception: {
+        values: [{
+          type: 'Error',
+          value: 'Unexpected application error',
+          stacktrace: {
+            frames: [
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'sendDataToNative' },
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'sendJsBlockingTimeMessage' }
+            ]
+          }
+        }]
+      }
+    });
+    expect(noise).toBeNull();
+
+    const real = beforeSendSentryEvent({
+      type: undefined,
+      environment: 'production',
+      exception: {
+        values: [{
+          type: 'Error',
+          value: 'boom',
+          stacktrace: {
+            frames: [
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'sendDataToNative' },
+              { filename: 'https://www.jobecomissoes.com.br/assets/index.js', function: 'render' }
+            ]
+          }
+        }]
+      }
+    });
+    expect(real).not.toBeNull();
+    expect(real?.exception?.values?.[0]?.value).toBe('Unexpected application error');
   });
 
   it('uses a safe release fallback only when build SHA is unavailable', () => {
