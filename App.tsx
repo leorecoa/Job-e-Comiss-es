@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { generateId } from './utils';
 import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
@@ -21,7 +20,6 @@ import type { AuthSession } from './services/authRepository';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
 import { DashboardShell } from './components/DashboardShell';
-import { Tabs } from './components/ui';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
 import { SupportPanel } from './components/SupportPanel';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
@@ -30,21 +28,16 @@ import { usePlatformAccess } from './hooks/usePlatformAccess';
 import { buildOwnerBottomNavigationItems, buildOwnerNavigationItems } from './components/ownerNavigationItems';
 import { OwnerManagementSection } from './components/OwnerManagementSection';
 import { OwnerDailyView } from './components/OwnerDailyView';
+import { OwnerReportsView } from './components/OwnerReportsView';
+import { OwnerModals } from './components/OwnerModals';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
 import {
-  AddClientModal,
-  AddValeModal,
-  AppointmentModal,
   AuthScreen,
   BarberDashboard,
   LoginScreen,
-  MonthlySummary,
   OwnerBarbershopOnboarding,
-  OwnerCommissions,
   ReportModal,
-  SettingsModal,
   TourOverlay,
-  SectionFallback,
   ViewFallback
 } from './components/lazyViews';
 import {
@@ -52,7 +45,6 @@ import {
   getOperationalBlockingMessage,
   getPublicBookingSlugFromPath,
   isOwnerOnboardingPath,
-  normalizeSettings
 } from './utils/appBootstrap';
 
 // Re-exportados para manter compatibilidade com os testes que importam do App.
@@ -533,80 +525,51 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
         )}
 
         {viewMode === 'monthly' && (
-          <>
-            <Tabs
-              label="Visão de relatórios"
-              items={[
-                { id: 'sales', label: 'Vendas' },
-                { id: 'commissions', label: 'Comissões' }
-              ]}
-              activeId={reportsView}
-              onChange={handlePanelNavigation}
-              className="mb-6"
-            />
-            <React.Suspense fallback={<SectionFallback />}>
-              {reportsView === 'commissions' ? (
-                <OwnerCommissions
-                  clients={clients}
-                  vales={operationalVales}
-                  valesAvailable={valesAvailable}
-                  commissionRate={settings.commissionRate}
-                  selectedMonth={selectedMonth}
-                  onMonthChange={setSelectedMonth}
-                  financialTimezone={financialTimezone}
-                  barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? 'local'}
-                  onBack={() => handlePanelNavigation('appointments')}
-                />
-              ) : (
-                <MonthlySummary clients={clients} vales={operationalVales} valesAvailable={valesAvailable} settings={settings} onBack={() => handleOwnerNavigation('appointments')} selectedMonth={selectedMonth} onMonthChange={setSelectedMonth} financialTimezone={financialTimezone} />
-              )}
-            </React.Suspense>
-          </>
+          <OwnerReportsView
+            reportsView={reportsView}
+            handlePanelNavigation={handlePanelNavigation}
+            handleOwnerNavigation={handleOwnerNavigation}
+            clients={clients}
+            settings={settings}
+            ownerBarbershop={ownerBarbershop}
+            authSession={authSession}
+            operationalVales={operationalVales}
+            valesAvailable={valesAvailable}
+            selectedMonth={selectedMonth}
+            setSelectedMonth={setSelectedMonth}
+            financialTimezone={financialTimezone}
+          />
         )}
       </DashboardShell>
 
-      <React.Suspense fallback={null}>
-        {isClientModalOpen && (
-          <AddClientModal isOpen={isClientModalOpen} onClose={() => setClientModalOpen(false)} settings={settings} onSave={handleSaveClient} initialData={editingClient} />
-        )}
-        {isValeModalOpen && valesAvailable && (
-          <AddValeModal isOpen={isValeModalOpen} onClose={() => setValeModalOpen(false)} onAdd={handleAddVale} settings={settings} remoteMode={!shouldUseLocalFallback} />
-        )}
-        {isSettingsModalOpen && (
-          <SettingsModal
-            isOpen={isSettingsModalOpen}
-            onClose={() => setSettingsModalOpen(false)}
-            settings={settings}
-            onSave={(nextSettings) => setSettings(normalizeSettings(
-              isSupabaseConfigured
-                ? { ...nextSettings, barbers: settings.barbers, services: settings.services }
-                : nextSettings
-            ))}
-            userProfile={userProfile}
-            clients={clients}
-            vales={operationalVales}
-            appointments={appointments}
-            manageCatalogRemotely={isSupabaseConfigured}
-            allowLocalBackupRestore={shouldUseLocalFallback}
-          />
-        )}
-        {isAppointmentModalOpen && (
-          <AppointmentModal
-            isOpen={isAppointmentModalOpen}
-            onClose={() => { setAppointmentModalOpen(false); setEditingAppointment(null); setAppointmentReadOnly(false); }}
-            onSave={handleSaveAppointment}
-            settings={settings}
-            selectedDate={selectedDate}
-            selectedBarber={shouldUseLocalFallback ? selectedScheduleBarber : ''}
-            selectedBarberId={shouldUseLocalFallback ? undefined : selectedScheduleBarber}
-            initialData={editingAppointment}
-            createId={generateId}
-            readOnly={isAppointmentReadOnly}
-            remoteOwner={!shouldUseLocalFallback}
-            operationalTimezone={ownerBarbershop?.operationalTimezone}
-          />
-        )}
-      </React.Suspense>
+      <OwnerModals
+        isClientModalOpen={isClientModalOpen}
+        setClientModalOpen={setClientModalOpen}
+        editingClient={editingClient}
+        isValeModalOpen={isValeModalOpen}
+        setValeModalOpen={setValeModalOpen}
+        isSettingsModalOpen={isSettingsModalOpen}
+        setSettingsModalOpen={setSettingsModalOpen}
+        isAppointmentModalOpen={isAppointmentModalOpen}
+        setAppointmentModalOpen={setAppointmentModalOpen}
+        editingAppointment={editingAppointment}
+        setEditingAppointment={setEditingAppointment}
+        isAppointmentReadOnly={isAppointmentReadOnly}
+        setAppointmentReadOnly={setAppointmentReadOnly}
+        operationalVales={operationalVales}
+        valesAvailable={valesAvailable}
+        handleSaveClient={handleSaveClient}
+        handleAddVale={handleAddVale}
+        appointments={appointments}
+        handleSaveAppointment={handleSaveAppointment}
+        setSettings={setSettings}
+        selectedDate={selectedDate}
+        settings={settings}
+        userProfile={userProfile}
+        clients={clients}
+        ownerBarbershop={ownerBarbershop}
+        selectedScheduleBarber={selectedScheduleBarber}
+      />
     </div>
   );
 };
