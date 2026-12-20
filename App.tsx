@@ -1,6 +1,5 @@
 
 import React from 'react';
-import { PublicBookingPage } from './components/PublicBookingPage';
 import { ToastContainer } from './components/Toast';
 import { useAppUiState } from './hooks/useAppUiState';
 import { useOwnerViewState } from './hooks/useOwnerViewState';
@@ -17,28 +16,23 @@ import { useOwnerNavigation } from './hooks/useOwnerNavigation';
 import { useDashboardIdentity } from './hooks/useDashboardIdentity';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import type { AuthSession } from './services/authRepository';
-import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
-import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
+import { AUTH_CALLBACK_PATH } from './components/AuthCallbackScreen';
+import { RESET_PASSWORD_PATH } from './components/ResetPasswordScreen';
 import { DashboardShell } from './components/DashboardShell';
-import { PlatformAdminPanel } from './components/PlatformAdminPanel';
-import { SupportPanel } from './components/SupportPanel';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
 import { useTenantSubscription } from './hooks/useTenantSubscription';
 import { usePlatformAccess } from './hooks/usePlatformAccess';
+import { useOwnerPanelNavigation } from './hooks/useOwnerPanelNavigation';
 import { buildOwnerBottomNavigationItems, buildOwnerNavigationItems } from './components/ownerNavigationItems';
 import { OwnerManagementSection } from './components/OwnerManagementSection';
 import { OwnerDailyView } from './components/OwnerDailyView';
 import { OwnerReportsView } from './components/OwnerReportsView';
 import { OwnerModals } from './components/OwnerModals';
+import { AppRouteScreens } from './components/AppRouteScreens';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
 import {
-  AuthScreen,
-  BarberDashboard,
-  LoginScreen,
-  OwnerBarbershopOnboarding,
   ReportModal,
   TourOverlay,
-  ViewFallback
 } from './components/lazyViews';
 import {
   getInternalAuthView,
@@ -172,36 +166,17 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     isPublicBookingRoute, isAuthCallbackRoute, isOnboardingRoute
   });
 
-  // Subvisões de apresentação do redesign (etapa 5): Hoje/Agenda dividem a
-  // seção de agendamentos e Vendas/Comissões dividem Relatórios. Sem rota
-  // nova: o hash continua sendo o das seções existentes.
-  const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda' | 'messages'>('agenda');
-  const [reportsView, setReportsView] = React.useState<'sales' | 'commissions'>('sales');
   // Acesso aos painéis da plataforma — hooks/usePlatformAccess.ts
   const { isSuperAdmin, isSupportStaff } = usePlatformAccess({
     userId: authSession?.userId,
     isAuthLoading,
     isPublicBookingRoute
   });
-  const handlePanelNavigation = (itemId: string) => {
-    if (itemId === 'platform-admin') { window.location.assign('/admin'); return; }
-    if (itemId === 'platform-support') { window.location.assign('/suporte'); return; }
-    if (itemId === 'today') { setOwnerHomeView('today'); handleOwnerNavigation('appointments'); return; }
-    if (itemId === 'appointments') { setOwnerHomeView('agenda'); handleOwnerNavigation('appointments'); return; }
-    if (itemId === 'messages') { setOwnerHomeView('messages'); handleOwnerNavigation('appointments'); return; }
-    if (itemId === 'sales') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
-    if (itemId === 'commissions') { setReportsView('commissions'); handleOwnerNavigation('reports'); return; }
-    if (itemId === 'reports') { setReportsView('sales'); handleOwnerNavigation('reports'); return; }
-    handleOwnerNavigation(itemId);
-  };
-  const activeSidebarItemId = viewMode === 'monthly'
-    ? (reportsView === 'commissions' ? 'commissions' : 'reports')
-    : activeTab === 'appointments'
-      ? (ownerHomeView === 'today' ? 'today' : ownerHomeView === 'messages' ? 'messages' : 'appointments')
-      : activeTab;
-  const activeBottomItemId = viewMode === 'monthly'
-    ? (reportsView === 'commissions' ? 'commissions' : 'sales')
-    : activeSidebarItemId;
+  // Navegação do painel e subvisões — hooks/useOwnerPanelNavigation.ts
+  const {
+    ownerHomeView, reportsView, handlePanelNavigation,
+    activeSidebarItemId, activeBottomItemId
+  } = useOwnerPanelNavigation({ viewMode, activeTab, handleOwnerNavigation });
 
   // Assinatura (E3): banner, bloqueio suave e limite de barbeiros.
   // Leitura indisponível = sem banner/bloqueio de tela (servidor manda).
@@ -264,138 +239,41 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const ownerNavigationItems = buildOwnerNavigationItems({ isSuperAdmin, isSupportStaff });
   const ownerBottomNavigationItems = buildOwnerBottomNavigationItems();
 
-  // Public Booking Route
   const operationalBlockingMessage = getOperationalBlockingMessage(isProductionWithoutSupabase);
-
-  if (operationalBlockingMessage) {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <div className="min-h-screen flex items-center justify-center px-4 text-foreground">
-          <div className="ui-surface max-w-xl p-8 text-center">
-            <p className="mb-3 text-xs font-bold uppercase tracking-widest text-red-300">Configuração indisponível</p>
-            <h1 className="mb-3 text-2xl font-bold text-foreground">Supabase obrigatório em produção</h1>
-            <p className="text-sm text-muted-foreground">{operationalBlockingMessage}</p>
-          </div>
-        </div>
-      </>
-    );
-  }
-
-  if (isPublicBookingRoute) {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <PublicBookingPage //
-          settings={settings}
-          appointments={appointments}
-          barbershopSlug={publicBookingSlug}
-          userProfile={userProfile}
-          onCreateAppointment={handleCreatePublicAppointment}
-        />
-      </>
-    );
-  }
-
-  if (isAuthCallbackRoute) {
-    return <AuthCallbackScreen loading={isAuthLoading} session={authSession} />;
-  }
-
-  if (isResetPasswordRoute) {
-    return <ResetPasswordScreen loading={isAuthLoading} session={authSession} />;
-  }
-
   const internalAuthView = getInternalAuthView(isAuthLoading, authSession, isSupabaseConfigured);
-
-  if (internalAuthView === 'loading') {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <div className="min-h-screen flex items-center justify-center text-muted-foreground">
-          Validando sessão...
-        </div>
-      </>
-    );
-  }
-
-  if (internalAuthView === 'auth') {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <React.Suspense fallback={<ViewFallback />}>
-          <AuthScreen
-            onSignIn={handleAuthSignIn}
-            onSignUp={handleAuthSignUp}
-            onRequestPasswordReset={handleRequestPasswordReset}
-            loading={isAuthLoading}
-            error={authError}
-          />
-        </React.Suspense>
-      </>
-    );
-  }
-
-  if (isAdminRoute && authSession) {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <PlatformAdminPanel />
-      </>
-    );
-  }
-
-  if (isSupportRoute && authSession) {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <SupportPanel />
-      </>
-    );
-  }
-
-  if (internalAuthView === 'owner-onboarding' && authSession?.role === 'owner') {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <React.Suspense fallback={<ViewFallback />}>
-          <OwnerBarbershopOnboarding
-            authSession={authSession}
-            onCreate={handleCreateOwnerBarbershop}
-            onComplete={handleCompleteOwnerBarbershopOnboarding}
-          />
-        </React.Suspense>
-      </>
-    );
-  }
-
-  if (internalAuthView === 'barber-dashboard' && authSession?.role === 'barber') {
-    return (
-      <>
-        <ToastContainer toasts={toasts} removeToast={removeToast} />
-        <React.Suspense fallback={<ViewFallback />}>
-          <BarberDashboard
-            remote={!shouldUseLocalFallback}
-            authSession={authSession}
-            appointments={appointments}
-            settings={settings}
-            onCreateAppointment={handleCreateBarberAppointment}
-            subscriptionAccess={subscriptionAccess}
-            addToast={addToast}
-            onSignOut={handleLogout}
-          />
-        </React.Suspense>
-      </>
-    );
-  }
-
-  // If not authenticated (local storage mode), show the local setup screen.
-  if (!userProfile) return (
-    <>
-      <ToastContainer toasts={toasts} removeToast={removeToast} />
-      <React.Suspense fallback={<ViewFallback />}>
-        <LoginScreen onLogin={handleLogin} />
-      </React.Suspense>
-    </>
+  const isRouteScreen = Boolean(operationalBlockingMessage) || isPublicBookingRoute
+    || isAuthCallbackRoute || isResetPasswordRoute
+    || (isAdminRoute && Boolean(authSession)) || (isSupportRoute && Boolean(authSession))
+    || internalAuthView !== 'owner-dashboard' || !userProfile;
+  if (isRouteScreen) return (
+    <AppRouteScreens
+      operationalBlockingMessage={operationalBlockingMessage}
+      isPublicBookingRoute={isPublicBookingRoute}
+      isAuthCallbackRoute={isAuthCallbackRoute}
+      isResetPasswordRoute={isResetPasswordRoute}
+      isAdminRoute={isAdminRoute}
+      isSupportRoute={isSupportRoute}
+      publicBookingSlug={publicBookingSlug}
+      settings={settings}
+      userProfile={userProfile}
+      authSession={authSession}
+      subscriptionAccess={subscriptionAccess}
+      toasts={toasts}
+      removeToast={removeToast}
+      addToast={addToast}
+      appointments={appointments}
+      handleCreatePublicAppointment={handleCreatePublicAppointment}
+      handleCreateBarberAppointment={handleCreateBarberAppointment}
+      isAuthLoading={isAuthLoading}
+      authError={authError}
+      handleLogin={handleLogin}
+      handleAuthSignIn={handleAuthSignIn}
+      handleAuthSignUp={handleAuthSignUp}
+      handleRequestPasswordReset={handleRequestPasswordReset}
+      handleLogout={handleLogout}
+      handleCreateOwnerBarbershop={handleCreateOwnerBarbershop}
+      handleCompleteOwnerBarbershopOnboarding={handleCompleteOwnerBarbershopOnboarding}
+    />
   );
 
   return (
