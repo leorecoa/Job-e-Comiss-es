@@ -73,7 +73,7 @@ describe('comissões por profissional a partir dos dados do cliente', () => {
     expect(html).toContain('Exportar CSV');
     expect(html).toContain('<tfoot>');
     expect(html).toContain('Total');
-    expect(html).toContain('não confirmam pagamento de repasse');
+    expect(html).toContain('pago e pendente vêm do registro de pagamento de comissão');
   });
 
   it('mostra estado vazio sem registros no período', () => {

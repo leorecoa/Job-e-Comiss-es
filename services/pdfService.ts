@@ -115,7 +115,7 @@ export const generateReportPDF = (
   doc.setFontSize(8);
   doc.setTextColor(colorGray);
   doc.setFont("helvetica", "normal");
-  doc.text("Comissões são valores calculados com base nos atendimentos registrados; este relatório não confirma pagamento de repasse.", 14, currentY);
+  doc.text("Comissões são valores calculados com base nos atendimentos registrados; pago e pendente constam no registro de pagamento de comissão.", 14, currentY);
 
   currentY += 8;
 

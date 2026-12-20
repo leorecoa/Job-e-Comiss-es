@@ -213,7 +213,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
    </div>
 
     <div className="mb-6 rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-100">
-      Os valores de comissão são calculados a partir dos atendimentos registrados. Este painel não confirma pagamento de repasse.
+      Os valores de comissão são calculados a partir dos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões.
     </div>
 
     {/* Lists */}

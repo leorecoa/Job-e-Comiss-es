@@ -1,4 +1,8 @@
-import type { Client, Vale } from '../types';
+import type { Client, CommissionPayment, Vale } from '../types';
+import {
+  COMMISSION_PAYMENT_METHOD_LABELS,
+  summarizeCommissionPayments
+} from './commissionPayments';
 import { neutralizeCsvFormula } from '../utils';
 import { buildCommissionsSummary, type CommissionsSummary } from './commissions';
 import { financialMonthKey } from './financialTimezone';
@@ -8,8 +12,8 @@ import type { MonthClosing } from '../services/automationRepository';
  * Fechamento mensal por barbeiro.
  *
  * Fecha o mês com um retrato íntegro dos valores para conferência.
- * Mês fechado não significa comissão paga: o pagamento ao profissional
- * ainda não é registrado pelo sistema. O retrato é
+ * Mês fechado não significa comissão paga: o pagamento efetivo é
+ * registrado à parte, por profissional e período. O retrato é
  * gravado no fechamento (banco com a migração 050, aparelho sem ela) e a
  * reabertura fica registrada — no banco, também na trilha de auditoria.
  */
@@ -23,6 +27,8 @@ export interface MonthClosingSnapshot {
     commission: number;
     vales: number;
     balance: number;
+    paid: number;
+    pending: number;
   }>;
   totals: {
     services: number;
@@ -30,7 +36,17 @@ export interface MonthClosingSnapshot {
     commission: number;
     vales: number;
     balance: number;
+    paid: number;
+    pending: number;
   };
+  paymentsHistory: Array<{
+    barberName: string;
+    amountPaid: number;
+    paymentMethod: string;
+    paidAt: string;
+    status: 'paid' | 'reversed';
+    note: string | null;
+  }>;
   valesHistory: Array<{
     barberName: string;
     value: number;
@@ -43,24 +59,43 @@ export const buildMonthClosingSnapshot = (
   summary: CommissionsSummary,
   vales: Vale[],
   periodMonth: string,
-  financialTimezone?: string
-): MonthClosingSnapshot => ({
-  periodMonth,
-  rows: summary.rows.map((row) => ({
+  financialTimezone?: string,
+  payments: CommissionPayment[] = []
+): MonthClosingSnapshot => {
+  const paymentSummaries = summarizeCommissionPayments(summary.rows, payments);
+  const rows = summary.rows.map((row) => ({
     professional: row.professional,
     services: row.services,
     base: row.base,
     commission: row.commission,
     vales: row.vales,
-    balance: row.balance
-  })),
+    balance: row.balance,
+    paid: paymentSummaries.get(row.id)?.paid ?? 0,
+    pending: paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0)
+  }));
+  return {
+  periodMonth,
+  rows,
   totals: {
     services: summary.totals.services,
     base: summary.totals.base,
     commission: summary.totals.commission,
     vales: summary.totals.vales,
-    balance: summary.totals.balance
+    balance: summary.totals.balance,
+    paid: rows.reduce((sum, row) => sum + row.paid, 0),
+    pending: rows.reduce((sum, row) => sum + row.pending, 0)
   },
+  paymentsHistory: payments
+    .slice()
+    .sort((a, b) => a.paidAt.localeCompare(b.paidAt))
+    .map((payment) => ({
+      barberName: payment.barberName,
+      amountPaid: payment.amountPaid,
+      paymentMethod: COMMISSION_PAYMENT_METHOD_LABELS[payment.paymentMethod],
+      paidAt: payment.paidAt,
+      status: payment.status,
+      note: payment.note ?? null
+    })),
   valesHistory: vales
     .filter((vale) => vale.timestamp && financialMonthKey(vale.timestamp, financialTimezone) === periodMonth)
     .sort((a, b) => a.timestamp - b.timestamp)
@@ -70,7 +105,8 @@ export const buildMonthClosingSnapshot = (
       description: vale.description,
       timestamp: vale.timestamp
     }))
-});
+  };
+};
 
 export const findMonthClosing = (
   closings: MonthClosing[],
@@ -144,16 +180,26 @@ export const buildMonthClosingCsv = (
   const lines: string[] = [
     ['Fechamento mensal', periodLabel].map(csvCell).join(';'),
     ['Observação', options.valesAvailable
-      ? 'Vales registrados descontados do saldo. Fechar o mês não confirma pagamento de comissão.'
-      : 'Vales ainda não ativados neste ambiente: o saldo não desconta adiantamentos. Fechar o mês não confirma pagamento de comissão.'].map(csvCell).join(';'),
-    ['Profissional', 'Atendimentos', 'Base (R$)', 'Comissão (R$)', 'Vales (R$)', 'Saldo (R$)'].map(csvCell).join(';'),
+      ? 'Vales registrados descontados do saldo. Fechar o mês confere os valores; pago e pendente vêm do registro de pagamento de comissão.'
+      : 'Vales ainda não ativados neste ambiente: o saldo não desconta adiantamentos. Fechar o mês confere os valores; pago e pendente vêm do registro de pagamento de comissão.'].map(csvCell).join(';'),
+    ['Profissional', 'Atendimentos', 'Base (R$)', 'Comissão (R$)', 'Vales (R$)', 'Saldo (R$)', 'Pago (R$)', 'Pendente (R$)'].map(csvCell).join(';'),
     ...snapshot.rows.map((row) => [
       row.professional, row.services, csvNumber(row.base),
-      csvNumber(row.commission), csvNumber(row.vales), csvNumber(row.balance)
+      csvNumber(row.commission), csvNumber(row.vales), csvNumber(row.balance),
+      csvNumber(row.paid), csvNumber(row.pending)
     ].map(csvCell).join(';')),
     ['Total', snapshot.totals.services, csvNumber(snapshot.totals.base),
       csvNumber(snapshot.totals.commission), csvNumber(snapshot.totals.vales),
-      csvNumber(snapshot.totals.balance)].map(csvCell).join(';'),
+      csvNumber(snapshot.totals.balance), csvNumber(snapshot.totals.paid),
+      csvNumber(snapshot.totals.pending)].map(csvCell).join(';'),
+    '',
+    ['Histórico de pagamentos de comissão do período'].map(csvCell).join(';'),
+    ['Data', 'Profissional', 'Valor pago (R$)', 'Forma', 'Situação', 'Observação'].map(csvCell).join(';'),
+    ...snapshot.paymentsHistory.map((payment) => [
+      new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(payment.paidAt)),
+      payment.barberName, csvNumber(payment.amountPaid), payment.paymentMethod,
+      payment.status === 'paid' ? 'Pago' : 'Estornado', payment.note ?? ''
+    ].map(csvCell).join(';')),
     '',
     ['Histórico de vales do mês'].map(csvCell).join(';'),
     ['Data', 'Profissional', 'Valor (R$)', 'Descrição'].map(csvCell).join(';'),

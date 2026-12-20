@@ -203,7 +203,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
       <div className="ui-owner-info rounded-2xl p-4 text-sm">
         <p className="font-bold text-foreground">Nota sobre comissões</p>
         <p className="mt-1">
-          Os valores de comissão representam o cálculo com base nos atendimentos registrados. Este painel não controla pagamento de repasse.
+          Os valores de comissão representam o cálculo com base nos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões, separado do fechamento.
           {valesAvailable
             ? ' Os vales registrados são descontados dos saldos.'
             : ' Vales ainda não foram ativados neste ambiente, portanto os saldos não descontam adiantamentos feitos ao profissional.'}

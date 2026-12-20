@@ -1,4 +1,5 @@
-import type { Client, Vale } from '../types';
+import type { Client, CommissionPayment, Vale } from '../types';
+import { summarizeCommissionPayments } from './commissionPayments';
 import { calculateClientCommission, getFinancialBarberKey, neutralizeCsvFormula } from '../utils';
 import { financialMonthKey } from './financialTimezone';
 
@@ -100,8 +101,13 @@ const csvCell = (value: string | number): string => {
 
 const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 
-export const buildCommissionsCsv = (summary: CommissionsSummary, periodLabel: string): string => {
-  const header = ['Período', 'Profissional', 'Atendimentos', 'Base (R$)', 'Percentual efetivo (%)', 'Comissão calculada (R$)', 'Vales (R$)', 'Saldo estimado (R$)'];
+export const buildCommissionsCsv = (
+  summary: CommissionsSummary,
+  periodLabel: string,
+  payments: CommissionPayment[] = []
+): string => {
+  const paymentSummaries = summarizeCommissionPayments(summary.rows, payments);
+  const header = ['Período', 'Profissional', 'Atendimentos', 'Base (R$)', 'Percentual efetivo (%)', 'Comissão calculada (R$)', 'Vales (R$)', 'Saldo (R$)', 'Pago (R$)', 'Pendente (R$)'];
   const lines = summary.rows.map((row) => [
     periodLabel,
     row.professional,
@@ -110,8 +116,16 @@ export const buildCommissionsCsv = (summary: CommissionsSummary, periodLabel: st
     row.effectiveRate === null ? '' : csvNumber(row.effectiveRate),
     csvNumber(row.commission),
     csvNumber(row.vales),
-    csvNumber(row.balance)
+    csvNumber(row.balance),
+    csvNumber(paymentSummaries.get(row.id)?.paid ?? 0),
+    csvNumber(paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0))
   ].map(csvCell).join(';'));
+  const totalPaid = summary.rows.reduce(
+    (sum, row) => sum + (paymentSummaries.get(row.id)?.paid ?? 0), 0
+  );
+  const totalPending = summary.rows.reduce(
+    (sum, row) => sum + (paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0)), 0
+  );
   const total = [
     periodLabel,
     'Total',
@@ -120,13 +134,20 @@ export const buildCommissionsCsv = (summary: CommissionsSummary, periodLabel: st
     summary.totals.effectiveRate === null ? '' : csvNumber(summary.totals.effectiveRate),
     csvNumber(summary.totals.commission),
     csvNumber(summary.totals.vales),
-    csvNumber(summary.totals.balance)
+    csvNumber(summary.totals.balance),
+    csvNumber(totalPaid),
+    csvNumber(totalPending)
   ].map(csvCell).join(';');
   return `\uFEFF${[header.map(csvCell).join(';'), ...lines, total].join('\n')}\n`;
 };
 
-export const downloadCommissionsCsv = (summary: CommissionsSummary, periodMonth: string, periodLabel: string): void => {
-  const blob = new Blob([buildCommissionsCsv(summary, periodLabel)], { type: 'text/csv;charset=utf-8;' });
+export const downloadCommissionsCsv = (
+  summary: CommissionsSummary,
+  periodMonth: string,
+  periodLabel: string,
+  payments: CommissionPayment[] = []
+): void => {
+  const blob = new Blob([buildCommissionsCsv(summary, periodLabel, payments)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);

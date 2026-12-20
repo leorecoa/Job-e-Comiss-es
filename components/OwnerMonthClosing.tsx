@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Lock, LockOpen } from 'lucide-react';
-import type { Client, Vale } from '../types';
+import type { Client, CommissionPayment, Vale } from '../types';
 import { formatCurrency } from '../utils';
 import type { CommissionsSummary } from '../utils/commissions';
 import {
@@ -18,6 +18,9 @@ import {
   type MonthClosing
 } from '../services/automationRepository';
 import { Badge, Button, InlineNotice, Surface } from './ui';
+import { OwnerCommissionPayments } from './OwnerCommissionPayments';
+import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
+import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
 
 interface OwnerMonthClosingProps {
   barbershopId: string;
@@ -29,6 +32,12 @@ interface OwnerMonthClosingProps {
   periodLabel: string;
   summary: CommissionsSummary;
   financialTimezone?: string;
+  payments?: CommissionPayment[];
+  paymentsStatus?: CommissionPaymentsStatus;
+  onRegisterPayment?: (
+    input: Omit<CreateCommissionPaymentInput, 'idempotencyKey'>
+  ) => Promise<CommissionPayment>;
+  onReversePayment?: (paymentId: string, reason?: string) => Promise<CommissionPayment>;
 }
 
 const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR', {
@@ -38,8 +47,9 @@ const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR',
 /**
  * Fechamento mensal: grava o retrato dos valores por profissional para
  * conferência e exporta em CSV. Fechar o mês não registra pagamento de
- * comissão; o pagamento ao profissional ainda não é controlado pelo sistema.
- * Reabrir é possível e fica registrado (no banco, na auditoria).
+ * comissão; o pagamento efetivo é registrado no painel próprio, abaixo,
+ * separado da conferência. Reabrir é possível e fica registrado (no
+ * banco, na auditoria).
  */
 export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   barbershopId,
@@ -50,7 +60,11 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   selectedMonth,
   periodLabel,
   summary,
-  financialTimezone
+  financialTimezone,
+  payments = [],
+  paymentsStatus = 'unavailable',
+  onRegisterPayment,
+  onReversePayment
 }) => {
   const [closings, setClosings] = useState<MonthClosing[]>([]);
   const [source, setSource] = useState<AutomationSource>('local');
@@ -68,8 +82,8 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   }, [barbershopId]);
 
   const snapshot = useMemo(
-    () => buildMonthClosingSnapshot(summary, vales, selectedMonth, financialTimezone),
-    [summary, vales, selectedMonth, financialTimezone]
+    () => buildMonthClosingSnapshot(summary, vales, selectedMonth, financialTimezone, payments),
+    [summary, vales, selectedMonth, financialTimezone, payments]
   );
   const history = useMemo(
     () => buildCommissionHistory(clients, vales, commissionRate, closings, financialTimezone),
@@ -121,8 +135,8 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         {valesAvailable
           ? 'Os vales registrados no mês são descontados deste saldo. '
           : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente, portanto este saldo não os desconta. '}
-        Fechar o mês registra a conferência dos valores e não
-        confirma pagamento de comissão.
+        Fechar o mês registra a conferência dos valores; o pagamento
+        efetivo é registrado separadamente, no painel de pagamento abaixo.
       </p>
 
       {source === 'local' && (
@@ -163,6 +177,18 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
         </Button>
       </div>
+
+      {onRegisterPayment && onReversePayment && (
+        <OwnerCommissionPayments
+          rows={summary.rows}
+          payments={payments}
+          status={paymentsStatus}
+          periodMonth={selectedMonth}
+          periodLabel={periodLabel}
+          onRegister={onRegisterPayment}
+          onReverse={onReversePayment}
+        />
+      )}
 
       {snapshot.valesHistory.length > 0 && (
         <div>
