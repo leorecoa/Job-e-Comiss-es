@@ -94,9 +94,8 @@ test.describe('commercial card with real React lifecycle', () => {
       trialStartedAt: '2026-12-19T00:00:00Z', trialEndsAt: '2027-01-02T00:00:00Z' });
     await has('Em período de teste');
     await render({ active: true, userId: 'owner', barbershopId: 'tenant', refreshKey: 'canceled' } as any);
-    await page.waitForFunction(() => (window as any).requests.length > 2);
-    const last = await page.evaluate(() => (window as any).requests.length - 1);
-    await settle(last, { ...row, status: 'canceled', planCode: 'essencial',
+    await page.waitForFunction(() => (window as any).requests.length === 4);
+    await settle(3, { ...row, status: 'canceled', planCode: 'essencial',
       trialStartedAt: '2026-12-19T00:00:00Z', trialEndsAt: '2027-01-02T00:00:00Z' });
     await has('Cancelado');
     const text = await page.locator('body').innerText();
