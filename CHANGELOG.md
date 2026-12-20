@@ -6,6 +6,10 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ## [Não lançado]
 
+### Fixed
+
+- Cartão de estado comercial na tela de planos passa a recarregar quando o estado da assinatura muda (assinatura, pagamento ou cancelamento) e, com a assinatura cancelada, exibe "Cancelado" sem as datas do período de teste.
+
 ### Added
 
 - Migração 051 (vales persistidos, `barber_advances`) aplicada em produção em 2026-12-19, com backup prévio, verificação retornando só `true` e histórico em 51 migrações (sequência completa 001–051 aplicada; não reaplicar). Vales ativos com desconto no saldo do profissional; conferência no app (lançamento de teste, desconto e estorno) pendente.

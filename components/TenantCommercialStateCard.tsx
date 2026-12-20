@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getTenantCommercialState, type TenantCommercialState, type TenantCommercialStatus } from '../services/tenantCommercialRepository';
 import { Badge, Button, InlineNotice, Surface } from './ui';
 
-type Props = { active: boolean; userId: string; barbershopId: string };
+type Props = { active: boolean; userId: string; barbershopId: string; refreshKey?: string };
 type State = { kind: 'idle' | 'loading' | 'error' } | { kind: 'success'; data: TenantCommercialState };
 const labels: Record<TenantCommercialStatus, string> = {
   unassigned: 'Não atribuído', pending: 'Pendente', trialing: 'Em período de teste',
@@ -47,14 +47,14 @@ function ActiveCommercialCard() {
       <Badge>{labels[state.data.status]}</Badge>
       {state.data.status === 'unassigned' && <p>Nenhuma assinatura comercial atribuída.</p>}
       {state.data.planCode !== null && <p>Código do plano: {state.data.planCode}</p>}
-      {(Object.keys(dates) as Array<keyof typeof dates>).map(field => state.data[field] !== null
+      {state.data.status !== 'canceled' && (Object.keys(dates) as Array<keyof typeof dates>).map(field => state.data[field] !== null
         ? <p key={field}>{dates[field]}: {formatDate(state.data[field])}</p> : null)}
     </div>}
   </Surface>;
 }
 
-export function TenantCommercialStateCard({ active, userId, barbershopId }: Props) {
+export function TenantCommercialStateCard({ active, userId, barbershopId, refreshKey = '' }: Props) {
   // Remount only this informational card; never retain data across identity/activation changes.
   if (!active || !userId.trim() || !barbershopId.trim()) return null;
-  return <ActiveCommercialCard key={JSON.stringify([userId, barbershopId])} />;
+  return <ActiveCommercialCard key={JSON.stringify([userId, barbershopId, refreshKey])} />;
 }

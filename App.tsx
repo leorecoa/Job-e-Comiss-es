@@ -529,7 +529,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
                       onSubscriptionChange={refreshSubscription} />
                     <div className="mt-6">
                       <TenantCommercialStateCard active={activeOwnerSection === 'management'}
-                        userId={authSession.userId} barbershopId={authSession.barbershopId} />
+                        userId={authSession.userId} barbershopId={authSession.barbershopId}
+                        refreshKey={subscriptionAccess?.effectiveStatus ?? ''} />
                     </div>
                   </>
                 ) : undefined}

@@ -25,7 +25,7 @@ test.beforeAll(async () => {
         window.requests=[]; const root=createRoot(document.getElementById('root'));
         window.renderWorkspace=({isSupabaseConfigured=true,shouldUseLocalFallback=false,isAuthLoading=false,
           authSession={role:'owner',userId:'owner',barbershopId:'tenant'},activeOwnerSection='management',
-          ownerCatalogBarbers=[],refreshSubscription=()=>{}}={})=>root.render(
+          ownerCatalogBarbers=[],refreshSubscription=()=>{},subscriptionAccess=null}={})=>root.render(
           <SettingsWorkspace ${slot} publicPresence={<button onClick={()=>window.operationalClicks++}>Operational action</button>}
             readiness={<p>Readiness</p>} team={<p>Team</p>} catalog={<p>Catalog</p>}
             activeSection="#management-team" onNavigate={()=>{}} />);
