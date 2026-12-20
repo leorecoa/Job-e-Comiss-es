@@ -7,6 +7,7 @@ describe('owner workspace contrast regression', () => {
   it('keeps all administrative surfaces off legacy dark presentation classes', () => {
     const administrativeFiles = [
       '../../App.tsx',
+      '../../components/OwnerDailyView.tsx',
       '../../components/AddClientModal.tsx',
       '../../components/AddValeModal.tsx',
       '../../components/AppointmentModal.tsx',
@@ -40,7 +41,7 @@ describe('owner workspace contrast regression', () => {
   });
 
   it('uses semantic light controls for the owner agenda filters', () => {
-    const source = readSource('../../App.tsx');
+    const source = readSource('../../components/OwnerDailyView.tsx');
 
     expect(source).toContain('ui-owner-date-control');
     expect(source).toContain('ui-owner-date-input');
