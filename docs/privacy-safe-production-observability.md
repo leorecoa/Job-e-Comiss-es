@@ -25,6 +25,7 @@ In Vercel project settings, open **Environment Variables** and enable **Automati
 - Correlation IDs are random per error and are not tied to user identity.
 - Expected public booking outcomes are not reported as exceptions.
 - Expected authentication outcomes are not reported as exceptions: invalid credentials, pending confirmation, input validation and attempt rate limits are handled in the interface. Authentication server failures (5xx) and network failures are still reported.
+- In-app browser navigation-logger noise is dropped before transmission: an event whose entire stack comes from the injected `iabjs://navigation_performance_logger` script is environment noise, not an application defect. If any frame belongs to the application, the event is still reported.
 
 Review Sentry project retention before enabling Production. Keep the minimum retention needed for incident response and periodically audit sampled events against this privacy contract.
 

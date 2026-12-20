@@ -30,6 +30,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Monitoramento passa a descartar, antes do envio, o ruído do script de medição de navegação injetado pelo navegador interno de aplicativos sociais (`iabjs://navigation_performance_logger`): evento cuja pilha inteira vem desse script não é defeito da aplicação. Erro com qualquer frame da aplicação continua sendo reportado.
 - Webhook do Asaas passa a aceitar o formato real do identificador de evento (`evt_<hash>&<sequência>`), normalizando o separador ao persistir para preservar a idempotência. Antes, a validação rejeitava esses eventos com `400`, o que interrompia a fila de entregas do Asaas após falhas consecutivas. Eventos autenticados sem processamento continuam respondendo `200` sem efeito colateral; token ausente ou inválido continua `401`.
 - Falha de carregamento inicial ou de módulo passa a recarregar a página uma única vez e, persistindo a falha, exibe tela de erro com botão "Tentar novamente", sem recarregamentos repetidos. Selo de prévia da tela de acesso e espaçamento do link de recuperação de senha ajustados para leitura.
 - Cartão de estado comercial na tela de planos passa a recarregar quando o estado da assinatura muda (assinatura, pagamento ou cancelamento) e, com a assinatura cancelada, exibe "Cancelado" sem as datas do período de teste.
