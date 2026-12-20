@@ -142,6 +142,32 @@ export interface Vale {
 
 export type ValeFormData = Omit<Vale, 'id' | 'timestamp' | 'barbershopId' | 'status'>;
 
+export type CommissionPaymentMethod = 'pix' | 'cash' | 'bank_transfer' | 'card' | 'other';
+
+/**
+ * Pagamento efetivo de comissão de um profissional num período,
+ * separado do fechamento mensal de conferência. Os valores de comissão,
+ * vales e saldo são o retrato no momento do registro.
+ */
+export interface CommissionPayment {
+  id: string;
+  barberId: string;
+  barbershopId?: string;
+  barberName: string;
+  periodMonth: string;
+  commissionAmount: number;
+  advancesAmount: number;
+  balanceAmount: number;
+  amountPaid: number;
+  paymentMethod: CommissionPaymentMethod;
+  paidAt: string;
+  note?: string | null;
+  status: 'paid' | 'reversed';
+  createdBy?: string;
+  reversedAt?: string | null;
+  reversalReason?: string | null;
+}
+
 export interface DailyHistory {
   id: string;
   date: number;

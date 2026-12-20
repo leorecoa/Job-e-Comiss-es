@@ -1,0 +1,197 @@
+import { describe, expect, it, vi } from 'vitest';
+import {
+  createCommissionPayment,
+  listCommissionPayments,
+  mapCommissionPaymentRow,
+  reverseCommissionPayment,
+  type CommissionPaymentClient,
+  type CommissionPaymentRow
+} from '../../services/commissionPaymentRepository';
+import { summarizeCommissionPayments } from '../../utils/commissionPayments';
+import type { CommissionRow } from '../../utils/commissions';
+
+const row: CommissionPaymentRow = {
+  id: 'payment-1',
+  barbershop_id: 'shop-1',
+  barber_id: 'barber-1',
+  barber_name: 'Leo Barber',
+  period_month: '2026-12',
+  commission_amount: '500.00',
+  advances_amount: '100.00',
+  balance_amount: '400.00',
+  amount_paid: '250.00',
+  payment_method: 'pix',
+  paid_at: '2027-01-05T15:00:00.000Z',
+  note: 'Primeira parte',
+  status: 'paid',
+  created_by: 'owner-1',
+  reversed_at: null,
+  reversal_reason: null
+};
+
+const fakeClient = (overrides: Partial<CommissionPaymentClient> = {}): CommissionPaymentClient => ({
+  from: vi.fn(() => ({
+    select: vi.fn(() => ({
+      eq: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          order: vi.fn(() => ({
+            limit: vi.fn(async () => ({ data: [row], error: null }))
+          }))
+        }))
+      }))
+    }))
+  })),
+  rpc: vi.fn(async () => ({ data: [row], error: null })),
+  ...overrides
+});
+
+const input = {
+  barberId: 'barber-1',
+  periodMonth: '2026-12',
+  amountPaid: 250,
+  paymentMethod: 'pix' as const,
+  paidAt: '2027-01-05T15:00:00.000Z',
+  note: 'Primeira parte',
+  commissionAmount: 500,
+  advancesAmount: 100,
+  balanceAmount: 400,
+  idempotencyKey: 'chave-unica-1'
+};
+
+describe('repositório de pagamentos de comissão', () => {
+  it('mapeia a linha do banco com valores, forma e responsável', () => {
+    expect(mapCommissionPaymentRow(row)).toMatchObject({
+      id: 'payment-1',
+      barberId: 'barber-1',
+      periodMonth: '2026-12',
+      commissionAmount: 500,
+      advancesAmount: 100,
+      balanceAmount: 400,
+      amountPaid: 250,
+      paymentMethod: 'pix',
+      status: 'paid',
+      createdBy: 'owner-1'
+    });
+  });
+
+  it('lista pagamentos da barbearia e do período informados', async () => {
+    const client = fakeClient();
+    const result = await listCommissionPayments('shop-1', '2026-12', client);
+    expect(result.available).toBe(true);
+    expect(result.payments).toHaveLength(1);
+    expect(client.from).toHaveBeenCalledWith('commission_payments');
+  });
+
+  it('sem a tabela no ambiente, sinaliza indisponível sem inventar pagamentos', async () => {
+    const client = fakeClient({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              order: vi.fn(() => ({
+                limit: vi.fn(async () => ({
+                  data: null,
+                  error: { message: 'relation "public.commission_payments" does not exist' }
+                }))
+              }))
+            }))
+          }))
+        }))
+      }))
+    });
+    await expect(listCommissionPayments('shop-1', '2026-12', client))
+      .resolves.toEqual({ payments: [], available: false });
+  });
+
+  it('registra pela função dedicada com retrato dos valores e idempotência', async () => {
+    const client = fakeClient();
+    const payment = await createCommissionPayment(input, client);
+    expect(payment.amountPaid).toBe(250);
+    expect(client.rpc).toHaveBeenCalledWith('create_commission_payment', {
+      p_barber_id: 'barber-1',
+      p_period_month: '2026-12',
+      p_amount_paid: 250,
+      p_payment_method: 'pix',
+      p_paid_at: '2027-01-05T15:00:00.000Z',
+      p_note: 'Primeira parte',
+      p_commission_amount: 500,
+      p_advances_amount: 100,
+      p_balance_amount: 400,
+      p_idempotency_key: 'chave-unica-1'
+    });
+  });
+
+  it('pagamento acima do saldo falha sem sucesso falso', async () => {
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { message: 'COMMISSION_PAYMENT_EXCEEDS_BALANCE' }
+      }))
+    });
+    await expect(createCommissionPayment(input, client))
+      .rejects.toThrow('já foi pago até o saldo');
+  });
+
+  it('falha remota genérica também não apresenta sucesso', async () => {
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({ data: null, error: { message: 'network failure' } }))
+    });
+    await expect(createCommissionPayment(input, client))
+      .rejects.toThrow('Nada foi gravado');
+  });
+
+  it('estorna pela função dedicada preservando o registro', async () => {
+    const reversed = { ...row, status: 'reversed' as const, reversed_at: '2027-01-06T15:00:00.000Z' };
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({ data: [reversed], error: null }))
+    });
+    const payment = await reverseCommissionPayment('payment-1', 'Valor lançado errado', client);
+    expect(payment.status).toBe('reversed');
+    expect(client.rpc).toHaveBeenCalledWith('reverse_commission_payment', {
+      p_payment_id: 'payment-1',
+      p_reason: 'Valor lançado errado'
+    });
+  });
+});
+
+describe('resumo pago × pendente', () => {
+  const commissionRow: CommissionRow = {
+    id: 'id:barber-1',
+    period: '2026-12',
+    professional: 'Leo Barber',
+    services: 10,
+    base: 1000,
+    effectiveRate: 50,
+    commission: 500,
+    vales: 100,
+    balance: 400
+  };
+
+  it('pagamento parcial deixa pendente e estornado sai da soma', () => {
+    const payments = [
+      mapCommissionPaymentRow(row),
+      mapCommissionPaymentRow({ ...row, id: 'payment-2', amount_paid: '150.00', status: 'reversed' })
+    ];
+    const summary = summarizeCommissionPayments([commissionRow], payments).get('id:barber-1');
+    expect(summary).toMatchObject({ paid: 250, pending: 150, overpaid: 0, status: 'partial' });
+  });
+
+  it('soma completa marca pago e excedente aparece para conferência', () => {
+    const payments = [
+      mapCommissionPaymentRow({ ...row, amount_paid: '400.00' })
+    ];
+    expect(summarizeCommissionPayments([commissionRow], payments).get('id:barber-1'))
+      .toMatchObject({ paid: 400, pending: 0, status: 'paid' });
+
+    const reduced = { ...commissionRow, balance: 300 };
+    expect(summarizeCommissionPayments([reduced], payments).get('id:barber-1'))
+      .toMatchObject({ paid: 400, pending: 0, overpaid: 100 });
+  });
+
+  it('profissional sem identificador não recebe pagamento de outro', () => {
+    const named = { ...commissionRow, id: 'name:Leo Barber' };
+    const summary = summarizeCommissionPayments([named], [mapCommissionPaymentRow(row)])
+      .get('name:Leo Barber');
+    expect(summary).toMatchObject({ paid: 0, pending: 400, status: 'unpaid' });
+  });
+});

@@ -26,7 +26,7 @@ O **Job & Comissões** nasceu como ferramenta de controle interno de uma barbear
 | Cobrança | Assinatura recorrente via Asaas, com planos, trial e bloqueio suave |
 | Operação da plataforma | Super Admin (`/admin`) e suporte (`/suporte`), com papéis separados e auditoria |
 
-Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–051 estão aplicadas em produção (a 051, dos vales, aplicada em 2026-12-19 com backup prévio), com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) são persistidos no banco com isolamento por barbearia, estorno auditado e desconto no saldo do profissional. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**, cujo registro ainda não existe; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
+Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativação em produção após o teste completo de assinatura). As migrações 001–051 estão aplicadas em produção (a 051, dos vales, aplicada em 2026-12-19 com backup prévio), com Super Admin, suporte, convite por e-mail, fila de mensagens assistidas e fechamento mensal no ar. Os vales (adiantamentos) são persistidos no banco com isolamento por barbearia, estorno auditado e desconto no saldo do profissional. Limites atuais, explícitos na interface: **fechar o mês registra a conferência dos valores e não confirma pagamento de comissão**; o registro de pagamento efetivo por profissional e período está implementado no código com a migração 052 no repositório, cuja aplicação em produção é manual e pendente (com backup prévio), e até lá a interface sinaliza o recurso como não ativado no ambiente; e o painel administrativo exibe **MRR contratado**, que não é receita recebida nem lucro. A evolução para SaaS comercial em escala ainda depende de itens do [roadmap](#roadmap).
 
 ## Funcionalidades
 
@@ -36,7 +36,7 @@ Estado atual: piloto controlado pronto e cobrança implementada em sandbox (ativ
 - **Agenda:** visão do dia e faixa da semana, status de agendamento e criação manual.
 - **Clientes:** busca sem acento, última visita, total gasto e histórico.
 - **Vendas e comissões:** faturamento bruto, comissão calculada, vales persistidos por profissional com desconto no saldo estimado e relatórios com exportação.
-- **Fechamento mensal:** retrato dos valores por barbeiro para conferência; não registra nem confirma o pagamento da comissão.
+- **Fechamento mensal e pagamento de comissão:** retrato dos valores por barbeiro para conferência, separado do registro de pagamento efetivo (valor pago, data, forma, responsável, pagamento parcial com teto no saldo e estorno auditado, migração 052; aplicação em produção manual e pendente).
 - **Mensagens assistidas:** fila de mensagens prontas (confirmação, lembrete e retorno) abertas no WhatsApp via `wa.me` — o dono revisa e envia com um clique, sem custo de API e sem envio automático.
 - **Gestão:** catálogo de serviços e barbeiros, horários de funcionamento, branding público, convite de barbeiro com aceite explícito (por e-mail via Resend, com link manual como alternativa) e tela de plano da assinatura.
 - Onboarding guiado para criar a barbearia e checklist de prontidão do agendamento público.
@@ -227,7 +227,7 @@ Próximos passos, em ordem de impacto:
 
 1. Concluir a liberação em produção: concessão do Super Admin, Redirect URLs de redefinição de senha e conferência das telas, seguindo o [checklist de produção](./docs/checklist-producao.md).
 2. Conferir os vales persistidos no app: lançar um vale de teste, ver o desconto no saldo e estornar.
-3. Registrar o pagamento de comissão separado do fechamento mensal (valor pago, data, método e responsável).
+3. Aplicar a migração 052 em produção (backup prévio e autorização explícita) e conferir o registro de pagamento de comissão no app: registrar, ver pago × pendente e estornar.
 4. Concluir o teste da cobrança no Asaas sandbox (assinar, pagar e cancelar em barbearia de teste), com livro de cobranças e reconciliação, e só depois ativar a cobrança em produção.
 5. Validar o piloto controlado com uma barbearia real no uso diário.
 6. Criar o projeto Supabase de staging para ativar o `test:db` de verdade na CI e rotina de backup.
