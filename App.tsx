@@ -24,38 +24,33 @@ import { useOwnerNavigation } from './hooks/useOwnerNavigation';
 import { useDashboardIdentity } from './hooks/useDashboardIdentity';
 import { isProductionWithoutSupabase, isSupabaseConfigured, shouldUseLocalFallback } from './lib/supabase';
 import type { AuthSession } from './services/authRepository';
-import { 
-  Users, 
-  DollarSign, 
-  Settings, 
-  MinusCircle, 
-  TrendingUp, 
-  Download, 
+import {
+  Users,
+  DollarSign,
+  Settings,
+  MinusCircle,
+  TrendingUp,
+  Download,
   Calendar,
   BarChart3,
   ChevronLeft,
   ChevronRight,
   Filter,
   FileText,
-  Percent,
-  Sun,
-  ShieldCheck,
-  LifeBuoy,
-  MessageCircle,
 } from 'lucide-react';
 import { AUTH_CALLBACK_PATH, AuthCallbackScreen } from './components/AuthCallbackScreen';
 import { RESET_PASSWORD_PATH, ResetPasswordScreen } from './components/ResetPasswordScreen';
-import { DashboardShell, type DashboardNavigationItem } from './components/DashboardShell';
+import { DashboardShell } from './components/DashboardShell';
 import { Button, InlineNotice, Skeleton, Surface, Tabs } from './components/ui';
 import { SettingsWorkspace } from './components/SettingsWorkspace';
 import { TenantCommercialStateCard } from './components/TenantCommercialStateCard';
 import { OwnerBillingPanel } from './components/OwnerBillingPanel';
 import { PlatformAdminPanel } from './components/PlatformAdminPanel';
-import { getIsSuperAdmin } from './services/platformAdminRepository';
 import { SupportPanel } from './components/SupportPanel';
-import { getSupportRole } from './services/supportRepository';
 import { SubscriptionNoticeBanner } from './components/SubscriptionNoticeBanner';
 import { useTenantSubscription } from './hooks/useTenantSubscription';
+import { usePlatformAccess } from './hooks/usePlatformAccess';
+import { buildOwnerBottomNavigationItems, buildOwnerNavigationItems } from './components/ownerNavigationItems';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from './utils/subscription';
 import { FinancialTimezoneSettings } from './components/FinancialTimezoneSettings';
 import { OperationalTimezoneSettings } from './components/OperationalTimezoneSettings';
@@ -219,26 +214,12 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   // nova: o hash continua sendo o das seções existentes.
   const [ownerHomeView, setOwnerHomeView] = React.useState<'today' | 'agenda' | 'messages'>('agenda');
   const [reportsView, setReportsView] = React.useState<'sales' | 'commissions'>('sales');
-  // Super Admin (fase 3): o atalho do painel global só aparece para quem
-  // o servidor confirma em platform_admins; sem a migração 047, nunca.
-  const [isSuperAdmin, setIsSuperAdmin] = React.useState(false);
-  // Suporte (fase 4): atalho só para quem o servidor confirma como
-  // super_admin/support; sem a migração 048, nunca aparece.
-  const [isSupportStaff, setIsSupportStaff] = React.useState(false);
-  React.useEffect(() => {
-    let cancelled = false;
-    if (!isSupabaseConfigured || shouldUseLocalFallback || isAuthLoading
-      || !authSession?.userId || isPublicBookingRoute) {
-      setIsSuperAdmin(false);
-      setIsSupportStaff(false);
-      return;
-    }
-    void getIsSuperAdmin().then((value) => { if (!cancelled) setIsSuperAdmin(value); });
-    void getSupportRole().then((role) => {
-      if (!cancelled) setIsSupportStaff(role !== null);
-    });
-    return () => { cancelled = true; };
-  }, [authSession?.userId, isAuthLoading, isPublicBookingRoute]);
+  // Acesso aos painéis da plataforma — hooks/usePlatformAccess.ts
+  const { isSuperAdmin, isSupportStaff } = usePlatformAccess({
+    userId: authSession?.userId,
+    isAuthLoading,
+    isPublicBookingRoute
+  });
   const handlePanelNavigation = (itemId: string) => {
     if (itemId === 'platform-admin') { window.location.assign('/admin'); return; }
     if (itemId === 'platform-support') { window.location.assign('/suporte'); return; }
@@ -316,27 +297,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     addToast
   });
 
-  // Mapeamento do redesign (etapa 5): Hoje e Agenda são subvisões da seção
-  // de agendamentos; Vendas e Comissões são subvisões de Relatórios.
-  // Vales, Relatórios e Gestão seguem na sidebar/gaveta, sem sumir.
-  const ownerNavigationItems: DashboardNavigationItem[] = [
-    { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={18} /> },
-    { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={18} /> },
-    { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={18} /> },
-    { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={18} /> },
-    { id: 'vales', label: 'Vales', description: 'Acompanhe os descontos registrados.', icon: <MinusCircle size={18} /> },
-    { id: 'reports', label: 'Relatórios', description: 'Analise resultados e períodos anteriores.', icon: <BarChart3 size={18} /> },
-    { id: 'management', label: 'Gestão', description: 'Configure presença pública, equipe e catálogo.', icon: <Settings size={18} /> },
-    ...(isSuperAdmin ? [{ id: 'platform-admin', label: 'Administração', description: 'Visão global do sistema: barbearias, assinaturas e MRR.', icon: <ShieldCheck size={18} /> }] : []),
-    ...(isSupportStaff ? [{ id: 'platform-support', label: 'Suporte', description: 'Atendimento: barbearias, diagnóstico de acesso e convites.', icon: <LifeBuoy size={18} /> }] : [])
-  ];
-  const ownerBottomNavigationItems: DashboardNavigationItem[] = [
-    { id: 'today', label: 'Hoje', description: 'Resumo do dia e próximos horários.', icon: <Sun size={20} /> },
-    { id: 'appointments', label: 'Agenda', description: 'Acompanhe horários e operação do dia.', icon: <Calendar size={20} /> },
-    { id: 'clients', label: 'Clientes', description: 'Consulte os atendimentos registrados.', icon: <Users size={20} /> },
-    { id: 'sales', label: 'Vendas', description: 'Faturamento e resultados do período.', icon: <DollarSign size={20} /> },
-    { id: 'commissions', label: 'Comissões', description: 'Comissão calculada por profissional no período.', icon: <Percent size={20} /> }
-  ];
+  // Itens de navegação do dono — components/ownerNavigationItems.tsx
+  const ownerNavigationItems = buildOwnerNavigationItems({ isSuperAdmin, isSupportStaff });
+  const ownerBottomNavigationItems = buildOwnerBottomNavigationItems();
 
   // Public Booking Route
   const operationalBlockingMessage = getOperationalBlockingMessage(isProductionWithoutSupabase);
