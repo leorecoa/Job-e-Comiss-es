@@ -36,6 +36,11 @@ Webhook (token validado, cada evento aplicado uma única vez):
   → `canceled` + dados mantidos por 30 dias;
 - `PAYMENT_DELETED` → registrado sem efeito (fase 2): excluir uma cobrança
   não cancela a assinatura nem pausa a agenda.
+- Qualquer outro evento autenticado (ex.: `PAYMENT_CHECKOUT_VIEWED`) →
+  registrado sem efeito (`ignored_event`) e resposta `200`, para não travar
+  a fila do Asaas. O `id` real do evento tem o formato
+  `evt_<hash>&<sequência>`; o separador `&` é normalizado para `_` ao
+  persistir, preservando a idempotência.
 
 Histórico de cobranças (fase 2): em Gestão → Plano, o dono vê as últimas
 cobranças da própria assinatura (valor, vencimento, estado em português,
