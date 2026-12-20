@@ -438,14 +438,23 @@ test.describe('public booking /book/:slug', () => {
     await expect(summary.getByText('--', { exact: true })).toHaveCount(0);
     for (const [width, height] of [[1440, 900], [1280, 720], [768, 1024], [390, 844], [360, 800]]) {
       await page.setViewportSize({ width, height });
-      const imageBox = (await cover.boundingBox())!;
-      const titleBox = (await info.getByRole('heading').boundingBox())!;
-      expect(titleBox.y).toBeGreaterThanOrEqual(imageBox.y + imageBox.height);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      if (width < 1024) {
-        const form = (await page.locator('#booking-flow form').boundingBox())!;
-        expect((await summary.boundingBox())!.y).toBeGreaterThan(form.y + form.height - 1);
-      }
+      // As medições de posição esperam o layout assentar apos a troca de
+      // viewport (fontes e imagem da capa podem deslocar os blocos por
+      // alguns quadros); as exigências geométricas permanecem as mesmas.
+      await expect.poll(async () => {
+        const imageBox = await cover.boundingBox();
+        const titleBox = await info.getByRole('heading').boundingBox();
+        if (!imageBox || !titleBox) return false;
+        if (titleBox.y < imageBox.y + imageBox.height) return false;
+        if (!(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))) return false;
+        if (width < 1024) {
+          const form = await page.locator('#booking-flow form').boundingBox();
+          const summaryBox = await summary.boundingBox();
+          if (!form || !summaryBox) return false;
+          if (summaryBox.y <= form.y + form.height - 1) return false;
+        }
+        return true;
+      }, { message: `layout do agendamento em ${width}x${height}` }).toBe(true);
       await page.screenshot({ path: testInfo.outputPath(`booking-${width}.png`), fullPage: true });
     }
     await page.getByRole('link', { name: 'Agendar agora', exact: true }).click();
