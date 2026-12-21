@@ -294,6 +294,8 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('Horário reservado com sucesso.');
     expect(source).toContain('Chegue com 5 minutos de antecedência.');
     expect(source).toContain('Fazer outro agendamento');
+    // Página pública é do cliente: sem entrada para a área interna.
+    expect(source).not.toContain('Acesso da equipe');
     expect(source).not.toContain('Nova reserva');
     expect(source).not.toContain('Status: solicitado');
     // Sem classes de cor fora dos tokens nas telas do fluxo.
