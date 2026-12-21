@@ -106,17 +106,22 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
 // O navegador interno de aplicativos sociais injeta um script próprio de
 // medição de navegação (iabjs://navigation_performance_logger_android) que
 // ocasionalmente lança erro sem nenhuma participação do código da aplicação.
-// Evento cuja pilha inteira vem desse script é ruído do ambiente, não defeito
-// do produto: é descartado antes do envio. Se qualquer frame for da
-// aplicação, o evento segue normalmente para o monitoramento.
+// A pilha real desse ruído traz, na base, o frame do bundle onde o listener
+// foi registrado e, acima dele, somente frames do script injetado até o
+// frame que lançou o erro (o último da lista, na ordem do Sentry). Evento
+// assim é ruído do ambiente, não defeito do produto: é descartado antes do
+// envio. Se qualquer frame a partir do script injetado for da aplicação, o
+// erro foi lançado pelo produto e o evento segue para o monitoramento.
 const IN_APP_BROWSER_NOISE_PATTERN = /iabjs:\/\/navigation_performance_logger/i;
 
 const isInAppBrowserNoise = (event: ErrorEvent): boolean => {
   const frames = (event.exception?.values || []).flatMap((value) => value.stacktrace?.frames || []);
-  if (frames.length === 0) return false;
-  return frames.every((frame) => IN_APP_BROWSER_NOISE_PATTERN.test(
+  const isNoiseFrame = (frame: (typeof frames)[number]): boolean => IN_APP_BROWSER_NOISE_PATTERN.test(
     [frame.filename, frame.abs_path, frame.module, frame.function].filter(Boolean).join(' ')
-  ));
+  );
+  const firstNoiseIndex = frames.findIndex(isNoiseFrame);
+  if (firstNoiseIndex === -1) return false;
+  return frames.slice(firstNoiseIndex).every(isNoiseFrame);
 };
 
 export const beforeSendSentryEvent = (event: ErrorEvent, hint?: EventHint): ErrorEvent | null => {

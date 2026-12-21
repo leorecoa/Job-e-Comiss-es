@@ -130,6 +130,28 @@ describe('privacy-safe production observability', () => {
     });
     expect(noise).toBeNull();
 
+    // Pilha real do alerta de produção: o frame do bundle onde o listener foi
+    // registrado fica na base e o erro é lançado pelo script injetado.
+    const realStackNoise = beforeSendSentryEvent({
+      type: undefined,
+      environment: 'production',
+      exception: {
+        values: [{
+          type: 'Error',
+          value: 'Unexpected application error',
+          stacktrace: {
+            frames: [
+              { filename: '/assets/bootstrap.js', function: 'n' },
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'None' },
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'sendJsBlockingTimeMessage' },
+              { filename: 'iabjs://navigation_performance_logger_android', function: 'sendDataToNative' }
+            ]
+          }
+        }]
+      }
+    });
+    expect(realStackNoise).toBeNull();
+
     const real = beforeSendSentryEvent({
       type: undefined,
       environment: 'production',
