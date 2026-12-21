@@ -13,7 +13,7 @@ O app inclui:
   (conferência, não é registro de pagamento), registro de pagamento efetivo
   de comissões e relatórios PDF/CSV.
 - Supabase (PostgreSQL com RLS) como fonte confiável dos dados;
-  `localStorage` não é persistência de dado financeiro. Migrações 001–052
+  `localStorage` não é persistência de dado financeiro. Migrações 001–053
   aplicadas em produção.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
