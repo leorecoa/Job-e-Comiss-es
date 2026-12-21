@@ -10,6 +10,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Painel administrativo passa a separar MRR contratado de receita das assinaturas: recebido líquido, confirmado, pendente e vencido, taxas e estornos vêm do livro de cobranças, com aviso claro enquanto a migração do livro não é aplicada. Lucro efetivo continua sem cálculo enquanto as despesas da plataforma não forem registradas.
+
+- Livro de cobranças da assinatura (migração 054 revisável, ainda não aplicada em produção): cada cobrança do Asaas é registrada com valor bruto, líquido e taxa somente quando o provedor informa, status, vencimento, pagamento e estorno, vinculada à barbearia pela assinatura gravada. A gravação é idempotente por cobrança e evento, tolera eventos fora de ordem sem regredir o estado e é reconciliada com o histórico lido da API do provedor. Escrita somente do servidor e leitura direta do cliente negada. Antes da aplicação da migração, o webhook e o histórico seguem funcionando sem gravar no livro.
+
 - Domínio próprio `www.jobecomissoes.com.br` em produção, com redirecionamento do domínio raiz.
 - E-mail transacional de cadastro e convite pelo domínio próprio (Resend com SMTP configurado no provedor de autenticação), validado com cadastro real de teste.
 - Vales (adiantamentos) persistidos no banco (migração 051 aplicada em produção), com desconto no saldo do profissional, estorno auditado e isolamento por barbearia.
@@ -28,9 +32,16 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 - Painel de pagamento de comissão na tela de Comissões, junto ao fechamento mensal: por profissional, comissão calculada, vales descontados, saldo, pago e pendente, com registro (valor, data, forma e observação), confirmação, histórico com estorno e estados de carregamento, indisponibilidade, erro e sucesso. Tabela de comissões e CSVs de comissões e fechamento passam a mostrar pago e pendente.
 - Registro de pagamento efetivo de comissão por profissional e período (migração 052 aplicada em produção em 2026-12-20, com backup prévio, verificação de RLS e permissões e histórico em 52 migrações; sequência completa 001–052 aplicada, não reaplicar): valor efetivamente pago, data, forma, responsável, observação e retrato dos valores, pagamento parcial com soma limitada ao saldo do período, estorno sem exclusão física, idempotência, isolamento por barbearia e auditoria financeira. Fechar o mês continua sendo conferência, separada do pagamento; conferência no app (registrar, ver pago × pendente e estornar) pendente.
 
+### Changed
+
+- Identidade visual do aplicativo inteiro em grafite quente e dourado: fundo escuro, superfícies profundas, cartões elevados, texto creme e dourado como ação principal e estado ativo, mantendo regras, rotas e campos.
+- README público reorganizado como vitrine comercial do produto: proposta, público, diferenciais, planos, como começar e estado honesto em poucas linhas, com imagens de demonstração com dados fictícios em `docs/assets/`. O detalhe operacional de migrações, datas e ambiente de teste permanece na documentação e neste changelog.
+- Guias de agentes e de contribuição atualizados para o estado atual do produto e das regras de processo do repositório, com acentuação corrigida.
+
 ### Fixed
 
-- Monitoramento passa a descartar, antes do envio, o ruído do script de medição de navegação injetado pelo navegador interno de aplicativos sociais (`iabjs://navigation_performance_logger`): evento cuja pilha inteira vem desse script não é defeito da aplicação. Erro com qualquer frame da aplicação continua sendo reportado.
+- Integridade do pagamento de comissão: a migração 053 (aplicada em produção em 2026-12-20, com backup prévio, verificação de permissões e histórico em 53 migrações; sequência completa 001–053 aplicada, não reaplicar) faz o banco recalcular comissão, vales e saldo a partir dos registros oficiais, ignorando os valores enviados pelo cliente como teto e retrato. A chave de idempotência passa a ser preservada entre tentativas da mesma intenção, payload diferente com a mesma chave é recusado, e resposta perdida é tratada como resultado desconhecido, sem afirmar que nada foi gravado.
+- Monitoramento passa a descartar, antes do envio, o ruído do script de medição de navegação injetado pelo navegador interno de aplicativos sociais (`iabjs://navigation_performance_logger`): quando o erro é lançado pelo script injetado, mesmo com o frame do bundle onde o listener foi registrado na base da pilha, o evento não é defeito da aplicação. Erro lançado por frame da aplicação continua sendo reportado.
 - Webhook do Asaas passa a aceitar o formato real do identificador de evento (`evt_<hash>&<sequência>`), normalizando o separador ao persistir para preservar a idempotência. Antes, a validação rejeitava esses eventos com `400`, o que interrompia a fila de entregas do Asaas após falhas consecutivas. Eventos autenticados sem processamento continuam respondendo `200` sem efeito colateral; token ausente ou inválido continua `401`.
 - Falha de carregamento inicial ou de módulo passa a recarregar a página uma única vez e, persistindo a falha, exibe tela de erro com botão "Tentar novamente", sem recarregamentos repetidos. Selo de prévia da tela de acesso e espaçamento do link de recuperação de senha ajustados para leitura.
 - Cartão de estado comercial na tela de planos passa a recarregar quando o estado da assinatura muda (assinatura, pagamento ou cancelamento) e, com a assinatura cancelada, exibe "Cancelado" sem as datas do período de teste.
