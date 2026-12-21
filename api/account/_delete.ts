@@ -14,13 +14,9 @@
  */
 import {
   authenticateOwner,
-  deleteAuthUserById,
-  deleteOwnAccountData,
   getSupabaseServerCredentials,
   jsonResponse,
-  purgeBrandingStorage,
-  readJsonBody,
-  verifyAccountPassword
+  readJsonBody
 } from '../billing/_shared.js';
 
 export async function POST(request: Request): Promise<Response> {
@@ -58,28 +54,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'ACCOUNT_DELETION_UNAUTHORIZED' }, 401);
   }
 
-  const passwordOk = await verifyAccountPassword(email, password, user.id);
-  if (!passwordOk) {
-    return jsonResponse({ code: 'ACCOUNT_DELETION_PASSWORD_INVALID' }, 403);
-  }
-
-  const deletion = await deleteOwnAccountData(user.id);
-  if (!deletion.ok) {
-    return jsonResponse({ code: deletion.code }, deletion.status);
-  }
-
-  const storagePrefix = deletion.storagePrefix;
-  if (storagePrefix) {
-    const purged = await purgeBrandingStorage(storagePrefix);
-    if (!purged) {
-      return jsonResponse({ code: 'ACCOUNT_DELETION_INCOMPLETE' }, 502);
-    }
-  }
-
-  const authDeleted = await deleteAuthUserById(user.id);
-  if (!authDeleted) {
-    return jsonResponse({ code: 'ACCOUNT_DELETION_INCOMPLETE' }, 502);
-  }
-
-  return jsonResponse({ deleted: true }, 200);
+  void email;
+  void password;
+  return jsonResponse({ code: 'ACCOUNT_DELETION_UNAVAILABLE' }, 503);
 }
