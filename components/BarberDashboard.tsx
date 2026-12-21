@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { AppointmentModal } from './AppointmentModal';
 import { SubscriptionNoticeBanner } from './SubscriptionNoticeBanner';
+import { AccountDeletionPanel } from './AccountDeletionPanel';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from '../utils/subscription';
 import type { SubscriptionAccess } from '../hooks/useTenantSubscription';
 import { Avatar, Button, ConfirmDialog, InlineNotice, Surface } from './ui';
@@ -272,6 +273,11 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             <LogOut size={18} aria-hidden="true" />
             {isSigningOut ? 'Saindo...' : 'Sair e voltar ao login'}
           </Button>
+          {remote && (
+            <div className="mt-6 text-left">
+              <AccountDeletionPanel role="barber" />
+            </div>
+          )}
         </Surface>
       </div>
     );
@@ -423,6 +429,11 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             </div>
           )}
         </section>
+        {remote && (
+          <div className="mt-8">
+            <AccountDeletionPanel role="barber" />
+          </div>
+        )}
       </main>
 
       <ConfirmDialog

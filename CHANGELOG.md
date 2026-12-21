@@ -31,6 +31,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 - Exclusão da própria conta dentro do sistema para proprietário e profissional, com avisos do que é apagado e do que é retido, confirmação digitando EXCLUIR e senha atual conferida no servidor; função transacional revisável (migração 055, ainda não aplicada em produção) apaga ou anonimiza dados pessoais, desvincula a equipe sem apagar as contas dela e retém valores financeiros sem identificação. Sem a migração, o endpoint responde indisponível sem apagar nada.
 
+- Exclusão da própria conta dentro do sistema para proprietário e profissional, com avisos do que é apagado e do que é retido, confirmação digitando EXCLUIR e senha atual conferida no servidor; função transacional revisável (migração 055, ainda não aplicada em produção) apaga ou anonimiza dados pessoais, desvincula a equipe sem apagar as contas dela e retém valores financeiros sem identificação. Sem a migração, o endpoint responde indisponível sem apagar nada.
+
 - Vínculo de domínio do aplicativo Android publicado em `/.well-known/assetlinks.json` para o pacote `br.com.jobecomissoes.app` com a impressão digital da chave de upload, fora do fallback da SPA e validado por teste de contrato. Após o primeiro envio no Play Console, a impressão do Play App Signing deve ser acrescentada ao mesmo arquivo.
 
 - Manifesto do aplicativo instalável completo para empacotamento Android: identidade e escopo definidos, abertura em tela cheia, idioma pt-BR, cores de tema e fundo coerentes com a interface grafite e ícones PNG 192/512, maskable 512 e Apple 180 na marca da tesoura dourada, gerados em todo build a partir de fontes codificadas e validados por teste.

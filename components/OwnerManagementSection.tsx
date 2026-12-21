@@ -2,6 +2,7 @@ import React from 'react';
 import { SettingsWorkspace } from './SettingsWorkspace';
 import { TenantCommercialStateCard } from './TenantCommercialStateCard';
 import { OwnerBillingPanel } from './OwnerBillingPanel';
+import { AccountDeletionPanel } from './AccountDeletionPanel';
 import { FinancialTimezoneSettings } from './FinancialTimezoneSettings';
 import { OperationalTimezoneSettings } from './OperationalTimezoneSettings';
 import {
@@ -99,6 +100,10 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
                 refreshKey={subscriptionAccess?.effectiveStatus ?? ''} />
             </div>
           </>
+        ) : undefined}
+      accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
+        && authSession?.role === 'owner' ? (
+          <AccountDeletionPanel role="owner" />
         ) : undefined}
       publicPresence={(
         <>
