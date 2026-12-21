@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.jobecomissoes.app",
+      "sha256_cert_fingerprints": [
+        "F6:F7:B1:5E:41:5A:61:A1:18:AF:6F:82:8A:62:10:AC:27:9D:0D:97:53:4C:DC:5C:27:39:03:BD:01:C6:C9:37"
+      ]
+    }
+  }
+]
