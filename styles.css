@@ -1044,7 +1044,7 @@ textarea {
   place-items: center;
   border: 1px solid rgb(255 255 255 / 0.18);
   border-radius: var(--radius-control);
-  color: #d5ad69;
+  color: var(--gold-bright);
 }
 
 .ui-dashboard-name-group,
@@ -1062,8 +1062,8 @@ textarea {
 
 .ui-dashboard-name-group .ui-badge {
   margin-top: 0.3rem;
-  border-color: rgb(213 173 105 / 0.4);
-  color: #d5ad69;
+  border-color: rgb(201 162 39 / 0.45);
+  color: var(--gold-bright);
 }
 
 .ui-dashboard-nav-list {
@@ -1090,10 +1090,10 @@ textarea {
 }
 
 .ui-dashboard-nav-item[aria-current="page"] {
-  border-color: rgb(213 173 105 / 0.35);
-  background: rgb(213 173 105 / 0.13);
-  color: #f4d49d;
-  box-shadow: inset 3px 0 #d5ad69;
+  border-color: rgb(201 162 39 / 0.4);
+  background: var(--gold-soft);
+  color: var(--gold-bright);
+  box-shadow: inset 3px 0 var(--gold);
 }
 
 .ui-dashboard-nav-icon {
@@ -1108,7 +1108,7 @@ textarea {
 }
 
 .ui-dashboard-user-copy span {
-  color: #aaa398;
+  color: var(--muted);
   font-size: 0.7rem;
 }
 
@@ -1121,7 +1121,7 @@ textarea {
   width: 100%;
   justify-content: flex-start;
   margin-top: 0.75rem;
-  color: #e9e3d8;
+  color: var(--ink);
 }
 
 .ui-dashboard-mobile-layer {
@@ -1632,7 +1632,7 @@ textarea {
 
 .ui-owner-panel { padding: 1.25rem; }
 .ui-owner-card, .ui-owner-counter, .ui-owner-empty, .ui-owner-record-card { padding: 1rem; }
-.ui-owner-card, .ui-owner-counter, .ui-owner-empty { background: var(--color-surface-muted); }
+.ui-owner-card, .ui-owner-counter, .ui-owner-empty { background: var(--color-surface); box-shadow: var(--shadow-surface); }
 .ui-owner-help, .ui-owner-empty { color: var(--color-muted); }
 .ui-owner-foreground { color: var(--color-foreground); }
 
@@ -1688,7 +1688,7 @@ textarea {
 .ui-chart-tooltip { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-primary-foreground); }
 .ui-chart-bar, .ui-chart-legend-mark, .ui-chart-segment { background: var(--color-accent); }
 .ui-chart-track { border: 1px solid var(--color-border); background: var(--color-surface-muted); }
-.ui-owner-table-head { border-bottom: 1px solid var(--color-border); background: var(--color-surface-muted); color: var(--color-muted); }
+.ui-owner-table-head { border-bottom: 1px solid var(--color-border); background: transparent; color: var(--color-muted); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .ui-owner-table-row { border-bottom: 1px solid var(--color-border); color: var(--color-foreground); }
 .ui-owner-table-row:hover { background: var(--color-surface-muted); }
 
@@ -1764,7 +1764,7 @@ textarea {
     min-width: 0;
     min-height: 0;
     flex-direction: column;
-    background: #292722;
+    background: var(--ink-strong);
     color: var(--on-ink);
   }
 
@@ -2473,7 +2473,7 @@ textarea {
   border-radius: var(--radius-control);
   padding: 0.65rem 0.75rem;
   background: transparent;
-  color: #e9e3d8;
+  color: var(--ink);
   font-weight: 600;
   text-align: left;
 }
@@ -2940,7 +2940,7 @@ textarea {
 }
 
 /* Adoção final (redesign, etapa 6b). */
-.ui-owner-metric-value { font-variant-numeric: tabular-nums; }
+.ui-owner-metric-value { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .ui-schedule-loading {
   display: grid;
   gap: 0.75rem;

@@ -288,9 +288,9 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
             }`}
           >
             <div className="mb-2 flex items-center gap-2">
-              {item.key === 'active-barbers' ? <Scissors size={15} className="text-blue-300" /> : null}
+              {item.key === 'active-barbers' ? <Scissors size={15} className="text-[#e3c565]" /> : null}
               {item.key === 'active-services' ? <Package size={15} className="text-gold-300" /> : null}
-              {item.key === 'public-link' ? <Link2 size={15} className="text-sky-300" /> : null}
+              {item.key === 'public-link' ? <Link2 size={15} className="text-[#e3c565]" /> : null}
               {!['active-barbers', 'active-services', 'public-link'].includes(item.key) ? (
                 item.complete ? <CheckCircle2 size={15} className="text-emerald-300" /> : <CircleAlert size={15} className="text-amber-300" />
               ) : null}
