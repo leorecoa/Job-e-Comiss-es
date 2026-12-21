@@ -29,6 +29,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Sessão do aplicativo Android (Trusted Web Activity) detectada pelo referrer da primeira navegação e pelo marcador da URL inicial do pacote, com a marca persistida na sessão: dentro do aplicativo, Gestão → Plano mostra estado e histórico apenas para consulta, sem cartões de plano, preços, forma de pagamento, CPF/CNPJ, botões de assinatura ou links de fatura, e os avisos de assinatura ficam informativos, sem condução a pagamento. Na web o fluxo atual permanece intacto.
+
 - Painel de pagamento de comissão na tela de Comissões, junto ao fechamento mensal: por profissional, comissão calculada, vales descontados, saldo, pago e pendente, com registro (valor, data, forma e observação), confirmação, histórico com estorno e estados de carregamento, indisponibilidade, erro e sucesso. Tabela de comissões e CSVs de comissões e fechamento passam a mostrar pago e pendente.
 - Registro de pagamento efetivo de comissão por profissional e período (migração 052 aplicada em produção em 2026-12-20, com backup prévio, verificação de RLS e permissões e histórico em 52 migrações; sequência completa 001–052 aplicada, não reaplicar): valor efetivamente pago, data, forma, responsável, observação e retrato dos valores, pagamento parcial com soma limitada ao saldo do período, estorno sem exclusão física, idempotência, isolamento por barbearia e auditoria financeira. Fechar o mês continua sendo conferência, separada do pagamento; conferência no app (registrar, ver pago × pendente e estornar) pendente.
 

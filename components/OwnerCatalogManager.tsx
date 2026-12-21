@@ -4,6 +4,7 @@ import { BarberOption, Service } from '../types';
 import { BarberPhoto } from './BarberPhoto';
 import { validateBarberPhoto } from '../services/barberPhoto';
 import { barberLimitMessage } from '../utils/subscription';
+import { isPlayStoreAppSession } from '../utils/appRuntime';
 
 type OwnerCatalogManagerProps = {
   barbers: BarberOption[];
@@ -18,6 +19,8 @@ type OwnerCatalogManagerProps = {
   barberLimit?: number | null;
   planName?: string | null;
   onUpgradePlan?: () => void;
+  /** Aplicativo Android: limite apenas informativo, sem condução a troca de plano. */
+  hidePurchaseFlow?: boolean;
   onCreateService: (input: { name: string; price: number; durationMinutes: number; commissionRate?: number }) => Promise<void> | void;
   onUpdateService: (serviceId: string, patch: { name?: string; price?: number; durationMinutes?: number; commissionRate?: number; active?: boolean }) => Promise<void> | void;
   onRemoveService: (serviceId: string) => Promise<void> | void;
@@ -43,6 +46,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
   barberLimit = null,
   planName = null,
   onUpgradePlan,
+  hidePurchaseFlow = isPlayStoreAppSession(),
   onCreateService,
   onUpdateService,
   onRemoveService
@@ -154,8 +158,8 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                 </p>
                 {barberLimitReached && (
                   <>
-                    <p className="mt-1">{barberLimitMessage(planName, barberLimit)}</p>
-                    {onUpgradePlan && (
+                    <p className="mt-1">{barberLimitMessage(planName, barberLimit, hidePurchaseFlow)}</p>
+                    {onUpgradePlan && !hidePurchaseFlow && (
                       <button type="button" onClick={onUpgradePlan} className="ui-button ui-button-primary mt-3">
                         Ver planos e trocar para o Equipe
                       </button>
@@ -176,7 +180,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                 type="button"
                 onClick={handleCreateBarber}
                 disabled={isCreatingBarber || barberLimitReached}
-                title={barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit) : undefined}
+                title={barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit, hidePurchaseFlow) : undefined}
                 aria-label="Adicionar barbeiro"
                 className="ui-button ui-button-primary"
               >
@@ -231,7 +235,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                           }
                         }}
                         disabled={pendingBarberId === barber.id || (barber.active === false && barberLimitReached)}
-                        title={barber.active === false && barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit) : undefined}
+                        title={barber.active === false && barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit, hidePurchaseFlow) : undefined}
                         className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
                           barber.active === false
                             ? 'ui-button ui-button-secondary'

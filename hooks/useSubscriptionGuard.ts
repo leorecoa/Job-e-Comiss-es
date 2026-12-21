@@ -1,6 +1,11 @@
 import { useTenantSubscription } from './useTenantSubscription';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
-import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from '../utils/subscription';
+import {
+  SUBSCRIPTION_BLOCKED_MESSAGE,
+  SUBSCRIPTION_BLOCKED_MESSAGE_APP,
+  isSubscriptionBlocking
+} from '../utils/subscription';
+import { isPlayStoreAppSession } from '../utils/appRuntime';
 import type { AuthSession } from '../services/authRepository';
 import type { useAppUiState } from './useAppUiState';
 import type { useAppointments } from './useAppointments';
@@ -35,6 +40,10 @@ export function useSubscriptionGuard({
   const goToBillingPlans = () => handleManagementNavigation('#management-billing');
   const handleOpenAppointmentGuarded = () => {
     if (subscriptionBlocking) {
+      if (isPlayStoreAppSession()) {
+        addToast(SUBSCRIPTION_BLOCKED_MESSAGE_APP, 'error');
+        return;
+      }
       addToast(SUBSCRIPTION_BLOCKED_MESSAGE, 'error');
       goToBillingPlans();
       return;

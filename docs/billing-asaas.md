@@ -42,6 +42,19 @@ Webhook (token validado, cada evento aplicado uma única vez):
   `evt_<hash>&<sequência>`; o separador `&` é normalizado para `_` ao
   persistir, preservando a idempotência.
 
+Aplicativo Android (Trusted Web Activity): a sessão aberta pelo aplicativo é
+detectada pelo referrer `android-app://` da primeira navegação e pelo marcador
+`origem=app-android` da URL inicial do pacote, persistidos na sessão
+(`utils/appRuntime.ts`). Nesse contexto a interface não conduz a pagamento:
+Gestão → Plano mostra estado e histórico apenas para consulta, sem cartões de
+plano, preços, forma de pagamento, CPF/CNPJ, botões de assinar/trocar/cancelar
+ou links de fatura; avisos de teste, tolerância, bloqueio e cancelamento ficam
+informativos, sem botão; o limite de barbeiros e a página comercial também não
+conduzem a compra ou contato comercial. Nenhum texto instrui pagar fora do
+aplicativo. Na web, incluindo o PWA instalado pelo navegador, o fluxo atual
+permanece intacto. A detecção é apenas de apresentação e não substitui
+nenhuma validação no servidor.
+
 Histórico de cobranças (fase 2): em Gestão → Plano, o dono vê as últimas
 cobranças da própria assinatura (valor, vencimento, estado em português,
 forma de pagamento e link da fatura hospedada). O servidor deriva a

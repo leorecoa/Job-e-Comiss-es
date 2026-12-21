@@ -132,6 +132,11 @@ export const SUBSCRIPTION_BLOCKED_MESSAGE =
   'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
   + 'A agenda continua visível; regularize o pagamento para voltar a agendar.';
 
+/** Mesma pausa, sem condução a pagamento, para o aplicativo Android. */
+export const SUBSCRIPTION_BLOCKED_MESSAGE_APP =
+  'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
+  + 'A agenda continua visível para consulta.';
+
 /** true quando o estado efetivo impede novos agendamentos (bloqueio suave). */
 export const isSubscriptionBlocking = (effective: EffectiveSubscriptionStatus): boolean =>
   !canCreateNewAppointments(effective);
@@ -173,8 +178,10 @@ export type SubscriptionNoticeInput = {
  */
 export const getSubscriptionNotice = (
   input: SubscriptionNoticeInput,
-  now: Date = new Date()
+  now: Date = new Date(),
+  options: { hidePurchaseFlow?: boolean } = {}
 ): SubscriptionNotice | null => {
+  const hidePurchaseFlow = options.hidePurchaseFlow === true;
   switch (input.effectiveStatus) {
     case 'trial': {
       const days = daysRemainingUntil(input.trialEndsAt, now);
@@ -183,10 +190,14 @@ export const getSubscriptionNotice = (
         kind: 'trial-ending',
         tone: 'warning',
         title: 'Seu teste grátis está acabando',
-        message: days <= 1
-          ? 'Falta 1 dia de teste grátis. Assine para a agenda não pausar quando ele terminar.'
-          : `Faltam ${days} dias de teste grátis. Assine para a agenda não pausar quando ele terminar.`,
-        actionLabel: 'Assinar agora',
+        message: hidePurchaseFlow
+          ? days <= 1
+            ? 'Falta 1 dia de teste grátis.'
+            : `Faltam ${days} dias de teste grátis.`
+          : days <= 1
+            ? 'Falta 1 dia de teste grátis. Assine para a agenda não pausar quando ele terminar.'
+            : `Faltam ${days} dias de teste grátis. Assine para a agenda não pausar quando ele terminar.`,
+        actionLabel: hidePurchaseFlow ? '' : 'Assinar agora',
         until: input.trialEndsAt,
         daysRemaining: days
       };
@@ -196,8 +207,10 @@ export const getSubscriptionNotice = (
         kind: 'past-due',
         tone: 'warning',
         title: 'Pagamento pendente — você está na tolerância',
-        message: 'A agenda continua funcionando por enquanto. Regularize dentro da tolerância de 3 dias para não pausar os novos agendamentos.',
-        actionLabel: 'Regularizar agora',
+        message: hidePurchaseFlow
+          ? 'A agenda continua funcionando durante a tolerância de 3 dias.'
+          : 'A agenda continua funcionando por enquanto. Regularize dentro da tolerância de 3 dias para não pausar os novos agendamentos.',
+        actionLabel: hidePurchaseFlow ? '' : 'Regularizar agora',
         until: input.graceUntil,
         daysRemaining: daysRemainingUntil(input.graceUntil, now)
       };
@@ -206,8 +219,8 @@ export const getSubscriptionNotice = (
         kind: 'blocked',
         tone: 'error',
         title: 'Novos agendamentos pausados',
-        message: SUBSCRIPTION_BLOCKED_MESSAGE,
-        actionLabel: 'Regularizar agora',
+        message: hidePurchaseFlow ? SUBSCRIPTION_BLOCKED_MESSAGE_APP : SUBSCRIPTION_BLOCKED_MESSAGE,
+        actionLabel: hidePurchaseFlow ? '' : 'Regularizar agora',
         until: null,
         daysRemaining: null
       };
@@ -216,8 +229,10 @@ export const getSubscriptionNotice = (
         kind: 'canceled',
         tone: 'error',
         title: 'Assinatura cancelada',
-        message: 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.',
-        actionLabel: 'Assinar um plano',
+        message: hidePurchaseFlow
+          ? 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias.'
+          : 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.',
+        actionLabel: hidePurchaseFlow ? '' : 'Assinar um plano',
         until: null,
         daysRemaining: null
       };
@@ -226,8 +241,10 @@ export const getSubscriptionNotice = (
         kind: 'pending',
         tone: 'info',
         title: 'Assinatura aguardando pagamento',
-        message: 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.',
-        actionLabel: 'Ver planos',
+        message: hidePurchaseFlow
+          ? 'Os novos agendamentos são liberados quando a assinatura estiver ativa.'
+          : 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.',
+        actionLabel: hidePurchaseFlow ? '' : 'Ver planos',
         until: null,
         daysRemaining: null
       };
@@ -236,7 +253,11 @@ export const getSubscriptionNotice = (
   }
 };
 
-/** Mensagem de upgrade quando a equipe atinge o limite do plano. */
-export const barberLimitMessage = (planName: string | null, maxBarbers: number): string =>
-  `Seu plano ${planName || 'atual'} permite até ${maxBarbers} barbeiros ativos. `
-  + 'Para cadastrar mais um, troque para o plano Equipe na tela de planos.';
+/** Mensagem de limite da equipe; sem condução a troca de plano no aplicativo. */
+export const barberLimitMessage = (
+  planName: string | null,
+  maxBarbers: number,
+  hidePurchaseFlow = false
+): string =>
+  `Seu plano ${planName || 'atual'} permite até ${maxBarbers} barbeiros ativos.`
+  + (hidePurchaseFlow ? '' : ' Para cadastrar mais um, troque para o plano Equipe na tela de planos.');

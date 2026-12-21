@@ -45,6 +45,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Multi-tenant de verdade** — cada barbearia isolada no banco por Row Level Security; dono opera a própria barbearia, barbeiro opera só o próprio escopo.
 - **Agendamento público protegido** — disponibilidade por funções dedicadas, sem leitura direta da tabela de agendamentos, com proteção anti-robô.
 - **Financeiro auditável** — comissão, vale, fechamento e pagamento são registros separados, com histórico e trilha de auditoria.
+- **Aplicativo Android sem condução a pagamento** — na sessão aberta pelo aplicativo, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.
 - **Operação da plataforma** — painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [`docs/`](./docs/README.md).
 
 **Stack:** React 19 · TypeScript · Vite · Tailwind CSS · Supabase (Auth, PostgreSQL, RLS) · Vercel · Asaas · Resend · Sentry · Vitest · Playwright

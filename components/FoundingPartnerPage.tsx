@@ -1,3 +1,5 @@
+import { isPlayStoreAppSession } from '../utils/appRuntime';
+
 const COMMERCIAL_CONTACT_URL = `https://wa.me/5581989064910?text=${encodeURIComponent('Olá! Vi a apresentação do Job & Comissões e quero conhecer a proposta de Parceiro Fundador.')}`;
 
 const capabilities = [
@@ -10,7 +12,9 @@ const capabilities = [
 ];
 const bookingSteps = ['Recebe o link', 'Escolhe o serviço', 'Escolhe o profissional', 'Escolhe um horário', 'Confirma a reserva'];
 
-export function FoundingPartnerPage() {
+export function FoundingPartnerPage(
+  { hideCommercialContact = isPlayStoreAppSession() }: { hideCommercialContact?: boolean } = {}
+) {
   return (
     <div className="partner-page">
       <a className="partner-skip" href="#conteudo">Ir para o conteúdo</a>
@@ -30,7 +34,9 @@ export function FoundingPartnerPage() {
             <h1 id="partner-title">Menos confusão na agenda.<br /><em>Mais controle</em> da sua barbearia.</h1>
             <p className="partner-lead">O Job & Comissões reúne agendamentos, equipe, serviços e comissões em uma gestão simples para o dia a dia da barbearia.</p>
             <div className="partner-actions">
-              <a className="partner-button" href={COMMERCIAL_CONTACT_URL} target="_blank" rel="noopener noreferrer">Quero conhecer <span aria-hidden="true">↗</span></a>
+              {!hideCommercialContact && (
+                <a className="partner-button" href={COMMERCIAL_CONTACT_URL} target="_blank" rel="noopener noreferrer">Quero conhecer <span aria-hidden="true">↗</span></a>
+              )}
               <a className="partner-text-link" href="#como-funciona">Ver como funciona <span aria-hidden="true">↓</span></a>
             </div>
             <p className="partner-note">Uma primeira operação real. Com acompanhamento próximo.</p>
@@ -84,7 +90,9 @@ export function FoundingPartnerPage() {
 
         <section id="contato" className="partner-container partner-section partner-contact" aria-labelledby="contact-title">
           <p className="partner-eyebrow">Vamos conversar</p><h2 id="contact-title">Quer conhecer o Job & Comissões na prática?</h2><p>Estamos selecionando as primeiras barbearias para esta fase do produto.</p>
-          <a className="partner-button" href={COMMERCIAL_CONTACT_URL} target="_blank" rel="noopener noreferrer">Quero ser Parceiro Fundador</a>
+          {!hideCommercialContact && (
+            <a className="partner-button" href={COMMERCIAL_CONTACT_URL} target="_blank" rel="noopener noreferrer">Quero ser Parceiro Fundador</a>
+          )}
           <a className="partner-text-link" href="#como-funciona">Ver como funciona</a>
         </section>
       </main>
