@@ -101,10 +101,6 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
             </div>
           </>
         ) : undefined}
-      accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
-        && authSession?.role === 'owner' ? (
-          <AccountDeletionPanel role="owner" />
-        ) : undefined}
       publicPresence={(
         <>
         <BarbershopBrandingSettings
@@ -163,6 +159,10 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
           onRemoveService={handleRemoveOwnerService}
         />
       )}
+      accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
+        && authSession?.role === 'owner' ? (
+          <AccountDeletionPanel role="owner" />
+        ) : undefined}
       activeSection={activeManagementSection}
       onNavigate={handleManagementNavigation}
     />
