@@ -57,7 +57,7 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
 - **Histórico de fechamentos**: mês fechado = conferido, aguardando
   pagamento (fechar não confirma pagamento de comissão); mês aberto
   segue em aberto.
-- **Pagamento efetivo de comissão** (migração 052, aplicada em
+- **Pagamento efetivo de comissão** (migrações 052 e 053, aplicadas em
   produção em 2026-12-20 com backup prévio): registro
   separado do fechamento, por profissional e período, com valor
   efetivamente pago, data, forma, responsável, observação e retrato dos
@@ -65,9 +65,9 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
   nunca passa do saldo do período; estorno preserva o histórico e entra
   na auditoria. A tela de Comissões e os CSVs mostram pago × pendente.
   Em ambiente sem a migração, o painel sinaliza o recurso como não
-  ativado e nenhum lançamento é aceito. A migração 053, aguardando
-  aplicação manual com backup prévio e autorização explícita, faz o
-  banco recalcular comissão, vales e saldo a partir dos registros
+  ativado e nenhum lançamento é aceito. A migração 053, aplicada em
+  produção em 2026-12-20 com backup prévio, faz o banco recalcular
+  comissão, vales e saldo a partir dos registros
   oficiais (atendimentos concluídos e vales ativos, no fuso financeiro
   da barbearia), ignorando os valores enviados pelo cliente; fechar o
   mês não trava o pagamento, e ajustes retroativos não reescrevem o
