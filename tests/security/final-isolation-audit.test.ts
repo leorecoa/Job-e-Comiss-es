@@ -158,12 +158,16 @@ describe('fase 7 — webhook, logs e segredos', () => {
     expect(webhook).toContain('BILLING_WEBHOOK_UNAVAILABLE');
     expect(webhook).toContain('timingSafeTokenEqual');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAUTHORIZED');
-    // Único log permitido: metadados do evento não casado.
+    // Logs permitidos: metadados do evento não casado e da falha ao
+    // gravar a cobrança no livro. Nenhum loga payload/token/dado pessoal.
     const logs = webhook.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
-    expect(logs).toHaveLength(1);
+    expect(logs).toHaveLength(2);
     expect(logs[0]).toContain('BILLING_WEBHOOK_UNMATCHED');
-    for (const forbidden of ['payload', 'token', 'cpf', 'email', 'body']) {
-      expect(logs[0].toLowerCase()).not.toContain(forbidden);
+    expect(logs[1]).toContain('BILLING_CHARGE_RECORD_FAILED');
+    for (const log of logs) {
+      for (const forbidden of ['payload', 'token', 'cpf', 'email', 'body']) {
+        expect(log.toLowerCase()).not.toContain(forbidden);
+      }
     }
   });
 
