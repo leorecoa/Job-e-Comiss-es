@@ -272,3 +272,7 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
    webhook (ou aguarde a próxima tentativa) e confira na tela de planos
    o estado virar ativo/tolerância conforme o evento. Reenvio repetido
    não cobra nem aplica duas vezes.
+
+## Livro de cobranças e reconciliação
+
+A migração 054 (revisável, aguardando aplicação em produção com backup prévio) cria `billing_charges`: uma linha por cobrança do provedor, com valor bruto, líquido e taxa somente quando o Asaas informa (`value`/`netValue`), status, vencimento, data de pagamento e estorno. A barbearia é derivada da assinatura gravada; o corpo do webhook nunca escolhe o tenant. A gravação é idempotente por cobrança e por evento, evento fora de ordem não regride o estado (recebida não volta a pendente; estorno após o recebimento é aceito) e a leitura do histórico na API do provedor reconcilia o livro. Escrita somente do servidor (`service_role`); leitura direta do cliente é negada e o resumo é restrito ao Super Admin. Antes da aplicação, o webhook responde normalmente sem gravar no livro e a reconciliação posterior preenche os registros a partir do provedor. O resumo separa recebido, confirmado, pendente, vencido, taxas e estornos; lucro efetivo continua dependendo das despesas da plataforma, que não vivem neste livro.

@@ -1,4 +1,5 @@
 import { timingSafeTokenEqual } from './_asaas.js';
+import { chargeFromWebhookPayment, recordCharge } from './_charges.js';
 import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
 
 /**
@@ -136,6 +137,24 @@ export async function POST(request: Request): Promise<Response> {
       result: result.data.result,
       attempts: result.data.attempts ?? null
     }));
+  }
+
+  // Livro de cobranças: grava a cobrança do evento já autenticado e
+  // aplicado. Falha aqui (ex.: migração 054 ainda não aplicada) não
+  // derruba o webhook; a reconciliação pelo histórico preenche depois.
+  const charge = chargeFromWebhookPayment(
+    event.id.replace(/&/g, '_'),
+    payment
+  );
+  if (charge) {
+    const recorded = await recordCharge(charge);
+    if (!recorded) {
+      console.warn(JSON.stringify({
+        code: 'BILLING_CHARGE_RECORD_FAILED',
+        eventId: event.id,
+        eventType: event.event
+      }));
+    }
   }
 
   return jsonResponse({ received: true, result: result.data.result }, 200);

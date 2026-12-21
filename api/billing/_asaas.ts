@@ -114,6 +114,8 @@ export type AsaasCharge = {
   dueDate: string;
   paymentDate: string | null;
   valueCents: number;
+  /** Líquido informado pelo provedor (netValue); nulo quando ausente. */
+  netValueCents: number | null;
   status: string;
   billingType: 'PIX' | 'CREDIT_CARD' | null;
   invoiceUrl: string | null;
@@ -136,6 +138,11 @@ export const sanitizeCharge = (value: unknown): AsaasCharge | null => {
     paymentDate: typeof charge.paymentDate === 'string'
       && DATE_PATTERN.test(charge.paymentDate) ? charge.paymentDate : null,
     valueCents: Math.round(charge.value * 100),
+    netValueCents: typeof charge.netValue === 'number'
+      && Number.isFinite(charge.netValue)
+      && charge.netValue >= 0 && charge.netValue <= charge.value
+      ? Math.round(charge.netValue * 100)
+      : null,
     status: charge.status,
     billingType: charge.billingType === 'PIX' || charge.billingType === 'CREDIT_CARD'
       ? charge.billingType : null,

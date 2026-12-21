@@ -1,4 +1,5 @@
 import { AsaasError, createAsaasClient, getAsaasConfig } from './_asaas.js';
+import { reconcileCharges } from './_charges.js';
 import { authenticateOwner, callBillingRpc, jsonResponse } from './_shared.js';
 
 /**
@@ -47,6 +48,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const charges = await createAsaasClient(config)
       .listSubscriptionPayments(subscriptionId);
+    // Reconciliação do livro de cobranças com o provedor. A barbearia
+    // vem do contexto do dono; falha de gravação não bloqueia a tela.
+    await reconcileCharges(subscriptionId, context.barbershop_id, charges);
     return jsonResponse({ charges }, 200);
   } catch (error) {
     if (error instanceof AsaasError) {
