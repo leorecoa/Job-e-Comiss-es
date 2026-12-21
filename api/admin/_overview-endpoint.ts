@@ -3,7 +3,33 @@ import {
   callBillingRpc as callServerRpc,
   jsonResponse
 } from '../billing/_shared.js';
-import { buildPlatformAdminOverview } from './_overview.js';
+import {
+  buildPlatformAdminOverview,
+  type AdminChargesSummary
+} from './_overview.js';
+
+const asCents = (value: unknown): number => (
+  typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value) : 0
+);
+
+/** Resumo do livro de cobranças; nulo antes da migração 054 ser aplicada. */
+const parseChargesSummary = (value: unknown): AdminChargesSummary | null => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  return {
+    chargesCount: asCents(raw.charges_count),
+    receivedGrossCents: asCents(raw.received_gross_cents),
+    receivedNetCents: asCents(raw.received_net_cents),
+    receivedWithoutNetCount: asCents(raw.received_without_net_count),
+    confirmedGrossCents: asCents(raw.confirmed_gross_cents),
+    pendingGrossCents: asCents(raw.pending_gross_cents),
+    overdueGrossCents: asCents(raw.overdue_gross_cents),
+    feesCents: asCents(raw.fees_cents),
+    refundedCents: asCents(raw.refunded_cents),
+    chargebackGrossCents: asCents(raw.chargeback_gross_cents)
+  };
+};
 
 /**
  * Visão global do Super Admin (fase 3): GET /api/admin/overview?q=termo.
@@ -49,5 +75,13 @@ export async function GET(request: Request): Promise<Response> {
   if (!overview) {
     return jsonResponse({ code: 'ADMIN_UNAVAILABLE' }, 503);
   }
+  // Livro de cobranças (migração 054): ausência degrada para nulo e o
+  // painel avisa, sem derrubar a visão administrativa.
+  const summaryResult = await callServerRpc<unknown>('billing_charges_summary', {
+    p_user_id: user.id
+  });
+  overview.chargesSummary = summaryResult.errorCode
+    ? null
+    : parseChargesSummary(summaryResult.data);
   return jsonResponse(overview, 200);
 }

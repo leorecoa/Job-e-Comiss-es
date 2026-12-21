@@ -10,6 +10,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Painel administrativo passa a separar MRR contratado de receita das assinaturas: recebido líquido, confirmado, pendente e vencido, taxas e estornos vêm do livro de cobranças, com aviso claro enquanto a migração do livro não é aplicada. Lucro efetivo continua sem cálculo enquanto as despesas da plataforma não forem registradas.
+
 - Livro de cobranças da assinatura (migração 054 revisável, ainda não aplicada em produção): cada cobrança do Asaas é registrada com valor bruto, líquido e taxa somente quando o provedor informa, status, vencimento, pagamento e estorno, vinculada à barbearia pela assinatura gravada. A gravação é idempotente por cobrança e evento, tolera eventos fora de ordem sem regredir o estado e é reconciliada com o histórico lido da API do provedor. Escrita somente do servidor e leitura direta do cliente negada. Antes da aplicação da migração, o webhook e o histórico seguem funcionando sem gravar no livro.
 
 - Domínio próprio `www.jobecomissoes.com.br` em produção, com redirecionamento do domínio raiz.
