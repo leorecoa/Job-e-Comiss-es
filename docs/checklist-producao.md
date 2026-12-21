@@ -1,11 +1,12 @@
 # Checklist de produção final (fase 7)
 
 Estado atual: código completo e mergeado com CI verde; migrações
-**001–053 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
-051, dos vales persistidos, aplicada em 2026-12-19, e a 052, do
+**001–054 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
+051, dos vales persistidos, aplicada em 2026-12-19, a 052, do
 pagamento de comissão, e a 053, da integridade do saldo e da
-idempotência do pagamento, aplicadas em 2026-12-20, todas com backup
-prévio e 53 migrações registradas no
+idempotência do pagamento, aplicadas em 2026-12-20, e a 054, do livro
+de cobranças e reconciliação, aplicada em 2026-12-21, todas com backup
+prévio e 54 migrações registradas no
 histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
 sandbox aguardando o teste completo. Este documento é a ordem segura para
 liberar.
@@ -36,11 +37,12 @@ liberar.
 3. Repita o backup antes de cada passo que mexe em produção (novas
    migrações e ativação da cobrança).
 
-## Passo 2 — Migrações 046–053 aplicadas em produção (concluído)
+## Passo 2 — Migrações 046–054 aplicadas em produção (concluído)
 
 As migrações 046–050 foram aplicadas em produção em 2026-12-18, a 051
-em 2026-12-19 e a 052 e a 053 em 2026-12-20, nesta ordem, e constam no
-histórico de migrações do Supabase (53 migrações registradas, 001–053). **Não reaplique** estes arquivos em
+em 2026-12-19, a 052 e a 053 em 2026-12-20 e a 054 em 2026-12-21,
+nesta ordem, e constam no histórico de migrações do Supabase (54
+migrações registradas, 001–054). **Não reaplique** estes arquivos em
 produção. Em um ambiente novo, aplique a sequência completa na ordem, um
 arquivo por vez, conferindo que a última consulta de cada um retorna só
 `true`:
@@ -63,10 +65,14 @@ arquivo por vez, conferindo que a última consulta de cada um retorna só
    integridade do saldo do pagamento de comissão recalculado no banco a
    partir dos registros oficiais e idempotência reforçada (aplicada em
    2026-12-20, com backup prévio e verificação de permissões).
+9. `20260809005400_billing_charges_ledger.sql` — livro de cobranças da
+   assinatura com reconciliação com o provedor, escrita somente do
+   servidor e resumo restrito ao Super Admin (aplicada em 2026-12-21,
+   com backup prévio e verificação de RLS e permissões).
 
 Sem uma migração, o recurso correspondente degrada sem quebrar o app
 (painéis somem, convite segue pelo link manual, marcações de mensagem
-ficam no aparelho). Em produção, as oito já estão aplicadas; não
+ficam no aparelho). Em produção, as nove já estão aplicadas; não
 reaplique nenhum destes arquivos.
 
 ### Migração 051 — vales persistidos (aplicada em 2026-12-19)
@@ -109,6 +115,19 @@ o arquivo.
 Conferência pendente no app: registrar pagamento parcial e integral,
 tentar acima do saldo, conferir pago × pendente, estornar e registrar
 pagamento após o estorno.
+
+### Migração 054 — livro de cobranças (aplicada em 2026-12-21)
+
+A migração `20260809005400_billing_charges_ledger.sql` foi aplicada em
+produção em 2026-12-21, com backup prévio, criando `billing_charges`
+com RLS ativa sem políticas de cliente, leitura direta negada, gravação
+somente do servidor e resumo restrito ao Super Admin. Dados existentes
+intactos e histórico em 54 migrações. O livro de cobranças está ativo;
+cobranças anteriores entram pela reconciliação com o provedor. **Não
+reaplique** o arquivo.
+
+Conferência pendente no app: abrir `/admin` e conferir a seção de
+receita das assinaturas separada do MRR contratado.
 
 ## Passo 3 — Tornar-se super admin
 
