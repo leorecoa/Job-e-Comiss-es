@@ -2,16 +2,21 @@ import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/s
 import type { CommissionPayment, CommissionPaymentMethod } from '../types';
 
 /**
- * Pagamento efetivo de comissão persistido no banco (migração 052).
+ * Pagamento efetivo de comissão persistido no banco (migração 052;
+ * saldo recalculado no banco a partir da migração 053).
  *
  * No ambiente online, registrar e estornar passam pelas funções
  * dedicadas do banco, que derivam barbearia e autor da sessão, aplicam
  * idempotência e bloqueiam soma de pagamentos acima do saldo do
- * período. Erro remoto nunca vira sucesso: a operação falha de forma
- * visível e nada é gravado só no aparelho. Enquanto a migração não for
- * aplicada no ambiente, a leitura falha e o estado é indisponível — a
- * interface sinaliza que o registro ainda não foi ativado, sem quebrar
- * o restante do painel.
+ * período. Os valores de comissão, vales e saldo enviados pelo cliente
+ * são apenas compatibilidade de assinatura: quem define o teto e o
+ * retrato é o banco, somando os registros oficiais. Erro remoto nunca
+ * vira sucesso e nada é gravado só no aparelho; quando a resposta se
+ * perde, o resultado é tratado como desconhecido — nunca se afirma que
+ * nada foi gravado. Enquanto a migração 052 não for aplicada no
+ * ambiente, a leitura falha e o estado é indisponível — a interface
+ * sinaliza que o registro ainda não foi ativado, sem quebrar o
+ * restante do painel.
  */
 
 export interface CommissionPaymentRow {
@@ -31,6 +36,7 @@ export interface CommissionPaymentRow {
   created_by: string;
   reversed_at: string | null;
   reversal_reason: string | null;
+  idempotency_key?: string;
 }
 
 interface QueryResult {
@@ -57,7 +63,7 @@ const PAYMENT_COLUMNS = [
   'id', 'barbershop_id', 'barber_id', 'barber_name', 'period_month',
   'commission_amount', 'advances_amount', 'balance_amount', 'amount_paid',
   'payment_method', 'paid_at', 'note', 'status', 'created_by',
-  'reversed_at', 'reversal_reason'
+  'reversed_at', 'reversal_reason', 'idempotency_key'
 ].join(',');
 
 export const mapCommissionPaymentRow = (row: CommissionPaymentRow): CommissionPayment => ({
@@ -76,7 +82,8 @@ export const mapCommissionPaymentRow = (row: CommissionPaymentRow): CommissionPa
   status: row.status,
   createdBy: row.created_by,
   reversedAt: row.reversed_at,
-  reversalReason: row.reversal_reason
+  reversalReason: row.reversal_reason,
+  idempotencyKey: row.idempotency_key
 });
 
 const resolveClient = (
@@ -97,8 +104,28 @@ const ERROR_MESSAGES: Record<string, string> = {
   COMMISSION_PAYMENT_INVALID_NOTE: 'A observação deve ter até 200 caracteres.',
   COMMISSION_PAYMENT_BARBER_NOT_FOUND: 'Profissional não encontrado nesta barbearia.',
   COMMISSION_PAYMENT_EXCEEDS_BALANCE: 'Este período já foi pago até o saldo. Estorne o registro anterior antes de lançar outro pagamento.',
-  COMMISSION_PAYMENT_NOT_FOUND: 'Pagamento não encontrado nesta barbearia.'
+  COMMISSION_PAYMENT_NOT_FOUND: 'Pagamento não encontrado nesta barbearia.',
+  COMMISSION_PAYMENT_INVALID_IDEMPOTENCY_KEY: 'Não foi possível identificar esta tentativa de pagamento. Recarregue a tela e tente novamente.',
+  COMMISSION_PAYMENT_IDEMPOTENCY_CONFLICT: 'Esta tentativa já foi usada com outros valores. Confira o histórico antes de lançar um novo pagamento.'
 };
+
+/**
+ * Erro de pagamento com resultado desconhecido: a resposta do servidor
+ * se perdeu e o registro pode ter sido gravado. A interface deve
+ * conferir o histórico e pode repetir a mesma tentativa (mesma chave
+ * de idempotência) sem duplicar o lançamento.
+ */
+export class CommissionPaymentUnknownOutcomeError extends Error {
+  readonly unknownOutcome = true;
+
+  constructor() {
+    super(
+      'Não foi possível confirmar se o pagamento foi gravado. '
+      + 'Confira o histórico do período; repetir a mesma tentativa não duplica o lançamento.'
+    );
+    this.name = 'CommissionPaymentUnknownOutcomeError';
+  }
+}
 
 export const commissionPaymentErrorMessage = (
   error: { message?: string } | null | undefined
@@ -107,7 +134,14 @@ export const commissionPaymentErrorMessage = (
   const known = Object.keys(ERROR_MESSAGES).find((code) => message.includes(code));
   return known
     ? ERROR_MESSAGES[known]
-    : 'Não foi possível concluir a operação de pagamento no servidor. Nada foi gravado; tente novamente.';
+    : new CommissionPaymentUnknownOutcomeError().message;
+};
+
+const throwPaymentError = (error: { message?: string } | null | undefined): never => {
+  const message = error?.message ?? '';
+  const known = Object.keys(ERROR_MESSAGES).find((code) => message.includes(code));
+  if (known) throw new Error(ERROR_MESSAGES[known]);
+  throw new CommissionPaymentUnknownOutcomeError();
 };
 
 const firstRow = (data: unknown): CommissionPaymentRow | null => {
@@ -174,7 +208,7 @@ export const createCommissionPayment = async (
     p_idempotency_key: input.idempotencyKey
   });
   const row = firstRow(data);
-  if (error || !row) throw new Error(commissionPaymentErrorMessage(error));
+  if (error || !row) throwPaymentError(error);
   return mapCommissionPaymentRow(row);
 };
 
@@ -193,6 +227,6 @@ export const reverseCommissionPayment = async (
     p_reason: reason ?? null
   });
   const row = firstRow(data);
-  if (error || !row) throw new Error(commissionPaymentErrorMessage(error));
+  if (error || !row) throwPaymentError(error);
   return mapCommissionPaymentRow(row);
 };

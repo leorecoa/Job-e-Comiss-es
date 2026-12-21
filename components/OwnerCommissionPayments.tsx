@@ -117,7 +117,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
       );
     }).catch((caught: unknown) => {
       setConfirming(false);
-      setError(caught instanceof Error ? caught.message : 'Não foi possível registrar o pagamento. Nada foi gravado.');
+      setError(caught instanceof Error ? caught.message : 'Não foi possível confirmar se o pagamento foi gravado. Confira o histórico do período antes de tentar novamente.');
     }).finally(() => setSubmitting(false));
   };
 
@@ -128,7 +128,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
       setReversingId(null);
       setNotice(`Pagamento de ${formatCurrency(payment.amountPaid)} para ${payment.barberName} estornado. O registro permanece no histórico.`);
     }).catch((caught: unknown) => {
-      setError(caught instanceof Error ? caught.message : 'Não foi possível estornar o pagamento. Nada foi alterado.');
+      setError(caught instanceof Error ? caught.message : 'Não foi possível confirmar o estorno. Confira o histórico do período antes de tentar novamente.');
     }).finally(() => setSubmitting(false));
   };
 

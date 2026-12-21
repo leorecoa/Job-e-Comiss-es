@@ -6,6 +6,14 @@ const migration = readFileSync(
   'utf8'
 );
 
+const integrityMigration = readFileSync(
+  new URL(
+    '../../supabase/migrations/20260809005300_commission_payment_balance_integrity.sql',
+    import.meta.url
+  ),
+  'utf8'
+);
+
 describe('migração de pagamentos de comissão', () => {
   it('cria a tabela separada do fechamento, com período, forma e retrato dos valores', () => {
     expect(migration).toContain('create table public.commission_payments');
@@ -46,5 +54,34 @@ describe('migração de pagamentos de comissão', () => {
     expect(migration).toContain('create trigger commission_payments_audit');
     expect(migration).toContain("'commission_payment_created'");
     expect(migration).toContain("'commission_payment_reversed'");
+  });
+  it('saldo é recalculado no banco a partir dos registros oficiais', () => {
+    expect(integrityMigration).toContain('sum(record.commission_value)');
+    expect(integrityMigration).toContain('from public.financial_records record');
+    expect(integrityMigration).toContain('sum(advance.amount)');
+    expect(integrityMigration).toContain('from public.barber_advances advance');
+    expect(integrityMigration).toContain("advance.status = 'active'");
+    expect(integrityMigration).toContain('financial_timezone');
+    expect(integrityMigration).toContain('v_balance := round(v_commission - v_advances, 2)');
+    // O teto e o retrato usam o recálculo, nunca os parâmetros do cliente.
+    expect(integrityMigration).not.toContain('round(p_balance_amount');
+    expect(integrityMigration).not.toContain('round(p_commission_amount');
+    expect(integrityMigration).not.toContain('round(p_advances_amount');
+    expect(integrityMigration).toContain('round(v_already_paid + p_amount_paid, 2) > v_balance');
+  });
+
+  it('idempotência confere o payload e serializa pela chave', () => {
+    expect(integrityMigration).toContain('COMMISSION_PAYMENT_IDEMPOTENCY_CONFLICT');
+    expect(integrityMigration).toContain("':idempotency:'");
+    expect(integrityMigration).toContain('on conflict (barbershop_id, idempotency_key) do nothing');
+    expect(integrityMigration).toContain('v_payment.amount_paid <> round(p_amount_paid, 2)');
+    expect(integrityMigration).toContain('v_payment.barber_id <> v_barber.id');
+  });
+
+  it('profissional de outra barbearia e valor fora de centavos são recusados', () => {
+    expect(integrityMigration).toContain('and barbershop_id = v_profile.barbershop_id');
+    expect(integrityMigration).toContain('COMMISSION_PAYMENT_BARBER_NOT_FOUND');
+    expect(integrityMigration).toContain('round(p_amount_paid, 2) <> p_amount_paid');
+    expect(integrityMigration).toContain("v_profile.role <> 'owner'");
   });
 });

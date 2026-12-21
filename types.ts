@@ -166,6 +166,7 @@ export interface CommissionPayment {
   createdBy?: string;
   reversedAt?: string | null;
   reversalReason?: string | null;
+  idempotencyKey?: string;
 }
 
 export interface DailyHistory {
