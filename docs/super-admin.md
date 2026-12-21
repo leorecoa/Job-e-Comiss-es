@@ -109,4 +109,4 @@ e-mail de cliente). A trilha aparece no próprio painel.
 
 ## Receita das assinaturas (livro de cobranças)
 
-Com a migração 054 aplicada, o painel mostra, separados do MRR contratado: recebido líquido informado pelo provedor (com o bruto ao lado), confirmado aguardando liberação, pendente e vencido, taxas e estornos/chargebacks. Sem a migração, a seção avisa que o livro ainda não está ativado. Lucro efetivo não é calculado enquanto as despesas da plataforma não forem registradas.
+Com a migração 054 aplicada em produção em 2026-12-21, o painel mostra, separados do MRR contratado: recebido líquido informado pelo provedor (com o bruto ao lado), confirmado aguardando liberação, pendente e vencido, taxas e estornos/chargebacks. Lucro efetivo não é calculado enquanto as despesas da plataforma não forem registradas.
