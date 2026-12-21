@@ -144,7 +144,7 @@ export async function POST(request: Request): Promise<Response> {
   // derruba o webhook; a reconciliação pelo histórico preenche depois.
   const charge = chargeFromWebhookPayment(
     event.id.replace(/&/g, '_'),
-    payment as Record<string, unknown> | null
+    payment
   );
   if (charge) {
     const recorded = await recordCharge(charge);

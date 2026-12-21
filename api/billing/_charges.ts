@@ -83,9 +83,10 @@ const asCents = (value: unknown): number | null => (
  */
 export const chargeFromWebhookPayment = (
   eventId: string,
-  payment: Record<string, unknown> | null
+  rawPayment: unknown
 ): ChargeRecordInput | null => {
-  if (!payment) return null;
+  if (!rawPayment || typeof rawPayment !== 'object') return null;
+  const payment = rawPayment as Record<string, unknown>;
   const paymentId = typeof payment.id === 'string' && ID_PATTERN.test(payment.id)
     ? payment.id : null;
   const providerStatus = typeof payment.status === 'string'
