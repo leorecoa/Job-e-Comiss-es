@@ -46,6 +46,10 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
 
       <footer className="ui-auth-page-footer">
         © {new Date().getFullYear()} Job &amp; Comissões · Feito para barbearias
+        {' · '}
+        <a href="/privacidade" className="ui-auth-link">Privacidade</a>
+        {' · '}
+        <a href="/excluir-conta" className="ui-auth-link">Excluir conta</a>
       </footer>
     </div>
   </main>

@@ -85,3 +85,6 @@ pelo canal da página pública.
   migração, bloqueios e sequência completa com dados fictícios.
 - `tests/unit/account-deletion-panel.test.tsx`: avisos por papel e regra
   de liberação do botão.
+- `tests/unit/public-info-pages.test.tsx`: páginas públicas de privacidade
+  e exclusão renderizam sem login, sem e-mail inventado, e as rotas montam
+  sem inicializar o painel.
