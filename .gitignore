@@ -28,3 +28,6 @@ dist-ssr
 
 # Imagem de compartilhamento gerada no build a partir de scripts/og-image.base64.txt
 public/og-image.png
+
+# Ícones do aplicativo gerados no build a partir de scripts/pwa-icons/
+public/icons/

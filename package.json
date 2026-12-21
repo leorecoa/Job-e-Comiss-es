@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-og-image.mjs && vite build",
+    "build": "node scripts/build-og-image.mjs && node scripts/build-pwa-icons.mjs && vite build",
     "test": "vitest run",
     "test:db": "node scripts/test-db.mjs",
     "typecheck": "tsc --noEmit",
