@@ -171,6 +171,45 @@ describe('tela de planos do dono (E3)', () => {
   });
 });
 
+describe('aplicativo Android sem condução a pagamento', () => {
+  it('mostra estado e histórico para consulta, sem planos, preços ou fatura', () => {
+    const html = render({
+      hidePurchaseFlow: true,
+      state: state({
+        ...essencial, status: 'active', effectiveStatus: 'blocked',
+        canCreateNewAppointments: false
+      }),
+      invoiceUrl: 'https://www.asaas.com/i/abc',
+      charges: [{
+        id: 'pay_1', dueDate: '2027-01-31', paymentDate: null, valueCents: 4990,
+        status: 'PENDING', billingType: 'PIX', invoiceUrl: 'https://www.asaas.com/i/abc'
+      }]
+    });
+    expect(html).toContain('Plano da barbearia');
+    expect(html).toContain('apenas para consulta neste aplicativo');
+    expect(html).toContain('novos agendamentos pausados');
+    expect(html).toContain('Histórico de cobranças');
+    expect(html).not.toContain('R$ 49,90');
+    expect(html).not.toContain('Assinar');
+    expect(html).not.toContain('CPF ou CNPJ');
+    expect(html).not.toContain('asaas.com');
+    expect(html).not.toContain('Ver fatura');
+    expect(html).not.toContain('Cancelar assinatura');
+  });
+
+  it('banner no aplicativo não mostra botão nem condução', () => {
+    const html = renderToStaticMarkup(
+      <SubscriptionNoticeBanner
+        effectiveStatus="blocked" trialEndsAt={null} graceUntil={null} now={now}
+        onAction={() => undefined} hidePurchaseFlow
+      />
+    );
+    expect(html).toContain('Novos agendamentos pausados');
+    expect(html).not.toContain('Regularizar');
+    expect(html).not.toContain('<button');
+  });
+});
+
 describe('banner de avisos (E3)', () => {
   const banner = (patch: Partial<React.ComponentProps<typeof SubscriptionNoticeBanner>>) =>
     renderToStaticMarkup(

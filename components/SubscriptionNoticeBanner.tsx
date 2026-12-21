@@ -1,5 +1,6 @@
 import React from 'react';
 import { getSubscriptionNotice, type EffectiveSubscriptionStatus } from '../utils/subscription';
+import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { Button, InlineNotice } from './ui';
 
 /** Data curta em pt-BR (dia/mês/ano) a partir de um ISO com fuso; null se inválida. */
@@ -17,6 +18,8 @@ type Props = {
   /** Dono: botão leva à tela de planos. Barbeiro: sem botão (quem regulariza é o dono). */
   onAction?: () => void;
   now?: Date;
+  /** Aplicativo Android: aviso apenas informativo, sem botão de compra. */
+  hidePurchaseFlow?: boolean;
 };
 
 /**
@@ -29,14 +32,17 @@ export const SubscriptionNoticeBanner: React.FC<Props> = ({
   trialEndsAt,
   graceUntil,
   onAction,
-  now
+  now,
+  hidePurchaseFlow = isPlayStoreAppSession()
 }) => {
-  const notice = getSubscriptionNotice({ effectiveStatus, trialEndsAt, graceUntil }, now);
+  const notice = getSubscriptionNotice(
+    { effectiveStatus, trialEndsAt, graceUntil }, now, { hidePurchaseFlow }
+  );
   if (!notice) return null;
   const untilDate = formatBillingDate(notice.until);
   const untilText = untilDate
     ? notice.kind === 'past-due'
-      ? ` Regularize até ${untilDate}.`
+      ? hidePurchaseFlow ? ` A tolerância termina em ${untilDate}.` : ` Regularize até ${untilDate}.`
       : notice.kind === 'trial-ending'
         ? ` O teste termina em ${untilDate}.`
         : ''
@@ -48,10 +54,14 @@ export const SubscriptionNoticeBanner: React.FC<Props> = ({
           <p className="font-bold">{notice.title}</p>
           <p className="mt-1 text-sm">{notice.message}{untilText}</p>
           {!onAction && (notice.kind === 'blocked' || notice.kind === 'past-due' || notice.kind === 'canceled') && (
-            <p className="mt-1 text-sm">Peça ao dono da barbearia para regularizar a assinatura.</p>
+            <p className="mt-1 text-sm">
+              {hidePurchaseFlow
+                ? 'A situação da assinatura é administrada pelo dono da barbearia.'
+                : 'Peça ao dono da barbearia para regularizar a assinatura.'}
+            </p>
           )}
         </div>
-        {onAction && (
+        {onAction && !hidePurchaseFlow && (
           <Button type="button" onClick={onAction} className="shrink-0">
             {notice.actionLabel}
           </Button>

@@ -23,6 +23,7 @@ import {
   type PlanCode
 } from '../utils/subscription';
 import { formatBillingDate } from './SubscriptionNoticeBanner';
+import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { Badge, Button, InlineNotice, Surface } from './ui';
 
 /**
@@ -50,7 +51,8 @@ const PAYMENT_LABEL: Record<SubscriptionPaymentMethod, string> = {
 
 export const subscriptionStateSummary = (
   state: TenantSubscriptionState,
-  now: Date = new Date()
+  now: Date = new Date(),
+  hidePurchaseFlow = false
 ): { title: string; detail: string } => {
   const planName = state.planName || getSubscriptionPlan(state.planCode)?.name || 'Plano';
   const method = state.paymentMethod ? ` · ${PAYMENT_LABEL[state.paymentMethod]}` : '';
@@ -58,44 +60,58 @@ export const subscriptionStateSummary = (
     case 'unassigned':
       return {
         title: 'Você ainda não tem assinatura',
-        detail: 'A barbearia segue funcionando como hoje. Quando assinar, os primeiros 14 dias são grátis e sem cartão.'
+        detail: hidePurchaseFlow
+          ? 'A barbearia segue funcionando como hoje.'
+          : 'A barbearia segue funcionando como hoje. Quando assinar, os primeiros 14 dias são grátis e sem cartão.'
       };
     case 'trial': {
       const days = daysRemainingUntil(state.trialEndsAt, now);
       const ends = formatBillingDate(state.trialEndsAt);
       return {
         title: `Teste grátis do plano ${planName} — ${days <= 1 ? 'falta 1 dia' : `faltam ${days} dias`}`,
-        detail: `${ends ? `O teste termina em ${ends}. ` : ''}A primeira cobrança só acontece depois do teste${method}.`
+        detail: hidePurchaseFlow
+          ? ends ? `O teste termina em ${ends}.` : 'Período de teste em andamento.'
+          : `${ends ? `O teste termina em ${ends}. ` : ''}A primeira cobrança só acontece depois do teste${method}.`
       };
     }
     case 'active': {
       const renews = formatBillingDate(state.currentPeriodEnd);
       return {
         title: `Plano ${planName} ativo`,
-        detail: `${renews ? `Próxima cobrança em ${renews}` : 'Assinatura em dia'}${method}.`
+        detail: hidePurchaseFlow
+          ? renews ? `Período atual até ${renews}.` : 'Assinatura em dia.'
+          : `${renews ? `Próxima cobrança em ${renews}` : 'Assinatura em dia'}${method}.`
       };
     }
     case 'past_due': {
       const grace = formatBillingDate(state.graceUntil);
       return {
         title: `Plano ${planName} — pagamento pendente, em tolerância`,
-        detail: `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando; regularize para não pausar os novos agendamentos.`
+        detail: hidePurchaseFlow
+          ? `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando.`
+          : `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando; regularize para não pausar os novos agendamentos.`
       };
     }
     case 'blocked':
       return {
         title: `Plano ${planName} — novos agendamentos pausados`,
-        detail: 'A agenda continua visível. Pague a fatura em aberto para liberar novos agendamentos na hora.'
+        detail: hidePurchaseFlow
+          ? 'A agenda continua visível para consulta.'
+          : 'A agenda continua visível. Pague a fatura em aberto para liberar novos agendamentos na hora.'
       };
     case 'canceled':
       return {
         title: 'Assinatura cancelada',
-        detail: 'Os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.'
+        detail: hidePurchaseFlow
+          ? 'Os dados da barbearia ficam guardados por 30 dias.'
+          : 'Os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.'
       };
     case 'pending':
       return {
         title: `Plano ${planName} — aguardando pagamento`,
-        detail: 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.'
+        detail: hidePurchaseFlow
+          ? 'Os novos agendamentos são liberados quando a assinatura estiver ativa.'
+          : 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.'
       };
     default:
       return { title: 'Assinatura', detail: '' };
@@ -151,6 +167,8 @@ export type OwnerBillingPanelViewProps = {
   onDismissCancel: () => void;
   onRetry: () => void;
   now?: Date;
+  /** Aplicativo Android: estado e histórico apenas para consulta. */
+  hidePurchaseFlow?: boolean;
 };
 
 export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (props) => {
@@ -167,16 +185,19 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const selected = SUBSCRIPTION_PLANS[selectedPlan];
   const selectedTooSmall = activeBarberCount > selected.maxBarbers;
   const busy = busyAction !== null;
-  const summary = state ? subscriptionStateSummary(state, now) : null;
+  const hidePurchaseFlow = props.hidePurchaseFlow ?? isPlayStoreAppSession();
+  const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
 
   return (
     <Surface className="ui-billing-panel" aria-label="Plano da barbearia" aria-busy={loading}>
       <h2 className="text-xl font-bold text-foreground">Plano da barbearia</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.
+        {hidePurchaseFlow
+          ? 'Situação atual da assinatura da barbearia, apenas para consulta neste aplicativo.'
+          : 'Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.'}
       </p>
 
-      {props.healthAlert && (
+      {props.healthAlert && !hidePurchaseFlow && (
         <InlineNotice className="mt-4">{props.healthAlert}</InlineNotice>
       )}
       {loading && <InlineNotice className="mt-4">Carregando sua assinatura...</InlineNotice>}
@@ -201,177 +222,183 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         </div>
       )}
 
-      <div className="mt-5 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Escolha o plano">
-        {PLAN_ORDER.map((code) => {
-          const plan = SUBSCRIPTION_PLANS[code];
-          const tooSmall = activeBarberCount > plan.maxBarbers;
-          const isCurrent = hasSubscription && currentPlan === code;
-          return (
-            <label
-              key={code}
-              className={`ui-billing-plan block border p-5 ${selectedPlan === code
-                ? 'ui-billing-plan-selected'
-                : 'border-border'} ${tooSmall ? 'opacity-60' : 'cursor-pointer'}`}
-            >
-              <span className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 font-bold text-foreground">
-                  <input
-                    type="radio"
-                    name="billing-plan"
-                    value={code}
-                    checked={selectedPlan === code}
-                    disabled={tooSmall || busy}
-                    onChange={() => props.onSelectPlan(code)}
-                  />
-                  {plan.name}
+      {!hidePurchaseFlow && (
+        <>
+        <div className="mt-5 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Escolha o plano">
+          {PLAN_ORDER.map((code) => {
+            const plan = SUBSCRIPTION_PLANS[code];
+            const tooSmall = activeBarberCount > plan.maxBarbers;
+            const isCurrent = hasSubscription && currentPlan === code;
+            return (
+              <label
+                key={code}
+                className={`ui-billing-plan block border p-5 ${selectedPlan === code
+                  ? 'ui-billing-plan-selected'
+                  : 'border-border'} ${tooSmall ? 'opacity-60' : 'cursor-pointer'}`}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-bold text-foreground">
+                    <input
+                      type="radio"
+                      name="billing-plan"
+                      value={code}
+                      checked={selectedPlan === code}
+                      disabled={tooSmall || busy}
+                      onChange={() => props.onSelectPlan(code)}
+                    />
+                    {plan.name}
+                  </span>
+                  {isCurrent && <Badge tone="success">Plano atual</Badge>}
+                  {!isCurrent && recommended === code && <Badge>Para sua equipe</Badge>}
                 </span>
-                {isCurrent && <Badge tone="success">Plano atual</Badge>}
-                {!isCurrent && recommended === code && <Badge>Para sua equipe</Badge>}
-              </span>
-              <span className="ui-billing-price mt-3 block text-foreground">
-                {formatPlanPrice(plan.priceCents)}
-                <span className="text-sm font-normal text-muted-foreground">/mês</span>
-              </span>
-              <span className="mt-1 block text-sm text-muted-foreground">{PLAN_TEAM_LABEL[code]}</span>
-              <span className="mt-1 block text-sm text-muted-foreground">
-                {effective === 'unassigned'
-                  ? '14 dias grátis para testar, sem cartão.'
-                  : 'Sem fidelidade: cancele quando quiser.'}
-              </span>
-              {tooSmall && (
-                <span className="mt-2 block text-sm font-semibold text-foreground">
-                  Sua equipe tem {activeBarberCount} barbeiros ativos — esse plano não comporta.
+                <span className="ui-billing-price mt-3 block text-foreground">
+                  {formatPlanPrice(plan.priceCents)}
+                  <span className="text-sm font-normal text-muted-foreground">/mês</span>
                 </span>
-              )}
-            </label>
-          );
-        })}
-      </div>
-
-      <fieldset className="ui-billing-payment mt-6">
-        <legend className="text-sm font-bold text-foreground">Como você quer pagar?</legend>
-        <div className="mt-2 flex flex-wrap gap-4">
-          {(Object.keys(PAYMENT_LABEL) as SubscriptionPaymentMethod[]).map((method) => (
-            <label key={method} className="flex items-center gap-2 text-sm text-foreground">
-              <input
-                type="radio"
-                name="billing-payment-method"
-                value={method}
-                checked={paymentMethod === method}
-                disabled={busy}
-                onChange={() => props.onPaymentMethodChange(method)}
-              />
-              {PAYMENT_LABEL[method]}
-            </label>
-          ))}
+                <span className="mt-1 block text-sm text-muted-foreground">{PLAN_TEAM_LABEL[code]}</span>
+                <span className="mt-1 block text-sm text-muted-foreground">
+                  {effective === 'unassigned'
+                    ? '14 dias grátis para testar, sem cartão.'
+                    : 'Sem fidelidade: cancele quando quiser.'}
+                </span>
+                {tooSmall && (
+                  <span className="mt-2 block text-sm font-semibold text-foreground">
+                    Sua equipe tem {activeBarberCount} barbeiros ativos — esse plano não comporta.
+                  </span>
+                )}
+              </label>
+            );
+          })}
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {paymentMethod === 'pix'
-            ? 'A cobrança chega em Pix para você pagar pelo banco.'
-            : 'O cartão é digitado só na página segura do Asaas — nunca aqui no painel.'}
-        </p>
-      </fieldset>
 
-      {needsSubscribe && (
-        <div className="mt-5">
-          <label htmlFor="billing-cpf-cnpj" className="text-sm font-bold text-foreground">
-            CPF ou CNPJ do responsável
-          </label>
-          <input
-            id="billing-cpf-cnpj"
-            className="ui-input mt-2 w-full max-w-sm"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="000.000.000-00"
-            value={cpfCnpj}
-            disabled={busy}
-            onChange={(event) => props.onCpfCnpjChange(event.target.value)}
-          />
+        <fieldset className="ui-billing-payment mt-6">
+          <legend className="text-sm font-bold text-foreground">Como você quer pagar?</legend>
+          <div className="mt-2 flex flex-wrap gap-4">
+            {(Object.keys(PAYMENT_LABEL) as SubscriptionPaymentMethod[]).map((method) => (
+              <label key={method} className="flex items-center gap-2 text-sm text-foreground">
+                <input
+                  type="radio"
+                  name="billing-payment-method"
+                  value={method}
+                  checked={paymentMethod === method}
+                  disabled={busy}
+                  onChange={() => props.onPaymentMethodChange(method)}
+                />
+                {PAYMENT_LABEL[method]}
+              </label>
+            ))}
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            O Asaas pede esse dado para emitir a cobrança. Ele é enviado só agora, para criar
-            sua assinatura, e não fica gravado aqui no painel.
+            {paymentMethod === 'pix'
+              ? 'A cobrança chega em Pix para você pagar pelo banco.'
+              : 'O cartão é digitado só na página segura do Asaas — nunca aqui no painel.'}
           </p>
-        </div>
-      )}
+        </fieldset>
 
-      {feedback && (
-        <InlineNotice tone={feedback.tone} className="mt-5">{feedback.message}</InlineNotice>
-      )}
-      {invoiceUrl && (
-        <p className="mt-4">
-          <a
-            href={invoiceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="ui-button ui-button-secondary inline-flex"
-          >
-            Abrir fatura para pagar
-          </a>
-        </p>
-      )}
+        {needsSubscribe && (
+          <div className="mt-5">
+            <label htmlFor="billing-cpf-cnpj" className="text-sm font-bold text-foreground">
+              CPF ou CNPJ do responsável
+            </label>
+            <input
+              id="billing-cpf-cnpj"
+              className="ui-input mt-2 w-full max-w-sm"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="000.000.000-00"
+              value={cpfCnpj}
+              disabled={busy}
+              onChange={(event) => props.onCpfCnpjChange(event.target.value)}
+            />
+            <p className="mt-2 text-sm text-muted-foreground">
+              O Asaas pede esse dado para emitir a cobrança. Ele é enviado só agora, para criar
+              sua assinatura, e não fica gravado aqui no painel.
+            </p>
+          </div>
+        )}
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        {needsSubscribe ? (
-          <Button
-            type="button"
-            loading={busyAction === 'subscribe'}
-            disabled={busy || selectedTooSmall}
-            onClick={props.onSubscribe}
-          >
-            {effective === 'unassigned'
-              ? `Assinar ${selected.name} — começar 14 dias grátis`
-              : `Assinar ${selected.name}`}
-          </Button>
-        ) : (
-          <>
+        {feedback && (
+          <InlineNotice tone={feedback.tone} className="mt-5">{feedback.message}</InlineNotice>
+        )}
+        {invoiceUrl && (
+          <p className="mt-4">
+            <a
+              href={invoiceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="ui-button ui-button-secondary inline-flex"
+            >
+              Abrir fatura para pagar
+            </a>
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-wrap gap-3">
+          {needsSubscribe ? (
             <Button
               type="button"
-              loading={busyAction === 'change_plan'}
-              disabled={busy || selectedTooSmall
-                || (selectedPlan === currentPlan && paymentMethod === state?.paymentMethod)}
-              onClick={props.onChangePlan}
+              loading={busyAction === 'subscribe'}
+              disabled={busy || selectedTooSmall}
+              onClick={props.onSubscribe}
             >
-              {selectedPlan === currentPlan
-                ? 'Atualizar forma de pagamento'
-                : `Trocar para o plano ${selected.name}`}
+              {effective === 'unassigned'
+                ? `Assinar ${selected.name} — começar 14 dias grátis`
+                : `Assinar ${selected.name}`}
             </Button>
-            {!confirmingCancel ? (
+          ) : (
+            <>
               <Button
                 type="button"
-                variant="destructive"
-                disabled={busy}
-                onClick={props.onRequestCancel}
+                loading={busyAction === 'change_plan'}
+                disabled={busy || selectedTooSmall
+                  || (selectedPlan === currentPlan && paymentMethod === state?.paymentMethod)}
+                onClick={props.onChangePlan}
               >
-                Cancelar assinatura
+                {selectedPlan === currentPlan
+                  ? 'Atualizar forma de pagamento'
+                  : `Trocar para o plano ${selected.name}`}
               </Button>
-            ) : (
-              <>
-                <span className="self-center text-sm font-semibold text-foreground">
-                  Cancelar mesmo? Novos agendamentos pausam e os dados ficam guardados por 30 dias.
-                </span>
+              {!confirmingCancel ? (
                 <Button
                   type="button"
                   variant="destructive"
-                  loading={busyAction === 'cancel'}
                   disabled={busy}
-                  onClick={props.onConfirmCancel}
+                  onClick={props.onRequestCancel}
                 >
-                  Sim, cancelar
+                  Cancelar assinatura
                 </Button>
-                <Button type="button" variant="secondary" disabled={busy} onClick={props.onDismissCancel}>
-                  Voltar
-                </Button>
-              </>
-            )}
-          </>
-        )}
-      </div>
+              ) : (
+                <>
+                  <span className="self-center text-sm font-semibold text-foreground">
+                    Cancelar mesmo? Novos agendamentos pausam e os dados ficam guardados por 30 dias.
+                  </span>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    loading={busyAction === 'cancel'}
+                    disabled={busy}
+                    onClick={props.onConfirmCancel}
+                  >
+                    Sim, cancelar
+                  </Button>
+                  <Button type="button" variant="secondary" disabled={busy} onClick={props.onDismissCancel}>
+                    Voltar
+                  </Button>
+                </>
+              )}
+            </>
+          )}
+        </div>
+        </>
+      )}
 
       {props.charges && props.charges.length === 0 && (
         <div className="mt-8" aria-label="Histórico de cobranças">
           <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Nenhuma cobrança ainda. {effective === 'trial'
+            Nenhuma cobrança ainda. {hidePurchaseFlow
+              ? 'Quando houver registros, eles aparecem aqui para consulta.'
+              : effective === 'trial'
               ? 'Durante o teste grátis de 14 dias nada é cobrado; a primeira fatura aparece aqui depois do teste.'
               : effective === 'unassigned'
                 ? 'Ao assinar, você começa com 14 dias grátis e as faturas passam a aparecer aqui.'
@@ -406,7 +433,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                     : charge.status === 'OVERDUE' ? 'warning' : 'neutral'}>
                     {chargeStatusLabel(charge.status)}
                   </Badge>
-                  {charge.invoiceUrl && (
+                  {charge.invoiceUrl && !hidePurchaseFlow && (
                     <a
                       href={charge.invoiceUrl}
                       target="_blank"
