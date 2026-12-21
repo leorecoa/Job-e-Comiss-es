@@ -1,17 +1,3 @@
-/**
- * Exclusão da própria conta: POST /api/account/delete.
- *
- * A identidade vem só da sessão validada no servidor; nenhum id de
- * usuário é aceito do corpo. A confirmação é forte: a palavra EXCLUIR
- * mais a senha atual, conferida no provedor de autenticação antes de
- * qualquer exclusão. A senha nunca é gravada nem registrada.
- *
- * Sequência: função transacional no banco (apaga/anonimiza), purga dos
- * arquivos de imagem da barbearia/profissional e exclusão do usuário de
- * autenticação. Sem a migração da função, responde 503 sem apagar nada.
- * Falha depois do banco responde 502 e repetir a chamada conclui, porque
- * a função é idempotente e o prefixo de arquivos é determinístico.
- */
 import {
   authenticateOwner,
   getSupabaseServerCredentials,
