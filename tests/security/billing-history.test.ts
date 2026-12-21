@@ -88,11 +88,11 @@ describe('billing history endpoint (fase 2)', () => {
     const body = await response.json();
     expect(body.charges).toEqual([
       {
-        id: 'pay_2', dueDate: '2027-01-31', paymentDate: null, valueCents: 4990,
+        id: 'pay_2', dueDate: '2027-01-31', paymentDate: null, valueCents: 4990, netValueCents: null,
         status: 'PENDING', billingType: 'PIX', invoiceUrl: 'https://www.asaas.com/i/abc'
       },
       {
-        id: 'pay_1', dueDate: '2026-12-31', paymentDate: '2026-12-30', valueCents: 4990,
+        id: 'pay_1', dueDate: '2026-12-31', paymentDate: '2026-12-30', valueCents: 4990, netValueCents: null,
         status: 'RECEIVED', billingType: 'CREDIT_CARD', invoiceUrl: null
       }
     ]);
@@ -150,7 +150,7 @@ describe('billing history endpoint (fase 2)', () => {
       id: 'pay_1', dueDate: '2027-01-31', value: 79.9, status: 'OVERDUE',
       billingType: 'BOLETO', invoiceUrl: 'http://www.asaas.com/i/abc'
     })).toEqual({
-      id: 'pay_1', dueDate: '2027-01-31', paymentDate: null, valueCents: 7990,
+      id: 'pay_1', dueDate: '2027-01-31', paymentDate: null, valueCents: 7990, netValueCents: null,
       status: 'OVERDUE', billingType: null, invoiceUrl: null
     });
     expect(sanitizeCharge({

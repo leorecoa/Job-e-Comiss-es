@@ -10,6 +10,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Livro de cobranças da assinatura (migração 054 revisável, ainda não aplicada em produção): cada cobrança do Asaas é registrada com valor bruto, líquido e taxa somente quando o provedor informa, status, vencimento, pagamento e estorno, vinculada à barbearia pela assinatura gravada. A gravação é idempotente por cobrança e evento, tolera eventos fora de ordem sem regredir o estado e é reconciliada com o histórico lido da API do provedor. Escrita somente do servidor e leitura direta do cliente negada. Antes da aplicação da migração, o webhook e o histórico seguem funcionando sem gravar no livro.
+
 - Domínio próprio `www.jobecomissoes.com.br` em produção, com redirecionamento do domínio raiz.
 - E-mail transacional de cadastro e convite pelo domínio próprio (Resend com SMTP configurado no provedor de autenticação), validado com cadastro real de teste.
 - Vales (adiantamentos) persistidos no banco (migração 051 aplicada em produção), com desconto no saldo do profissional, estorno auditado e isolamento por barbearia.
