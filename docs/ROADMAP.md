@@ -13,6 +13,8 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 - Auditoria de segurança e produção: testes negativos consolidados de isolamento/RBAC e [checklist de produção](checklist-producao.md) com a ordem de liberação do piloto e da cobrança.
 - Automação sem custo e fechamento financeiro: fila de mensagens assistidas wa.me (confirmação, lembrete, cancelamento, inativos, opt-out, modelos editáveis), fechamento mensal por barbeiro para conferência e auditoria financeira — ver [automacao-financeiro.md](automacao-financeiro.md). Fechar o mês é conferência, separada do pagamento. Migração 050 aplicada em produção em 2026-12-18, migração 051 (vales persistidos) em 2026-12-19 e migração 052 (pagamento efetivo de comissão por profissional e período, com pago × pendente e estorno auditado) e migração 053 (integridade do saldo recalculado no banco e idempotência do pagamento) em 2026-12-20, com backup prévio (sequência completa 001–053 aplicada; não reaplicar).
 
+- README público como vitrine comercial do produto, com imagens de demonstração com dados fictícios em `docs/assets/` e detalhe operacional concentrado na documentação e no changelog.
+
 ## Curto prazo
 
 - Concluir a liberação em produção: concessão do Super Admin, Redirect URLs e conferência das telas, seguindo o [checklist de produção](checklist-producao.md).
@@ -21,7 +23,6 @@ Este roadmap organiza o que já foi entregue e as melhorias futuras por impacto 
 - Remover o retorno silencioso do fechamento para armazenamento local: erro remoto deve significar operação não concluída.
 - Concluir o teste da cobrança Asaas em sandbox (assinar, pagar, cancelar em barbearia de teste), com livro de cobranças, reconciliação e indicadores de receita recebida e lucro efetivo, e só depois ativar a cobrança em produção.
 - Validar o piloto controlado com uma barbearia real e coletar o retorno do uso diário.
-- Capturar screenshots públicas atualizadas com dados fictícios.
 - Documentar exemplos de relatório PDF e CSV.
 
 ## Médio prazo

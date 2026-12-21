@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Painel de comissões do Job e Comissões com dados de demonstração">
+  <rect width="1200" height="675" fill="#171512"/>
+  <rect x="0" y="0" width="220" height="675" fill="#100e0b"/>
+  <rect x="36" y="34" width="44" height="44" rx="10" fill="#171512" stroke="#c9a227" stroke-width="2"/>
+  <g stroke="#c9a227" stroke-width="2.5" fill="none" stroke-linecap="round">
+    <circle cx="48" cy="66" r="5"/>
+    <circle cx="68" cy="66" r="5"/>
+    <line x1="51" y1="62" x2="68" y2="42"/>
+    <line x1="65" y1="62" x2="48" y2="42"/>
+  </g>
+  <text x="92" y="54" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#f5efe2">JOB &amp;</text>
+  <text x="92" y="74" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#f5efe2">COMISSÕES</text>
+  <g font-family="Arial, sans-serif" font-size="16" fill="#b8ad97">
+    <text x="36" y="150">Hoje</text>
+    <text x="36" y="196">Agenda</text>
+    <text x="36" y="242">Clientes</text>
+    <text x="36" y="288">Vendas</text>
+  </g>
+  <rect x="20" y="312" width="180" height="44" rx="10" fill="#2a2418"/>
+  <text x="36" y="340" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#c9a227">Comissões</text>
+  <text x="36" y="392" font-family="Arial, sans-serif" font-size="16" fill="#b8ad97">Gestão</text>
+
+  <text x="264" y="66" font-family="Georgia, serif" font-size="34" fill="#f5efe2">Comissões do mês</text>
+  <text x="264" y="96" font-family="Arial, sans-serif" font-size="15" fill="#b8ad97">Barbearia de demonstração · dados fictícios</text>
+  <rect x="264" y="104" width="120" height="4" fill="#c9a227"/>
+
+  <g font-family="Arial, sans-serif">
+    <rect x="264" y="136" width="272" height="118" rx="14" fill="#211d16" stroke="#3a3325"/>
+    <text x="288" y="170" font-size="14" fill="#b8ad97">COMISSÃO CALCULADA</text>
+    <text x="288" y="212" font-size="34" font-weight="bold" fill="#f5efe2">R$ 4.820,00</text>
+    <text x="288" y="238" font-size="14" fill="#8f846d">por profissional e período</text>
+
+    <rect x="556" y="136" width="272" height="118" rx="14" fill="#211d16" stroke="#3a3325"/>
+    <text x="580" y="170" font-size="14" fill="#b8ad97">VALES DESCONTADOS</text>
+    <text x="580" y="212" font-size="34" font-weight="bold" fill="#f5efe2">R$ 650,00</text>
+    <text x="580" y="238" font-size="14" fill="#8f846d">adiantamentos registrados</text>
+
+    <rect x="848" y="136" width="288" height="118" rx="14" fill="#211d16" stroke="#c9a227"/>
+    <text x="872" y="170" font-size="14" fill="#c9a227">SALDO A PAGAR</text>
+    <text x="872" y="212" font-size="34" font-weight="bold" fill="#f5efe2">R$ 4.170,00</text>
+    <text x="872" y="238" font-size="14" fill="#8f846d">recalculado no banco</text>
+  </g>
+
+  <rect x="264" y="286" width="872" height="300" rx="14" fill="#1d1913" stroke="#3a3325"/>
+  <g font-family="Arial, sans-serif" font-size="14" fill="#8f846d">
+    <text x="292" y="326">PROFISSIONAL</text>
+    <text x="560" y="326">COMISSÃO</text>
+    <text x="700" y="326">VALES</text>
+    <text x="812" y="326">PAGO</text>
+    <text x="930" y="326">PENDENTE</text>
+  </g>
+  <line x1="292" y1="344" x2="1108" y2="344" stroke="#3a3325"/>
+  <g font-family="Arial, sans-serif" font-size="17" fill="#f5efe2">
+    <text x="292" y="388">Rafael</text>
+    <text x="560" y="388">R$ 2.610,00</text>
+    <text x="700" y="388">R$ 400,00</text>
+    <text x="812" y="388">R$ 1.500,00</text>
+    <text x="930" y="388" fill="#c9a227" font-weight="bold">R$ 710,00</text>
+    <text x="292" y="452">Thiago</text>
+    <text x="560" y="452">R$ 2.210,00</text>
+    <text x="700" y="452">R$ 250,00</text>
+    <text x="812" y="452">R$ 1.960,00</text>
+    <text x="930" y="452" fill="#7fb069" font-weight="bold">R$ 0,00</text>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="13">
+    <rect x="292" y="402" width="150" height="26" rx="13" fill="#2a2418"/>
+    <text x="367" y="420" text-anchor="middle" fill="#c9a227">Parcialmente pago</text>
+    <rect x="292" y="466" width="70" height="26" rx="13" fill="#1e2a1a"/>
+    <text x="327" y="484" text-anchor="middle" fill="#7fb069">Pago</text>
+  </g>
+  <line x1="292" y1="516" x2="1108" y2="516" stroke="#3a3325"/>
+  <text x="292" y="552" font-family="Arial, sans-serif" font-size="15" fill="#b8ad97">Fechar o mês é conferência. Pagamento efetivo é registrado à parte, com histórico e estorno.</text>
+</svg>
