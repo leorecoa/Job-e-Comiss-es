@@ -110,9 +110,9 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                         <div className="mb-1.5 flex justify-between text-xs font-medium text-foreground">
                             <span className="flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${
-                                    d.name === ServiceType.CUT ? 'bg-blue-500' : 
-                                    d.name === ServiceType.BEARD ? 'bg-orange-500' : 
-                                    d.name === ServiceType.COMBO ? 'bg-purple-500' : 
+                                    d.name === ServiceType.CUT ? 'bg-[#c9a227]' : 
+                                    d.name === ServiceType.BEARD ? 'bg-[#7fb069]' : 
+                                    d.name === ServiceType.COMBO ? 'bg-[#e08a7a]' : 
                                     d.name === ServiceType.PRODUCT ? 'bg-green-600' : 'ui-chart-legend-mark'
                                 }`}></span>
                                 {d.name}
@@ -122,9 +122,9 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                         <div className="ui-chart-track h-2.5 w-full overflow-hidden rounded-full">
                             <div 
                                 className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                                    d.name === ServiceType.CUT ? 'bg-blue-500' : 
-                                    d.name === ServiceType.BEARD ? 'bg-orange-500' : 
-                                    d.name === ServiceType.COMBO ? 'bg-purple-500' : 
+                                    d.name === ServiceType.CUT ? 'bg-[#c9a227]' : 
+                                    d.name === ServiceType.BEARD ? 'bg-[#7fb069]' : 
+                                    d.name === ServiceType.COMBO ? 'bg-[#e08a7a]' : 
                                     d.name === ServiceType.PRODUCT ? 'bg-green-600' : 'ui-chart-segment'
                                 }`}
                                 style={{ width: `${d.percent}%` }}

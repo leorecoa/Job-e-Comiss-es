@@ -121,7 +121,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                     <button 
                                                         onClick={() => handleEditClient(c)} 
                                                         aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`}
-                                                        className="flex-1 flex items-center justify-center gap-2 bg-blue-500/10 text-blue-400 py-2.5 rounded-lg text-sm font-bold active:bg-blue-500/20 transition-colors"
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-[#c9a227]/10 text-[#e3c565] py-2.5 rounded-lg text-sm font-bold active:bg-[#c9a227]/20 transition-colors"
                                                     >
                                                         <Pencil size={16}/> {getClientHistoryEditLabel(c, appointments)}
                                                     </button>
@@ -173,7 +173,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         </td>
                                                         <td className="p-4 text-right font-bold text-foreground whitespace-nowrap">{formatCurrency(c.totalValue)}</td>
                                                         <td className="p-4 flex justify-end gap-2">
-                                                            <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-blue-400 hover:bg-blue-500/10 p-2 rounded"><Pencil size={16}/></button>
+                                                            <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-[#e3c565] hover:bg-[#c9a227]/10 p-2 rounded"><Pencil size={16}/></button>
                                                             {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => setPendingDelete(c)} aria-label={`Excluir atendimento de ${c.name}`} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>}
                                                         </td>
                                                     </tr>

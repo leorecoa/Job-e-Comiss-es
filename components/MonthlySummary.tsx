@@ -226,7 +226,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
          <div className="ui-owner-list overflow-hidden">
             <div className="ui-owner-table-head flex items-center justify-between p-4">
                 <h3 className="flex items-center gap-2 font-bold text-foreground">
-                    <Users size={18} className="text-blue-400"/>
+                    <Users size={18} className="text-[#e3c565]"/>
                     Produção por barbeiro
                 </h3>
             </div>

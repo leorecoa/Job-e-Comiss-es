@@ -346,7 +346,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {manageCatalogRemotely ? (
-            <div className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-4 text-sm text-blue-100">
+            <div className="rounded-xl border border-[#c9a227]/30 bg-[#c9a227]/10 p-4 text-sm text-[#f5efe2]">
               O catalogo operacional da sua barbearia agora e gerenciado direto no painel principal.
             </div>
           ) : (
@@ -466,8 +466,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Local barber management for development/demo fallback. Supabase tenants use OwnerCatalogManager. */}
           {!manageCatalogRemotely && (
-            <div className="p-4 rounded-xl border border-blue-500/20 bg-blue-900/10 space-y-3">
-              <div className="flex items-center gap-2 text-blue-400 mb-2">
+            <div className="p-4 rounded-xl border border-[#c9a227]/30 bg-[#c9a227]/10 space-y-3">
+              <div className="flex items-center gap-2 text-[#e3c565] mb-2">
                 <Users size={18} />
                 <h3 className="font-bold text-sm">Equipe</h3>
               </div>
@@ -561,7 +561,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={handleBackup}
                 className="ui-button ui-button-secondary flex flex-col gap-2 p-3"
               >
-                <Download size={20} className="text-blue-400" />
+                <Download size={20} className="text-[#e3c565]" />
                 <span className="text-xs font-bold text-foreground">Baixar Backup</span>
               </button>
 

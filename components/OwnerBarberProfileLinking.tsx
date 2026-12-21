@@ -38,7 +38,7 @@ export const OwnerBarberProfileLinking: React.FC<OwnerBarberProfileLinkingProps>
   return (
     <section className="ui-owner-panel mb-6 rounded-3xl p-5">
       <div className="mb-5">
-        <div className="mb-2 flex items-center gap-2 text-sky-700">
+        <div className="mb-2 flex items-center gap-2 text-[#e3c565]">
           <Link2 size={18} aria-hidden="true" />
           <span className="text-xs font-bold uppercase tracking-widest">Acesso do barbeiro</span>
         </div>
