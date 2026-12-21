@@ -65,7 +65,13 @@ Fechou nesta fase (Relatórios → Comissões → Fechamento do mês):
   nunca passa do saldo do período; estorno preserva o histórico e entra
   na auditoria. A tela de Comissões e os CSVs mostram pago × pendente.
   Em ambiente sem a migração, o painel sinaliza o recurso como não
-  ativado e nenhum lançamento é aceito.
+  ativado e nenhum lançamento é aceito. A migração 053, aguardando
+  aplicação manual com backup prévio e autorização explícita, faz o
+  banco recalcular comissão, vales e saldo a partir dos registros
+  oficiais (atendimentos concluídos e vales ativos, no fuso financeiro
+  da barbearia), ignorando os valores enviados pelo cliente; fechar o
+  mês não trava o pagamento, e ajustes retroativos não reescrevem o
+  retrato de pagamentos já registrados.
 - **Histórico de vales do mês** dentro do fechamento e no CSV exportado
   (registros persistidos pela migração 051, aplicada em produção;
   os vales registrados são descontados do saldo).

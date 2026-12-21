@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CommissionPaymentUnknownOutcomeError,
   createCommissionPayment,
   listCommissionPayments,
   mapCommissionPaymentRow,
@@ -8,6 +9,7 @@ import {
   type CommissionPaymentRow
 } from '../../services/commissionPaymentRepository';
 import { summarizeCommissionPayments } from '../../utils/commissionPayments';
+import { commissionPaymentIntentFingerprint } from '../../hooks/useCommissionPayments';
 import type { CommissionRow } from '../../utils/commissions';
 
 const row: CommissionPaymentRow = {
@@ -26,7 +28,8 @@ const row: CommissionPaymentRow = {
   status: 'paid',
   created_by: 'owner-1',
   reversed_at: null,
-  reversal_reason: null
+  reversal_reason: null,
+  idempotency_key: 'chave-unica-1'
 };
 
 const fakeClient = (overrides: Partial<CommissionPaymentClient> = {}): CommissionPaymentClient => ({
@@ -132,12 +135,35 @@ describe('repositório de pagamentos de comissão', () => {
       .rejects.toThrow('já foi pago até o saldo');
   });
 
-  it('falha remota genérica também não apresenta sucesso', async () => {
+  it('resposta perdida é resultado desconhecido, sem afirmar que nada foi gravado', async () => {
     const client = fakeClient({
       rpc: vi.fn(async () => ({ data: null, error: { message: 'network failure' } }))
     });
-    await expect(createCommissionPayment(input, client))
-      .rejects.toThrow('Nada foi gravado');
+    const failure = createCommissionPayment(input, client);
+    await expect(failure).rejects.toBeInstanceOf(CommissionPaymentUnknownOutcomeError);
+    await expect(failure).rejects.toThrow('Não foi possível confirmar se o pagamento foi gravado');
+    await expect(failure).rejects.not.toThrow('Nada foi gravado');
+  });
+
+  it('mesma chave com valores diferentes é recusada como conflito de idempotência', async () => {
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { message: 'COMMISSION_PAYMENT_IDEMPOTENCY_CONFLICT' }
+      }))
+    });
+    await expect(createCommissionPayment({ ...input, amountPaid: 300 }, client))
+      .rejects.toThrow('já foi usada com outros valores');
+  });
+
+  it('intenção igual mantém a impressão e intenção diferente muda', () => {
+    const { idempotencyKey: _key, ...intent } = input;
+    expect(commissionPaymentIntentFingerprint(intent))
+      .toBe(commissionPaymentIntentFingerprint({ ...intent }));
+    expect(commissionPaymentIntentFingerprint({ ...intent, amountPaid: 300 }))
+      .not.toBe(commissionPaymentIntentFingerprint(intent));
+    expect(commissionPaymentIntentFingerprint({ ...intent, barberId: 'barber-2' }))
+      .not.toBe(commissionPaymentIntentFingerprint(intent));
   });
 
   it('estorna pela função dedicada preservando o registro', async () => {
