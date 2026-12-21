@@ -109,3 +109,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 [v0.1.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v0.1.0
 
 [v1.0.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v1.0.0
+
+### Changed
+
+- Guias de agentes e de contribuição atualizados para o estado atual do produto e das regras de processo do repositório, com acentuação corrigida.
