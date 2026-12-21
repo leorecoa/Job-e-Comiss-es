@@ -218,7 +218,7 @@ export async function POST(request: Request): Promise<Response> {
   const passwordOk = await verifyPassword(
     credentials,
     user.email,
-    body.password,
+    body.password as string,
     user.id
   );
   if (!passwordOk) {

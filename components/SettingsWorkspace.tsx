@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BookOpen, CreditCard, Globe2, Scissors, UserRound, Users } from 'lucide-react';
+import { BookOpen, CreditCard, Globe2, Scissors, ShieldCheck, Users } from 'lucide-react';
 import { PageHeader, Surface } from './ui';
 import type { ManagementSectionHash } from '../utils/ownerNavigation';
 
@@ -20,7 +20,7 @@ const workspaceLinks = [
   { href: '#management-team', label: 'Equipe', icon: Users },
   { href: '#management-catalog', label: 'Catálogo', icon: Scissors },
   { href: '#management-billing', label: 'Plano', icon: CreditCard },
-  { href: '#management-account', label: 'Conta', icon: UserRound }
+  { href: '#management-account', label: 'Conta', icon: ShieldCheck }
 ];
 
 export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({

@@ -38,7 +38,6 @@
 - [branded-design-system.md](branded-design-system.md) — sistema visual grafite/dourado.
 - [play-store.md](play-store.md) — empacotamento Android (Trusted Web Activity), pacote, URL inicial e vínculo de domínio (`assetlinks.json`).
 - [exclusao-de-conta.md](exclusao-de-conta.md) — exclusão da própria conta, confirmação forte, desenho de apagamento/anonimização/retenção e estado da migração 055.
-- [exclusao-de-conta.md](exclusao-de-conta.md) — exclusão da própria conta, confirmação forte, desenho de apagamento/anonimização/retenção e estado da migração 055.
 
 ## Booking público
 
