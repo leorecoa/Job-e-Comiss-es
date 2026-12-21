@@ -10,6 +10,7 @@ import { Barbershop } from '../types';
 import { requireFinancialTimezone } from '../utils/financialTimezone';
 import { isValidOperationalTimezone, requireOperationalTimezone } from '../utils/operationalTimezone';
 import { AuthLayout, Badge, Button, EmptyState, InlineNotice, Input, Label, Surface, Textarea } from './ui';
+import { AccountDeletionPanel } from './AccountDeletionPanel';
 import {
   BRAZILIAN_WHATSAPP_ERROR,
   formatBrazilianWhatsApp,
@@ -328,6 +329,8 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
             </div>
           </form>
         </Surface>
+
+        <AccountDeletionPanel role="owner" />
       </div>
     </main>
   );

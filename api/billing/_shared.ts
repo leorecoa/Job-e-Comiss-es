@@ -150,3 +150,184 @@ export const normalizeCpfCnpj = (value: unknown): string | null => {
   const firstLength = digits.length - 2;
   return checkDigit(firstLength) && checkDigit(firstLength + 1) ? digits : null;
 };
+
+/**
+ * Exclusão da própria conta (servidor): operações que usam a credencial
+ * de serviço ficam neste apoio allowlisted, como as demais chamadas ao
+ * Supabase. O endpoint em api/account apenas orquestra e traduz códigos.
+ */
+
+const ACCOUNT_DELETION_ERROR_CODES = [
+  'ACCOUNT_DELETION_SUBSCRIPTION_ACTIVE',
+  'ACCOUNT_DELETION_OTHER_OWNER'
+] as const;
+
+const serviceHeaders = (key: string): Record<string, string> => ({
+  apikey: key,
+  authorization: `Bearer ${key}`,
+  'content-type': 'application/json'
+});
+
+/** Confere a senha atual no provedor de autenticação, sem registrá-la. */
+export const verifyAccountPassword = async (
+  email: string,
+  password: string,
+  userId: string
+): Promise<boolean> => {
+  const credentials = getSupabaseServerCredentials();
+  if (!credentials) return false;
+  try {
+    const response = await fetch(
+      `${credentials.url}/auth/v1/token?grant_type=password`,
+      {
+        method: 'POST',
+        headers: serviceHeaders(credentials.key),
+        body: JSON.stringify({ email, password }),
+        signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
+      }
+    );
+    if (!response.ok) return false;
+    const body = await response.json().catch(() => null) as {
+      user?: { id?: unknown };
+    } | null;
+    return body?.user?.id === userId;
+  } catch {
+    return false;
+  }
+};
+
+export type AccountDeletionOutcome =
+  | { ok: true; storagePrefix: string | null }
+  | { ok: false; code: string; status: number };
+
+/** Função transacional que apaga ou anonimiza os dados da conta. */
+export const deleteOwnAccountData = async (
+  userId: string
+): Promise<AccountDeletionOutcome> => {
+  const credentials = getSupabaseServerCredentials();
+  if (!credentials) {
+    return { ok: false, code: 'ACCOUNT_DELETION_UNAVAILABLE', status: 503 };
+  }
+  let response: Response;
+  try {
+    response = await fetch(
+      `${credentials.url}/rest/v1/rpc/delete_own_account_data`,
+      {
+        method: 'POST',
+        headers: serviceHeaders(credentials.key),
+        body: JSON.stringify({ p_user_id: userId }),
+        signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
+      }
+    );
+  } catch {
+    return { ok: false, code: 'ACCOUNT_DELETION_UNAVAILABLE', status: 503 };
+  }
+  const body = await response.json().catch(() => null) as {
+    storage_prefix?: unknown;
+  } | null;
+  if (!response.ok) {
+    const serialized = JSON.stringify(body ?? '');
+    const code = ACCOUNT_DELETION_ERROR_CODES.find((candidate) =>
+      serialized.includes(candidate)
+    );
+    if (code) return { ok: false, code, status: 409 };
+    // Função ausente (migração ainda não aplicada) ou falha do banco:
+    // nada foi apagado e a tela orienta o canal alternativo.
+    return { ok: false, code: 'ACCOUNT_DELETION_UNAVAILABLE', status: 503 };
+  }
+  const prefix = body?.storage_prefix;
+  return {
+    ok: true,
+    storagePrefix: typeof prefix === 'string' && prefix ? prefix : null
+  };
+};
+
+const listBrandingPaths = async (
+  url: string,
+  key: string,
+  prefix: string,
+  depth: number
+): Promise<string[] | null> => {
+  if (depth > 4) return [];
+  let response: Response;
+  try {
+    response = await fetch(`${url}/storage/v1/object/list/barbershop-branding`, {
+      method: 'POST',
+      headers: serviceHeaders(key),
+      body: JSON.stringify({ prefix, limit: 1000, offset: 0 }),
+      signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
+    });
+  } catch {
+    return null;
+  }
+  if (!response.ok) return null;
+  const entries = await response.json().catch(() => null) as Array<{
+    name?: unknown;
+    id?: unknown;
+  }> | null;
+  if (!Array.isArray(entries)) return null;
+  const paths: string[] = [];
+  for (const entry of entries) {
+    if (typeof entry.name !== 'string' || !entry.name) continue;
+    const path = `${prefix}/${entry.name}`;
+    if (entry.id) {
+      paths.push(path);
+    } else {
+      const nested = await listBrandingPaths(url, key, path, depth + 1);
+      if (nested === null) return null;
+      paths.push(...nested);
+    }
+  }
+  return paths;
+};
+
+/** Apaga as imagens da barbearia ou do profissional no bucket de marca. */
+export const purgeBrandingStorage = async (
+  prefix: string
+): Promise<boolean> => {
+  const credentials = getSupabaseServerCredentials();
+  if (!credentials) return false;
+  const paths = await listBrandingPaths(
+    credentials.url,
+    credentials.key,
+    prefix,
+    0
+  );
+  if (paths === null) return false;
+  if (paths.length === 0) return true;
+  try {
+    const response = await fetch(
+      `${credentials.url}/storage/v1/object/barbershop-branding`,
+      {
+        method: 'DELETE',
+        headers: serviceHeaders(credentials.key),
+        body: JSON.stringify({ prefixes: paths }),
+        signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
+      }
+    );
+    return response.ok;
+  } catch {
+    return false;
+  }
+};
+
+/** Exclui o usuário de autenticação; perfil e papel caem por cascata. */
+export const deleteAuthUserById = async (
+  userId: string
+): Promise<boolean> => {
+  const credentials = getSupabaseServerCredentials();
+  if (!credentials) return false;
+  try {
+    const response = await fetch(
+      `${credentials.url}/auth/v1/admin/users/${userId}`,
+      {
+        method: 'DELETE',
+        headers: serviceHeaders(credentials.key),
+        signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
+      }
+    );
+    return response.ok || response.status === 404;
+  } catch {
+    return false;
+  }
+};

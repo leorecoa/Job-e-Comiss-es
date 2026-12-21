@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BookOpen, CreditCard, Globe2, Scissors, Users } from 'lucide-react';
+import { BookOpen, CreditCard, Globe2, Scissors, ShieldCheck, Users } from 'lucide-react';
 import { PageHeader, Surface } from './ui';
 import type { ManagementSectionHash } from '../utils/ownerNavigation';
 
@@ -9,6 +9,7 @@ type SettingsWorkspaceProps = {
   team: React.ReactNode;
   catalog: React.ReactNode;
   commercialStateContent?: React.ReactNode;
+  accountContent?: React.ReactNode;
   activeSection: ManagementSectionHash;
   onNavigate: (section: ManagementSectionHash) => void;
 };
@@ -18,7 +19,8 @@ const workspaceLinks = [
   { href: '#management-readiness', label: 'Prontidão', icon: BookOpen },
   { href: '#management-team', label: 'Equipe', icon: Users },
   { href: '#management-catalog', label: 'Catálogo', icon: Scissors },
-  { href: '#management-billing', label: 'Plano', icon: CreditCard }
+  { href: '#management-billing', label: 'Plano', icon: CreditCard },
+  { href: '#management-account', label: 'Conta', icon: ShieldCheck }
 ];
 
 export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
@@ -27,6 +29,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
   team,
   catalog,
   commercialStateContent,
+  accountContent,
   activeSection,
   onNavigate
 }) => {
@@ -45,7 +48,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
         eyebrow="Área administrativa"
       />
       <nav className="ui-settings-navigation" aria-label="Grupos da gestão">
-        {workspaceLinks.map(({ href, label, icon: Icon }) => (
+        {workspaceLinks
+          .filter(({ href }) => href !== '#management-account' || accountContent)
+          .map(({ href, label, icon: Icon }) => (
           <a
             key={href}
             href={href}
@@ -58,7 +63,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             <Icon size={17} aria-hidden="true" />
             {label}
           </a>
-        ))}
+          ))}
       </nav>
     </Surface>
 
@@ -68,6 +73,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
       <div id="management-readiness" className="ui-settings-group" tabIndex={-1}>{readiness}</div>
       <div id="management-team" className="ui-settings-group" tabIndex={-1}>{team}</div>
       <div id="management-catalog" className="ui-settings-group" tabIndex={-1}>{catalog}</div>
+      {accountContent && <div id="management-account" className="ui-settings-group" tabIndex={-1}>{accountContent}</div>}
     </div>
     </div>
   );
