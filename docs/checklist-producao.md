@@ -1,12 +1,13 @@
 # Checklist de produção final (fase 7)
 
 Estado atual: código completo e mergeado com CI verde; migrações
-**001–054 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
+**001–055 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
 051, dos vales persistidos, aplicada em 2026-12-19, a 052, do
 pagamento de comissão, e a 053, da integridade do saldo e da
-idempotência do pagamento, aplicadas em 2026-12-20, e a 054, do livro
-de cobranças e reconciliação, aplicada em 2026-12-21, todas com backup
-prévio e 54 migrações registradas no
+idempotência do pagamento, aplicadas em 2026-12-20, a 054, do livro
+de cobranças e reconciliação, e a 055, da exclusão de conta, aplicadas
+em 2026-12-21, todas com backup
+prévio e 55 migrações registradas no
 histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
 sandbox aguardando o teste completo. Este documento é a ordem segura para
 liberar.
@@ -37,12 +38,12 @@ liberar.
 3. Repita o backup antes de cada passo que mexe em produção (novas
    migrações e ativação da cobrança).
 
-## Passo 2 — Migrações 046–054 aplicadas em produção (concluído)
+## Passo 2 — Migrações 046–055 aplicadas em produção (concluído)
 
 As migrações 046–050 foram aplicadas em produção em 2026-12-18, a 051
-em 2026-12-19, a 052 e a 053 em 2026-12-20 e a 054 em 2026-12-21,
-nesta ordem, e constam no histórico de migrações do Supabase (54
-migrações registradas, 001–054). **Não reaplique** estes arquivos em
+em 2026-12-19, a 052 e a 053 em 2026-12-20 e a 054 e a 055 em
+2026-12-21, nesta ordem, e constam no histórico de migrações do
+Supabase (55 migrações registradas, 001–055). **Não reaplique** estes arquivos em
 produção. Em um ambiente novo, aplique a sequência completa na ordem, um
 arquivo por vez, conferindo que a última consulta de cada um retorna só
 `true`:
@@ -128,6 +129,14 @@ reaplique** o arquivo.
 
 Conferência pendente no app: abrir `/admin` e conferir a seção de
 receita das assinaturas separada do MRR contratado.
+
+A migração `20260809005500_account_deletion.sql` foi aplicada em
+produção em 2026-12-21, com backup prévio, criando a função
+transacional `delete_own_account_data`, executável apenas pelo
+servidor. Dados existentes intactos e histórico em 55 migrações. A
+exclusão da própria conta dentro do sistema está ativa, com página
+pública de pedido em `/excluir-conta` e política de privacidade em
+`/privacidade`. **Não reaplique** o arquivo.
 
 ## Passo 3 — Tornar-se super admin
 

@@ -31,9 +31,8 @@ pode ser excluída. A senha nunca é gravada nem registrada.
 3. Exclusão do usuário de autenticação pela API administrativa; perfil e
    papel de plataforma caem por cascata.
 
-Sem a migração 055 aplicada, o endpoint responde
-`503 ACCOUNT_DELETION_UNAVAILABLE` e nada é apagado: a tela orienta o
-canal alternativo da página pública, sem fingir sucesso. Falha depois do
+A migração 055 está aplicada em produção e a exclusão dentro do
+sistema está ativa. Falha depois do
 banco responde `502 ACCOUNT_DELETION_INCOMPLETE`; repetir a chamada
 conclui, porque a função é idempotente.
 
@@ -72,11 +71,12 @@ conclui, porque a função é idempotente.
 
 ## Estado da migração
 
-A migração `20260809005500_account_deletion.sql` é **revisável e ainda
-não aplicada em produção**. A aplicação segue a regra do projeto: backup
-antes e autorização explícita, conferindo a lista aplicada depois. Até
-lá, a exclusão pelo sistema responde indisponível e o pedido é atendido
-pelo canal da página pública.
+A migração `20260809005500_account_deletion.sql` foi **aplicada em
+produção em 2026-12-21**, com backup prévio e autorização explícita,
+histórico em 55 migrações (001–055). A função
+`delete_own_account_data` é executável apenas por `service_role`;
+anônimo e usuário autenticado não a executam diretamente. **Não
+reaplique** o arquivo.
 
 ## Testes
 
