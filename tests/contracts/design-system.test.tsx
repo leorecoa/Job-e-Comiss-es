@@ -55,17 +55,17 @@ describe('branded design system foundations', () => {
   it('defines the redesign tokens as the single source of truth', () => {
     const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
     const tokens: Record<string, string> = {
-      '--bg': '#efede8',
-      '--surface': '#ffffff',
-      '--ink': '#1c1a17',
-      '--muted': '#5f5a52',
-      '--line': '#d8d2c6',
-      '--line-strong': '#a89f8f',
-      '--gold': '#9c7422',
-      '--gold-soft': '#f3e8d2',
-      '--success': '#1f5a46',
-      '--danger': '#8a3e35',
-      '--warning': '#7d5018',
+      '--bg': '#171512',
+      '--surface': '#211d16',
+      '--ink': '#f5efe2',
+      '--muted': '#b8ad97',
+      '--line': '#3a3325',
+      '--line-strong': '#8f846d',
+      '--gold': '#c9a227',
+      '--gold-soft': '#3a3325',
+      '--success': '#7fb069',
+      '--danger': '#e08a7a',
+      '--warning': '#e0b45c',
       '--radius-sm': '10px',
       '--radius-md': '16px',
       '--radius-lg': '22px'
@@ -77,7 +77,7 @@ describe('branded design system foundations', () => {
     expect(css).toContain('--color-background: var(--bg);');
     expect(css).toContain('--color-accent: var(--gold);');
     expect(css).toContain('--color-destructive: var(--danger);');
-    // Papel neutro do #291, sem voltar ao bege anterior.
+    // Grafite quente em todo o aplicativo, sem voltar ao papel claro.
     expect(css).not.toContain('#f4efe4');
     // Escala tipográfica 12/14/16/20/24/32/44/56 e ritmos de leitura.
     for (const size of ['12', '14', '16', '20', '24', '32', '44', '56']) {

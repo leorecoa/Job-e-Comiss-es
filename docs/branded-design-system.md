@@ -2,7 +2,7 @@
 
 ## Principles
 
-Job e Comissões is an operational tool for barbershops. The visual language (redesign stage 1, keeping the #291 direction) uses graphite ink and restrained gold on neutral paper, white surfaces, deep green for success, and terracotta for destructive states. Surfaces are solid, the shadow is warm and quiet, corners are firm, and focus is always visible.
+Job e Comissões is an operational tool for barbershops. The visual language uses warm graphite and gold across the whole application: a dark graphite background, deep brown surfaces, elevated cards with large figures, cream text, gold as the primary action and active-state color, green for success, and soft terracotta for destructive states. Surfaces are solid, the shadow is warm and quiet, corners are firm, and focus is always visible.
 
 Typography pairs IBM Plex Sans for dense operational reading with Fraunces for short product headings. Motion is optional and must communicate state rather than decorate the interface.
 
@@ -25,7 +25,7 @@ Base components live in their own files under `components/ui/` (`Button`, `Input
 
 ## Gradual migration
 
-Authentication and owner onboarding share `AuthLayout`: a mobile-first neutral-paper workspace with one primary surface, a compact product mark, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
+Authentication and owner onboarding share `AuthLayout`: a mobile-first warm-graphite workspace with one primary surface, a compact product mark, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
 
 Forms keep labels above controls, required fields explicit, one primary submit action, and messages associated through IDs. Fraunces is reserved for page and state titles; all controls and operational copy use IBM Plex Sans. At narrow widths the layout becomes one column without hiding actions, and reduced-motion preferences remove the authentication entrance animation.
 

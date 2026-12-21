@@ -34,6 +34,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Identidade visual do aplicativo inteiro em grafite quente e dourado: fundo escuro, superfícies profundas, cartões elevados, texto creme e dourado como ação principal e estado ativo, mantendo regras, rotas e campos.
 - README público reorganizado como vitrine comercial do produto: proposta, público, diferenciais, planos, como começar e estado honesto em poucas linhas, com imagens de demonstração com dados fictícios em `docs/assets/`. O detalhe operacional de migrações, datas e ambiente de teste permanece na documentação e neste changelog.
 - Guias de agentes e de contribuição atualizados para o estado atual do produto e das regras de processo do repositório, com acentuação corrigida.
 
