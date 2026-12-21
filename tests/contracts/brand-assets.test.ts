@@ -27,9 +27,10 @@ describe('brand assets', () => {
     expect(manifest.name).toBe('Job e Comissões');
     expect(manifest.short_name).toBe('Job & Comissões');
     expect(manifest.icons.map((icon) => icon.src)).toEqual([
+      '/icons/icon-192.png',
+      '/icons/icon-512.png',
+      '/icons/icon-maskable-512.png',
       '/favicon.svg',
-      '/brand-mark.svg',
-      '/logo-horizontal.svg',
     ]);
   });
 
