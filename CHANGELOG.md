@@ -29,6 +29,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Manifesto do aplicativo instalável completo para empacotamento Android: identidade e escopo definidos, abertura em tela cheia, idioma pt-BR, cores de tema e fundo coerentes com a interface grafite e ícones PNG 192/512, maskable 512 e Apple 180 na marca da tesoura dourada, gerados em todo build a partir de fontes codificadas e validados por teste.
+
 - Sessão do aplicativo Android (Trusted Web Activity) detectada pelo referrer da primeira navegação e pelo marcador da URL inicial do pacote, com a marca persistida na sessão: dentro do aplicativo, Gestão → Plano mostra estado e histórico apenas para consulta, sem cartões de plano, preços, forma de pagamento, CPF/CNPJ, botões de assinatura ou links de fatura, e os avisos de assinatura ficam informativos, sem condução a pagamento. Na web o fluxo atual permanece intacto.
 
 - Painel de pagamento de comissão na tela de Comissões, junto ao fechamento mensal: por profissional, comissão calculada, vales descontados, saldo, pago e pendente, com registro (valor, data, forma e observação), confirmação, histórico com estorno e estados de carregamento, indisponibilidade, erro e sucesso. Tabela de comissões e CSVs de comissões e fechamento passam a mostrar pago e pendente.
