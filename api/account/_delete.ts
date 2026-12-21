@@ -14,9 +14,13 @@
  */
 import {
   authenticateOwner,
+  deleteAuthUserById,
+  deleteOwnAccountData,
   getSupabaseServerCredentials,
   jsonResponse,
-  readJsonBody
+  purgeBrandingStorage,
+  readJsonBody,
+  verifyAccountPassword
 } from '../billing/_shared.js';
 
 export async function POST(request: Request): Promise<Response> {
@@ -25,7 +29,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const parsed = await readJsonBody(request, 2_048);
-  if (!parsed.ok) return parsed.response;
+  if (parsed.ok === false) return parsed.response;
   const rawBody: unknown = parsed.value;
   if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
     return jsonResponse({ code: 'ACCOUNT_DELETION_INVALID_INPUT' }, 400);
@@ -36,11 +40,11 @@ export async function POST(request: Request): Promise<Response> {
   const hasUnexpectedKey = Object.keys(body).some(
     (key) => key !== 'confirmation' && key !== 'password'
   );
+  const passwordValue = typeof password === 'string' ? password : '';
   if (hasUnexpectedKey
     || confirmation !== 'EXCLUIR'
-    || typeof password !== 'string'
-    || password.length === 0
-    || password.length > 256) {
+    || passwordValue.length === 0
+    || passwordValue.length > 256) {
     return jsonResponse({ code: 'ACCOUNT_DELETION_INVALID_INPUT' }, 400);
   }
 
@@ -54,7 +58,28 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'ACCOUNT_DELETION_UNAUTHORIZED' }, 401);
   }
 
-  void email;
-  void password;
-  return jsonResponse({ code: 'ACCOUNT_DELETION_UNAVAILABLE' }, 503);
+  const passwordOk = await verifyAccountPassword(email, passwordValue, user.id);
+  if (!passwordOk) {
+    return jsonResponse({ code: 'ACCOUNT_DELETION_PASSWORD_INVALID' }, 403);
+  }
+
+  const deletion = await deleteOwnAccountData(user.id);
+  if (deletion.ok === false) {
+    return jsonResponse({ code: deletion.code }, deletion.status);
+  }
+
+  const storagePrefix = deletion.ok === true ? deletion.storagePrefix : null;
+  if (storagePrefix) {
+    const purged = await purgeBrandingStorage(storagePrefix);
+    if (!purged) {
+      return jsonResponse({ code: 'ACCOUNT_DELETION_INCOMPLETE' }, 502);
+    }
+  }
+
+  const authDeleted = await deleteAuthUserById(user.id);
+  if (!authDeleted) {
+    return jsonResponse({ code: 'ACCOUNT_DELETION_INCOMPLETE' }, 502);
+  }
+
+  return jsonResponse({ deleted: true }, 200);
 }
