@@ -48,7 +48,9 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
         eyebrow="Área administrativa"
       />
       <nav className="ui-settings-navigation" aria-label="Grupos da gestão">
-        {workspaceLinks.map(({ href, label, icon: Icon }) => (
+        {workspaceLinks
+          .filter(({ href }) => href !== '#management-account' || accountContent)
+          .map(({ href, label, icon: Icon }) => (
           <a
             key={href}
             href={href}
@@ -61,7 +63,7 @@ export const SettingsWorkspace: React.FC<SettingsWorkspaceProps> = ({
             <Icon size={17} aria-hidden="true" />
             {label}
           </a>
-        ))}
+          ))}
       </nav>
     </Surface>
 
