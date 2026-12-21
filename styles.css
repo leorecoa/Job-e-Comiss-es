@@ -3,28 +3,31 @@
 @theme {
   --font-sans: "IBM Plex Sans", sans-serif;
   --font-display: "Fraunces", serif;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #e3c565;
 }
 
 :root {
-  /* Tokens do redesign (etapa 1) — fonte única de verdade.
-     Direção do #291: grafite e dourado contido sobre papel neutro,
-     superfícies brancas e cantos firmes. Não voltar ao bege anterior. */
-  --bg: #efede8;
-  --surface: #ffffff;
-  --surface-muted: #f3f1ec;
-  --ink: #1c1a17;
-  --ink-strong: #171512;
-  --muted: #5f5a52;
-  --line: #d8d2c6;
-  --line-strong: #a89f8f;
-  --gold: #9c7422;
-  --gold-soft: #f3e8d2;
-  --gold-bright: #d5ad69;
-  --success: #1f5a46;
-  --danger: #8a3e35;
-  --warning: #7d5018;
-  --disabled: #ddd8ce;
-  --on-ink: #f7ead2;
+  /* Tokens visuais — fonte única de verdade.
+     Grafite quente e dourado em todo o aplicativo: fundo escuro,
+     superfícies marrons profundas, cartões elevados e texto creme. */
+  color-scheme: dark;
+  --bg: #171512;
+  --surface: #211d16;
+  --surface-muted: #2a2418;
+  --ink: #f5efe2;
+  --ink-strong: #100e0b;
+  --muted: #b8ad97;
+  --line: #3a3325;
+  --line-strong: #8f846d;
+  --gold: #c9a227;
+  --gold-soft: #3a3325;
+  --gold-bright: #e3c565;
+  --success: #7fb069;
+  --danger: #e08a7a;
+  --warning: #e0b45c;
+  --disabled: #3a3325;
+  --on-ink: #f5efe2;
 
   /* Escala tipográfica: 12 / 14 / 16 / 20 / 24 / 32 / 44 / 56. */
   --text-12: 0.75rem;
@@ -45,7 +48,7 @@
   --radius-sm: 10px;
   --radius-md: 16px;
   --radius-lg: 22px;
-  --shadow: 0 1px 2px rgb(58 45 24 / 0.06), 0 12px 32px rgb(58 45 24 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 16px 40px rgb(0 0 0 / 0.32);
   --touch-min: 2.75rem;
   --space-field: 0.5rem;
 
@@ -56,9 +59,9 @@
   --color-surface: var(--surface);
   --color-surface-muted: var(--surface-muted);
   --color-border: var(--line);
-  --color-primary: var(--ink-strong);
-  --color-primary-hover: #000000;
-  --color-primary-foreground: var(--on-ink);
+  --color-primary: var(--gold);
+  --color-primary-hover: var(--gold-bright);
+  --color-primary-foreground: #171512;
   --color-accent: var(--gold);
   --color-success: var(--success);
   --color-warning: var(--warning);
@@ -258,12 +261,12 @@ textarea {
 }
 
 .ui-booking-check-circle {
-  background: color-mix(in srgb, var(--gold) 80%, black);
-  color: #ffffff;
+  background: var(--gold);
+  color: #171512;
 }
 
 .ui-booking-selected-label {
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
 }
 
 .ui-booking-barber-avatar {
@@ -272,7 +275,7 @@ textarea {
 }
 
 .ui-booking-barber-initial {
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
 }
 
 /* Hoje na faixa de datas: destaque discreto sem confundir com selecionado. */
@@ -281,7 +284,7 @@ textarea {
 }
 
 .ui-booking-date-status.is-today {
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
 }
 
 /* Indicação de continuidade da faixa horizontal: fade para a cor do
@@ -299,8 +302,8 @@ textarea {
 
 .ui-public-booking-page .ui-booking-slot-chip.is-selected {
   border: 1.5px solid color-mix(in srgb, var(--gold) 80%, black);
-  background: color-mix(in srgb, var(--gold) 80%, black);
-  color: #ffffff;
+  background: var(--gold);
+  color: #171512;
   box-shadow: var(--shadow);
 }
 
@@ -321,19 +324,19 @@ textarea {
    --gold) para passar em AA sobre branco/papel; brilho do check e spinner
    respeitam movimento reduzido, sem confete nem origem externa. */
 .ui-booking-gold-text {
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
 }
 
 .ui-booking-state-icon {
   border: 1px solid var(--gold-bright);
   background: color-mix(in srgb, var(--gold-soft) 55%, var(--surface));
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
 }
 
 .ui-booking-success-check {
   border: 1.5px solid var(--gold-bright);
   background: color-mix(in srgb, var(--gold-soft) 65%, var(--surface));
-  color: color-mix(in srgb, var(--gold) 80%, black);
+  color: var(--gold-bright);
   animation: ui-booking-success-glow 2.4s ease-in-out 2;
 }
 
@@ -380,9 +383,9 @@ textarea {
 }
 
 .ui-public-hero {
-  border: 1px solid #4b463d;
-  background: #292722;
-  color: #fffaf0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   box-shadow: var(--shadow-surface);
 }
 
@@ -2507,7 +2510,7 @@ textarea {
 .ui-dashboard-bottom-item[aria-current="page"] {
   border-top-color: var(--gold);
   background: var(--gold-soft);
-  color: var(--ink-strong);
+  color: var(--ink);
 }
 .ui-dashboard-bottom-label {
   max-width: 100%;
@@ -2666,7 +2669,7 @@ textarea {
 .ui-schedule-week-day[aria-current="date"] {
   border-color: var(--gold);
   background: var(--gold-soft);
-  color: var(--ink-strong);
+  color: var(--ink);
 }
 .ui-schedule-week-day:focus-visible {
   outline: 2px solid var(--gold);
@@ -2821,7 +2824,7 @@ textarea {
 }
 .ui-tab[aria-selected="true"] {
   border-bottom-color: var(--gold);
-  color: var(--ink-strong);
+  color: var(--ink);
 }
 .ui-tab:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 
