@@ -120,14 +120,13 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
             Fazer outro agendamento
           </button>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-          {whatsappLink && (
+        {whatsappLink && (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
             <a href={whatsappLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground hover:text-foreground">
               Falar com a barbearia
             </a>
-          )}
-          <a href="/" className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-foreground">Acesso da equipe</a>
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

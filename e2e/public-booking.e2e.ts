@@ -616,6 +616,7 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByText(/Chegue com 5 minutos de antecedência/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Fazer outro agendamento/i })).toBeVisible();
     await expect(page.getByRole('link', { name: /Falar com a barbearia/i })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Acesso da equipe/i })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Adicionar ao calendário/i })).toHaveAttribute('href', /calendar\.google\.com/);
     await expect(page.getByRole('link', { name: /Enviar no WhatsApp/i })).toHaveAttribute('href', /wa\.me/);
     expect(network.appointmentRequests).toHaveLength(1);
