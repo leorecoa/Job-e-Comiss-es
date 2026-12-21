@@ -48,7 +48,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Aplicativo instalável** — manifesto com ícones PNG 192/512 e maskable na identidade grafite e dourado, abertura em tela cheia e cores coerentes com a interface.
 - **Vínculo de domínio do aplicativo Android** — arquivo `assetlinks.json` publicado em `/.well-known/` para o pacote `br.com.jobecomissoes.app`, permitindo a abertura em tela cheia sem barra do navegador (Trusted Web Activity).
 - **Aplicativo Android sem condução a pagamento** — na sessão aberta pelo aplicativo, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.
-- **Exclusão de conta e privacidade** — exclusão da própria conta dentro do sistema com confirmação por senha, página pública de pedido de exclusão e política de privacidade, apagando ou anonimizando dados pessoais e retendo valores financeiros sem identificação.
+- **Exclusão de conta e privacidade** — exclusão da própria conta dentro do sistema com confirmação por senha, página pública de pedido de exclusão em [`/excluir-conta`](https://www.jobecomissoes.com.br/excluir-conta) e política de privacidade em [`/privacidade`](https://www.jobecomissoes.com.br/privacidade), apagando ou anonimizando dados pessoais e retendo valores financeiros sem identificação.
 - **Operação da plataforma** — painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [`docs/`](./docs/README.md).
 
 **Stack:** React 19 · TypeScript · Vite · Tailwind CSS · Supabase (Auth, PostgreSQL, RLS) · Vercel · Asaas · Resend · Sentry · Vitest · Playwright

@@ -36,8 +36,8 @@
 - [production-error-visibility.md](production-error-visibility.md) — visibilidade de erros em produção.
 - [privacy-safe-production-observability.md](privacy-safe-production-observability.md) — observabilidade com privacidade.
 - [branded-design-system.md](branded-design-system.md) — sistema visual grafite/dourado.
-- [play-store.md](play-store.md) — empacotamento Android (Trusted Web Activity), pacote, URL inicial e vínculo de domínio (`assetlinks.json`).
-- [exclusao-de-conta.md](exclusao-de-conta.md) — exclusão da própria conta, confirmação forte, desenho de apagamento/anonimização/retenção e estado da migração 055.
+- [play-store.md](play-store.md) — empacotamento Android (Trusted Web Activity), pacote, URL inicial, vínculo de domínio (`assetlinks.json`) e endereços públicos de privacidade e exclusão de conta.
+- [exclusao-de-conta.md](exclusao-de-conta.md) — exclusão da própria conta, confirmação forte, página pública de pedido, desenho de apagamento/anonimização/retenção e estado da migração 055.
 
 ## Booking público
 

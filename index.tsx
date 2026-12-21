@@ -9,7 +9,16 @@ const retryOnceOrShow = (message: string) => handleLoadFailure({
   showFallback: () => showLoadFallback(message),
 });
 
-if (window.location.pathname.replace(/\/$/, '') === '/convite-parceiro') {
+const currentPath = window.location.pathname.replace(/\/$/, '');
+
+if (currentPath === '/privacidade' || currentPath === '/excluir-conta') {
+  void import('./publicInfoBootstrap').then(({ mountPublicInfoPage }) => {
+    mountPublicInfoPage(window.location.pathname);
+    clearLoadRetryFlag(window.sessionStorage);
+  }).catch(() => {
+    retryOnceOrShow('Não foi possível carregar a página. Verifique sua conexão e tente novamente.');
+  });
+} else if (currentPath === '/convite-parceiro') {
   void import('./commercialBootstrap').then(({ mountCommercialPage }) => {
     mountCommercialPage();
     clearLoadRetryFlag(window.sessionStorage);

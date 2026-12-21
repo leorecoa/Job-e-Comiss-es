@@ -96,7 +96,7 @@ export function FoundingPartnerPage(
           <a className="partner-text-link" href="#como-funciona">Ver como funciona</a>
         </section>
       </main>
-      <footer className="partner-container partner-footer"><strong>Job & Comissões</strong><p>Gestão para a rotina real da barbearia.</p><a href="#inicio">Voltar ao início ↑</a></footer>
+      <footer className="partner-container partner-footer"><strong>Job & Comissões</strong><p>Gestão para a rotina real da barbearia.</p><nav aria-label="Páginas públicas"><a href="/privacidade">Privacidade</a>{' · '}<a href="/excluir-conta">Excluir conta</a></nav><a href="#inicio">Voltar ao início ↑</a></footer>
     </div>
   );
 }

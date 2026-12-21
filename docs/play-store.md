@@ -52,3 +52,14 @@ navegador visível.
   validado por `tests/unit/assetlinks.test.ts` na CI.
 - Nenhuma chave privada, senha de keystore ou credencial entra neste
   repositório; apenas impressões digitais públicas de certificados.
+
+## Endereços públicos para a loja
+
+- **Política de privacidade:** `https://www.jobecomissoes.com.br/privacidade`
+- **Exclusão de conta (web, sem login):**
+  `https://www.jobecomissoes.com.br/excluir-conta`
+
+As duas páginas abrem sem sessão e sem inicializar o painel. A exclusão
+dentro do aplicativo fica em Gestão → Conta (proprietário) e no fim do
+painel do barbeiro (profissional); o desenho completo está em
+[exclusao-de-conta.md](exclusao-de-conta.md).
