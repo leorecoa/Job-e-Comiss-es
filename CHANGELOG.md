@@ -28,6 +28,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 - Painel de pagamento de comissão na tela de Comissões, junto ao fechamento mensal: por profissional, comissão calculada, vales descontados, saldo, pago e pendente, com registro (valor, data, forma e observação), confirmação, histórico com estorno e estados de carregamento, indisponibilidade, erro e sucesso. Tabela de comissões e CSVs de comissões e fechamento passam a mostrar pago e pendente.
 - Registro de pagamento efetivo de comissão por profissional e período (migração 052 aplicada em produção em 2026-12-20, com backup prévio, verificação de RLS e permissões e histórico em 52 migrações; sequência completa 001–052 aplicada, não reaplicar): valor efetivamente pago, data, forma, responsável, observação e retrato dos valores, pagamento parcial com soma limitada ao saldo do período, estorno sem exclusão física, idempotência, isolamento por barbearia e auditoria financeira. Fechar o mês continua sendo conferência, separada do pagamento; conferência no app (registrar, ver pago × pendente e estornar) pendente.
 
+### Changed
+
+- Guias de agentes e de contribuição atualizados para o estado atual do produto e das regras de processo do repositório, com acentuação corrigida.
+
 ### Fixed
 
 - Monitoramento passa a descartar, antes do envio, o ruído do script de medição de navegação injetado pelo navegador interno de aplicativos sociais (`iabjs://navigation_performance_logger`): evento cuja pilha inteira vem desse script não é defeito da aplicação. Erro com qualquer frame da aplicação continua sendo reportado.
@@ -109,7 +113,3 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 [v0.1.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v0.1.0
 
 [v1.0.0]: https://github.com/leorecoa/Job-e-Comiss-es/releases/tag/v1.0.0
-
-### Changed
-
-- Guias de agentes e de contribuição atualizados para o estado atual do produto e das regras de processo do repositório, com acentuação corrigida.
