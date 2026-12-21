@@ -207,6 +207,34 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
               detail={`${metrics.newSubscriptions30d} novas nos últimos 30 dias`} />
           </div>
 
+          <SectionTitle detail="Valores do livro de cobranças do provedor, separados do MRR contratado. Lucro efetivo exige também as despesas da plataforma, que ainda não entram neste painel.">
+            Receita das assinaturas
+          </SectionTitle>
+          {overview.chargesSummary ? (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <MetricCard label="Recebido (líquido informado)"
+                value={formatAdminMoney(overview.chargesSummary.receivedNetCents)}
+                detail={`Bruto recebido: ${formatAdminMoney(overview.chargesSummary.receivedGrossCents)}${overview.chargesSummary.receivedWithoutNetCount > 0 ? ` · ${overview.chargesSummary.receivedWithoutNetCount} cobrança(s) sem líquido informado` : ''}`} />
+              <MetricCard label="Confirmado, aguardando liberação"
+                value={formatAdminMoney(overview.chargesSummary.confirmedGrossCents)}
+                detail="Pago pelo cliente, saldo ainda não liberado pelo provedor." />
+              <MetricCard label="Pendente e vencido"
+                value={formatAdminMoney(
+                  overview.chargesSummary.pendingGrossCents
+                  + overview.chargesSummary.overdueGrossCents)}
+                detail={`Pendente: ${formatAdminMoney(overview.chargesSummary.pendingGrossCents)} · vencido: ${formatAdminMoney(overview.chargesSummary.overdueGrossCents)}`} />
+              <MetricCard label="Taxas e estornos"
+                value={formatAdminMoney(overview.chargesSummary.feesCents)}
+                detail={`Taxas do provedor nas cobranças confirmadas/recebidas · estornos: ${formatAdminMoney(overview.chargesSummary.refundedCents)} · chargebacks: ${formatAdminMoney(overview.chargesSummary.chargebackGrossCents)}`} />
+            </div>
+          ) : (
+            <InlineNotice tone="info" className="mt-3">
+              Livro de cobranças ainda não ativado neste ambiente: receita recebida,
+              taxas e estornos aparecem aqui após a aplicação da migração do livro.
+              Até lá, o MRR acima é somente valor contratado.
+            </InlineNotice>
+          )}
+
           <SectionTitle detail="Estado efetivo de cada barbearia hoje, já com teste, tolerância e bloqueio calculados.">
             Assinaturas por estado
           </SectionTitle>
@@ -360,7 +388,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
           <SectionTitle>Legenda — o que cada número e estado significa</SectionTitle>
           <Surface className="mt-3 p-4">
             <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-              <li><strong className="text-foreground">MRR contratado</strong>: soma mensal dos planos com assinatura ativa, pelo preço atual do plano. É valor contratado, não receita recebida nem lucro: taxas, reembolsos e despesas ainda não entram neste painel. Quem está em teste grátis ainda não paga (é o “potencial”); quem venceu e está na tolerância ou bloqueado é o “em risco”.</li>
+              <li><strong className="text-foreground">MRR contratado</strong>: soma mensal dos planos com assinatura ativa, pelo preço atual do plano. É valor contratado, não receita recebida nem lucro. Receita, taxas e estornos vêm do livro de cobranças do provedor, na seção acima; despesas da plataforma ainda não entram, então lucro efetivo não é calculado aqui. Quem está em teste grátis ainda não paga (é o “potencial”); quem venceu e está na tolerância ou bloqueado é o “em risco”.</li>
               <li><strong className="text-foreground">Ativa</strong>: assinatura dentro do período vigente; o estado não confirma, sozinho, o recebimento do valor. <strong className="text-foreground">Em teste grátis</strong>: nos 14 dias iniciais, sem cobrança. <strong className="text-foreground">Aguardando pagamento</strong>: assinatura criada, primeira confirmação ainda não chegou.</li>
               <li><strong className="text-foreground">Inadimplente (tolerância)</strong>: venceu há até 3 dias; a agenda do cliente continua funcionando. <strong className="text-foreground">Bloqueada</strong>: tolerância vencida; novos agendamentos pausados até pagar, dados preservados.</li>
               <li><strong className="text-foreground">Cancelada</strong>: assinatura encerrada; os dados ficam guardados por 30 dias. <strong className="text-foreground">Sem assinatura</strong>: barbearia antiga no grandfather, funcionando sem cobrança até assinar um plano.</li>

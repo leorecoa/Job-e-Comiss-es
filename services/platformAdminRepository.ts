@@ -80,6 +80,20 @@ export type AdminAuditEntry = {
   createdAt: string | null;
 };
 
+
+export type AdminChargesSummary = {
+  chargesCount: number;
+  receivedGrossCents: number;
+  receivedNetCents: number;
+  receivedWithoutNetCount: number;
+  confirmedGrossCents: number;
+  pendingGrossCents: number;
+  overdueGrossCents: number;
+  feesCents: number;
+  refundedCents: number;
+  chargebackGrossCents: number;
+};
+
 export type PlatformAdminOverview = {
   generatedAt: string | null;
   admin: { userId: string; email: string | null; displayName: string | null };
@@ -108,6 +122,7 @@ export type PlatformAdminOverview = {
   barbershops: AdminBarbershop[];
   recentSubscriptions: AdminBarbershop[];
   cancellations: AdminBarbershop[];
+  chargesSummary: AdminChargesSummary | null;
   paymentEvents: AdminPaymentEvent[];
   auditLog: AdminAuditEntry[];
 };

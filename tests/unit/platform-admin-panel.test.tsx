@@ -73,6 +73,12 @@ const overview: PlatformAdminOverview = {
   barbershops: [shop],
   recentSubscriptions: [shop],
   cancellations: [],
+  chargesSummary: {
+    chargesCount: 3, receivedGrossCents: 4990, receivedNetCents: 4831,
+    receivedWithoutNetCount: 0, confirmedGrossCents: 0,
+    pendingGrossCents: 7990, overdueGrossCents: 4990,
+    feesCents: 159, refundedCents: 0, chargebackGrossCents: 0
+  },
   paymentEvents: [{
     eventId: 'evt_1', eventType: 'PAYMENT_CONFIRMED', result: 'processed',
     processedAt: '2026-12-15T12:00:00.000Z',
@@ -103,6 +109,10 @@ describe('painel do Super Admin (fase 3)', () => {
     expect(html).toContain('Super Admin');
     expect(html).toContain('MRR contratado (assinaturas ativas)');
     expect(html).toContain('não é receita em caixa nem lucro');
+    expect(html).toContain('Receita das assinaturas');
+    expect(html).toContain('Recebido (líquido informado)');
+    expect(html).toContain('48,31');
+    expect(html).toContain('Taxas e estornos');
     expect(html).toContain('R$');
     expect(html).toContain('49,90');
     expect(html).toContain('Inadimplente (tolerância): 1');
