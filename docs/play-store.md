@@ -21,28 +21,18 @@ O arquivo `public/.well-known/assetlinks.json` é publicado em
 pacote `br.com.jobecomissoes.app` pode abrir os links do domínio em tela cheia
 (`delegate_permission/common.handle_all_urls`).
 
-Hoje o arquivo contém apenas a impressão digital SHA-256 da **chave de
-upload**. Isso basta para builds assinados localmente com essa chave.
+O arquivo contém as duas impressões digitais SHA-256 do aplicativo:
 
-### Passo obrigatório após o primeiro envio no Play Console
+- a da **chave de upload**, que assina os builds gerados localmente;
+- a do certificado de assinatura do **Play App Signing**, que assina o pacote
+  distribuído pela Google Play desde o primeiro envio no Play Console
+  (acrescentada em 2026-12-23, após a publicação da faixa de teste fechado).
 
-Quando o aplicativo é enviado pela primeira vez, o Google Play passa a assinar
-o pacote distribuído com a chave do **Play App Signing**, cuja impressão
-digital é diferente da chave de upload. Sem acrescentar essa segunda impressão
-ao `assetlinks.json`, a versão instalada pela loja abre com a barra do
-navegador visível.
-
-1. No Play Console, abrir **Configuração → Integridade do aplicativo** e copiar
-   a impressão digital SHA-256 do certificado de assinatura do aplicativo
-   (Play App Signing).
-2. Acrescentar essa impressão ao array `sha256_cert_fingerprints` de
-   `public/.well-known/assetlinks.json`, mantendo a impressão da chave de
-   upload.
-3. Publicar a alteração e confirmar que
-   `https://www.jobecomissoes.com.br/.well-known/assetlinks.json` responde o
-   JSON atualizado.
-4. Reinstalar o aplicativo pela faixa de teste e confirmar a abertura em tela
-   cheia, sem barra do navegador.
+Com as duas impressões declaradas, tanto a versão instalada pela loja quanto
+builds assinados localmente abrem em tela cheia, sem barra do navegador. Se a
+chave de assinatura do Play App Signing for rotacionada no futuro, a nova
+impressão deve ser acrescentada ao array `sha256_cert_fingerprints` antes da
+rotação, mantendo as anteriores durante a transição.
 
 ## Regras de manutenção
 
