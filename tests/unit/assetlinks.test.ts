@@ -7,6 +7,8 @@ const statements = JSON.parse(readText('public/.well-known/assetlinks.json'));
 
 const UPLOAD_KEY_FINGERPRINT =
   'F6:F7:B1:5E:41:5A:61:A1:18:AF:6F:82:8A:62:10:AC:27:9D:0D:97:53:4C:DC:5C:27:39:03:BD:01:C6:C9:37';
+const PLAY_APP_SIGNING_FINGERPRINT =
+  '81:6F:17:29:0E:68:88:DA:12:F9:F0:F2:93:5C:65:16:08:C1:24:8E:15:05:C5:43:89:82:1D:74:8C:04:90:54';
 
 describe('vínculo de domínio do aplicativo Android', () => {
   it('declara o pacote definitivo com abertura de links do domínio', () => {
@@ -19,10 +21,11 @@ describe('vínculo de domínio do aplicativo Android', () => {
     expect(statements[0].target.package_name).toBe('br.com.jobecomissoes.app');
   });
 
-  it('contém a impressão da chave de upload em formato SHA-256 válido', () => {
+  it('contém as impressões da chave de upload e do Play App Signing em formato SHA-256 válido', () => {
     const fingerprints: string[] =
       statements[0].target.sha256_cert_fingerprints;
     expect(fingerprints).toContain(UPLOAD_KEY_FINGERPRINT);
+    expect(fingerprints).toContain(PLAY_APP_SIGNING_FINGERPRINT);
     for (const fingerprint of fingerprints) {
       expect(fingerprint).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
     }
