@@ -27,6 +27,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Fixed
+
+- Monitoramento de erros passa a registrar a categoria técnica da causa (tag `error_kind`) e a pilha real do erro original, mantendo a mensagem e qualquer dado pessoal fora do evento enviado.
+
 ### Added
 
 - Páginas públicas de política de privacidade (`/privacidade`) e de pedido de exclusão de conta (`/excluir-conta`), acessíveis sem login, com canal de contato publicado, prazo de atendimento e explicação do que é apagado, anonimizado e retido; links a partir da tela de acesso e da apresentação comercial.
