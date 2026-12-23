@@ -85,7 +85,7 @@ describe('privacy-safe production observability', () => {
     expect(event.breadcrumbs).toBeUndefined();
     expect(event.contexts).toBeUndefined();
     expect(event.message).toBeUndefined();
-    expect(event.tags).toEqual({ operation: 'appointment-repository:create', route: '/book/:tenant' });
+    expect(event.tags).toEqual({ operation: 'appointment-repository:create', route: '/book/:tenant', error_kind: 'unclassified' });
     expect(event.extra).toEqual({ correlation_id: 'random-correlation' });
     expect(event.environment).toBe('preview');
     expect(event.release).toBe('preview-commit-sha');
@@ -275,7 +275,26 @@ describe('privacy-safe production observability', () => {
     expect(sentry.scope.setTag).toHaveBeenCalledWith('provider_code', '23514');
     expect(sentry.scope.setTag).toHaveBeenCalledWith('http_status', '500');
     expect(sentry.scope.setExtra).toHaveBeenCalledWith('correlation_id', correlationId);
-    expect(sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: 'Unexpected operational error' }));
+    expect(sentry.captureException).toHaveBeenCalledWith(error);
+  });
+
+  it('classifies the error cause without sending the original message', () => {
+    const event = sanitizeSentryEvent({
+      type: undefined,
+      environment: 'production',
+      exception: {
+        values: [{
+          type: 'TypeError',
+          value: "Failed to fetch dynamically imported module: https://example.test/assets/chunk.js?email=maria@example.com",
+          stacktrace: { frames: [{ filename: '/assets/index.js', function: 'load', vars: { token: 'secret' } }] }
+        }]
+      }
+    });
+
+    expect(event.tags?.error_kind).toBe('chunk-load');
+    expect(event.exception?.values?.[0]?.type).toBe('TypeError');
+    expect(event.exception?.values?.[0]?.value).toBe('Unexpected application error');
+    expect(JSON.stringify(event)).not.toMatch(/maria@example|secret|chunk\.js/);
   });
 
   it('reports unexpected errors with a non-persistent correlation id', () => {

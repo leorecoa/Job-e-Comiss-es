@@ -73,17 +73,51 @@ const sanitizeRoute = (): string => {
     .replace(/\/book\/[^/]+/i, '/book/:tenant');
 };
 
+// A mensagem original nunca é enviada (pode conter dado pessoal), mas sem
+// nenhuma pista da causa o alerta vira ruído não acionável. A classificação
+// abaixo deriva apenas uma categoria técnica fixa do tipo/mensagem do erro,
+// sem copiar texto livre, para o monitoramento distinguir as causas.
+const ERROR_KIND_PATTERNS: Array<[string, RegExp]> = [
+  ['chunk-load', /chunk|dynamically imported module|importing a module script failed/i],
+  ['network-fetch', /failed to fetch|networkerror|load failed/i],
+  ['resize-observer', /resizeobserver/i],
+  ['null-access', /cannot read propert|cannot set propert|is not an object|undefined is not/i],
+  ['not-a-function', /is not a function/i],
+  ['stack-overflow', /maximum call stack/i],
+  ['range', /invalid (array|date|time)|out of range/i]
+];
+
+const classifyErrorKind = (type: string | undefined, value: string | undefined): string => {
+  const searchable = `${type || ''} ${value || ''}`;
+  return ERROR_KIND_PATTERNS.find(([, pattern]) => pattern.test(searchable))?.[0] || 'unclassified';
+};
+
 export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): ErrorEvent => {
+  const firstValue = event.exception?.values?.[0];
+  const errorKind = classifyErrorKind(firstValue?.type, firstValue?.value);
   const exception = event.exception?.values?.map((value) => ({
-    ...value,
-    value: 'Unexpected application error'
+    type: sanitizeText(String(value.type || 'Error')).slice(0, 80),
+    value: 'Unexpected application error',
+    stacktrace: value.stacktrace
+      ? {
+          frames: (value.stacktrace.frames || []).map((frame) => ({
+            filename: frame.filename,
+            function: frame.function,
+            module: frame.module,
+            lineno: frame.lineno,
+            colno: frame.colno,
+            in_app: frame.in_app
+          }))
+        }
+      : undefined
   }));
-  const allowedTagNames = new Set(['operation', 'public_code', 'provider_code', 'http_status', 'route']);
+  const allowedTagNames = new Set(['operation', 'public_code', 'provider_code', 'http_status', 'route', 'error_kind']);
   const tags = Object.fromEntries(
     Object.entries(event.tags || {})
       .filter(([key]) => allowedTagNames.has(key))
       .map(([key, value]) => [key, sanitizeText(String(value))])
   );
+  tags.error_kind = errorKind;
   const correlationId = typeof event.extra?.correlation_id === 'string'
     ? event.extra.correlation_id
     : createCorrelationId();
@@ -223,7 +257,11 @@ export const reportUnexpectedError = (operation: string, error: unknown): string
       if (providerCode) scope.setTag('provider_code', providerCode);
       if (status) scope.setTag('http_status', status);
       scope.setExtra('correlation_id', correlationId);
-      Sentry.captureException(new Error('Unexpected operational error'));
+      // Captura o erro original para preservar tipo e pilha reais; a
+      // sanitização no beforeSend remove a mensagem e qualquer dado pessoal.
+      Sentry.captureException(
+        error instanceof Error ? error : new Error('Unexpected operational error')
+      );
     });
     return correlationId;
   } catch {
