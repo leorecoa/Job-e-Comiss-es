@@ -1320,7 +1320,7 @@ test.describe('owner operational dashboard e2e', () => {
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
       await page.getByRole('button', { name: 'Sair', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Chega de fechar o mês no caderno.' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
       await signInAsOwner(page, '/#management-public-presence');
       await expect(input).toHaveValue('America/Sao_Paulo');
       expect(network.financialTimezoneRequests).toHaveLength(2);

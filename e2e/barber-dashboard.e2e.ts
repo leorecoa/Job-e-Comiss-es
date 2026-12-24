@@ -740,7 +740,7 @@ test.describe('barber dashboard e2e', () => {
       button.click();
     });
     await expect(page.getByRole('button', { name: 'Saindo...' })).toBeDisabled();
-    await expect(page.getByRole('heading', { name: 'Chega de fechar o mês no caderno.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
     expect(network.signOutRequests).toHaveLength(1);
   });
 
