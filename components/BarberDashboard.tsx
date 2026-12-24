@@ -271,7 +271,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             className="mt-5 min-h-11 w-full justify-center"
           >
             <LogOut size={18} aria-hidden="true" />
-            {isSigningOut ? 'Saindo...' : 'Sair e voltar ao login'}
+            {isSigningOut ? 'Saindo...' : 'Sair da conta'}
           </Button>
           {remote && (
             <div className="mt-6 text-left">

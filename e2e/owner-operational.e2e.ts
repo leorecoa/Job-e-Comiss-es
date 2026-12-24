@@ -639,11 +639,11 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
   };
 };
 
-const signInAsOwner = async (page: Page, initialUrl = '/') => {
+const signInAsOwner = async (page: Page, initialUrl = '/entrar') => {
   await page.addInitScript(() => {
     window.localStorage.setItem('hasSeenTour', 'true');
   });
-  await page.goto(initialUrl);
+  await page.goto(initialUrl.startsWith('/#') ? `/entrar${initialUrl.slice(1)}` : initialUrl);
   await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
@@ -1320,7 +1320,7 @@ test.describe('owner operational dashboard e2e', () => {
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
       await page.getByRole('button', { name: 'Sair', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click();
-      await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Chega de fechar o mês no caderno.' })).toBeVisible();
       await signInAsOwner(page, '/#management-public-presence');
       await expect(input).toHaveValue('America/Sao_Paulo');
       expect(network.financialTimezoneRequests).toHaveLength(2);

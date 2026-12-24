@@ -94,7 +94,7 @@ test('invitation signup forces barber and pending confirmation requires original
   await expect(page.getByText('Link ausente ou inválido.', { exact: false })).toBeVisible();
   // Auth confirmation is simulated; no real email, OTP or external Auth is used.
   state.confirmed = true;
-  await page.goto('/');
+  await page.goto('/entrar');
   await login(page);
   await expect(page.getByRole('heading', { name: 'Vínculo pendente' })).toBeVisible();
   await page.goto('/auth/callback');
