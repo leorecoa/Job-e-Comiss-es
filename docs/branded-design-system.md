@@ -2,13 +2,13 @@
 
 ## Principles
 
-Job e Comissões is an operational tool for barbershops. The visual language uses warm graphite and gold across the whole application: a dark graphite background, deep brown surfaces, elevated cards with large figures, cream text, gold as the primary action and active-state color, green for success, and soft terracotta for destructive states. Surfaces are solid, the shadow is warm and quiet, corners are firm, and focus is always visible.
+Job e Comissões is an operational tool for barbershops. The visual language is a flat editorial "receipt" aesthetic across the whole application: a warm paper background (`#f3f1eb`), pure black ink (`#14150f`), a single deep bottle-green accent (`#1f4a38`) used only for primary buttons and selected states, soft sage (`#dce7e0`) for selected rows, and thin 1px hairline borders (`#d7d3c7`). Corner radius is 6px. There are no shadows, no glow, no gradients, no glass, no gold, and no dark mode; separation comes from hairlines and whitespace, never elevation.
 
-Typography pairs IBM Plex Sans for dense operational reading with Fraunces for short product headings. Motion is optional and must communicate state rather than decorate the interface.
+Typography pairs Archivo 600 with tight tracking for headings, IBM Plex Sans for dense operational reading, and IBM Plex Mono with tabular figures for every number, price, and time. Motion is optional and must communicate state rather than decorate the interface.
 
 ## Semantic palette
 
-Tokens live in `styles.css` as the single source of truth: `--bg`, `--surface`, `--surface-muted`, `--ink`, `--ink-strong`, `--muted`, `--line`, `--line-strong`, `--gold`, `--gold-soft`, `--gold-bright`, `--success`, `--danger`, `--warning`, and `--disabled`. The historical `--color-*` names are aliases pointing at these tokens, never redefining values. Type scale tokens are `--text-12/14/16/20/24/32/44/56`, radii are `--radius-sm/md/lg` (10/16/22px), and `--shadow`, `--touch-min` (44px), `--leading-body` (1.6), `--leading-heading` (1.15), and `--tracking-heading` (-0.03em) complete the foundation. Components must consume these meanings instead of spreading color names through JSX.
+Tokens live in `styles.css` as the single source of truth: `--bg`, `--surface`, `--surface-muted`, `--ink`, `--ink-strong`, `--muted`, `--line`, `--line-strong`, `--accent`, `--accent-soft`, `--accent-hover`, `--success`, `--danger`, `--warning`, and `--disabled`. The `--color-*` names are aliases pointing at these tokens, never redefining values. Type scale tokens are `--text-12/14/16/20/24/32/44/56`, radii are `--radius-sm/md/lg` (all 6px), `--shadow` is `none`, and `--touch-min` (44px), `--leading-body` (1.6), `--leading-heading` (1.12), and `--tracking-heading` (-0.02em) complete the foundation. Components must consume these meanings instead of spreading color names through JSX.
 
 ## Foundations
 
@@ -16,25 +16,26 @@ Base components live in their own files under `components/ui/` (`Button`, `Input
 
 ## Usage rules
 
-- Use one primary action per region; brass is an accent, not a background default.
-- Prefer layout and spacing before adding another surface.
+- Use one primary action per region; bottle green is reserved for that action and for selected states, with sage behind selected rows.
+- Prefer layout, whitespace, and hairlines before adding another surface.
 - Use success, warning, and destructive colors only for their semantic state.
 - Keep focus-visible styles intact and connect labels, controls, and errors.
-- Avoid glassmorphism, decorative gradients, gold glow, oversized radii, and cards around every group.
-- Do not copy shadcn/ui themes. It is only a structural reference for small, composable APIs.
+- Avoid glassmorphism, decorative gradients, glow, shadows, oversized radii, centered heroes, generic icon-card rows, and cards around every group.
+- Numbers, prices, and times always render in IBM Plex Mono with tabular figures; KPI strips and totals read like a receipt, divided by hairlines with a black total row.
+- Do not copy competitor identities. Borrowable structure (layout, agenda pattern) never brings another product's color or logo.
 
-## Gradual migration
+## Application
 
-Authentication and owner onboarding share `AuthLayout`: a mobile-first warm-graphite workspace with one primary surface, a compact product mark, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
+Authentication and owner onboarding share `AuthLayout`: a mobile-first warm-paper workspace with an editorial brand column (black Archivo headline, hairline rules, a receipt-like agenda preview), one primary surface, and stable vertical spacing. Async processing uses `LoadingState`; recoverable feedback uses `InlineNotice` with polite or assertive live regions according to severity.
 
-Forms keep labels above controls, required fields explicit, one primary submit action, and messages associated through IDs. Fraunces is reserved for page and state titles; all controls and operational copy use IBM Plex Sans. At narrow widths the layout becomes one column without hiding actions, and reduced-motion preferences remove the authentication entrance animation.
+Forms keep labels above controls, required fields explicit, one primary submit action, and messages associated through IDs. Archivo is reserved for page and state titles; all controls and operational copy use IBM Plex Sans. At narrow widths the layout becomes one column without hiding actions, and reduced-motion preferences remove the authentication entrance animation.
 
-Future PRs should migrate one bounded area at a time, preserve behavior and tests, and remove old page-specific classes only after visual and accessibility review. Dashboard, agenda, finance, and public booking remain unchanged until separately scoped.
+The owner operational shell separates navigation from feature content. Desktop uses a persistent paper navigation region divided by a hairline, with the active destination filled in black; mobile uses a labelled, dismissible panel and a bottom navigation with the same destinations. Section headers stay compact, and long tenant or account names truncate without changing their accessible text. Feature-specific cards, tables, forms, and loading rules remain owned by their bounded content areas.
 
-The owner operational shell separates navigation from feature content. Desktop uses a persistent charcoal navigation region; mobile uses a labelled, dismissible panel with the same destinations. Active destinations combine `aria-current` with a brass inset marker, section headers stay compact, and long tenant or account names truncate without changing their accessible text. Feature-specific cards, tables, forms, and loading rules remain owned by their bounded content areas.
+Scheduling uses a compact operational toolbar, labelled date and professional controls, and a chronological list rather than a compressed table. Each appointment presents time (IBM Plex Mono), client, service, professional, and a textual status before its actions; soft per-professional color may mark appointments like notes on glass, inside the paper and green system. Primary actions remain visually distinct, secondary actions stay quiet, and destructive actions use the destructive token without competing with completion. On mobile, details and actions reflow vertically while retaining 44px touch targets and chronological scanning.
 
-Scheduling uses a compact operational toolbar, labelled date and professional controls, and a chronological list rather than a compressed table. Each appointment presents time, client, service, professional and a textual status before its actions. Primary actions remain visually distinct, secondary actions stay quiet, and destructive actions use the destructive token without competing with completion. On mobile, details and actions reflow vertically while retaining 44px touch targets and chronological scanning.
+Administrative work belongs in a separate owner workspace rather than ahead of daily operations. Group public presence, readiness, team, and catalog under one short navigation destination, then use labelled in-page links for long forms. Administrative grids must use shrinkable columns; media previews remain proportional, and file controls, URLs, and long names wrap inside the available width. Keep component state and persistence contracts in their existing owners when reorganizing composition.
 
-Administrative work belongs in a separate owner workspace rather than ahead of daily operations. Group public presence, readiness, team and catalog under one short navigation destination, then use labelled in-page links for long forms. Administrative grids must use shrinkable columns; media previews remain proportional, and file controls, URLs and long names wrap inside the available width. Keep component state and persistence contracts in their existing owners when reorganizing composition.
+Public booking follows the same receipt language: a 4-step progress bar, service rows with monospace prices, the selected row in sage, a date strip, a time-slot grid with the chosen slot filled in black, and a full-width bottle-green confirmation button.
 
-Redesign stage 1 only establishes tokens and base components; screens are not redesigned yet beyond safe adoption of the shared foundation (focus ring, touch targets, viewport zoom, and reduced motion). Later stages migrate one bounded area at a time.
+Brand surfaces move together: splash, favicon and brand mark (paper scissors on a bottle-green tile), horizontal logo, share card, installable-app icons, manifest theme and background colors, and the razor asset (`public/navalha.svg`) all carry the same identity, with no surface left on a previous palette.

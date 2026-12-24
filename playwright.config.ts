@@ -6,6 +6,7 @@ const BASE_URL = `http://${HOST}:${PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  globalTeardown: './e2e/global-teardown.ts',
   testMatch: '**/*.e2e.ts',
   timeout: 30_000,
   expect: {

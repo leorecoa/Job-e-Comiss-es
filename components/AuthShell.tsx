@@ -4,7 +4,7 @@ import { Badge, Card } from './ui';
 /**
  * Casca compartilhada das telas de acesso (redesign, etapas 2 e 3).
  *
- * Desktop: duas colunas — marca à esquerda (grafite, wordmark em Fraunces,
+ * Desktop: duas colunas — marca à esquerda (editorial, wordmark em Fraunces,
  * um único kicker, frase de apoio e prévia ilustrativa da agenda) e o
  * formulário à direita. Mobile: uma coluna, marca compacta no topo e a
  * prévia oculta para o formulário ficar em primeiro plano.
@@ -25,7 +25,7 @@ export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children })
         <Card className="ui-auth-preview" aria-hidden="true">
           <div className="ui-auth-preview-head">
             <strong>Hoje na agenda</strong>
-            <Badge tone="gold">Prévia</Badge>
+            <Badge tone="accent">Prévia</Badge>
           </div>
           <ul className="ui-auth-preview-list">
             <li>

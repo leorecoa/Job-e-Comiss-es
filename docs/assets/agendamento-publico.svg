@@ -1,44 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Agendamento público do Job e Comissões com dados de demonstração">
-  <rect width="1200" height="675" fill="#171512"/>
-  <text x="600" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" letter-spacing="3" fill="#c9a227">AGENDAMENTO PÚBLICO · DEMONSTRAÇÃO</text>
-  <text x="600" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#f5efe2">Barbearia de demonstração</text>
-  <rect x="540" y="136" width="120" height="4" fill="#c9a227"/>
+  <rect width="1200" height="675" fill="#f3f1eb"/>
+  <text x="600" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" letter-spacing="3" fill="#1f4a38">AGENDAMENTO PÚBLICO · DEMONSTRAÇÃO</text>
+  <text x="600" y="118" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="600" font-size="38" fill="#14150f">Barbearia de demonstração</text>
+  <rect x="540" y="136" width="120" height="4" fill="#1f4a38"/>
 
   <g font-family="Arial, sans-serif" font-size="15" text-anchor="middle">
-    <circle cx="330" cy="196" r="20" fill="#c9a227"/>
-    <text x="330" y="202" font-weight="bold" fill="#171512">1</text>
-    <text x="330" y="242" fill="#f5efe2">Serviço</text>
-    <line x1="356" y1="196" x2="484" y2="196" stroke="#c9a227" stroke-width="2"/>
-    <circle cx="510" cy="196" r="20" fill="#c9a227"/>
-    <text x="510" y="202" font-weight="bold" fill="#171512">2</text>
-    <text x="510" y="242" fill="#f5efe2">Profissional</text>
-    <line x1="536" y1="196" x2="664" y2="196" stroke="#3a3325" stroke-width="2"/>
-    <circle cx="690" cy="196" r="20" fill="#211d16" stroke="#3a3325"/>
-    <text x="690" y="202" fill="#b8ad97">3</text>
-    <text x="690" y="242" fill="#b8ad97">Data e hora</text>
-    <line x1="716" y1="196" x2="844" y2="196" stroke="#3a3325" stroke-width="2"/>
-    <circle cx="870" cy="196" r="20" fill="#211d16" stroke="#3a3325"/>
-    <text x="870" y="202" fill="#b8ad97">4</text>
-    <text x="870" y="242" fill="#b8ad97">Confirmação</text>
+    <circle cx="330" cy="196" r="20" fill="#1f4a38"/>
+    <text x="330" y="202" font-weight="bold" fill="#f3f1eb">1</text>
+    <text x="330" y="242" fill="#14150f">Serviço</text>
+    <line x1="356" y1="196" x2="484" y2="196" stroke="#1f4a38" stroke-width="2"/>
+    <circle cx="510" cy="196" r="20" fill="#1f4a38"/>
+    <text x="510" y="202" font-weight="bold" fill="#f3f1eb">2</text>
+    <text x="510" y="242" fill="#14150f">Profissional</text>
+    <line x1="536" y1="196" x2="664" y2="196" stroke="#d7d3c7" stroke-width="2"/>
+    <circle cx="690" cy="196" r="20" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <text x="690" y="202" fill="#5c5f55">3</text>
+    <text x="690" y="242" fill="#5c5f55">Data e hora</text>
+    <line x1="716" y1="196" x2="844" y2="196" stroke="#d7d3c7" stroke-width="2"/>
+    <circle cx="870" cy="196" r="20" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <text x="870" y="202" fill="#5c5f55">4</text>
+    <text x="870" y="242" fill="#5c5f55">Confirmação</text>
   </g>
 
   <g font-family="Arial, sans-serif">
-    <rect x="250" y="286" width="330" height="210" rx="16" fill="#211d16" stroke="#c9a227" stroke-width="2"/>
-    <text x="282" y="332" font-size="14" fill="#c9a227">SERVIÇO ESCOLHIDO</text>
-    <text x="282" y="372" font-size="26" font-weight="bold" fill="#f5efe2">Degradê + barba</text>
-    <text x="282" y="404" font-size="16" fill="#b8ad97">60 minutos</text>
-    <text x="282" y="462" font-size="30" font-weight="bold" fill="#f5efe2">R$ 70,00</text>
+    <rect x="250" y="286" width="330" height="210" rx="6" fill="#dce7e0" stroke="#1f4a38"/>
+    <text x="282" y="332" font-size="14" fill="#1f4a38">SERVIÇO ESCOLHIDO</text>
+    <text x="282" y="372" font-size="26" font-weight="bold" fill="#14150f">Degradê + barba</text>
+    <text x="282" y="404" font-size="16" fill="#5c5f55">60 minutos</text>
+    <text x="282" y="462" font-size="30" font-weight="bold" fill="#14150f">R$ 70,00</text>
 
-    <rect x="620" y="286" width="330" height="210" rx="16" fill="#1d1913" stroke="#3a3325"/>
-    <text x="652" y="332" font-size="14" fill="#8f846d">PROFISSIONAL</text>
-    <circle cx="692" cy="386" r="28" fill="#2a2418"/>
-    <text x="692" y="396" text-anchor="middle" font-size="22" font-weight="bold" fill="#c9a227">R</text>
-    <text x="736" y="380" font-size="24" font-weight="bold" fill="#f5efe2">Rafael</text>
-    <text x="736" y="408" font-size="15" fill="#b8ad97">Agenda própria, sem conflito</text>
-    <text x="652" y="462" font-size="15" fill="#b8ad97">Horários livres em tempo real</text>
+    <rect x="620" y="286" width="330" height="210" rx="6" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <text x="652" y="332" font-size="14" fill="#5c5f55">PROFISSIONAL</text>
+    <circle cx="692" cy="386" r="28" fill="#dce7e0"/>
+    <text x="692" y="396" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f4a38">R</text>
+    <text x="736" y="380" font-size="24" font-weight="bold" fill="#14150f">Rafael</text>
+    <text x="736" y="408" font-size="15" fill="#5c5f55">Agenda própria, sem conflito</text>
+    <text x="652" y="462" font-size="15" fill="#5c5f55">Horários livres em tempo real</text>
   </g>
 
-  <rect x="250" y="530" width="700" height="64" rx="14" fill="#c9a227"/>
-  <text x="600" y="570" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#171512">Continuar para data e hora</text>
-  <text x="600" y="636" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#8f846d">Sem login para o cliente · link próprio de cada barbearia</text>
+  <rect x="250" y="530" width="700" height="64" rx="6" fill="#1f4a38"/>
+  <text x="600" y="570" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#f7f5ee">Continuar para data e hora</text>
+  <text x="600" y="636" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#5c5f55">Sem login para o cliente · link próprio de cada barbearia</text>
 </svg>

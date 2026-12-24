@@ -346,12 +346,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {manageCatalogRemotely ? (
-            <div className="rounded-xl border border-[#c9a227]/30 bg-[#c9a227]/10 p-4 text-sm text-[#f5efe2]">
+            <div className="rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 p-4 text-sm text-foreground">
               O catalogo operacional da sua barbearia agora e gerenciado direto no painel principal.
             </div>
           ) : (
-          <div className="p-4 rounded-xl border border-gold-500/20 bg-gold-500/5 space-y-3">
-            <div className="flex items-center gap-2 text-gold-400 mb-2">
+          <div className="p-4 rounded-md border border-accent-500/20 bg-accent-500/5 space-y-3">
+            <div className="flex items-center gap-2 text-accent-500 mb-2">
               <DollarSign size={18} />
               <h3 className="font-bold text-sm">Serviços da Agenda</h3>
             </div>
@@ -397,27 +397,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {/* Products List Section */}
-          <div className="ui-owner-card space-y-3 rounded-xl p-4">
-            <div className="flex items-center gap-2 text-green-400 mb-2">
+          <div className="ui-owner-card space-y-3 rounded-md p-4">
+            <div className="flex items-center gap-2 text-accent-500 mb-2">
               <Package size={18} />
               <h3 className="font-bold text-sm">Catálogo de Produtos</h3>
             </div>
 
             <div className="space-y-2 max-h-[150px] overflow-y-auto pr-1 custom-scrollbar">
               {(formData.products || []).map((product) => (
-                <div key={product.id} className="ui-owner-record-card flex items-center justify-between rounded-lg p-2">
+                <div key={product.id} className="ui-owner-record-card flex items-center justify-between rounded-md p-2">
                   <div className="flex-1 overflow-hidden">
                     <span className="block truncate text-sm text-foreground">{product.name}</span>
                   </div>
 
-                  <span className="text-green-400 text-xs font-bold mr-3">
+                  <span className="text-accent-500 text-xs font-bold mr-3">
                     R$ {product.price.toFixed(2)}
                   </span>
 
                   <button
                     type="button"
                     onClick={() => handleRemoveProduct(product.id)}
-                    className="text-red-400 hover:text-red-300"
+                    className="text-[#b3261e] hover:text-[#b3261e]"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -466,8 +466,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Local barber management for development/demo fallback. Supabase tenants use OwnerCatalogManager. */}
           {!manageCatalogRemotely && (
-            <div className="p-4 rounded-xl border border-[#c9a227]/30 bg-[#c9a227]/10 space-y-3">
-              <div className="flex items-center gap-2 text-[#e3c565] mb-2">
+            <div className="p-4 rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 space-y-3">
+              <div className="flex items-center gap-2 text-[#1f4a38] mb-2">
                 <Users size={18} />
                 <h3 className="font-bold text-sm">Equipe</h3>
               </div>
@@ -476,14 +476,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 {(formData.barbers || []).map((barber) => (
                   <div
                     key={barber.id}
-                    className="ui-owner-record-card flex items-center justify-between rounded-lg p-2"
+                    className="ui-owner-record-card flex items-center justify-between rounded-md p-2"
                   >
                     <span className="text-sm text-foreground">{barber.name}</span>
 
                     <button
                       type="button"
                       onClick={() => handleRemoveBarber(barber.id)}
-                      className="text-red-400 hover:text-red-300"
+                      className="text-[#b3261e] hover:text-[#b3261e]"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -545,7 +545,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Backup & Security Section */}
           <div className="mt-6 border-t border-border pt-6">
             <div className="mb-3 flex items-center gap-2 text-foreground">
-              <ShieldCheck size={18} className="text-gold-500" />
+              <ShieldCheck size={18} className="text-accent-500" />
               <h3 className="font-bold text-sm">Segurança de Dados</h3>
             </div>
 
@@ -561,12 +561,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onClick={handleBackup}
                 className="ui-button ui-button-secondary flex flex-col gap-2 p-3"
               >
-                <Download size={20} className="text-[#e3c565]" />
+                <Download size={20} className="text-[#1f4a38]" />
                 <span className="text-xs font-bold text-foreground">Baixar Backup</span>
               </button>
 
               <label className="ui-button ui-button-secondary flex cursor-pointer flex-col gap-2 p-3">
-                <Upload size={20} className="text-green-400" />
+                <Upload size={20} className="text-accent-500" />
                 <span className="text-xs font-bold text-foreground">Restaurar Dados</span>
                 <input
                   type="file"

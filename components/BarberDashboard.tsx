@@ -246,8 +246,8 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
   if (!barberId || !hasBarbershopLink || !currentBarber) {
     return (
       <div className="ui-barber-shell min-h-screen flex items-center justify-center p-4 font-sans">
-        <Surface className="w-full max-w-lg rounded-2xl p-7 text-center">
-          <div className="ui-barber-mark mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
+        <Surface className="w-full max-w-lg rounded-md p-7 text-center">
+          <div className="ui-barber-mark mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-md">
             <Scissors size={28} />
           </div>
           <h1 className="font-display text-2xl font-bold mb-3">
@@ -259,7 +259,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           <p className="mt-3 text-sm leading-relaxed">
             Para concluir o vínculo, reabra o link original do convite enviado pelo responsável pela barbearia. Entre com o e-mail destinatário, se solicitado, e clique em Aceitar convite.
           </p>
-          <p className="ui-owner-info mt-3 rounded-2xl p-3 text-xs leading-relaxed">
+          <p className="ui-owner-info mt-3 rounded-md p-3 text-xs leading-relaxed">
             Confirmar o e-mail ou fazer login não conclui o vínculo. Se não recebeu o link ou ele expirou, solicite um novo convite ao responsável. Se já aceitou e continua nesta tela, peça que ele verifique seu acesso.
           </p>
           {signOutError && <InlineNotice tone="error" className="mt-4 text-left">{signOutError}</InlineNotice>}
@@ -332,14 +332,14 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
               onClick={handleOpenNewAppointment}
               disabled={subscriptionBlocking}
               title={subscriptionBlocking ? SUBSCRIPTION_BLOCKED_MESSAGE : undefined}
-              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-600 text-black px-4 py-2.5 rounded-xl font-bold transition-colors shadow-lg shadow-gold-500/20 active:scale-95 disabled:opacity-50"
+              className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-accent-500 hover:bg-accent-600 text-[#f7f5ee] px-4 py-2.5 rounded-md font-bold transition-colors active:scale-95 disabled:opacity-50"
             >
               <Plus size={18} />
               Agendar
             </button>
           </div>
 
-          <div className="ui-owner-date-control flex items-center rounded-xl p-0.5 flex-1 justify-between md:flex-none min-w-[140px]">
+          <div className="ui-owner-date-control flex items-center rounded-md p-0.5 flex-1 justify-between md:flex-none min-w-[140px]">
             <button
               type="button"
               onClick={() => changeDate(-1)}
@@ -366,14 +366,14 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           </div>
         </div>
 
-        <section className="ui-surface p-6 rounded-2xl mb-6">
+        <section className="ui-surface p-6 rounded-md mb-6">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Calendar size={20} />
             Agendamentos de Hoje
           </h2>
 
           {todayAppointments.length === 0 ? (
-            <div className="ui-owner-empty rounded-2xl p-5 text-sm">
+            <div className="ui-owner-empty rounded-md p-5 text-sm">
               <p className="ui-owner-foreground font-bold">Nenhum agendamento para hoje.</p>
               <p className="mt-1">Quando clientes reservarem pelo booking público ou você criar um agendamento manual, eles aparecerão nesta lista.</p>
             </div>
@@ -382,12 +382,12 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
               {todayAppointments.map((appointment) => (
                   <div
                     key={appointment.id}
-                    className="ui-owner-card-solid p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+                    className="ui-owner-card-solid p-4 rounded-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
                   >
                     <div>
                       <p className="font-bold">{appointment.clientName}</p>
                       <p className="text-sm">{appointment.serviceType}</p>
-                      <p className="text-xs text-gold-400 font-mono">
+                      <p className="text-xs text-accent-500 font-mono">
                         {remote ? operationalTimezone ? operationalTime(appointment.startAt, operationalTimezone) : 'Fuso operacional indisponível' : formatTime(new Date(appointment.startAt).getTime())}
                       </p>
                     </div>
@@ -398,14 +398,14 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           )}
         </section>
 
-        <section className="ui-surface p-6 rounded-2xl">
+        <section className="ui-surface p-6 rounded-md">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <Clock size={20} />
             Proximos Agendamentos
           </h2>
 
           {upcomingAppointments.length === 0 ? (
-            <div className="ui-owner-empty rounded-2xl p-5 text-sm">
+            <div className="ui-owner-empty rounded-md p-5 text-sm">
               <p className="ui-owner-foreground font-bold">Nenhum agendamento futuro.</p>
               <p className="mt-1">Próximas reservas feitas pelos clientes ou criadas manualmente aparecerão aqui.</p>
             </div>
@@ -414,12 +414,12 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
               {upcomingAppointments.map((appointment) => (
                   <div
                     key={appointment.id}
-                    className="ui-owner-card-solid p-4 rounded-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
+                    className="ui-owner-card-solid p-4 rounded-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3"
                   >
                     <div>
                       <p className="font-bold">{appointment.clientName}</p>
                       <p className="text-sm">{appointment.serviceType}</p>
-                      <p className="text-xs text-gold-400 font-mono">
+                      <p className="text-xs text-accent-500 font-mono">
                         {remote ? operationalTimezone ? `${operationalDate(appointment.startAt, operationalTimezone)} às ${operationalTime(appointment.startAt, operationalTimezone)}` : 'Fuso operacional indisponível' : <>{new Date(appointment.startAt).toLocaleDateString('pt-BR')} as{' '}{formatTime(new Date(appointment.startAt).getTime())}</>}
                       </p>
                     </div>

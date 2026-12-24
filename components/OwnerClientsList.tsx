@@ -74,14 +74,14 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                     {/* Mobile View: Cards */}
                                     <div className="md:hidden p-4 space-y-3">
                                         {visibleClients.map(c => (
-                                            <div key={c.id} className={`ui-owner-record-card relative transition-colors ${c.clientType === ClientType.NEW ? 'border-l-4 border-l-green-600' : 'border-l-4 border-l-gold-700'}`}>
+                                            <div key={c.id} className={`ui-owner-record-card relative transition-colors ${c.clientType === ClientType.NEW ? 'border-l-4 border-l-accent-500' : 'border-l-4 border-l-accent-600'}`}>
                                                 
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
                                                         <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
                                                             <Clock size={12}/> {formatFinancialTime(c.timestamp, financialTimezone)}
                                                         </span>
-                                                        <span className={`text-[10px] font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-green-900/30 text-green-400' : 'bg-gold-500/10 text-gold-500'}`}>
+                                                        <span className={`text-[10px] font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-[var(--accent-soft)] text-accent-500' : 'bg-accent-500/10 text-accent-500'}`}>
                                                             {c.clientType === ClientType.NEW ? 'NOVO' : 'CASA'}
                                                         </span>
                                                     </div>
@@ -121,13 +121,13 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                     <button 
                                                         onClick={() => handleEditClient(c)} 
                                                         aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`}
-                                                        className="flex-1 flex items-center justify-center gap-2 bg-[#c9a227]/10 text-[#e3c565] py-2.5 rounded-lg text-sm font-bold active:bg-[#c9a227]/20 transition-colors"
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-[#1f4a38]/10 text-[#1f4a38] py-2.5 rounded-md text-sm font-bold active:bg-[#1f4a38]/20 transition-colors"
                                                     >
                                                         <Pencil size={16}/> {getClientHistoryEditLabel(c, appointments)}
                                                     </button>
                                                     {canDeleteClientHistory(c, shouldUseLocalFallback) && <button
                                                         onClick={() => setPendingDelete(c)} 
-                                                        className="flex-1 flex items-center justify-center gap-2 bg-red-500/10 text-red-400 py-2.5 rounded-lg text-sm font-bold active:bg-red-500/20 transition-colors"
+                                                        className="flex-1 flex items-center justify-center gap-2 bg-[#b3261e]/10 text-[#b3261e] py-2.5 rounded-md text-sm font-bold active:bg-[#b3261e]/20 transition-colors"
                                                     >
                                                         <Trash2 size={16}/> Excluir
                                                     </button>}
@@ -157,7 +157,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                               <Avatar name={c.name} size="sm" />
                                                               <span>
                                                                 {c.name}
-                                                                <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-green-400' : 'text-gold-500'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
+                                                                <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-accent-500' : 'text-accent-500'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
                                                                 {historyLine(c) && <span className="block text-xs font-normal text-muted-foreground">{historyLine(c)}</span>}
                                                               </span>
                                                             </span>
@@ -165,7 +165,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         <td className="p-4 text-sm whitespace-nowrap text-foreground">
                                                             {c.serviceType}
                                                             {c.products && c.products.length > 0 && (
-                                                                <span className="text-green-400 text-xs block">
+                                                                <span className="text-accent-500 text-xs block">
                                                                     + {c.products.length} Prod.
                                                                 </span>
                                                             )}
@@ -173,8 +173,8 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         </td>
                                                         <td className="p-4 text-right font-bold text-foreground whitespace-nowrap">{formatCurrency(c.totalValue)}</td>
                                                         <td className="p-4 flex justify-end gap-2">
-                                                            <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-[#e3c565] hover:bg-[#c9a227]/10 p-2 rounded"><Pencil size={16}/></button>
-                                                            {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => setPendingDelete(c)} aria-label={`Excluir atendimento de ${c.name}`} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>}
+                                                            <button onClick={() => handleEditClient(c)} aria-label={`${getClientHistoryEditLabel(c, appointments)} atendimento de ${c.name}`} className="text-[#1f4a38] hover:bg-[#1f4a38]/10 p-2 rounded"><Pencil size={16}/></button>
+                                                            {canDeleteClientHistory(c, shouldUseLocalFallback) && <button onClick={() => setPendingDelete(c)} aria-label={`Excluir atendimento de ${c.name}`} className="text-[#b3261e] hover:bg-[#b3261e]/10 p-2 rounded"><Trash2 size={16}/></button>}
                                                         </td>
                                                     </tr>
                                                 ))}

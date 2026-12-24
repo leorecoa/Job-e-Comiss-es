@@ -156,7 +156,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
-      <p className="text-xs font-bold uppercase tracking-widest text-gold-600">
+      <p className="text-xs font-bold uppercase tracking-widest text-accent-600">
         Administração do sistema
       </p>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-3">

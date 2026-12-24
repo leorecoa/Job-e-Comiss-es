@@ -224,7 +224,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   );
 
   return (
-    <div className="font-sans selection:bg-gold-500/30">
+    <div className="font-sans selection:bg-accent-500/30">
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       
       <DashboardShell

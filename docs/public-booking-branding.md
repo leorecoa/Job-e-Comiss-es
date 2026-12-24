@@ -48,8 +48,8 @@ set
   description = 'Agenda online da minha barbearia.',
   instagram_url = 'https://instagram.com/minha_barbearia',
   whatsapp = '5585999999999',
-  primary_color = '#f59e0b',
-  secondary_color = '#0ea5e9'
+  primary_color = '#1f4a38',
+  secondary_color = '#dce7e0'
 where slug = 'minha-barbearia';
 
 notify pgrst, 'reload schema';

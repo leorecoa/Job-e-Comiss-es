@@ -262,11 +262,11 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
           {/* Section 1: Who & When */}
           <div className="grid grid-cols-2 gap-4">
             {/* Client Type Toggle */}
-            <div className="ui-owner-card flex rounded-xl p-1">
+            <div className="ui-owner-card flex rounded-md p-1">
               <button
                 type="button"
                 onClick={() => setClientType(ClientType.NEW)}
-                className={`flex-1 flex flex-col items-center justify-center rounded-lg text-[10px] font-bold uppercase py-2 transition-all gap-1 ${
+                className={`flex-1 flex flex-col items-center justify-center rounded-md text-[10px] font-bold uppercase py-2 transition-all gap-1 ${
                   clientType === ClientType.NEW
                     ? 'ui-owner-status-success'
                     : 'text-muted-foreground hover:text-foreground'
@@ -278,7 +278,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
               <button
                 type="button"
                 onClick={() => setClientType(ClientType.RETURNING)}
-                className={`flex-1 flex flex-col items-center justify-center rounded-lg text-[10px] font-bold uppercase py-2 transition-all gap-1 ${
+                className={`flex-1 flex flex-col items-center justify-center rounded-md text-[10px] font-bold uppercase py-2 transition-all gap-1 ${
                   clientType === ClientType.RETURNING
                     ? 'ui-owner-badge'
                     : 'text-muted-foreground hover:text-foreground'
@@ -290,7 +290,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
 
             {/* Time Input */}
             <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gold-500 pointer-events-none">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-accent-500 pointer-events-none">
                 <Clock size={16} />
               </div>
 
@@ -323,7 +323,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
             <button
               type="button"
               onClick={() => setShowDetails(!showDetails)}
-              className="text-xs text-gold-500 font-bold flex items-center gap-1 hover:underline"
+              className="text-xs text-accent-500 font-bold flex items-center gap-1 hover:underline"
             >
               {showDetails ? 'Ocultar detalhes' : 'Adicionar telefone, endereço...'}
               <ChevronRight size={12} className={`transition-transform ${showDetails ? 'rotate-90' : ''}`} />
@@ -425,9 +425,9 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
                   key={type}
                   type="button"
                   onClick={() => updateBasePrice(type)}
-                  className={`py-2.5 px-1 rounded-xl text-xs font-bold transition-all ${
+                  className={`py-2.5 px-1 rounded-md text-xs font-bold transition-all ${
                     serviceType === type
-                      ? 'bg-gold-500 text-black shadow-lg shadow-gold-500/20 scale-[1.02]'
+                      ? 'bg-accent-500 text-[#f7f5ee] scale-[1.02]'
                       : 'ui-button ui-button-secondary'
                   }`}
                 >
@@ -438,7 +438,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
               <button
                 type="button"
                 onClick={() => updateBasePrice(ServiceType.OTHER)}
-                className={`py-2.5 px-1 rounded-xl text-xs font-bold transition-all ${
+                className={`py-2.5 px-1 rounded-md text-xs font-bold transition-all ${
                   serviceType === ServiceType.OTHER
                     ? 'ui-button ui-button-primary'
                     : 'ui-button ui-button-secondary'
@@ -450,9 +450,9 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
               <button
                 type="button"
                 onClick={() => updateBasePrice(ServiceType.PRODUCT)}
-                className={`col-span-2 py-2.5 px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+                className={`col-span-2 py-2.5 px-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-2 ${
                   serviceType === ServiceType.PRODUCT
-                    ? 'bg-green-500 text-black shadow-lg shadow-green-500/20'
+                    ? 'bg-accent-500 text-[#f7f5ee]'
                     : 'ui-button ui-button-secondary'
                 }`}
               >
@@ -515,15 +515,15 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
 
           {/* Section 3: Products Add-on */}
           {settings.products && settings.products.length > 0 && (
-            <div className="ui-owner-card rounded-xl p-3">
+            <div className="ui-owner-card rounded-md p-3">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-2">
-                  <Tag size={14} className="text-green-400" />
+                  <Tag size={14} className="text-accent-500" />
                   <span className="text-xs font-bold uppercase text-foreground">Produtos</span>
                 </div>
 
                 {selectedProducts.length > 0 && (
-                  <span className="text-xs font-mono text-green-400 font-bold bg-green-900/30 px-2 py-0.5 rounded">
+                  <span className="text-xs font-mono text-accent-500 font-bold bg-[var(--accent-soft)] px-2 py-0.5 rounded">
                     + R${getProductsTotal().toFixed(2)}
                   </span>
                 )}
@@ -538,7 +538,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
                       key={p.id}
                       type="button"
                       onClick={() => toggleProduct(p)}
-                      className={`px-3 py-1.5 rounded-lg text-[10px] font-medium border transition-all flex items-center gap-1.5 ${
+                      className={`px-3 py-1.5 rounded-md text-[10px] font-medium border transition-all flex items-center gap-1.5 ${
                         isSelected
                           ? 'ui-owner-status-success'
                           : 'ui-button-secondary'
@@ -574,7 +574,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
             </div>
 
             <div className={serviceType === ServiceType.PRODUCT ? 'opacity-50 pointer-events-none grayscale' : ''}>
-              <label className="block text-[10px] text-gold-500 mb-1 font-bold flex justify-between uppercase">
+              <label className="block text-[10px] text-accent-500 mb-1 font-bold flex justify-between uppercase">
                 Comissão ({settings.commissionRate}%)
                 {!isCommissionEdited && serviceType !== ServiceType.PRODUCT && (
                   <span className="ui-owner-badge flex rounded px-1 text-[8px] tracking-wider">
@@ -582,7 +582,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
                   </span>
                 )}
                 {isCommissionEdited && (
-                  <span className="text-[8px] bg-gold-900 px-1 rounded text-gold-400 flex items-center tracking-wider border border-gold-500/30">
+                  <span className="text-[8px] bg-[var(--accent-soft)] px-1 rounded text-accent-500 flex items-center tracking-wider border border-accent-500/30">
                     EDITADO
                   </span>
                 )}
@@ -601,10 +601,10 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
                     setIsCommissionEdited(true);
                   }}
                   className={`ui-input w-full pl-8 pr-2 font-mono font-bold ${
-                    isCommissionEdited ? 'text-foreground' : 'text-gold-700'
+                    isCommissionEdited ? 'text-foreground' : 'text-accent-600'
                   }`}
                 />
-                <Calculator size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gold-600" />
+                <Calculator size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-accent-600" />
               </div>
             </div>
           </div>
@@ -613,7 +613,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
         {/* Footer: Total & Actions */}
         <div className="rounded-b-2xl border-t border-border bg-surface-muted p-5">
           {formError && (
-            <p className="text-red-400 text-xs font-medium mb-3 text-center">
+            <p className="text-[#b3261e] text-xs font-medium mb-3 text-center">
               {formError}
             </p>
           )}
@@ -634,7 +634,7 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
             {serviceType !== ServiceType.PRODUCT && (
               <div className="text-right">
                 <p className="text-[10px] font-bold uppercase text-muted-foreground">Lucro Casa (Liq)</p>
-                <p className="text-sm font-bold text-green-500 font-mono">
+                <p className="text-sm font-bold text-accent-500 font-mono">
                   R$ {(getTotal() - (Number(commissionValue) || 0)).toFixed(2)}
                 </p>
               </div>

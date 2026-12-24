@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Navalha aberta">
+
+  <g transform="rotate(-15 320 215)">
+    <!-- cabo / scales: duas talas alongadas, ponta arredondada -->
+    <path d="M272 210
+             C226 258 172 310 128 346
+             C108 362 82 360 72 342
+             C63 326 74 306 96 290
+             C150 252 198 224 230 210
+             C248 201 284 196 272 210 Z"
+          fill="#1f4a38" stroke="#14150f" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M248 208 C204 250 154 298 112 332" fill="none" stroke="#dce7e0" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    <circle cx="102" cy="330" r="7" fill="#f3f1eb" stroke="#14150f" stroke-width="2.5"/>
+
+    <!-- tang / rabo curvo alem do pino -->
+    <path d="M256 218 C240 207 224 201 210 202 C199 203 195 193 204 186 C217 176 240 184 258 199 Z"
+          fill="#1f4a38" stroke="#14150f" stroke-width="3" stroke-linejoin="round"/>
+
+    <!-- shank / pescoco estreito entre lamina e pino -->
+    <path d="M246 204 L330 194 C342 193 348 200 347 210 L345 228 C344 238 336 244 324 244 L254 246 C242 246 236 238 237 227 L239 216 C240 209 242 205 246 204 Z"
+          fill="#1f4a38" stroke="#14150f" stroke-width="3" stroke-linejoin="round"/>
+    <!-- jimps no shank -->
+    <path d="M292 198 l3 11 M305 197 l3 11 M318 196 l3 11" stroke="#14150f" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+
+    <!-- lamina: dorso reto em cima, fio reto embaixo, ponta redonda -->
+    <path d="M338 162
+             L560 162
+             C572 162 578 168 578 180
+             L578 216
+             C578 228 570 234 558 234
+             L356 234
+             C344 234 338 226 338 214
+             L338 180
+             C338 168 338 162 338 162 Z"
+          fill="#e8ece7" stroke="#14150f" stroke-width="3.5" stroke-linejoin="round"/>
+
+    <!-- dorso / spine espesso -->
+    <path d="M338 162 L560 162 C570 162 577 170 578 180 L578 186 L338 186 Z" fill="#14150f" opacity=".95"/>
+    <path d="M346 170 L556 170" stroke="#14150f" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+
+    <!-- hollow grind: concavo da face -->
+    <path d="M362 196 L552 196 L552 214 L376 214 C366 208 360 202 362 196 Z"
+          fill="#14150f" opacity=".30"/>
+    <path d="M366 200 L550 200" stroke="#14150f" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+
+    <!-- estabilizador no calcanhar -->
+    <path d="M352 186 L352 234" stroke="#14150f" stroke-width="7" stroke-linecap="round"/>
+    <path d="M349 190 L349 230" stroke="#14150f" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+
+    <!-- fio / bevel brilhante -->
+    <path d="M356 234 L558 234 C569 234 576 228 578 218 L356 226 Z" fill="#14150f" opacity=".88"/>
+    <path d="M362 231 L556 231" stroke="#14150f" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- pino do pivot -->
+    <circle cx="252" cy="226" r="13" fill="#14150f" stroke="#14150f" stroke-width="3.5"/>
+    <circle cx="252" cy="226" r="4.5" fill="#14150f"/>
+  </g>
+
+  <!-- reluz final na ponta/fio -->
+  <g transform="translate(566 118)">
+    <path d="M0 -26 L5 -5 L26 0 L5 5 L0 26 L-5 5 L-26 0 L-5 -5 Z" fill="#14150f"/>
+    <circle r="4" fill="#14150f"/>
+  </g>
+</svg>

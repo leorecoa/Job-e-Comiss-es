@@ -85,7 +85,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
             aria-pressed={selected}
             aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
             onClick={() => { setDate(option.date); setSelectedSlot(null); }}
-            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-2xl border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
+            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
           >
             <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.weekdayLabel}</span>
             <span className="font-display block text-xl font-semibold leading-tight tabular-nums">{option.dayLabel}</span>
@@ -98,7 +98,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
       })}
     </div>
   </div>
-  <div className="ui-owner-card rounded-2xl p-4" style={subtleAccentStyle}>
+  <div className="ui-owner-card rounded-md p-4" style={subtleAccentStyle}>
     <label className="ui-label mb-1.5 block">Data</label>
     <input type="date" required min={getTodayString(shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone)} value={date} onChange={(e) => { setDate(e.target.value); setSelectedSlot(null); }} className="ui-input w-full" />
   </div>
@@ -112,7 +112,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
       <p role="status" className="mb-2 text-sm text-muted-foreground">Consultando horários…</p>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 12 }, (_, index) => (
-          <span key={index} className="ui-booking-slot-skeleton min-h-11 rounded-2xl" />
+          <span key={index} className="ui-booking-slot-skeleton min-h-11 rounded-md" />
         ))}
       </div>
     </div>
@@ -166,7 +166,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
                   aria-pressed={selected}
                   aria-label={!slot.available ? `Horário ocupado: ${slot.label}` : `${selected ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
                   onClick={() => setSelectedSlot(slot)}
-                  className={`ui-booking-slot-chip min-h-11 rounded-2xl border px-2 py-3 text-sm font-bold tabular-nums ${
+                  className={`ui-booking-slot-chip min-h-11 rounded-md border px-2 py-3 text-sm font-bold tabular-nums ${
                     !slot.available
                       ? 'cursor-not-allowed border-border bg-surface-muted text-muted-foreground line-through opacity-60'
                       : selected
@@ -224,7 +224,7 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
     <ArrowLeft size={15} aria-hidden="true" /> Voltar e alterar
   </button>
 
-  <div className="ui-owner-card rounded-2xl p-4">
+  <div className="ui-owner-card rounded-md p-4">
     <p className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Resumo da reserva</p>
     <div className="grid gap-2 text-sm text-foreground sm:grid-cols-2">
       <SummaryRow label="Serviço" value={bookingSummary.serviceName} />
@@ -237,7 +237,7 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
     </div>
     <div className="mt-3 flex items-baseline justify-between gap-4 border-t border-border pt-3">
       <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Preço total</span>
-      <span className="ui-booking-gold-text font-display text-2xl font-bold tabular-nums">{bookingSummary.serviceValue}</span>
+      <span className="ui-booking-accent-text font-display text-2xl font-bold tabular-nums">{bookingSummary.serviceValue}</span>
     </div>
     <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
       O pagamento é feito diretamente na barbearia; nada é cobrado agora.
@@ -261,7 +261,7 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
       className="ui-input w-full"
     />
     {clientNameError && (
-      <p id="public-booking-client-name-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-xl px-3 py-2 text-sm font-semibold">
+      <p id="public-booking-client-name-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-md px-3 py-2 text-sm font-semibold">
         {clientNameError}
       </p>
     )}
@@ -283,7 +283,7 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
       className="ui-input w-full"
     />
     {clientPhoneError ? (
-      <p id="public-booking-client-phone-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-xl px-3 py-2 text-sm font-semibold">
+      <p id="public-booking-client-phone-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-md px-3 py-2 text-sm font-semibold">
         {clientPhoneError}
       </p>
     ) : (
