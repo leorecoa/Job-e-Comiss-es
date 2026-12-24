@@ -59,6 +59,28 @@ export const getScheduleWeek = (selectedDate: string): { date: string; weekday: 
   });
 };
 
+/**
+ * Post-it suave por profissional: cor determinística a partir do nome,
+ * só apresentação, dentro do sistema papel/verde. O mesmo profissional
+ * mantém sempre a mesma cor na agenda.
+ */
+const professionalPostItPalette = [
+  { backgroundColor: '#dce7e0', borderLeftColor: '#1f4a38' },
+  { backgroundColor: '#ece3cf', borderLeftColor: '#8a6d1f' },
+  { backgroundColor: '#ecd9d2', borderLeftColor: '#a85b3f' },
+  { backgroundColor: '#d9e2ec', borderLeftColor: '#3f5a78' },
+  { backgroundColor: '#e2dcec', borderLeftColor: '#5f4f78' },
+  { backgroundColor: '#e4e8d8', borderLeftColor: '#5c6b3f' }
+] as const;
+
+export const professionalPostItStyle = (barberName: string) => {
+  let hash = 0;
+  for (const char of barberName.trim().toLowerCase()) {
+    hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  }
+  return professionalPostItPalette[hash % professionalPostItPalette.length];
+};
+
 export const DailySchedule: React.FC<DailyScheduleProps> = ({
   appointments,
   selectedDate,
@@ -148,7 +170,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
         </div>
       )}
 
-      {remoteOwner && !operationalTimezone && <p className="ui-owner-status-info rounded-lg p-3 text-sm" role="status">
+      {remoteOwner && !operationalTimezone && <p className="ui-owner-status-info rounded-md p-3 text-sm" role="status">
         Fuso operacional não configurado. Exibindo o histórico sem filtro de data; configure o fuso para consultar horários.
       </p>}
       <div className="ui-schedule-list" aria-live="polite">
@@ -168,7 +190,7 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
           const isDone = appointment.status === 'completed' || appointment.status === 'cancelled' || appointment.status === 'no_show';
 
           return (
-            <article key={appointment.id} className="ui-appointment" aria-labelledby={`appointment-client-${appointment.id}`}>
+            <article key={appointment.id} className="ui-appointment" style={professionalPostItStyle(appointment.barberName)} aria-labelledby={`appointment-client-${appointment.id}`}>
               <div className="ui-appointment-time">
                 <Clock size={16} aria-hidden="true" />
                 <span>{displayTime(appointment.startAt)}</span>

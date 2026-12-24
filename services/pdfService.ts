@@ -22,9 +22,9 @@ export const generateReportPDF = (
   const doc = new jsPDF();
   
   // Brand Colors
-  const colorDark = "#111827"; // Gray 900
-  const colorGold = "#f59e0b"; // Gold 500
-  const colorGray = "#6b7280"; // Gray 500
+  const colorDark = "#14150f"; // Tinta
+  const colorAccent = "#1f4a38"; // Verde garrafa
+  const colorGray = "#5c5f55"; // Muted
 
   // --- HEADER ---
   // Background
@@ -32,7 +32,7 @@ export const generateReportPDF = (
   doc.rect(0, 0, 210, 45, 'F');
 
   // Logo Icon (Simplified Hexagon)
-  doc.setDrawColor(colorGold);
+  doc.setDrawColor(colorAccent);
   doc.setLineWidth(1.5);
   doc.line(20, 15, 25, 10);
   doc.line(25, 10, 30, 15);
@@ -42,7 +42,7 @@ export const generateReportPDF = (
   doc.line(20, 25, 20, 15);
   
   // Shop Name
-  doc.setTextColor(colorGold);
+  doc.setTextColor(colorAccent);
   doc.setFontSize(20);
   doc.setFont("helvetica", "bold");
   doc.text(shopName, 40, 20);
@@ -86,7 +86,7 @@ export const generateReportPDF = (
     // Card Background
     doc.setDrawColor(220, 220, 220);
     if (isGold) {
-        doc.setFillColor(colorGold);
+        doc.setFillColor(colorAccent);
     } else {
         doc.setFillColor(255, 255, 255);
     }

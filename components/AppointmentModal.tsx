@@ -242,7 +242,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
   return (
     <div className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 animate-slide-in">
-      <div className="ui-modal rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div className="ui-modal rounded-md w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="ui-modal-header flex justify-between items-center p-6">
           <h2 className="text-xl font-bold font-display">
             {readOnly ? 'Detalhes do agendamento' : initialData ? 'Editar agendamento' : 'Novo agendamento'}
@@ -255,7 +255,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           {readOnly && (
-            <p className="ui-owner-status-info rounded-lg p-3 text-sm">
+            <p className="ui-owner-status-info rounded-md p-3 text-sm">
               Este atendimento já foi concluído. Os dados ficam somente para consulta para preservar o lançamento financeiro.
             </p>
           )}

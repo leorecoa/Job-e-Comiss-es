@@ -35,7 +35,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
         initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-        className="ui-surface rounded-2xl w-full max-w-md overflow-hidden"
+        className="ui-surface rounded-md w-full max-w-md overflow-hidden"
       >
         <div className="ui-page-header p-8 text-center relative">
           
@@ -43,7 +43,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             initial={{ opacity: 0, rotate: -8, scale: 0.88 }}
             animate={{ opacity: 1, rotate: 0, scale: 1 }}
             transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="ui-auth-mark w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-4"
+            className="ui-auth-mark w-20 h-20 rounded-md flex items-center justify-center mx-auto mb-4"
           >
              <img src="/brand-mark.svg" alt="Job e Comissões" className="w-14 h-14" />
           </motion.div>

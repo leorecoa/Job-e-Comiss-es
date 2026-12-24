@@ -104,22 +104,22 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
 
         <main id="booking-flow" className="grid scroll-mt-6 lg:grid-cols-[1.18fr_0.82fr] gap-4 items-start">
 
-          <form onSubmit={handleSubmit} className="ui-surface rounded-3xl p-5 md:p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="ui-surface rounded-md p-5 md:p-6 space-y-5">
             {!bookingReadiness.ready && (
-              <div className="ui-owner-status-warning space-y-1 rounded-xl p-3 text-sm">
+              <div className="ui-owner-status-warning space-y-1 rounded-md p-3 text-sm">
                 <p className="font-semibold text-foreground">Antes de agendar, esta barbearia precisa concluir a configuração:</p>
                 {bookingReadiness.issues.map((issue) => <p key={issue}>{issue}</p>)}
               </div>
             )}
 
             {barberOptions.length === 0 && (
-              <div className="ui-owner-status-error rounded-xl p-3 text-sm">
+              <div className="ui-owner-status-error rounded-md p-3 text-sm">
                 Esta barbearia ainda não tem barbeiros ativos. O dono ou responsável precisa cadastrar ou ativar um barbeiro no painel da barbearia.
               </div>
             )}
 
             {errors.length > 0 && bookingStep !== 3 && (
-              <div className="ui-owner-status-error space-y-1 rounded-xl p-3 text-sm">
+              <div className="ui-owner-status-error space-y-1 rounded-md p-3 text-sm">
                 {errors.map(error => <p key={error}>{error}</p>)}
               </div>
             )}

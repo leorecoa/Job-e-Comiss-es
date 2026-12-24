@@ -113,13 +113,13 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
       </div>
 
       <div id="tour-filters" className="flex gap-2 w-full md:w-auto items-center overflow-x-auto pb-2 md:pb-0 no-scrollbar">
-          <button onClick={() => handleOwnerNavigation('reports')} className="ui-owner-toolbar-button px-4 py-2.5 rounded-xl shrink-0">
+          <button onClick={() => handleOwnerNavigation('reports')} className="ui-owner-toolbar-button px-4 py-2.5 rounded-md shrink-0">
               <BarChart3 size={18} />
           </button>
           {activeTab === 'clients' && !shouldUseLocalFallback && (
             <span className="shrink-0 text-xs font-semibold text-muted-foreground">Data de conclusão</span>
           )}
-          <div className="ui-owner-date-control flex items-center rounded-xl p-0.5 flex-1 justify-between md:flex-none min-w-[140px]" id="tour-date-picker">
+          <div className="ui-owner-date-control flex items-center rounded-md p-0.5 flex-1 justify-between md:flex-none min-w-[140px]" id="tour-date-picker">
               <button type="button" aria-label="Dia anterior" onClick={() => changeDate(-1)} className="p-2"><ChevronLeft size={20} aria-hidden="true" /></button>
               <input aria-label={activeTab === 'clients' && !shouldUseLocalFallback ? 'Data de conclusão' : 'Data operacional'} type="date" value={activeTab === 'clients' && !shouldUseLocalFallback ? financialDate : selectedDate} onChange={(e) => activeTab === 'clients' && !shouldUseLocalFallback ? setFinancialDate(e.target.value) : setSelectedDate(e.target.value)} className="ui-owner-date-input text-sm text-center w-full md:w-32" />
               <button type="button" aria-label="Próximo dia" onClick={() => changeDate(1)} className="p-2"><ChevronRight size={20} aria-hidden="true" /></button>
@@ -130,7 +130,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
                   <select
                       value={selectedBarberFilter}
                       onChange={(e) => setSelectedBarberFilter(e.target.value)}
-                      className="ui-owner-filter text-sm rounded-xl pl-9 pr-3 py-2.5 appearance-none min-w-[180px]"
+                      className="ui-owner-filter text-sm rounded-md pl-9 pr-3 py-2.5 appearance-none min-w-[180px]"
                   >
                       {barberFilterOptions.map((barber) => (
                           <option key={barber.id} value={barber.id}>
@@ -212,7 +212,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
       <StatsCard title="Saldo estimado de comissão" value={formatCurrency(stats.netCommission)} subtitle="Comissão calculada menos vales" icon={<TrendingUp size={20} />} colorClass="ui-owner-metric" />
    </div>
 
-    <div className="mb-6 rounded-2xl border border-[#c9a227]/30 bg-[#c9a227]/10 p-4 text-sm text-[#f5efe2]">
+    <div className="mb-6 rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 p-4 text-sm text-foreground">
       Os valores de comissão são calculados a partir dos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões.
     </div>
 

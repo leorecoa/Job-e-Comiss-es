@@ -76,7 +76,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
 
   return (
     <div className="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="ui-modal rounded-2xl w-full max-w-md">
+      <div className="ui-modal rounded-md w-full max-w-md">
         <div className="ui-modal-header flex justify-between items-center p-6">
           <h2 className="text-xl font-bold font-display">Registrar Vale</h2>
           <button onClick={onClose} className="ui-modal-close" disabled={submitting}>
@@ -150,7 +150,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
 
           <div className="pt-4">
             {formError && (
-              <p className="text-red-400 text-xs font-medium mb-3 text-center">
+              <p className="text-[#b3261e] text-xs font-medium mb-3 text-center">
                 {formError}
               </p>
             )}

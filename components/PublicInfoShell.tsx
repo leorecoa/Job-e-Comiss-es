@@ -28,7 +28,7 @@ export const PublicInfoShell: React.FC<{
   <div className="min-h-screen bg-[var(--color-background)] font-sans text-foreground">
     <a
       href="#conteudo"
-      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-lg focus:bg-[var(--color-surface)] focus:p-3"
+      className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-10 focus:rounded-md focus:bg-[var(--color-surface)] focus:p-3"
     >
       Ir para o conteúdo
     </a>
