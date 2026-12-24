@@ -57,6 +57,8 @@ Repositories principais:
 
 O projeto nao usa router pesado. As rotas sao detectadas por `window.location.pathname`.
 
+- `/`: página pública para visitante sem sessão; com sessão, painel conforme o papel. A URL inicial do aplicativo Android (`/?origem=app-android`) abre direto no acesso da equipe ou no painel.
+- `/cadastro`: criação de acesso; `/entrar`: acesso da equipe.
 - `/book/:slug`: booking publico tenant-aware.
 - `/book` e `/agendar`: entrada publica sem slug explicito; nao deve assumir tenant padrao em producao.
 - `/onboarding`: criacao/configuracao inicial de barbearia para owner autenticado.

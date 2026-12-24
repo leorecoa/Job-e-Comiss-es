@@ -37,7 +37,7 @@ test.describe('authentication visual QA', () => {
 
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
-      await page.goto('/');
+      await page.goto('/entrar');
       await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
       await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
       await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
@@ -63,7 +63,7 @@ test.describe('authentication visual QA', () => {
   test('password recovery explains the email-link flow with progress and back', async ({ page }) => {
     await page.route('https://e2e.supabase.test/**', (route) => route.abort());
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/entrar');
     await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
     await expect(page.getByRole('heading', { name: 'Recuperar senha' })).toBeVisible();
     await expect(page.getByLabel('Progresso da recuperação de senha')).toBeVisible();
@@ -77,7 +77,7 @@ test.describe('authentication visual QA', () => {
   test('supports keyboard focus and 200 percent zoom without losing the primary action', async ({ page }) => {
     await page.route('https://e2e.supabase.test/**', (route) => route.abort());
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
+    await page.goto('/entrar');
 
     const emailField = page.getByLabel('Email');
     for (let step = 0; step < 8 && !(await emailField.evaluate((element) => element === document.activeElement)); step += 1) {

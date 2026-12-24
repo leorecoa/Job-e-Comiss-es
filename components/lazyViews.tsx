@@ -8,6 +8,7 @@ export const BarberDashboard = React.lazy(() => import('./BarberDashboard').then
 export const BarbershopBrandingSettings = React.lazy(() => import('./BarbershopBrandingSettings').then((module) => ({ default: module.BarbershopBrandingSettings })));
 export const DailySchedule = React.lazy(() => import('./DailySchedule').then((module) => ({ default: module.DailySchedule })));
 export const DashboardCharts = React.lazy(() => import('./DashboardCharts').then((module) => ({ default: module.DashboardCharts })));
+export const LandingPage = React.lazy(() => import('./LandingPage').then((module) => ({ default: module.LandingPage })));
 export const LoginScreen = React.lazy(() => import('./LoginScreen').then((module) => ({ default: module.LoginScreen })));
 export const MonthlySummary = React.lazy(() => import('./MonthlySummary').then((module) => ({ default: module.MonthlySummary })));
 export const OwnerBarberProfileLinking = React.lazy(() => import('./OwnerBarberProfileLinking').then((module) => ({ default: module.OwnerBarberProfileLinking })));
