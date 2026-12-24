@@ -334,9 +334,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
                 Criar acesso
               </button>
             </p>
-            <div className="ui-auth-client">
-              <a href="/book" className="ui-auth-link">Sou cliente → agendar</a>
-            </div>
           </>
         )}
 
@@ -363,11 +360,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
           </div>
         )}
 
-        {embedded && mode !== 'forgot' && (
-          <div className="ui-auth-footer">
-            <a href="/book" className="ui-auth-link">Abrir agendamento público</a>
-          </div>
-        )}
       </form>
       )}
     </Surface>
