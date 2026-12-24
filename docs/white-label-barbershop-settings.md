@@ -83,8 +83,8 @@ Image URLs can still be pasted manually as fallback, but the next phase adds Sup
 Colors should be valid hex values such as:
 
 ```txt
-#f59e0b
-#0ea5e9
+#1f4a38
+#dce7e0
 ```
 
 If colors are missing or invalid, the public page falls back to the app's default gold/blue accents.
