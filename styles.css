@@ -189,6 +189,10 @@ textarea {
    cobrir o fim da página; no desktop o botão volta ao fluxo do formulário. */
 .ui-public-booking-page {
   padding-bottom: 8rem;
+  /* A página nunca desloca de lado no celular: quem rola são as
+     áreas de opções (dias na horizontal, listas na vertical). */
+  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .ui-public-booking-footer {
@@ -220,8 +224,39 @@ textarea {
 /* Booking público (etapa 4): faixa horizontal de 14 dias sem barra visível
    e barra de progresso das etapas, respeitando movimento reduzido. */
 .ui-booking-date-strip {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+}
+
+/* Listas de opções do agendamento público no celular: serviços,
+   profissionais e horários rolam dentro da própria área, com o
+   restante da tela firme e o rodapé fixo sempre visível. No desktop
+   as listas voltam ao fluxo natural da página. */
+@media (max-width: 63.99rem) {
+  .ui-booking-options-scroll {
+    max-height: min(44dvh, 22rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+    padding-right: 0.25rem;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ui-booking-slots-scroll {
+    max-height: min(40dvh, 20rem);
+  }
+
+  .ui-booking-slot-period {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface);
+    padding-block: 0.25rem;
+  }
 }
 
 .ui-booking-date-strip::-webkit-scrollbar {

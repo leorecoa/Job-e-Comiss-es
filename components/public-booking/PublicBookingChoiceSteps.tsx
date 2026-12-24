@@ -41,7 +41,7 @@ export const PublicBookingServiceStep: React.FC<{ booking: PublicBookingState }>
       ) : undefined}
     />
   ) : (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="ui-booking-options-scroll grid min-w-0 gap-3 sm:grid-cols-2">
       {services.map((service: Service) => {
         const selected = selectedService?.id === service.id;
         return (
@@ -96,7 +96,7 @@ export const PublicBookingBarberStep: React.FC<{ booking: PublicBookingState }> 
       ) : undefined}
     />
   ) : (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="ui-booking-options-scroll grid min-w-0 gap-3 sm:grid-cols-2">
       {barberOptions.map((barber) => {
         const selected = selectedBarber?.value === barber.value;
         return (

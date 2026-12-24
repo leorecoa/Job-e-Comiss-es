@@ -448,10 +448,13 @@ test.describe('public booking /book/:slug', () => {
         if (titleBox.y < imageBox.y + imageBox.height) return false;
         if (!(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))) return false;
         if (width < 1024) {
-          const form = await page.locator('#booking-flow form').boundingBox();
-          const summaryBox = await summary.boundingBox();
-          if (!form || !summaryBox) return false;
-          if (summaryBox.y <= form.y + form.height - 1) return false;
+          // No celular o resumo lateral não duplica a página: o resumo
+          // visível é o do rodapé fixo, sempre na tela.
+          if (await summary.isVisible()) return false;
+          const footer = await page.locator('.ui-public-booking-footer').boundingBox();
+          if (!footer || footer.y + footer.height > height + 1) return false;
+        } else if (!(await summary.isVisible())) {
+          return false;
         }
         return true;
       }, { message: `layout do agendamento em ${width}x${height}` }).toBe(true);
@@ -459,6 +462,9 @@ test.describe('public booking /book/:slug', () => {
     }
     await page.getByRole('link', { name: 'Agendar agora', exact: true }).click();
     await fillValidPublicBookingForm(page);
+    // No celular o horário escolhido aparece no rodapé fixo; o cartão
+    // lateral "Sua reserva" volta a aparecer no desktop.
+    await page.setViewportSize({ width: 1280, height: 720 });
     await expect(summary.getByText('Horário', { exact: true })).toBeVisible();
   });
 
@@ -755,6 +761,19 @@ test.describe('public booking /book/:slug', () => {
 
   test('mobile: atalhos de data, máscara de WhatsApp e rodapé fixo de confirmação', async ({ page }) => {
     const network = await installSupabaseMocks(page);
+    // Muitos horários para provar que a lista rola dentro da própria
+    // área no celular, sem a página deslocar de lado ou crescer.
+    await page.route('**/api/public-booking/availability?**', async (route) => {
+      const day = new URL(route.request().url()).searchParams.get('local_date');
+      const slots = Array.from({ length: 24 }, (_, index) => {
+        const minutes = 8 * 60 + index * 30;
+        const label = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+        const endMinutes = minutes + 30;
+        const endLabel = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
+        return { start_at: `${day}T${label}:00-03:00`, end_at: `${day}T${endLabel}:00-03:00` };
+      });
+      await fulfillJson(route, 200, { slots });
+    });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/book/leo-do-leo');
 
@@ -791,6 +810,29 @@ test.describe('public booking /book/:slug', () => {
     });
     await expect(page.locator('input[type="date"]')).toHaveValue(recifeTomorrow);
     await expect(page.getByRole('button', { name: /^Amanhã,/ })).toHaveAttribute('aria-pressed', 'true');
+
+    // Etapa de data/hora no celular: página sem deslocamento lateral,
+    // faixa de dias e lista de horários rolando nas próprias áreas e
+    // rodapé com resumo + Continuar sempre visível.
+    await expect(page.getByRole('button', { name: 'Escolher horário: 09:00', exact: true })).toBeVisible();
+    const scrollState = await page.evaluate(() => {
+      const strip = document.querySelector('.ui-booking-date-strip');
+      const slots = document.querySelector('.ui-booking-slots-scroll');
+      return {
+        pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        stripScrolls: Boolean(strip && strip.scrollWidth > strip.clientWidth),
+        slotsScroll: Boolean(slots && slots.scrollHeight > slots.clientHeight),
+        slotsOverflowY: slots ? getComputedStyle(slots).overflowY : ''
+      };
+    });
+    expect(scrollState).toEqual({
+      pageFits: true,
+      stripScrolls: true,
+      slotsScroll: true,
+      slotsOverflowY: 'auto'
+    });
+    const continueBox = (await page.getByRole('button', { name: /Continuar/i }).boundingBox())!;
+    expect(continueBox.y + continueBox.height).toBeLessThanOrEqual(844);
 
     await page.getByRole('button', { name: 'Escolher horário: 09:00', exact: true }).click();
     await expect(page.locator('.ui-public-booking-footer').getByText(/às 09:00/)).toBeVisible();

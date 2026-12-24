@@ -71,8 +71,8 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
 <div className="space-y-3">
   <SectionTitle step="03" title="Escolha o dia e um horário livre" description="Toque em um dia da faixa ou escolha outra data no calendário." />
   <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
-  <div className="ui-booking-date-strip-wrap relative">
-    <div className="ui-booking-date-strip -mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
+  <div className="ui-booking-date-strip-wrap relative min-w-0 max-w-full">
+    <div className="ui-booking-date-strip -mx-1 flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
       {dateStrip.map((option) => {
         const selected = date === option.date;
         const isToday = option.relativeLabel === 'Hoje';
@@ -151,11 +151,11 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
       )}
     </div>
   ) : (
-    <div className="space-y-4">
+    <div className="ui-booking-options-scroll ui-booking-slots-scroll min-w-0 space-y-4" role="group" aria-label="Horários disponíveis">
       {slotPeriods.map((period) => (
         <div key={period.key}>
-          <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{period.label}</h3>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <h3 className="ui-booking-slot-period mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{period.label}</h3>
+          <div className="grid min-w-0 grid-cols-3 gap-2 sm:grid-cols-4">
             {period.slots.map(slot => {
               const selected = selectedSlot?.startAt === slot.startAt;
               return (
