@@ -8,7 +8,7 @@ const statements = JSON.parse(readText('public/.well-known/assetlinks.json'));
 const UPLOAD_KEY_FINGERPRINT =
   'F6:F7:B1:5E:41:5A:61:A1:18:AF:6F:82:8A:62:10:AC:27:9D:0D:97:53:4C:DC:5C:27:39:03:BD:01:C6:C9:37';
 const PLAY_APP_SIGNING_FINGERPRINT =
-  '81:6F:17:29:0E:68:88:DA:12:F9:F0:F2:93:5C:65:16:08:C1:24:8E:15:05:C5:43:89:82:1D:74:8C:04:90:54';
+  '0E:83:16:C0:32:EE:A2:B5:18:EC:75:BF:84:6F:E4:63:78:07:52:DD:65:1F:07:CE:E5:3C:5C:17:13:5C:E1:92';
 
 describe('vínculo de domínio do aplicativo Android', () => {
   it('declara o pacote definitivo com abertura de links do domínio', () => {
