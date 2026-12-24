@@ -62,7 +62,7 @@ describe('owner workspace contrast regression', () => {
     expect(css).toContain('background: var(--color-disabled) !important');
   });
 
-  it('limits intentional dark identity to named public preview surfaces', () => {
+  it('keeps public booking surfaces on the editorial paper system', () => {
     // Etapa 6: o cabeçalho do booking vive em PublicBookingHeader.
     const booking = [
       '../../components/PublicBookingPage.tsx',
@@ -71,7 +71,7 @@ describe('owner workspace contrast regression', () => {
     const branding = readSource('../../components/BarbershopBrandingSettings.tsx');
 
     expect(booking).not.toContain('ui-public-hero');
-    expect(booking).toContain('className="ui-surface overflow-hidden rounded-3xl mb-5" aria-label="Sobre a barbearia"');
+    expect(booking).toContain('className="ui-surface overflow-hidden rounded-md mb-5" aria-label="Sobre a barbearia"');
     expect(booking).not.toContain('glass-card');
     expect(branding).toContain('ui-branding-preview');
   });
