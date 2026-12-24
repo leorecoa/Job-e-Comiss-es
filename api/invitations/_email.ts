@@ -109,12 +109,12 @@ export const buildInvitationEmail = (
     'Se você não esperava este convite, ignore esta mensagem.'
   ].join('\n');
   const html = [
-    '<div style="background:#171512;color:#f5efe2;font-family:Arial,sans-serif;padding:32px;border-radius:16px;max-width:560px;margin:0 auto">',
-    `<p style="color:#c9a227;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px">Job e Comissões</p>`,
+    '<div style="background:#f3f1eb;color:#14150f;font-family:Arial,sans-serif;padding:32px;border:1px solid #d7d3c7;border-radius:6px;max-width:560px;margin:0 auto">',
+    `<p style="color:#1f4a38;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px">Job e Comissões</p>`,
     `<h1 style="font-size:24px;margin:12px 0">Convite para a equipe da ${escapeHtml(context.barbershopName)}</h1>`,
     `<p>Olá, ${escapeHtml(context.barberName)}! Você foi convidado para acessar a agenda da ${escapeHtml(context.barbershopName)}.</p>`,
-    `<p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#c9a227;color:#171512;font-weight:bold;padding:12px 20px;border-radius:10px;text-decoration:none">Aceitar convite</a></p>`,
-    `<p style="color:#cfc6b0;font-size:14px">Link válido até ${escapeHtml(expires)}. Entre ou crie sua conta com este mesmo e-mail e confirme o aceite. Se você não esperava este convite, ignore esta mensagem.</p>`,
+    `<p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#1f4a38;color:#f7f5ee;font-weight:bold;padding:12px 20px;border-radius:6px;text-decoration:none">Aceitar convite</a></p>`,
+    `<p style="color:#5c5f55;font-size:14px">Link válido até ${escapeHtml(expires)}. Entre ou crie sua conta com este mesmo e-mail e confirme o aceite. Se você não esperava este convite, ignore esta mensagem.</p>`,
     '</div>'
   ].join('');
   return { subject, text, html };

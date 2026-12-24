@@ -100,15 +100,13 @@ export const usePublicBooking = ({
     () => getPublicBookingContactLinks(branding),
     [branding]
   );
-  const primaryColor = isSafeHexColor(branding.primaryColor) ? branding.primaryColor : '#f59e0b';
-  const secondaryColor = isSafeHexColor(branding.secondaryColor) ? branding.secondaryColor : '#0ea5e9';
+  const primaryColor = isSafeHexColor(branding.primaryColor) ? branding.primaryColor : '#1f4a38';
+  const secondaryColor = isSafeHexColor(branding.secondaryColor) ? branding.secondaryColor : '#dce7e0';
   const primaryActionStyle = {
-    backgroundColor: primaryColor,
-    boxShadow: `0 18px 36px ${primaryColor}24`
+    backgroundColor: primaryColor
   };
   const selectedCardStyle = {
-    borderColor: primaryColor,
-    boxShadow: `0 18px 35px ${primaryColor}1f`
+    borderColor: primaryColor
   };
   const subtleAccentStyle = {
     borderColor: `${secondaryColor}66`

@@ -51,7 +51,7 @@ export const PublicBookingServiceStep: React.FC<{ booking: PublicBookingState }>
             aria-pressed={selected}
             aria-label={`${selected ? 'Serviço selecionado' : 'Escolher serviço'}: ${service.name}, ${formatCurrency(service.price)}, ${service.durationMinutes} minutos`}
             onClick={() => handleServiceChange(service.id)}
-            className={`ui-booking-choice-card min-h-11 rounded-2xl border p-4 text-left text-foreground ${selected ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'}`}
+            className={`ui-booking-choice-card min-h-11 rounded-md border p-4 text-left text-foreground ${selected ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'}`}
           >
             <span className="flex items-start justify-between gap-4">
               <span className="min-w-0">
@@ -106,7 +106,7 @@ export const PublicBookingBarberStep: React.FC<{ booking: PublicBookingState }> 
             aria-pressed={selected}
             aria-label={`${selected ? 'Barbeiro selecionado' : 'Escolher barbeiro'}: ${barber.name}`}
             onClick={() => handleBarberChange(barber.value)}
-            className={`ui-booking-choice-card relative flex min-h-11 items-center gap-3.5 rounded-2xl border p-4 text-left text-foreground ${selected ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'}`}
+            className={`ui-booking-choice-card relative flex min-h-11 items-center gap-3.5 rounded-md border p-4 text-left text-foreground ${selected ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'}`}
           >
             <BarberPhoto barber={barber} size="booking" />
             <span className="min-w-0 flex-1">

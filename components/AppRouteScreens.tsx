@@ -86,7 +86,7 @@ if (operationalBlockingMessage) {
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       <div className="min-h-screen flex items-center justify-center px-4 text-foreground">
         <div className="ui-surface max-w-xl p-8 text-center">
-          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-red-300">Configuração indisponível</p>
+          <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#b3261e]">Configuração indisponível</p>
           <h1 className="mb-3 text-2xl font-bold text-foreground">Supabase obrigatório em produção</h1>
           <p className="text-sm text-muted-foreground">{operationalBlockingMessage}</p>
         </div>

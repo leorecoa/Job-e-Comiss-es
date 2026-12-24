@@ -110,10 +110,10 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                         <div className="mb-1.5 flex justify-between text-xs font-medium text-foreground">
                             <span className="flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${
-                                    d.name === ServiceType.CUT ? 'bg-[#c9a227]' : 
-                                    d.name === ServiceType.BEARD ? 'bg-[#7fb069]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[#e08a7a]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-green-600' : 'ui-chart-legend-mark'
+                                    d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
+                                    d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
+                                    d.name === ServiceType.COMBO ? 'bg-[#a85b3f]' : 
+                                    d.name === ServiceType.PRODUCT ? 'bg-[#5c7a68]' : 'ui-chart-legend-mark'
                                 }`}></span>
                                 {d.name}
                             </span>
@@ -122,10 +122,10 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                         <div className="ui-chart-track h-2.5 w-full overflow-hidden rounded-full">
                             <div 
                                 className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                                    d.name === ServiceType.CUT ? 'bg-[#c9a227]' : 
-                                    d.name === ServiceType.BEARD ? 'bg-[#7fb069]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[#e08a7a]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-green-600' : 'ui-chart-segment'
+                                    d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
+                                    d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
+                                    d.name === ServiceType.COMBO ? 'bg-[#a85b3f]' : 
+                                    d.name === ServiceType.PRODUCT ? 'bg-[#5c7a68]' : 'ui-chart-segment'
                                 }`}
                                 style={{ width: `${d.percent}%` }}
                             ></div>

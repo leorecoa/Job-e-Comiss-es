@@ -38,7 +38,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
 
   return (
     <div className="ui-modal-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 animate-slide-in">
-      <div className="ui-modal rounded-2xl w-full max-w-sm">
+      <div className="ui-modal rounded-md w-full max-w-sm">
         <div className="ui-modal-header flex justify-between items-center p-6 rounded-t-2xl">
           <div>
             <h2 className="text-xl font-bold font-display">Relatórios</h2>
@@ -123,7 +123,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
               onClick={() => handleDownload('pdf')}
               className="ui-button ui-button-secondary flex-1 flex-col"
             >
-              <FileText size={20} className="text-red-600" />
+              <FileText size={20} className="text-[#b3261e]" />
               <span className="text-xs">Gerar PDF</span>
             </button>
             <button

@@ -134,7 +134,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
       </div>
 
       {error && (
-        <div className="ui-owner-status-error mb-4 rounded-2xl px-4 py-3 text-sm">
+        <div className="ui-owner-status-error mb-4 rounded-md px-4 py-3 text-sm">
           {error}
         </div>
       )}
@@ -236,7 +236,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                         }}
                         disabled={pendingBarberId === barber.id || (barber.active === false && barberLimitReached)}
                         title={barber.active === false && barberLimitReached && barberLimit !== null ? barberLimitMessage(planName, barberLimit, hidePurchaseFlow) : undefined}
-                        className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
+                        className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-bold disabled:opacity-50 ${
                           barber.active === false
                             ? 'ui-button ui-button-secondary'
                             : 'ui-button ui-button-danger'
@@ -417,7 +417,7 @@ export const OwnerCatalogManager: React.FC<OwnerCatalogManagerProps> = ({
                               }
                             }}
                             disabled={pendingServiceId === service.id}
-                            className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
+                            className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-bold disabled:opacity-50 ${
                               service.active === false
                                 ? 'ui-button ui-button-secondary'
                                 : 'ui-button ui-button-danger'

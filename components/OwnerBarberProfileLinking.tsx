@@ -36,9 +36,9 @@ export const OwnerBarberProfileLinking: React.FC<OwnerBarberProfileLinkingProps>
   if (!canManageOwnerBarberProfileLinking(role)) return null;
 
   return (
-    <section className="ui-owner-panel mb-6 rounded-3xl p-5">
+    <section className="ui-owner-panel mb-6 rounded-md p-5">
       <div className="mb-5">
-        <div className="mb-2 flex items-center gap-2 text-[#e3c565]">
+        <div className="mb-2 flex items-center gap-2 text-[#1f4a38]">
           <Link2 size={18} aria-hidden="true" />
           <span className="text-xs font-bold uppercase tracking-widest">Acesso do barbeiro</span>
         </div>
@@ -48,7 +48,7 @@ export const OwnerBarberProfileLinking: React.FC<OwnerBarberProfileLinkingProps>
 
       <TeamInvitationEntry key={invitationContext} barbers={sortedBarbers} active={invitationActive} onActivate={onActivateInvitation} />
 
-      <div className="ui-owner-info mb-5 rounded-2xl p-4 text-sm">
+      <div className="ui-owner-info mb-5 rounded-md p-4 text-sm">
         <p className="font-bold">Como funciona</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Você gera um convite para o e-mail do profissional.</li>
@@ -67,7 +67,7 @@ export const OwnerBarberProfileLinking: React.FC<OwnerBarberProfileLinkingProps>
       <div className="space-y-3" aria-label="Profissionais da equipe">
         {sortedBarbers.map((barber) => {
           return (
-            <div key={barber.id} className="ui-owner-card-solid rounded-2xl p-4">
+            <div key={barber.id} className="ui-owner-card-solid rounded-md p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-2 text-foreground">
                   <Scissors size={16} aria-hidden="true" />
@@ -94,7 +94,7 @@ const TeamInvitationEntry = ({ barbers, active, onActivate }: { barbers: BarberO
   const online = isSupabaseConfigured && !shouldUseLocalFallback;
   useEffect(() => { if (!active) setOpen(false); }, [active]);
   return (
-    <div className="ui-owner-card-solid mb-5 rounded-2xl p-4">
+    <div className="ui-owner-card-solid mb-5 rounded-md p-4">
       <Button ref={opener} type="button" variant="secondary" className="min-h-11" disabled={!online || open} aria-expanded={active && open} onClick={() => {
         onActivate?.();
         setOpen(true);

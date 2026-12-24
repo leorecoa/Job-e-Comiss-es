@@ -46,11 +46,11 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                                     <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
                                         <Clock size={12}/> {formatTime(v.timestamp)}
                                     </span>
-                                    <span className="text-[10px] font-bold px-2 py-1 rounded bg-red-900/30 text-red-400">
+                                    <span className="text-[10px] font-bold px-2 py-1 rounded bg-[#b3261e]/10 text-[#b3261e]">
                                         VALE
                                     </span>
                                 </div>
-                                <span className="text-red-400 font-bold text-lg">
+                                <span className="text-[#b3261e] font-bold text-lg">
                                     -{formatCurrency(v.value)}
                                 </span>
                             </div>
@@ -83,9 +83,9 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                                 <tr key={v.id} className="ui-owner-table-row">
                                     <td className="p-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{formatTime(v.timestamp)}</td>
                                     <td className="min-w-[120px] p-4 text-foreground">{v.description} <span className="text-xs text-muted-foreground">({v.barberName})</span></td>
-                                    <td className="p-4 text-right font-bold text-red-400 whitespace-nowrap">-{formatCurrency(v.value)}</td>
+                                    <td className="p-4 text-right font-bold text-[#b3261e] whitespace-nowrap">-{formatCurrency(v.value)}</td>
                                     <td className="p-4 text-right">
-                                        <button onClick={() => setPendingDelete(v)} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button>
+                                        <button onClick={() => setPendingDelete(v)} className="text-[#b3261e] hover:bg-[#b3261e]/10 p-2 rounded"><Trash2 size={16}/></button>
                                     </td>
                                 </tr>
                             ))}

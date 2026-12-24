@@ -55,8 +55,8 @@ export const getBarbershopBrandingFormData = (barbershop: Barbershop | null): Ba
   description: barbershop?.description || '',
   logoUrl: barbershop?.logoUrl || '',
   coverImageUrl: barbershop?.coverImageUrl || '',
-  primaryColor: barbershop?.primaryColor || '#f59e0b',
-  secondaryColor: barbershop?.secondaryColor || '#0ea5e9',
+  primaryColor: barbershop?.primaryColor || '#1f4a38',
+  secondaryColor: barbershop?.secondaryColor || '#dce7e0',
   businessHours: normalizeBarbershopBusinessHours(barbershop?.businessHours || DEFAULT_BARBERSHOP_BUSINESS_HOURS),
   slotStepMinutes: normalizeBarbershopSlotStepMinutes(barbershop?.slotStepMinutes || DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES)
 });
@@ -103,8 +103,8 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
   }, [barbershop]);
 
   const canManage = canManageBarbershopBranding(role);
-  const primaryColor = isSafeHexColor(formData.primaryColor) ? formData.primaryColor : '#f59e0b';
-  const secondaryColor = isSafeHexColor(formData.secondaryColor) ? formData.secondaryColor : '#0ea5e9';
+  const primaryColor = isSafeHexColor(formData.primaryColor) ? formData.primaryColor : '#1f4a38';
+  const secondaryColor = isSafeHexColor(formData.secondaryColor) ? formData.secondaryColor : '#dce7e0';
   const previewStyle = useMemo(() => ({
     borderColor: primaryColor
   }), [primaryColor, secondaryColor]);
@@ -221,18 +221,18 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           <p className="ui-branding-help text-sm mt-1">Personalize como sua barbearia aparece no link público de agendamento.</p>
         </div>
         {barbershop?.slug && (
-          <div className="ui-branding-readonly rounded-xl px-3 py-2 text-xs">
+          <div className="ui-branding-readonly rounded-md px-3 py-2 text-xs">
             Slug somente leitura: <span className="font-mono">{barbershop.slug}</span>
           </div>
         )}
       </div>
 
-      {loading && <p className="ui-owner-info mb-4 rounded-xl p-3 text-sm">Carregando dados da barbearia...</p>}
-      {error && <p className="ui-owner-status-error mb-4 rounded-xl p-3 text-sm">{error}</p>}
-      {success && <p className="ui-owner-status-success mb-4 rounded-xl p-3 text-sm">{success}</p>}
-      {uploadError && <p className="ui-owner-status-error mb-4 rounded-xl p-3 text-sm">{uploadError}</p>}
-      {uploadSuccess && <p className="ui-owner-info mb-4 rounded-xl p-3 text-sm">{uploadSuccess}</p>}
-      {operationalError && <p className="ui-owner-status-error mb-4 rounded-xl p-3 text-sm">{operationalError}</p>}
+      {loading && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">Carregando dados da barbearia...</p>}
+      {error && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{error}</p>}
+      {success && <p className="ui-owner-status-success mb-4 rounded-md p-3 text-sm">{success}</p>}
+      {uploadError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{uploadError}</p>}
+      {uploadSuccess && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">{uploadSuccess}</p>}
+      {operationalError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{operationalError}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <form onSubmit={handleSubmit} className="ui-branding-form space-y-4">
@@ -275,7 +275,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             />
           </label>
 
-          <div className="ui-branding-hours rounded-2xl p-4">
+          <div className="ui-branding-hours rounded-md p-4">
             <div className="mb-4">
               <h3 className="text-base font-bold">Dias e horários de funcionamento</h3>
               <p className="ui-branding-help mt-1 text-sm">Cada dia pode ficar aberto ou fechado. O booking público da sua barbearia usa somente esta configuração.</p>
@@ -303,9 +303,9 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
                 const dayConfig = formData.businessHours[day.key];
 
                 return (
-                  <div key={day.key} className="ui-branding-day rounded-2xl p-3">
+                  <div key={day.key} className="ui-branding-day rounded-md p-3">
                     <div className="grid gap-3 md:grid-cols-[1.1fr_1fr_1fr] md:items-end">
-                      <label className="ui-branding-day-toggle flex items-center gap-3 rounded-xl px-3 py-3 text-sm">
+                      <label className="ui-branding-day-toggle flex items-center gap-3 rounded-md px-3 py-3 text-sm">
                         <input
                           type="checkbox"
                           checked={dayConfig.active}
@@ -341,30 +341,30 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           </button>
         </form>
 
-        <div className="ui-branding-preview rounded-2xl border p-4" style={previewStyle}>
+        <div className="ui-branding-preview rounded-md border p-4" style={previewStyle}>
           <div className="ui-branding-preview-heading mb-3 flex items-center gap-2">
             <Eye size={18} />
             <span className="text-xs font-bold uppercase tracking-widest">Prévia pública</span>
           </div>
-          <div className="ui-branding-preview-card overflow-hidden rounded-2xl border">
+          <div className="ui-branding-preview-card overflow-hidden rounded-md border">
             <div className="ui-branding-preview-cover relative flex h-20 items-center justify-center">
               {formData.coverImageUrl
                 ? <img src={formData.coverImageUrl} alt="" className="h-full w-full object-cover" />
                 : <span className="text-xs font-medium">Capa da barbearia</span>}
             </div>
             <div className="relative p-4">
-              <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border">
+              <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border">
                 {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-full object-cover" /> : <Globe2 size={26} />}
               </div>
               <h3 className="font-display text-xl font-bold text-foreground">{formData.name || 'Nome da barbearia'}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{formData.description || 'Descrição curta da experiência pública.'}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-xs text-foreground">
-                {formData.address && <span className="ui-branding-preview-detail rounded-lg px-2 py-1">{formData.address}</span>}
+                {formData.address && <span className="ui-branding-preview-detail rounded-md px-2 py-1">{formData.address}</span>}
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-xl border px-3 py-2 text-xs font-bold" style={primaryButtonStyle}>Agendar agora</span>
-                {formData.whatsapp && <span className="rounded-xl border px-3 py-2 text-xs font-bold" style={secondaryButtonStyle}>WhatsApp</span>}
-                {formData.instagramUrl && <span className="ui-branding-preview-action rounded-xl border px-3 py-2 text-xs font-bold">Instagram</span>}
+                <span className="rounded-md border px-3 py-2 text-xs font-bold" style={primaryButtonStyle}>Agendar agora</span>
+                {formData.whatsapp && <span className="rounded-md border px-3 py-2 text-xs font-bold" style={secondaryButtonStyle}>WhatsApp</span>}
+                {formData.instagramUrl && <span className="ui-branding-preview-action rounded-md border px-3 py-2 text-xs font-bold">Instagram</span>}
               </div>
             </div>
           </div>
@@ -383,17 +383,17 @@ type ImageUploadFieldProps = {
 };
 
 const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, helpText, previewUrl, uploading, onChange }) => (
-  <label className="ui-branding-upload block rounded-2xl p-4">
+  <label className="ui-branding-upload block rounded-md p-4">
     <span className="mb-3 flex items-center justify-between gap-3">
       <span>
         <span className="block text-sm font-bold">{label}</span>
         <span className="ui-branding-help block text-xs">{helpText}</span>
       </span>
-      <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-xl">
+      <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-md">
         <Upload size={17} />
       </span>
     </span>
-    <span className="ui-branding-upload-preview mb-3 flex h-28 items-center justify-center overflow-hidden rounded-xl border border-dashed text-xs">
+    <span className="ui-branding-upload-preview mb-3 flex h-28 items-center justify-center overflow-hidden rounded-md border border-dashed text-xs">
       {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : 'Sem imagem'}
     </span>
     <input

@@ -27,7 +27,7 @@ export const AccountDeletionPage: React.FC = () => (
     {deletionCompleted() && (
       <div
         role="status"
-        className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-base leading-relaxed"
+        className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-5 text-base leading-relaxed"
       >
         <strong>Sua conta foi excluída.</strong> O acesso foi encerrado e os
         dados pessoais foram apagados ou anonimizados, ressalvados os

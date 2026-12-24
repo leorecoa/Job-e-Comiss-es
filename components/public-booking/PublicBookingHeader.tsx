@@ -9,7 +9,7 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   const { branding, landingContent, barberOptions, services, contactLinks } = booking;
   return (
     <>
-<section className="ui-surface overflow-hidden rounded-3xl mb-5" aria-label="Sobre a barbearia">
+<section className="ui-surface overflow-hidden rounded-md mb-5" aria-label="Sobre a barbearia">
   {branding.coverImageUrl && (
     <img
       src={branding.coverImageUrl}
@@ -23,9 +23,9 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   <div className="space-y-4 p-4 sm:p-6">
     <header className="flex items-center gap-3">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-xl border border-border object-contain" decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-md border border-border object-contain" decoding="async" />
       ) : (
-        <span aria-hidden="true" className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-muted text-xl font-bold text-foreground">
+        <span aria-hidden="true" className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-xl font-bold text-foreground">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
         </span>
       )}
@@ -70,7 +70,7 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
   const { bookingStep, goToBookingStep } = booking;
   return (
     <>
-<section className="ui-surface mb-4 rounded-2xl p-4" aria-label="Progresso do agendamento">
+<section className="ui-surface mb-4 rounded-md p-4" aria-label="Progresso do agendamento">
   <p className="sr-only" aria-live="polite">
     Etapa {bookingStep + 1} de 4: {PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}
   </p>
@@ -99,7 +99,7 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
       return (
         <li key={label} aria-current={isCurrent ? 'step' : undefined} className="min-w-0">
           {isDone ? (
-            <button type="button" onClick={() => goToBookingStep(index)} aria-label={`Voltar para ${label}`} className="min-h-11 w-full rounded-xl px-1 py-1 text-left">
+            <button type="button" onClick={() => goToBookingStep(index)} aria-label={`Voltar para ${label}`} className="min-h-11 w-full rounded-md px-1 py-1 text-left">
               {content}
             </button>
           ) : (
