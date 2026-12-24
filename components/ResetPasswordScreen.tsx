@@ -72,7 +72,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
     } catch {
       // Mesmo se a saída falhar, volta para a tela de login.
     }
-    window.location.assign('/');
+    window.location.assign('/entrar');
   };
 
   if (loading) {
@@ -90,7 +90,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
           <EmptyState
             title="Link inválido ou expirado"
             description={'Esse link de recuperação não vale mais. Volte ao login e peça um novo em "Esqueci minha senha".'}
-            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/')}>Voltar ao login</Button>}
+            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/entrar')}>Voltar ao login</Button>}
           />
         </Surface>
       </AuthShell>
