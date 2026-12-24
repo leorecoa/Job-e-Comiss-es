@@ -270,7 +270,8 @@ textarea {
 
 .ui-booking-barber-avatar {
   background: var(--accent-soft);
-  border: 1px solid var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .ui-booking-barber-initial {
