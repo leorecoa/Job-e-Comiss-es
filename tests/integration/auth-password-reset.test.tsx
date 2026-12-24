@@ -97,8 +97,10 @@ describe('auth screen login improvements', () => {
     expect(html).not.toContain('Painel interno');
     expect(html).not.toContain('Acesso da equipe');
     expect(html).toContain('Primeira vez?');
-    expect(html).toContain('Sou cliente → agendar');
-    expect(html).toContain('href="/book"');
+    // O cliente agenda pela página pública da barbearia, sem entrada
+    // de agendamento na tela de acesso da equipe.
+    expect(html).not.toContain('Sou cliente');
+    expect(html).not.toContain('href="/book"');
     expect(html).toContain('Feito para barbearias');
     expect(html).toContain('ui-auth-preview');
     // Sem interruptor falso: a sessão já é persistida sempre.

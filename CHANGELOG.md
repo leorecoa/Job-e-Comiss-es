@@ -27,6 +27,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Removed
+
+- Entrada "Sou cliente → agendar" removida da tela de acesso: o cliente agenda pela página pública da barbearia, e a tela de login fica restrita à equipe.
+
 ### Fixed
 
 - Monitoramento de erros passa a registrar a categoria técnica da causa (tag `error_kind`) e a pilha real do erro original, mantendo a mensagem e qualquer dado pessoal fora do evento enviado.

@@ -2180,20 +2180,6 @@ textarea {
   font-size: var(--text-14);
 }
 
-/* Entrada do cliente separada do acesso da equipe. */
-.ui-auth-client {
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
-  font-size: var(--text-14);
-  text-align: center;
-}
-
-.ui-auth-client .ui-auth-link {
-  display: inline-flex;
-  min-height: var(--touch-min);
-  align-items: center;
-}
-
 @media (min-width: 64rem) {
   .ui-auth-grid {
     width: min(100%, 68rem);

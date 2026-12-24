@@ -101,9 +101,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             <p className="ui-owner-help text-center text-xs mt-4">
               Demonstração neste aparelho: os dados ficam salvos só aqui.
             </p>
-            <p className="ui-owner-help text-center text-xs mt-3">
-              <a href="/book" className="text-gold-400 hover:text-gold-300 font-bold">Abrir agendamento público</a>
-            </p>
           </div>
         </form>
       </motion.div>
