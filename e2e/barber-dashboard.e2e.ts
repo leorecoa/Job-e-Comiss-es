@@ -432,7 +432,7 @@ const installBarberSupabaseMocks = async (page: Page, scenario: MockScenario = {
 };
 
 const signInAsBarber = async (page: Page) => {
-  await page.goto('/');
+  await page.goto('/entrar');
   await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(BARBER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(BARBER_PASSWORD);
@@ -733,7 +733,7 @@ test.describe('barber dashboard e2e', () => {
     await signInAsBarber(page);
     await expect(page.getByRole('heading', { name: 'Vínculo pendente' })).toBeVisible();
     await expect(page.getByText(/ainda não está vinculada a um profissional ativo/i)).toBeVisible();
-    const signOutButton = page.getByRole('button', { name: 'Sair e voltar ao login' });
+    const signOutButton = page.getByRole('button', { name: 'Sair da conta' });
     await expect(signOutButton).toBeVisible();
     await signOutButton.evaluate((button: HTMLButtonElement) => {
       button.click();
@@ -759,7 +759,7 @@ test.describe('barber dashboard e2e', () => {
 
     await signInAsBarber(page);
     await expect(page.getByRole('heading', { name: 'Vínculo pendente' })).toBeVisible();
-    const signOutButton = page.getByRole('button', { name: 'Sair e voltar ao login' });
+    const signOutButton = page.getByRole('button', { name: 'Sair da conta' });
     await signOutButton.click();
     await expect(page.getByRole('alert')).toContainText('Não foi possível sair agora. Tente novamente.');
     await expect(signOutButton).toBeEnabled();

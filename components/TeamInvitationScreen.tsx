@@ -177,7 +177,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
       <Button variant="ghost" onClick={() => {
         ++epoch.current;
         invitation.token = null;
-        window.location.assign('/');
+        window.location.assign('/entrar');
       }}>Sair do convite</Button>
     </Surface>
     {online && !loading && !session && !missing && !invalidated && !pendingConfirmation && <React.Suspense fallback={<p role="status">Carregando acesso...</p>}><AuthScreen embedded signupRole="barber" loading={busy}

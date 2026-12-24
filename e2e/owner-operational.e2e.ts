@@ -639,11 +639,11 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
   };
 };
 
-const signInAsOwner = async (page: Page, initialUrl = '/') => {
+const signInAsOwner = async (page: Page, initialUrl = '/entrar') => {
   await page.addInitScript(() => {
     window.localStorage.setItem('hasSeenTour', 'true');
   });
-  await page.goto(initialUrl);
+  await page.goto(initialUrl.startsWith('/#') ? `/entrar${initialUrl.slice(1)}` : initialUrl);
   await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
   await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
@@ -796,7 +796,7 @@ test.describe('owner team invitations', () => {
     await page.getByRole('button', { name: 'Fechar convite', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Vincular usuário', exact: true })).toHaveCount(0);
     await expect(page.getByLabel('E-mail usado no login', { exact: true })).toHaveCount(0);
-    expect(page.url()).toMatch(/\/#management-team$/);
+    expect(page.url()).toMatch(/\/entrar#management-team$/);
     const storage = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
     expect(storage).not.toContain(tokenA); expect(storage).not.toContain(tokenB);
     expect(consoleMessages.join('\n')).not.toContain(tokenA); expect(consoleMessages.join('\n')).not.toContain(tokenB);

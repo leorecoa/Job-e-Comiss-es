@@ -35,7 +35,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 
 ## Como começar
 
-1. Acesse [www.jobecomissoes.com.br](https://www.jobecomissoes.com.br) e crie a conta da barbearia.
+1. Acesse [www.jobecomissoes.com.br](https://www.jobecomissoes.com.br), conheça o produto na página pública e crie a conta da barbearia em **Começar agora**.
 2. Cadastre serviços, preços, percentuais de comissão e barbeiros no onboarding guiado.
 3. Publique o link de agendamento da sua barbearia e compartilhe com os clientes.
 4. Acompanhe agenda, vendas e comissões no painel — e feche o mês com os valores conferidos.
@@ -45,6 +45,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Multi-tenant de verdade** — cada barbearia isolada no banco por Row Level Security; dono opera a própria barbearia, barbeiro opera só o próprio escopo.
 - **Agendamento público protegido** — disponibilidade por funções dedicadas, sem leitura direta da tabela de agendamentos, com proteção anti-robô.
 - **Financeiro auditável** — comissão, vale, fechamento e pagamento são registros separados, com histórico e trilha de auditoria.
+- **Página pública na raiz** — visitante sem sessão conhece produto, agendamento público e planos; quem já tem sessão segue para o painel e o aplicativo Android abre direto no acesso da equipe.
 - **Aplicativo instalável** — manifesto com ícones PNG 192/512 e maskable na identidade editorial de papel quente e verde garrafa, abertura em tela cheia e cores coerentes com a interface.
 - **Vínculo de domínio do aplicativo Android** — arquivo `assetlinks.json` publicado em `/.well-known/` para o pacote `br.com.jobecomissoes.app`, permitindo a abertura em tela cheia sem barra do navegador (Trusted Web Activity).
 - **Aplicativo Android sem condução a pagamento** — na sessão aberta pelo aplicativo, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.

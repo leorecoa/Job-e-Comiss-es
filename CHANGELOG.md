@@ -27,6 +27,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Added
+
+- Página pública na raiz do site para visitante sem sessão, com apresentação do produto, prévia do agendamento público, painel do dono, planos Essencial e Equipe e entrada para cadastro em `/cadastro` ou acesso da equipe em `/entrar`. Sessão existente continua no painel, a URL inicial do aplicativo Android continua no acesso da equipe e o agendamento público permanece inalterado.
+
 ### Changed
 
 - Identidade visual editorial de recibo em todo o aplicativo: papel quente, tinta preta, verde garrafa apenas em ação primária e estado selecionado, sage em linhas selecionadas, bordas hairline, raio de 6px, sem sombra, brilho ou gradiente; títulos em Archivo, corpo em IBM Plex Sans e números em IBM Plex Mono tabular. Splash, favicon, ícones do aplicativo instalável, cartão de compartilhamento e manifesto acompanham a nova identidade, mantendo regras, rotas, dados e fluxos.

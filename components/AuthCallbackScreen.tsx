@@ -48,7 +48,7 @@ export const AuthCallbackScreen: React.FC<AuthCallbackScreenProps> = ({ loading,
           <EmptyState
             title="Não foi possível confirmar seu email"
             description="O link pode ter expirado ou já ter sido utilizado. Tente entrar ou solicite um novo email de confirmação."
-            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/')}>Voltar ao login</Button>}
+            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/entrar')}>Voltar ao login</Button>}
           />
         </Surface>
       </AuthLayout>

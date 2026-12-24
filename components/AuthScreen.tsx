@@ -16,6 +16,7 @@ interface AuthScreenProps {
   error?: string | null;
   signupRole?: 'barber';
   embedded?: boolean;
+  initialMode?: 'signin' | 'signup';
 }
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
@@ -78,10 +79,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   loading = false,
   error,
   signupRole,
-  embedded = false
+  embedded = false,
+  initialMode = 'signin'
 }) => {
   const reduceMotion = useReducedMotion();
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');

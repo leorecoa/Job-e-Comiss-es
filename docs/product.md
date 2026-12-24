@@ -12,6 +12,9 @@ Job e Comissões ajuda barbearias pequenas a organizar agenda, atendimentos, com
 
 ## Fluxos Principais
 
+- Visitante sem sessão conhece o produto na página pública da raiz e pode começar o cadastro ou ver o agendamento público de demonstração.
+- Equipe entra por `/entrar`; nova barbearia começa por `/cadastro`. Quem já tem sessão e abre a raiz segue para o painel.
+
 - Cliente cria agendamento em `/book` ou `/agendar`.
 - Dono/barbeiro visualiza e gerencia agenda interna.
 - Atendimento concluído gera registro financeiro.

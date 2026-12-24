@@ -1,0 +1,50 @@
+import { expect, test } from 'playwright/test';
+
+const sizes = [[390, 844], [768, 1024], [1440, 900]];
+
+for (const [width, height] of sizes) {
+  test(`public landing at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await page.route('https://fonts.gstatic.com/**', route => route.abort());
+    await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', {
+      level: 1,
+      name: 'Chega de fechar o mês no caderno.'
+    })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Começar agora' }).first())
+      .toHaveAttribute('href', '/cadastro');
+    await expect(page.getByRole('link', {
+      name: 'Ver o agendamento público'
+    })).toHaveAttribute('href', '/book');
+    await expect(page.getByText('R$ 49,90')).toBeVisible();
+    await expect(page.getByText('R$ 79,90')).toBeVisible();
+    expect(await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1
+    )).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath(`landing-${width}.png`),
+      fullPage: true
+    });
+  });
+}
+
+test('public entry points keep signup, login and Android start separate', async ({ page }) => {
+  await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+  await page.goto('/cadastro');
+  await expect(page.getByRole('heading', { name: 'Criar acesso' })).toBeVisible();
+
+  await page.goto('/entrar');
+  await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
+
+  await page.goto('/?origem=app-android');
+  await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
+  await expect(page.getByRole('heading', {
+    name: 'Chega de fechar o mês no caderno.'
+  })).toHaveCount(0);
+});

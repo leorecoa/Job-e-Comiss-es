@@ -8,11 +8,14 @@ import { SupportPanel } from './SupportPanel';
 import {
   AuthScreen,
   BarberDashboard,
+  LandingPage,
   LoginScreen,
   OwnerBarbershopOnboarding,
   ViewFallback
 } from './lazyViews';
 import { getInternalAuthView } from '../utils/appBootstrap';
+import { getPublicAuthInitialMode, shouldShowLandingPage } from '../utils/publicRoutes';
+import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import type { AuthSession } from '../services/authRepository';
 import type { AppSettings, UserProfile } from '../types';
@@ -132,11 +135,26 @@ if (internalAuthView === 'loading') {
 }
 
 if (internalAuthView === 'auth') {
+  const showLandingPage = shouldShowLandingPage({
+    pathname: window.location.pathname,
+    search: window.location.search,
+    hash: window.location.hash,
+    internalAuthView,
+    isPlayStoreAppSession: isPlayStoreAppSession()
+  });
+  if (showLandingPage) {
+    return (
+      <React.Suspense fallback={<ViewFallback />}>
+        <LandingPage />
+      </React.Suspense>
+    );
+  }
   return (
     <>
       <ToastContainer toasts={toasts} removeToast={removeToast} />
       <React.Suspense fallback={<ViewFallback />}>
         <AuthScreen
+          initialMode={getPublicAuthInitialMode(window.location.pathname)}
           onSignIn={handleAuthSignIn}
           onSignUp={handleAuthSignUp}
           onRequestPasswordReset={handleRequestPasswordReset}
