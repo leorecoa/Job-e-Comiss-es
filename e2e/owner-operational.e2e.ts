@@ -796,7 +796,7 @@ test.describe('owner team invitations', () => {
     await page.getByRole('button', { name: 'Fechar convite', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Vincular usuário', exact: true })).toHaveCount(0);
     await expect(page.getByLabel('E-mail usado no login', { exact: true })).toHaveCount(0);
-    expect(page.url()).toMatch(/\/#management-team$/);
+    expect(page.url()).toMatch(/\/entrar#management-team$/);
     const storage = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
     expect(storage).not.toContain(tokenA); expect(storage).not.toContain(tokenB);
     expect(consoleMessages.join('\n')).not.toContain(tokenA); expect(consoleMessages.join('\n')).not.toContain(tokenB);
