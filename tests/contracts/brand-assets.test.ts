@@ -47,8 +47,9 @@ describe('brand assets', () => {
   it('publishes a styled link preview image with absolute social meta tags', () => {
     const indexHtml = read('index.html');
     expect(indexHtml).toContain(
-      '<meta property="og:image" content="https://job-e-comiss-es.vercel.app/og-image.png" />',
+      '<meta property="og:image" content="https://www.jobecomissoes.com.br/og-image.png" />',
     );
+    expect(indexHtml).toContain('<link rel="canonical" href="https://www.jobecomissoes.com.br/" />');
     expect(indexHtml).toContain('<meta property="og:image:width" content="1200" />');
     expect(indexHtml).toContain('<meta property="og:image:height" content="630" />');
     expect(indexHtml).toContain('<meta name="twitter:card" content="summary_large_image" />');
