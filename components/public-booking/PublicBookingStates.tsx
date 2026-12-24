@@ -15,15 +15,15 @@ import { SummaryRow } from './PublicBookingUi';
 export const PublicBookingLoading: React.FC = () => {
   return (
     <div className="ui-public-shell min-h-screen flex items-start justify-center p-4 pt-20 font-sans">
-      <div className="ui-surface w-full max-w-md rounded-3xl p-5 text-center" role="status">
-        <div className="mx-auto mb-4 h-9 w-9 animate-pulse rounded-xl border border-border bg-surface-muted" aria-hidden="true" />
-        <p className="ui-booking-gold-text mb-2 text-[11px] font-bold uppercase tracking-widest">Reserva pública</p>
+      <div className="ui-surface w-full max-w-md rounded-md p-5 text-center" role="status">
+        <div className="mx-auto mb-4 h-9 w-9 animate-pulse rounded-md border border-border bg-surface-muted" aria-hidden="true" />
+        <p className="ui-booking-accent-text mb-2 text-[11px] font-bold uppercase tracking-widest">Reserva pública</p>
         <h1 className="font-display text-xl font-bold mb-2">Carregando barbearia…</h1>
         <p className="ui-owner-help text-sm">Preparando a agenda.</p>
         <div className="mt-5 space-y-2" aria-hidden="true">
-          <span className="ui-booking-slot-skeleton block min-h-11 rounded-2xl" />
-          <span className="ui-booking-slot-skeleton block min-h-11 rounded-2xl" />
-          <span className="ui-booking-slot-skeleton block min-h-11 w-2/3 rounded-2xl" />
+          <span className="ui-booking-slot-skeleton block min-h-11 rounded-md" />
+          <span className="ui-booking-slot-skeleton block min-h-11 rounded-md" />
+          <span className="ui-booking-slot-skeleton block min-h-11 w-2/3 rounded-md" />
         </div>
       </div>
     </div>
@@ -37,11 +37,11 @@ export const PublicBookingUnavailable: React.FC<{ booking: PublicBookingState }>
   // contato é inventado — só tentar de novo e conferir o link recebido.
   return (
     <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
-      <div className="ui-surface w-full max-w-lg rounded-3xl p-7 text-center">
-        <div className="ui-booking-state-icon mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl">
+      <div className="ui-surface w-full max-w-lg rounded-md p-7 text-center">
+        <div className="ui-booking-state-icon mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-md">
           <Scissors size={30} strokeWidth={1.5} aria-hidden="true" />
         </div>
-        <p className="ui-booking-gold-text mb-2 text-xs font-bold uppercase tracking-widest">Link indisponível</p>
+        <p className="ui-booking-accent-text mb-2 text-xs font-bold uppercase tracking-widest">Link indisponível</p>
         <h1 className="font-display text-2xl font-bold mb-3">Este link expirou ou está incompleto</h1>
         <p className="ui-owner-help text-sm">{barbershopError}</p>
         <p className="ui-owner-help mt-2 text-sm">Confira se o link foi copiado inteiro ou peça o link de agendamento direto para a barbearia.</p>
@@ -83,15 +83,15 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
 
   return (
     <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
-      <div className="ui-surface w-full max-w-lg rounded-3xl p-7 text-center animate-slide-in">
+      <div className="ui-surface w-full max-w-lg rounded-md p-7 text-center animate-slide-in">
         <div className="ui-booking-success-check mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full">
           <Check size={42} strokeWidth={2.5} aria-hidden="true" />
         </div>
-        <p className="ui-booking-gold-text mb-2 text-xs font-bold uppercase tracking-widest">Reserva confirmada</p>
+        <p className="ui-booking-accent-text mb-2 text-xs font-bold uppercase tracking-widest">Reserva confirmada</p>
         <h1 className="font-display text-3xl font-bold mb-2">Horário reservado com sucesso.</h1>
         <p className="ui-owner-help text-sm mb-6">A barbearia já recebeu seu agendamento. O pagamento, quando houver, é combinado diretamente no atendimento.</p>
 
-        <div className="ui-owner-card rounded-2xl p-4 text-left space-y-2 mb-4">
+        <div className="ui-owner-card rounded-md p-4 text-left space-y-2 mb-4">
           <p className="ui-owner-help text-xs font-bold uppercase tracking-widest">Resumo confirmado</p>
           <SummaryRow label="Serviço" value={createdAppointment.serviceType} />
           <SummaryRow label="Profissional" value={createdAppointment.barberName} />

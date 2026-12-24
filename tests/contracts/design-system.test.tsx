@@ -55,39 +55,42 @@ describe('branded design system foundations', () => {
   it('defines the redesign tokens as the single source of truth', () => {
     const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
     const tokens: Record<string, string> = {
-      '--bg': '#171512',
-      '--surface': '#211d16',
-      '--ink': '#f5efe2',
-      '--muted': '#b8ad97',
-      '--line': '#3a3325',
-      '--line-strong': '#8f846d',
-      '--gold': '#c9a227',
-      '--gold-soft': '#3a3325',
-      '--success': '#7fb069',
-      '--danger': '#e08a7a',
-      '--warning': '#e0b45c',
-      '--radius-sm': '10px',
-      '--radius-md': '16px',
-      '--radius-lg': '22px'
+      '--bg': '#f3f1eb',
+      '--surface': '#fbfaf6',
+      '--ink': '#14150f',
+      '--muted': '#5c5f55',
+      '--line': '#d7d3c7',
+      '--line-strong': '#a8a294',
+      '--accent': '#1f4a38',
+      '--accent-soft': '#dce7e0',
+      '--success': '#1f4a38',
+      '--danger': '#b3261e',
+      '--warning': '#8a5a00',
+      '--radius-sm': '6px',
+      '--radius-md': '6px',
+      '--radius-lg': '6px'
     };
     for (const [token, value] of Object.entries(tokens)) {
       expect(css).toContain(`${token}: ${value};`);
     }
     // Apelidos históricos apontam para os tokens, sem duplicar valores.
     expect(css).toContain('--color-background: var(--bg);');
-    expect(css).toContain('--color-accent: var(--gold);');
+    expect(css).toContain('--color-accent: var(--accent);');
     expect(css).toContain('--color-destructive: var(--danger);');
-    // Grafite quente em todo o aplicativo, sem voltar ao papel claro.
-    expect(css).not.toContain('#f4efe4');
+    // Papel quente em todo o aplicativo, sem sombra, gradiente ou dourado.
+    expect(css).toContain('color-scheme: light;');
+    expect(css).not.toContain('linear-gradient');
+    expect(css).not.toContain('--gold');
+    expect(css).toContain('--shadow: none;');
     // Escala tipográfica 12/14/16/20/24/32/44/56 e ritmos de leitura.
     for (const size of ['12', '14', '16', '20', '24', '32', '44', '56']) {
       expect(css).toContain(`--text-${size}:`);
     }
     expect(css).toContain('--leading-body: 1.6;');
-    expect(css).toContain('--leading-heading: 1.15;');
-    expect(css).toContain('--tracking-heading: -0.03em;');
+    expect(css).toContain('--leading-heading: 1.12;');
+    expect(css).toContain('--tracking-heading: -0.02em;');
     // Foco visível e toque mínimo dos controles base.
-    expect(css).toContain('outline: 2px solid var(--gold);');
+    expect(css).toContain('outline: 2px solid var(--accent);');
     expect(css).toContain('outline-offset: 3px;');
     expect(css).toContain('--touch-min: 2.75rem;');
   });
@@ -97,7 +100,10 @@ describe('branded design system foundations', () => {
     expect(html).toContain('name="viewport" content="width=device-width, initial-scale=1.0"');
     expect(html).not.toContain('maximum-scale');
     expect(html).not.toContain('user-scalable=no');
-    expect(html).not.toContain('#f4efe4');
+    expect(html).toContain('<meta name="theme-color" content="#f3f1eb" />');
+    expect(html).toContain('Archivo');
+    expect(html).toContain('IBM+Plex+Mono');
+    expect(html).not.toContain('Fraunces');
   });
 
   it('renders base components with variants, sizes and field feedback', () => {
@@ -105,7 +111,7 @@ describe('branded design system foundations', () => {
       <Card>
         <Button variant="danger" size="sm">Desativar</Button>
         <Button variant="ghost" size="lg" loading>Salvando</Button>
-        <Badge tone="gold">Plano Equipe</Badge>
+        <Badge tone="accent">Plano Equipe</Badge>
         <Badge tone="danger">Atrasado</Badge>
         <Input label="Nome do cliente" hint="Como aparece na agenda." />
         <Input label="Telefone" error="Informe um telefone válido." />
@@ -120,7 +126,7 @@ describe('branded design system foundations', () => {
     expect(html).toContain('ui-button-ghost');
     expect(html).toContain('ui-button-lg');
     expect(html).toContain('ui-button-spinner');
-    expect(html).toContain('ui-badge-gold');
+    expect(html).toContain('ui-badge-accent');
     expect(html).toContain('ui-badge-danger');
     expect(html).toContain('Nome do cliente');
     expect(html).toContain('Como aparece na agenda.');

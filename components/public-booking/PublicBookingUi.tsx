@@ -10,7 +10,7 @@ type SectionTitleProps = {
 
 export const SectionTitle: React.FC<SectionTitleProps> = ({ step, title, description }) => (
   <div className="flex items-start gap-3">
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-border bg-surface-muted text-[11px] font-black text-foreground">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-[11px] font-black text-foreground">
       {step}
     </span>
     <span>
@@ -28,7 +28,7 @@ type EmptyStateProps = {
 };
 
 export const EmptyState: React.FC<EmptyStateProps> = ({ message, title, action, tone = 'default' }) => (
-  <div className={`rounded-2xl border p-4 text-sm ${
+  <div className={`rounded-md border p-4 text-sm ${
     tone === 'warning'
       ? 'ui-owner-status-warning'
       : 'ui-owner-empty'
@@ -46,8 +46,8 @@ type SummaryRowProps = {
 };
 
 export const SummaryRow: React.FC<SummaryRowProps> = ({ label, value, highlight = false }) => (
-  <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-surface px-3 py-2">
+  <div className="flex items-center justify-between gap-4 rounded-md border border-border bg-surface px-3 py-2">
     <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">{label}</span>
-    <span className={`text-right text-sm font-bold tabular-nums ${highlight ? 'ui-booking-gold-text' : 'text-foreground'}`}>{value}</span>
+    <span className={`text-right text-sm font-bold tabular-nums ${highlight ? 'ui-booking-accent-text' : 'text-foreground'}`}>{value}</span>
   </div>
 );

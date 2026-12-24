@@ -171,7 +171,7 @@ export const TourOverlay: React.FC<TourOverlayProps> = ({ steps, isOpen, onCompl
   return (
     <div className="fixed inset-0 z-[9999] overflow-hidden">
       <div
-        className="absolute rounded-xl border-2 border-gold-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.85)] transition-all duration-200 ease-out pointer-events-none"
+        className="absolute rounded-md border-2 border-accent-500 shadow-[0_0_0_9999px_rgba(20,21,15,0.55)] transition-all duration-200 ease-out pointer-events-none"
         style={{
           top: targetRect.top - 4,
           left: targetRect.left - 4,
@@ -195,7 +195,7 @@ export const TourOverlay: React.FC<TourOverlayProps> = ({ steps, isOpen, onCompl
         }}
       >
         <div className="flex justify-between gap-4">
-          <h3 id={titleId} className="font-display text-lg font-bold text-gold-500">
+          <h3 id={titleId} className="font-display text-lg font-bold text-accent-500">
             {currentStep.title}
           </h3>
           <button
@@ -230,7 +230,7 @@ export const TourOverlay: React.FC<TourOverlayProps> = ({ steps, isOpen, onCompl
             <button
               type="button"
               onClick={handleNext}
-              className="flex items-center gap-2 rounded-lg bg-gold-500 px-4 py-2 text-sm font-bold text-black transition-colors hover:bg-gold-600 focus:outline-none focus:ring-2 focus:ring-gold-500"
+              className="flex items-center gap-2 rounded-md bg-accent-500 px-4 py-2 text-sm font-bold text-[#f7f5ee] transition-colors hover:bg-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-500"
             >
               {isLastStep ? 'Concluir' : 'Próximo'}
               {isLastStep ? <Check size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}

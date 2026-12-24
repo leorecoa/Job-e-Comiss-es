@@ -1,5 +1,5 @@
 // Gera os ícones PNG do PWA em public/icons/ a partir do conteúdo codificado
-// em scripts/pwa-icons/*.base64.txt (tesoura dourada em grafite, mesma marca
+// em scripts/pwa-icons/*.base64.txt (tesoura em papel sobre verde garrafa, mesma marca
 // do favicon.svg). Os PNGs não são versionados: são gerados em todo build,
 // como o cartão de compartilhamento. Ao alterar o desenho, regenere os PNGs
 // e os arquivos codificados na mesma mudança.

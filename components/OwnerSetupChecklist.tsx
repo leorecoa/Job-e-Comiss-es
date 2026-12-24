@@ -240,7 +240,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
     <section className="ui-owner-panel mb-6">
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-emerald-300">
+          <div className="mb-2 flex items-center gap-2 text-accent-500">
             <Store size={18} />
             <span className="text-xs font-bold uppercase tracking-widest">Setup do booking</span>
           </div>
@@ -268,10 +268,10 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={checklist.progressPercent}
-          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-border,#3a352c)]"
+          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-border,#d7d3c7)]"
         >
           <div
-            className="h-full rounded-full bg-[var(--color-gold,#c9a227)]"
+            className="h-full rounded-full bg-[var(--color-accent,#1f4a38)]"
             style={{ width: `${checklist.progressPercent}%` }}
           />
         </div>
@@ -281,18 +281,18 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
         {checklist.items.map((item) => (
           <div
             key={item.key}
-            className={`rounded-2xl px-4 py-3 ${
+            className={`rounded-md px-4 py-3 ${
               item.complete
                 ? 'ui-owner-status-success'
                 : 'ui-owner-card'
             }`}
           >
             <div className="mb-2 flex items-center gap-2">
-              {item.key === 'active-barbers' ? <Scissors size={15} className="text-[#e3c565]" /> : null}
-              {item.key === 'active-services' ? <Package size={15} className="text-gold-300" /> : null}
-              {item.key === 'public-link' ? <Link2 size={15} className="text-[#e3c565]" /> : null}
+              {item.key === 'active-barbers' ? <Scissors size={15} className="text-[#1f4a38]" /> : null}
+              {item.key === 'active-services' ? <Package size={15} className="text-accent-500" /> : null}
+              {item.key === 'public-link' ? <Link2 size={15} className="text-[#1f4a38]" /> : null}
               {!['active-barbers', 'active-services', 'public-link'].includes(item.key) ? (
-                item.complete ? <CheckCircle2 size={15} className="text-emerald-300" /> : <CircleAlert size={15} className="text-amber-300" />
+                item.complete ? <CheckCircle2 size={15} className="text-accent-500" /> : <CircleAlert size={15} className="text-[#8a5a00]" />
               ) : null}
               <span className="text-sm font-semibold text-foreground">{item.label}</span>
             </div>
@@ -313,7 +313,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
       </div>
 
       {!checklist.ready && nextPendingItem && (
-        <div className="ui-owner-info mt-5 rounded-2xl p-4">
+        <div className="ui-owner-info mt-5 rounded-md p-4">
           <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Próximo passo</p>
           <p className="mt-2 text-sm font-bold text-foreground">{nextPendingItem.label}</p>
           <p className="mt-1 text-sm text-foreground">{nextPendingItem.nextStep}</p>
@@ -379,7 +379,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
       )}
 
       {!checklist.ready && (
-        <div className="ui-owner-pending-panel mt-5 rounded-2xl p-4">
+        <div className="ui-owner-pending-panel mt-5 rounded-md p-4">
           <p className="text-sm font-bold text-foreground">Pendências para ativar o booking</p>
           <ul className="mt-3 space-y-2 text-sm text-foreground">
             {checklist.issues.map((issue) => (

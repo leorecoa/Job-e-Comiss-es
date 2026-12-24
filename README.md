@@ -45,7 +45,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Multi-tenant de verdade** — cada barbearia isolada no banco por Row Level Security; dono opera a própria barbearia, barbeiro opera só o próprio escopo.
 - **Agendamento público protegido** — disponibilidade por funções dedicadas, sem leitura direta da tabela de agendamentos, com proteção anti-robô.
 - **Financeiro auditável** — comissão, vale, fechamento e pagamento são registros separados, com histórico e trilha de auditoria.
-- **Aplicativo instalável** — manifesto com ícones PNG 192/512 e maskable na identidade grafite e dourado, abertura em tela cheia e cores coerentes com a interface.
+- **Aplicativo instalável** — manifesto com ícones PNG 192/512 e maskable na identidade editorial de papel quente e verde garrafa, abertura em tela cheia e cores coerentes com a interface.
 - **Vínculo de domínio do aplicativo Android** — arquivo `assetlinks.json` publicado em `/.well-known/` para o pacote `br.com.jobecomissoes.app`, permitindo a abertura em tela cheia sem barra do navegador (Trusted Web Activity).
 - **Aplicativo Android sem condução a pagamento** — na sessão aberta pelo aplicativo, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.
 - **Exclusão de conta e privacidade** — exclusão da própria conta dentro do sistema com confirmação por senha, página pública de pedido de exclusão em [`/excluir-conta`](https://www.jobecomissoes.com.br/excluir-conta) e política de privacidade em [`/privacidade`](https://www.jobecomissoes.com.br/privacidade), apagando ou anonimizando dados pessoais e retendo valores financeiros sem identificação.

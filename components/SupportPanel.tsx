@@ -177,7 +177,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8">
-      <p className="text-xs font-bold uppercase tracking-widest text-gold-600">
+      <p className="text-xs font-bold uppercase tracking-widest text-accent-600">
         Atendimento ao cliente
       </p>
       <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
@@ -314,7 +314,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
             </ul>
 
             {props.pendingUnblock && (
-              <div className="mt-4 rounded-lg border border-border p-4">
+              <div className="mt-4 rounded-md border border-border p-4">
                 <p className="font-bold text-foreground">
                   Confirmar desbloqueio operacional
                 </p>
@@ -443,7 +443,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
               </ul>
             )}
             {props.pendingResend && (
-              <div className="mt-4 rounded-lg border border-border p-4">
+              <div className="mt-4 rounded-md border border-border p-4">
                 <p className="font-bold text-foreground">Confirmar reenvio de convite</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Um link novo será gerado para {props.pendingResend.recipientEmail}

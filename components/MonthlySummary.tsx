@@ -200,7 +200,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         />
       </div>
 
-      <div className="ui-owner-info rounded-2xl p-4 text-sm">
+      <div className="ui-owner-info rounded-md p-4 text-sm">
         <p className="font-bold text-foreground">Nota sobre comissões</p>
         <p className="mt-1">
           Os valores de comissão representam o cálculo com base nos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões, separado do fechamento.
@@ -226,7 +226,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
          <div className="ui-owner-list overflow-hidden">
             <div className="ui-owner-table-head flex items-center justify-between p-4">
                 <h3 className="flex items-center gap-2 font-bold text-foreground">
-                    <Users size={18} className="text-[#e3c565]"/>
+                    <Users size={18} className="text-[#1f4a38]"/>
                     Produção por barbeiro
                 </h3>
             </div>
@@ -249,9 +249,9 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                                 <td className="p-4 font-bold text-foreground">{barber.name}</td>
                                 <td className="p-4 text-center text-foreground">{barber.count}</td>
                                 <td className="p-4 text-right text-foreground">{formatCurrency(barber.sales)}</td>
-                                <td className="p-4 text-right text-gold-300">{formatCurrency(barber.commission)}</td>
-                                <td className="p-4 text-right text-red-300">{barber.vales > 0 ? `- ${formatCurrency(barber.vales)}` : '-'}</td>
-                                <td className="p-4 text-right font-bold text-gold-500 text-lg">{formatCurrency(net)}</td>
+                                <td className="p-4 text-right font-mono tabular-nums text-foreground">{formatCurrency(barber.commission)}</td>
+                                <td className="p-4 text-right font-mono tabular-nums text-[#b3261e]">{barber.vales > 0 ? `- ${formatCurrency(barber.vales)}` : '-'}</td>
+                                <td className="p-4 text-right font-mono tabular-nums font-semibold text-foreground text-lg">{formatCurrency(net)}</td>
                             </tr>
                         );
                     })}
@@ -294,9 +294,9 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
                             <td className="p-4 font-medium text-foreground">{formatCalendarDate(day.date)}</td>
                             <td className="p-4 text-center text-foreground">{day.count}</td>
                             <td className="p-4 text-right text-foreground">{formatCurrency(day.sales)}</td>
-                            <td className="p-4 text-right text-gold-300">{formatCurrency(day.commission)}</td>
+                            <td className="p-4 text-right font-mono tabular-nums text-foreground">{formatCurrency(day.commission)}</td>
                             <td className="p-4 text-right text-muted-foreground">{day.vales > 0 ? `- ${formatCurrency(day.vales)}` : '-'}</td>
-                            <td className="p-4 text-right text-gold-500 font-bold">{formatCurrency(day.commission - day.vales)}</td>
+                            <td className="p-4 text-right font-mono tabular-nums font-semibold text-foreground">{formatCurrency(day.commission - day.vales)}</td>
                         </tr>
                     );
                 })}
