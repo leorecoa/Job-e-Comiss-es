@@ -97,14 +97,14 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
 
   return (
     <div className="ui-public-shell ui-public-booking-page min-h-screen p-4 md:p-8 font-sans">
-      <div className="max-w-5xl mx-auto">
+      <div className="mx-auto w-full min-w-0 max-w-5xl">
         <PublicBookingHeader booking={booking} />
 
         <PublicBookingProgress booking={booking} />
 
-        <main id="booking-flow" className="grid scroll-mt-6 lg:grid-cols-[1.18fr_0.82fr] gap-4 items-start">
+        <main id="booking-flow" className="grid min-w-0 grid-cols-[minmax(0,1fr)] scroll-mt-24 gap-4 items-start lg:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] lg:scroll-mt-6">
 
-          <form onSubmit={handleSubmit} className="ui-surface rounded-md p-5 md:p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="ui-surface min-w-0 rounded-md p-5 md:p-6 space-y-5">
             {!bookingReadiness.ready && (
               <div className="ui-owner-status-warning space-y-1 rounded-md p-3 text-sm">
                 <p className="font-semibold text-foreground">Antes de agendar, esta barbearia precisa concluir a configuração:</p>

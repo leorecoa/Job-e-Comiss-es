@@ -108,7 +108,10 @@ export const PublicBookingSummaryAside: React.FC<{ booking: PublicBookingState }
   const { selectedBarber, selectedService, selectedSlot, bookingSummary, selectedDateTimeLabel, contactLinks } = booking;
   return (
     <>
-<aside aria-label="Resumo da reserva" className="ui-surface rounded-md p-4 lg:sticky lg:top-5">
+{/* No celular o resumo vive no rodapé fixo (sempre visível, com
+    detalhes expansíveis); o cartão lateral é só do desktop, para a
+    página não ganhar uma segunda rolagem até o resumo duplicado. */}
+<aside aria-label="Resumo da reserva" className="ui-surface hidden min-w-0 rounded-md p-4 lg:sticky lg:top-5 lg:block">
   <h2 className="font-display text-lg font-bold mb-3">Sua reserva</h2>
   {!selectedBarber && !selectedService && !selectedSlot && (
     <p className="text-sm text-muted-foreground">Escolha profissional, serviço e horário para montar sua reserva.</p>

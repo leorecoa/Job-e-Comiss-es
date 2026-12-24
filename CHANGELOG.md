@@ -42,6 +42,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Rolagem do agendamento público no celular: a faixa de dias não estoura mais a largura da página (conteúdo cortado e deslocamento lateral na etapa de data e hora); serviços, profissionais e horários rolam dentro da própria área, o progresso fica firme no topo e o resumo com Voltar/Continuar permanece no rodapé fixo, sem o cartão de resumo duplicado abaixo do formulário. Apresentação apenas, sem mudança de disponibilidade ou reserva.
 - Impressão digital do certificado de assinatura do Play App Signing corrigida em `/.well-known/assetlinks.json` para o valor exibido no Play Console, mantida a da chave de upload. O valor anterior não correspondia ao certificado do pacote distribuído pela loja, a verificação de vínculo de domínio falhava e o aplicativo Android abria com barra do navegador em vez de tela cheia; teste de contrato atualizado.
 
 - Monitoramento de erros passa a registrar a categoria técnica da causa (tag `error_kind`) e a pilha real do erro original, mantendo a mensagem e qualquer dado pessoal fora do evento enviado.

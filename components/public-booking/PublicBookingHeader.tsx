@@ -70,7 +70,7 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
   const { bookingStep, goToBookingStep } = booking;
   return (
     <>
-<section className="ui-surface mb-4 rounded-md p-4" aria-label="Progresso do agendamento">
+<section className="ui-surface sticky top-2 z-30 mb-4 rounded-md p-4 lg:static" aria-label="Progresso do agendamento">
   <p className="sr-only" aria-live="polite">
     Etapa {bookingStep + 1} de 4: {PUBLIC_BOOKING_WIZARD_STEPS[bookingStep]}
   </p>
