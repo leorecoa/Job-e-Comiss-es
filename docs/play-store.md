@@ -26,7 +26,10 @@ O arquivo contém as duas impressões digitais SHA-256 do aplicativo:
 - a da **chave de upload**, que assina os builds gerados localmente;
 - a do certificado de assinatura do **Play App Signing**, que assina o pacote
   distribuído pela Google Play desde o primeiro envio no Play Console
-  (acrescentada em 2026-12-23, após a publicação da faixa de teste fechado).
+  (corrigida em 2026-12-24 para o certificado de assinatura exibido no
+  Play Console; o valor anterior não correspondia ao certificado do pacote
+  distribuído e a verificação de vínculo falhava, abrindo o aplicativo com
+  barra do navegador).
 
 Com as duas impressões declaradas, tanto a versão instalada pela loja quanto
 builds assinados localmente abrem em tela cheia, sem barra do navegador. Se a

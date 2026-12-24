@@ -33,6 +33,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Impressão digital do certificado de assinatura do Play App Signing corrigida em `/.well-known/assetlinks.json` para o valor exibido no Play Console, mantida a da chave de upload. O valor anterior não correspondia ao certificado do pacote distribuído pela loja, a verificação de vínculo de domínio falhava e o aplicativo Android abria com barra do navegador em vez de tela cheia; teste de contrato atualizado.
+
 - Monitoramento de erros passa a registrar a categoria técnica da causa (tag `error_kind`) e a pilha real do erro original, mantendo a mensagem e qualquer dado pessoal fora do evento enviado.
 
 ### Added
