@@ -768,7 +768,9 @@ test.describe('public booking /book/:slug', () => {
       const slots = Array.from({ length: 24 }, (_, index) => {
         const minutes = 8 * 60 + index * 30;
         const label = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-        return { start_at: `${day}T${label}:00-03:00`, end_at: `${day}T${label}:00-03:00` };
+        const endMinutes = minutes + 30;
+        const endLabel = `${String(Math.floor(endMinutes / 60)).padStart(2, '0')}:${String(endMinutes % 60).padStart(2, '0')}`;
+        return { start_at: `${day}T${label}:00-03:00`, end_at: `${day}T${endLabel}:00-03:00` };
       });
       await fulfillJson(route, 200, { slots });
     });
