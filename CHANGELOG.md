@@ -27,6 +27,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Fixed
+
+- Monitoramento de erros em produção passa a classificar erros de objeto simples do provedor de dados com código técnico e categoria (permissão, tempo limite do banco, rede, sessão expirada), sem enviar mensagem original nem dado pessoal. Sessão expirada durante a carga do painel é tratada como ciclo de vida esperado da autenticação, com mensagem de novo acesso na interface, e deixa de gerar alerta; token inválido sem expiração e falhas de servidor continuam reportados.
+
 ### Added
 
 - Página pública na raiz do site para visitante sem sessão, com apresentação do produto, prévia do agendamento público, painel do dono, planos Essencial e Equipe e entrada para cadastro em `/cadastro` ou acesso da equipe em `/entrar`. Sessão existente continua no painel, a URL inicial do aplicativo Android continua no acesso da equipe e o agendamento público permanece inalterado.
