@@ -86,23 +86,40 @@ test('interactive hero: tabs, keyboard and embedded booking demo', async ({ page
   await expect(hero.getByRole('tabpanel')).toContainText('Total do dia');
   await expect(hero.getByRole('tabpanel')).toContainText('R$ 512,00');
 
-  // Demonstração embutida em tela única: serviço, dia, horário e
-  // confirmação visíveis de uma vez, sem rolagem dentro do celular.
+  // Demonstração embutida em etapas dentro do celular: serviço,
+  // profissional, data e hora e confirmação, cada etapa cabendo na
+  // moldura sem rolagem interna.
+  const fitsPhone = async () => expect(await hero
+    .locator('.landing-hero-phone-body').evaluate(
+      (body) => body.scrollHeight <= body.clientHeight + 1
+        && body.scrollWidth <= body.clientWidth + 1
+    )).toBe(true);
   await expect(hero.getByText('Escolha o serviço')).toBeVisible();
-  await expect(hero.getByText('Escolha o dia')).toBeVisible();
-  await expect(hero.getByText('Escolha o horário')).toBeVisible();
+  await expect(hero.getByRole('button', { name: 'Continuar' })).toBeVisible();
   await expect(hero.getByRole('button', { name: 'Confirmar agendamento' }))
-    .toBeVisible();
-  expect(await hero.locator('.landing-hero-phone-body').evaluate(
-    (body) => body.scrollHeight <= body.clientHeight + 1
-      && body.scrollWidth <= body.clientWidth + 1
-  )).toBe(true);
+    .toHaveCount(0);
+  await fitsPhone();
 
   await hero.getByRole('button', { name: /Corte 40 min/ }).click();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+  await expect(hero.getByText('Escolha o profissional')).toBeVisible();
+  await fitsPhone();
+  await hero.getByRole('button', { name: /Thiago/ }).click();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+
+  await expect(hero.getByText('Escolha o dia e o horário')).toBeVisible();
+  await fitsPhone();
   await hero.getByRole('button', { name: '10:30' }).click();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+
+  await expect(hero.getByText('Confira e confirme')).toBeVisible();
+  await expect(hero.getByText(/Corte com Thiago/)).toBeVisible();
+  await fitsPhone();
   await hero.getByRole('button', { name: 'Confirmar agendamento' }).click();
   await expect(hero.getByText('Horário reservado na demonstração.'))
     .toBeVisible();
+  await hero.getByRole('button', { name: 'Ver de novo' }).click();
+  await expect(hero.getByText('Escolha o serviço')).toBeVisible();
 
   await hero.getByRole('button', { name: 'Recarregar' }).click();
   await expect(hero.getByText('Escolha o serviço')).toBeVisible();
@@ -122,12 +139,24 @@ test('interactive hero on mobile: panel hidden, demo ready on load', async ({ pa
   await expect(hero.getByRole('button', { name: 'Testar o agendamento' }))
     .toHaveCount(0);
   await expect(hero.getByText('Escolha o serviço')).toBeVisible();
-  await expect(hero.getByRole('button', { name: 'Confirmar agendamento' }))
+  await expect(hero.getByRole('button', { name: 'Continuar' })).toBeVisible();
+  // Fluxo inteiro tocável no mobile, etapa por etapa, sem rolagem
+  // dentro da moldura.
+  for (const heading of [
+    'Escolha o profissional',
+    'Escolha o dia e o horário',
+    'Confira e confirme'
+  ]) {
+    await hero.getByRole('button', { name: 'Continuar' }).click();
+    await expect(hero.getByText(heading)).toBeVisible();
+    expect(await hero.locator('.landing-hero-phone-body').evaluate(
+      (body) => body.scrollHeight <= body.clientHeight + 1
+        && body.scrollWidth <= body.clientWidth + 1
+    )).toBe(true);
+  }
+  await hero.getByRole('button', { name: 'Confirmar agendamento' }).click();
+  await expect(hero.getByText('Horário reservado na demonstração.'))
     .toBeVisible();
-  expect(await hero.locator('.landing-hero-phone-body').evaluate(
-    (body) => body.scrollHeight <= body.clientHeight + 1
-      && body.scrollWidth <= body.clientWidth + 1
-  )).toBe(true);
   expect(await page.evaluate(
     () => document.documentElement.scrollWidth <= innerWidth + 1
   )).toBe(true);
@@ -205,7 +234,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
       }
     }
     const continueBox = await page.locator('.landing-hero-visual')
-      .getByRole('button', { name: 'Confirmar agendamento' }).boundingBox();
+      .getByRole('button', { name: 'Continuar' }).boundingBox();
     expect(continueBox && continueBox.y >= 0).toBe(true);
     if (width >= 1280) {
       expect(continueBox && continueBox.y + continueBox.height <= height)
@@ -233,8 +262,7 @@ test('hero composition at 390x844 without horizontal scroll', async ({ page }) =
   const phone = await hero.locator('.landing-hero-phone').boundingBox();
   expect(phone && phone.width <= 340).toBe(true);
   expect(phone && Math.round(phone.height)).toBe(600);
-  await expect(hero.getByRole('button', { name: 'Confirmar agendamento' }))
-    .toBeVisible();
+  await expect(hero.getByRole('button', { name: 'Continuar' })).toBeVisible();
   expect(await hero.locator('.landing-hero-phone-body').evaluate(
     (body) => body.scrollHeight <= body.clientHeight + 1
       && body.scrollWidth <= body.clientWidth + 1

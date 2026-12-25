@@ -53,13 +53,13 @@ describe('public landing page', () => {
     expect(html).toContain(
       'Telas do produto com dados fictícios de demonstração.'
     );
-    // Sem portão: a demonstração já vem montada, toda na primeira tela.
+    // Sem portão: a demonstração já vem montada, na primeira etapa do
+    // fluxo, com botão para avançar dentro do celular.
     expect(html).not.toContain('Testar o agendamento');
     expect(html).toContain('Ver planos');
     expect(html).toContain('Escolha o serviço');
-    expect(html).toContain('Escolha o dia');
-    expect(html).toContain('Escolha o horário');
-    expect(html).toContain('Confirmar agendamento');
+    expect(html).toContain('Continuar');
+    expect(html).not.toContain('Confirmar agendamento');
     expect(html).toContain('Recarregar');
   });
 
@@ -129,15 +129,14 @@ describe('public landing page', () => {
     expect(html).not.toContain('Voltar ao início');
   });
 
-  it('shows the whole embedded demo on the first screen, no steps to advance', () => {
+  it('starts the embedded demo at step one with a way to advance', () => {
     const html = renderToStaticMarkup(<LandingBookingDemo embedded />);
 
+    expect(html).toContain('Escolha o serviço');
     expect(html).toContain('Corte + barba');
     expect(html).toContain('R$ 70,00');
-    expect(html).toContain('Escolha o dia');
-    expect(html).toContain('Escolha o horário');
-    expect(html).toContain('09:45');
-    expect(html).toContain('Confirmar agendamento');
-    expect(html).not.toContain('Continuar');
+    expect(html).toContain('Continuar');
+    expect(html).not.toContain('Confirmar agendamento');
+    expect(html).not.toContain('Escolha o profissional');
   });
 });

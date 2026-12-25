@@ -138,7 +138,12 @@
   color: var(--color-muted);
   line-height: 1.5;
 }
-.landing-hero-note strong { white-space: nowrap; }
+.landing-hero-note strong {
+  color: var(--color-foreground);
+  font-weight: 600;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
 .landing-number,
 .landing-price strong {
   font-family: var(--font-number);

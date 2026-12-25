@@ -8,9 +8,9 @@ import './LandingBookingDemo.css';
  * com dados fictícios declarados e nenhuma reserva gravada: a seleção
  * vive só no estado local e nada é enviado ao servidor. O link real de
  * cada barbearia continua em `/book/:slug`, inalterado. Com `embedded`,
- * o cartão do hero mostra toda a informação na primeira tela do
- * aparelho — serviço, dia, horário e confirmação clicáveis de uma vez,
- * sem rolagem dentro da moldura do celular.
+ * o mesmo fluxo em etapas roda dentro da moldura do celular do hero:
+ * serviço, profissional, data e hora e confirmação, cada etapa cabendo
+ * inteira na primeira tela do aparelho, sem rolagem interna.
  */
 
 const SERVICES = [
@@ -44,117 +44,8 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
   const summary = `${SERVICES[service].name} com ${BARBERS[barber]} · ${DAYS[day].weekday} ${DAYS[day].day} às ${SLOTS[slot]} · ${SERVICES[service].price}`;
 
 
-  if (embedded) {
-    return (
-      <section
-        className="landing-demo-card is-embedded"
-        aria-label="Demonstração do agendamento público"
-      >
-        <div className="landing-demo-shop">
-          <span className="landing-demo-monogram" aria-hidden="true">BN</span>
-          <div>
-            <strong>Barbearia Norte</strong>
-            <span>Agendamento online</span>
-          </div>
-          <span className="landing-demo-tag">DEMO</span>
-        </div>
-
-        <ol className="landing-demo-steps" aria-label="Etapas do agendamento">
-          {STEPS.map((label, index) => (
-            <li key={label} className={index === 0 && !confirmed ? 'is-current' : undefined}>
-              <span>{index + 1}</span>{label}
-            </li>
-          ))}
-        </ol>
-
-        {confirmed ? (
-          <div className="landing-demo-success" role="status">
-            <h2>Horário reservado na demonstração.</h2>
-            <p>{summary}</p>
-            <p className="landing-demo-note">
-              No agendamento real, o cliente recebe a confirmação no
-              WhatsApp e o horário entra direto na agenda da barbearia.
-            </p>
-            <button
-              type="button"
-              className="landing-demo-button landing-demo-button-outline"
-              onClick={() => setConfirmed(false)}
-            >
-              Ver de novo
-            </button>
-          </div>
-        ) : (
-          <>
-            <fieldset className="landing-demo-fieldset">
-              <legend>Escolha o serviço</legend>
-              {SERVICES.map((item, index) => (
-                <button
-                  key={item.name}
-                  type="button"
-                  className={`landing-demo-option${index === service ? ' is-selected' : ''}`}
-                  aria-pressed={index === service}
-                  onClick={() => setService(index)}
-                >
-                  <span><strong>{item.name}</strong><small>{item.detail}</small></span>
-                  <strong className="landing-demo-number">{item.price}</strong>
-                </button>
-              ))}
-            </fieldset>
-
-            <fieldset className="landing-demo-fieldset">
-              <legend>Escolha o dia</legend>
-              <div className="landing-demo-days">
-                {DAYS.map((item, index) => (
-                  <button
-                    key={item.day}
-                    type="button"
-                    className={index === day ? 'is-selected' : undefined}
-                    aria-pressed={index === day}
-                    onClick={() => setDay(index)}
-                  >
-                    {item.weekday}<strong>{item.day}</strong>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="landing-demo-fieldset">
-              <legend>Escolha o horário</legend>
-              <div className="landing-demo-slots">
-                {SLOTS.slice(0, 4).map((item, index) => (
-                  <button
-                    key={item}
-                    type="button"
-                    className={index === slot ? 'is-selected' : undefined}
-                    aria-pressed={index === slot}
-                    onClick={() => setSlot(index)}
-                  >
-                    {item}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <div className="landing-demo-actions">
-              <button
-                type="button"
-                className="landing-demo-button"
-                onClick={() => setConfirmed(true)}
-              >
-                Confirmar agendamento
-              </button>
-            </div>
-            <p className="landing-demo-note landing-demo-embedded-note">
-              Você recebe a confirmação no WhatsApp.
-            </p>
-          </>
-        )}
-      </section>
-    );
-  }
-
   const card = (
-        <section className="landing-demo-card" aria-label="Demonstração do agendamento público">
+        <section className={`landing-demo-card${embedded ? ' is-embedded' : ''}`} aria-label="Demonstração do agendamento público">
           <div className="landing-demo-shop">
             <span className="landing-demo-monogram" aria-hidden="true">BN</span>
             <div>
@@ -166,7 +57,7 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
 
           <ol className="landing-demo-steps" aria-label="Etapas do agendamento">
             {STEPS.map((label, index) => (
-              <li key={label} className={index === step && !confirmed ? 'is-current' : undefined}>
+              <li key={label} className={!confirmed && index === step ? 'is-current' : !confirmed && index < step ? 'is-done' : undefined} aria-current={!confirmed && index === step ? 'step' : undefined}>
                 <span>{index + 1}</span>{label}
               </li>
             ))}
@@ -277,11 +168,11 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
                   >
                     Voltar
                   </button>
-                ) : (
+                ) : !embedded ? (
                   <a className="landing-demo-button landing-demo-button-outline" href="/">
                     Voltar ao início
                   </a>
-                )}
+                ) : null}
                 {step < 3 ? (
                   <button
                     type="button"
@@ -304,6 +195,8 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
           )}
         </section>
   );
+
+  if (embedded) return card;
 
   return (
     <div className="landing-demo">
