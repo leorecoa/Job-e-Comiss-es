@@ -64,3 +64,56 @@ test('public entry points keep signup, login and Android start separate', async 
     name: 'Chega de fechar o mês no caderno.'
   })).toHaveCount(0);
 });
+
+test('interactive hero: tabs, keyboard and embedded booking demo', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+  await page.goto('/');
+
+  const hero = page.locator('.landing-hero-visual');
+  await expect(hero.getByText('DEMO · dados fictícios')).toBeVisible();
+
+  const agendaTab = hero.getByRole('tab', { name: 'Agenda' });
+  await agendaTab.click();
+  await expect(agendaTab).toHaveAttribute('aria-selected', 'true');
+  await expect(hero.getByRole('tabpanel')).toContainText('Agenda de hoje');
+
+  await agendaTab.press('ArrowRight');
+  const commissionsTab = hero.getByRole('tab', { name: 'Comissões' });
+  await expect(commissionsTab).toHaveAttribute('aria-selected', 'true');
+  await expect(hero.getByRole('tabpanel')).toContainText('Total do dia');
+  await expect(hero.getByRole('tabpanel')).toContainText('R$ 512,00');
+
+  // Demonstração embutida: serviço -> profissional -> data e hora -> confirmar
+  await expect(hero.getByText('Escolha o serviço')).toBeVisible();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+  await expect(hero.getByText('Escolha o profissional')).toBeVisible();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+  await expect(hero.getByText('Escolha o dia e o horário')).toBeVisible();
+  await hero.getByRole('button', { name: 'Continuar' }).click();
+  await hero.getByRole('button', { name: 'Confirmar agendamento' }).click();
+  await expect(hero.getByText('Horário reservado na demonstração.'))
+    .toBeVisible();
+
+  await hero.getByRole('button', { name: 'Recarregar' }).click();
+  await expect(hero.getByText('Escolha o serviço')).toBeVisible();
+});
+
+test('interactive hero on mobile: panel hidden, demo mounts on tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+  await page.goto('/');
+
+  const hero = page.locator('.landing-hero-visual');
+  await expect(hero.locator('.landing-hero-panel')).toBeHidden();
+  await expect(hero.getByText('Agendamento público · demonstração'))
+    .toBeVisible();
+  await hero.getByRole('button', { name: 'Testar o agendamento' }).click();
+  await expect(hero.getByText('Escolha o serviço')).toBeVisible();
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth <= innerWidth + 1
+  )).toBe(true);
+});

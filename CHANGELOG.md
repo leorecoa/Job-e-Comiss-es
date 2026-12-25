@@ -22,6 +22,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Hero da página pública interativo: celular com a demonstração fictícia do agendamento público clicável (serviço, profissional, data e hora e confirmação, dados fictícios declarados e nenhuma reserva gravada) sobre painel do dono com abas de painel, agenda e comissões, sem avanço automático e com navegação por teclado; no celular o painel some e a demonstração monta após o toque. Nota do hero e da página de demonstração alinhadas à oferta única de piloto gratuito.
 - Arquivo principal da aplicação reduzido a composição (399 linhas), com teto de 400 linhas por arquivo registrado na documentação de contribuição e verificação de tamanhos disponível no projeto.
 - Interface e documentação alinhadas ao estado real do produto, incluindo fechamento mensal apresentado como conferência aguardando pagamento e indicador administrativo rotulado como MRR contratado.
 
