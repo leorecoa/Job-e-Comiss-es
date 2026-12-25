@@ -284,9 +284,11 @@
 .landing-demo-footer a { color: var(--accent); font-family: var(--font-body); font-size: .9rem; letter-spacing: 0; }
 
 
-/* Cartão embutido no celular do hero: toda a informação na primeira
-   tela do aparelho, sem rolagem interna nem barra lateral. Densidade
-   compacta mantendo alvos de toque de pelo menos 44px. */
+/* Cartão embutido no celular do hero: o fluxo em etapas (serviço,
+   profissional, data e hora, confirmação) roda dentro da moldura,
+   cada etapa cabendo inteira na primeira tela do aparelho, sem
+   rolagem interna nem barra lateral. Densidade compacta mantendo
+   alvos de toque de pelo menos 44px. */
 .landing-demo-card.is-embedded {
   display: flex;
   flex-direction: column;
@@ -338,7 +340,7 @@
 .is-embedded .landing-demo-option small { font-size: .78rem; white-space: nowrap; }
 .is-embedded .landing-demo-days,
 .is-embedded .landing-demo-slots { gap: .4rem; margin-top: 0; }
-.is-embedded .landing-demo-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.is-embedded .landing-demo-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: .45rem; }
 .is-embedded .landing-demo-days button,
 .is-embedded .landing-demo-slots button {
   min-height: 44px;
@@ -349,17 +351,19 @@
   margin-top: auto;
   padding-top: .45rem;
 }
+.is-embedded .landing-demo-actions { flex-wrap: nowrap; gap: .5rem; }
 .is-embedded .landing-demo-actions .landing-demo-button {
   flex: 1;
-  min-height: 44px;
+  min-height: 48px;
   margin-left: 0;
+  padding: .6rem .5rem;
+  white-space: nowrap;
 }
-.is-embedded .landing-demo-embedded-note {
-  margin: .35rem 0 0;
-  font-size: .75rem;
-  line-height: 1.35;
-  text-align: center;
-}
+.is-embedded .landing-demo-steps .is-done { color: var(--accent); }
+.is-embedded .landing-demo-steps .is-done span { border-color: var(--accent); }
+.is-embedded .landing-demo-review h2 { font-size: 1.15rem; }
+.is-embedded .landing-demo-review p { margin: .35rem 0; line-height: 1.5; }
+.is-embedded .landing-demo-note { font-size: .82rem; line-height: 1.45; }
 .is-embedded .landing-demo-success { margin-top: .5rem; }
 .is-embedded .landing-demo-success h2 { font-size: 1.15rem; }
 .is-embedded .landing-demo-success .landing-demo-button {
