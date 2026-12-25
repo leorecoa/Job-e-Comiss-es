@@ -57,8 +57,9 @@ describe('brand assets', () => {
 
     const source = read('public/og-image.svg');
     expect(source).toContain('viewBox="0 0 1200 630"');
-    expect(source).toContain('JOB');
-    expect(source).toContain('COMISSÕES');
+    expect(source).toContain('Job');
+    expect(source).toContain('Comissões');
+    expect(source).toContain('Chega de fechar');
 
     const encoded = read('scripts/og-image.base64.txt').replace(/\s/g, '');
     const png = Buffer.from(encoded, 'base64');

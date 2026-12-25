@@ -37,6 +37,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Página pública refinada sem mudar hero, painel do dono nem rodapé: seção de operação com três cartões compactos e recortes pequenos de agenda, comissões e horários; oferta única de piloto de lançamento gratuito, com preços Essencial e Equipe apresentados como valores depois do piloto, cartão para equipes com 6+ barbeiros com contato por e-mail e nota de preço de lançamento; perguntas frequentes abaixo dos planos; cartão de compartilhamento redesenhado com a manchete da página e painel de demonstração.
 - Identidade visual editorial de recibo em todo o aplicativo: papel quente, tinta preta, verde garrafa apenas em ação primária e estado selecionado, sage em linhas selecionadas, bordas hairline, raio de 6px, sem sombra, brilho ou gradiente; títulos em Archivo, corpo em IBM Plex Sans e números em IBM Plex Mono tabular. Splash, favicon, ícones do aplicativo instalável, cartão de compartilhamento e manifesto acompanham a nova identidade, mantendo regras, rotas, dados e fluxos.
 - Coerência da identidade nas superfícies restantes: agenda com post-it suave por profissional, agendamento público com cores padrão verde garrafa e sage, gráficos, catálogo, mensagens, vales, páginas públicas, e-mail de convite, relatório em PDF e tela de nova tentativa no mesmo sistema de papel quente.
 

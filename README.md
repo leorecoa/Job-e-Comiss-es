@@ -28,10 +28,10 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 
 | Plano | Para quem | Preço |
 | --- | --- | --- |
-| **Essencial** | Barbearias com 1–2 barbeiros | R$ 49,90/mês |
-| **Equipe** | Barbearias com 3–5 barbeiros | R$ 79,90/mês |
+| **Essencial** | Barbearias com 1–2 barbeiros | R$ 49,90/mês depois do piloto |
+| **Equipe** | Barbearias com 3–5 barbeiros | R$ 79,90/mês depois do piloto |
 
-**14 dias de teste gratuito** na primeira assinatura, sem cartão. Depois do vencimento, 3 dias de tolerância com a agenda funcionando normalmente.
+**Grátis durante o piloto de lançamento**, com vagas limitadas para barbearias parceiras, sem cartão e sem cobrança durante o piloto. Preço de lançamento, sujeito a mudança; nenhum pagamento é solicitado no cadastro. Equipes com 6+ barbeiros falam com a gente pelo e-mail suporte@jobecomissoes.com.br.
 
 ## Como começar
 

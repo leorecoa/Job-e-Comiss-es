@@ -1,30 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Job e Comissões — agendamento, vendas e comissões para barbearias">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" role="img" aria-label="Job e Comissões — Chega de fechar o mês no caderno">
   <!-- Fonte vetorial do cartão de compartilhamento (1200×630).
        O PNG servido em /og-image.png é gerado no build a partir de
-       scripts/og-image.base64.txt; ao alterar este desenho, regenere o PNG. -->
+       scripts/og-image.base64.txt; ao alterar este desenho, regenere o PNG.
+       Painel com dados fictícios de demonstração. -->
   <defs>
-<g id="tesoura">
-<circle cx="30" cy="74" r="13" fill="none" stroke="#f3f1eb" stroke-width="7"/>
-<path d="M40 66 L86 18 L80 12 L34 58 Z" fill="#f3f1eb"/>
-<circle cx="30" cy="26" r="13" fill="none" stroke="#f3f1eb" stroke-width="7"/>
-<path d="M40 34 L86 82 L80 88 L34 42 Z" fill="#f3f1eb"/>
-<circle cx="50" cy="50" r="5.5" fill="#1f4a38" stroke="#f3f1eb" stroke-width="1.6"/>
-</g>
+    <g id="tesoura">
+      <circle cx="30" cy="74" r="13" fill="none" stroke="#f3f1eb" stroke-width="7"/>
+      <path d="M40 66 L86 18 L80 12 L34 58 Z" fill="#f3f1eb"/>
+      <circle cx="30" cy="26" r="13" fill="none" stroke="#f3f1eb" stroke-width="7"/>
+      <path d="M40 34 L86 82 L80 88 L34 42 Z" fill="#f3f1eb"/>
+      <circle cx="50" cy="50" r="5.5" fill="#1f4a38" stroke="#f3f1eb" stroke-width="1.6"/>
+    </g>
   </defs>
   <rect width="1200" height="630" fill="#f3f1eb"/>
-  <line x1="96" y1="72" x2="1104" y2="72" stroke="#d7d3c7"/>
-  <g transform="translate(96 104)">
-    <rect width="96" height="96" rx="18" fill="#1f4a38"/>
-    <g transform="translate(16 16) scale(0.64)"><use href="#tesoura"/></g>
+  <rect x="24" y="24" width="1152" height="582" fill="none" stroke="#14150f"/>
+  <g transform="translate(72 64)">
+    <rect width="56" height="56" rx="10" fill="#1f4a38"/>
+    <g transform="translate(9 9) scale(0.38)"><use href="#tesoura"/></g>
   </g>
-  <text x="226" y="140" font-family="IBM Plex Mono, monospace" font-size="21" font-weight="600" letter-spacing="7" fill="#1f4a38">SISTEMA PARA</text>
-  <text x="226" y="174" font-family="IBM Plex Mono, monospace" font-size="21" font-weight="600" letter-spacing="7" fill="#1f4a38">BARBEARIAS</text>
-  <text x="1104" y="140" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="20" fill="#5c5f55">Nº 01</text>
-  <text x="96" y="338" font-family="Archivo, Arial, sans-serif" font-size="84" font-weight="600" letter-spacing="-1" fill="#14150f">JOB <tspan fill="#1f4a38">&amp;</tspan> COMISSÕES</text>
-  <rect x="96" y="378" width="220" height="2" fill="#1f4a38"/>
-  <text x="96" y="452" font-family="IBM Plex Sans, Arial, sans-serif" font-size="37" fill="#14150f">Agendamento, vendas e comissões</text>
-  <text x="96" y="506" font-family="IBM Plex Sans, Arial, sans-serif" font-size="37" fill="#14150f">para barbearias.</text>
-  <line x1="96" y1="540" x2="1104" y2="540" stroke="#d7d3c7"/>
-  <text x="96" y="584" font-family="IBM Plex Mono, monospace" font-size="22" fill="#5c5f55">jobecomissoes.com.br</text>
-  <text x="1104" y="584" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="17" font-weight="600" letter-spacing="4" fill="#5c5f55">AGENDA · VENDAS · COMISSÕES</text>
+  <text x="146" y="103" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="600" fill="#14150f">Job <tspan fill="#1f4a38">&amp;</tspan> Comissões</text>
+  <text x="72" y="252" font-family="Archivo, Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="-1" fill="#14150f">Chega de fechar</text>
+  <text x="72" y="330" font-family="Archivo, Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="-1" fill="#14150f">o mês no</text>
+  <text x="72" y="408" font-family="Archivo, Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="-1" fill="#14150f">caderno.</text>
+  <rect x="72" y="448" width="120" height="3" fill="#1f4a38"/>
+  <text x="72" y="502" font-family="IBM Plex Mono, monospace" font-size="21" letter-spacing="2" fill="#5c5f55">AGENDA, EQUIPE E COMISSÕES</text>
+  <text x="72" y="536" font-family="IBM Plex Mono, monospace" font-size="21" letter-spacing="2" fill="#5c5f55">PARA BARBEARIAS</text>
+  <g>
+    <rect x="700" y="120" width="452" height="420" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <text x="732" y="172" font-family="IBM Plex Mono, monospace" font-size="16" letter-spacing="2" fill="#1f4a38">BARBEARIA NORTE · DEMONSTRAÇÃO</text>
+    <text x="732" y="216" font-family="Archivo, Arial, sans-serif" font-size="36" font-weight="600" fill="#14150f">Hoje na barbearia</text>
+    <line x1="732" y1="248" x2="1120" y2="248" stroke="#d7d3c7"/>
+    <g font-family="IBM Plex Mono, monospace" fill="#14150f">
+      <text x="732" y="292" font-size="22" font-weight="600">R$ 1.240</text>
+      <text x="846" y="292" font-size="22" font-weight="600">R$ 512</text>
+      <text x="940" y="292" font-size="22" font-weight="600">R$ 728</text>
+      <text x="1034" y="292" font-size="22" font-weight="600">R$ 150</text>
+    </g>
+    <g font-family="IBM Plex Sans, Arial, sans-serif" font-size="14" fill="#5c5f55">
+      <text x="732" y="318">Faturamento</text>
+      <text x="846" y="318">Comissão</text>
+      <text x="940" y="318">Saldo</text>
+      <text x="1034" y="318">Vales</text>
+    </g>
+    <line x1="732" y1="342" x2="1120" y2="342" stroke="#d7d3c7"/>
+    <g font-family="IBM Plex Mono, monospace" font-size="19" fill="#14150f">
+      <text x="732" y="386">09:00</text><text x="824" y="386" font-family="IBM Plex Sans, Arial, sans-serif">Corte + barba</text><text x="1120" y="386" text-anchor="end">R$ 70,00</text>
+      <text x="732" y="434">09:45</text><text x="824" y="434" font-family="IBM Plex Sans, Arial, sans-serif">Barba</text><text x="1120" y="434" text-anchor="end">R$ 35,00</text>
+      <text x="732" y="482">10:30</text><text x="824" y="482" font-family="IBM Plex Sans, Arial, sans-serif">Corte</text><text x="1120" y="482" text-anchor="end">R$ 45,00</text>
+    </g>
+    <line x1="732" y1="404" x2="1120" y2="404" stroke="#d7d3c7"/>
+    <line x1="732" y1="452" x2="1120" y2="452" stroke="#d7d3c7"/>
+    <line x1="732" y1="500" x2="1120" y2="500" stroke="#d7d3c7"/>
+  </g>
 </svg>

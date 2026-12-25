@@ -23,6 +23,10 @@ for (const [width, height] of sizes) {
     })).toHaveAttribute('href', '/book');
     await expect(page.getByText('R$ 49,90')).toBeVisible();
     await expect(page.getByText('R$ 79,90')).toBeVisible();
+    await expect(page.getByRole('heading', {
+      name: 'Grátis durante o piloto.'
+    })).toBeVisible();
+    await expect(page.getByText('Preciso instalar algo?')).toBeVisible();
     expect(await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth + 1
     )).toBe(true);

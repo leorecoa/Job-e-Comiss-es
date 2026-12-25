@@ -163,6 +163,54 @@ export function CommissionPanel() {
   );
 }
 
+export function AgendaCrop() {
+  return (
+    <table className="landing-table landing-crop-table">
+      <caption>Agenda do dia com dados fictícios</caption>
+      <thead>
+        <tr>
+          <th scope="col">Hora</th><th scope="col">Serviço</th>
+          <th scope="col">Valor</th>
+        </tr>
+      </thead>
+      <tbody>
+        {appointments.slice(0, 3).map(([time, , service, , value]) => (
+          <tr key={time}>
+            <th scope="row" className="landing-number">{time}</th>
+            <td>{service}</td>
+            <td className="landing-number">{value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function CommissionCrop() {
+  return (
+    <table className="landing-table landing-crop-table">
+      <caption>Saldo de comissão por profissional com dados fictícios</caption>
+      <thead>
+        <tr>
+          <th scope="col">Profissional</th><th scope="col">Saldo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {commissions.map(([name, , , balance]) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            <td className="landing-number">{balance}</td>
+          </tr>
+        ))}
+        <tr className="landing-total-row">
+          <th scope="row">Total do dia</th>
+          <td className="landing-number">R$ 472,00</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
 export function BookingSlotsPreview() {
   return (
     <div className="landing-booking-crop" aria-label="Horários livres do agendamento público, dados fictícios">
@@ -170,15 +218,9 @@ export function BookingSlotsPreview() {
         <span>BN</span>
         <div><strong>Barbearia Norte</strong><small>Escolha um horário</small></div>
       </div>
-      <div className="landing-date-strip">
-        <span>SEG<strong>22</strong></span>
-        <span className="is-selected">TER<strong>23</strong></span>
-        <span>QUA<strong>24</strong></span>
-        <span>QUI<strong>25</strong></span>
-      </div>
       <div className="landing-slots landing-slots-large">
-        <span>08:30</span><span>09:00</span><span className="is-selected">09:45</span>
-        <span>10:30</span><span>11:15</span><span>13:00</span>
+        <span>09:00</span><span className="is-selected">09:45</span>
+        <span>10:30</span><span>11:15</span>
       </div>
       <p>Horário livre entra direto na agenda.</p>
     </div>
