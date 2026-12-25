@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f1eb" />
+    <script src="/splash-route-guard.js"></script>
     <meta name="description" content="Chega de fechar o mês no caderno. Agenda, agendamento online, equipe e comissões para barbearias em um só lugar, grátis durante o piloto de lançamento." />
 
     <meta name="mobile-web-app-capable" content="yes" />
@@ -92,7 +93,12 @@
         background: #5c5f55;
       }
 
-      /* Splash da marca: papel quente, tesoura verde garrafa, navalha no lugar do & e nome em caixa alta. */
+      /* Splash da marca: papel quente, tesoura verde garrafa, navalha no lugar do & e nome em caixa alta.
+         Na rota da página pública ele não é renderizado (splash-route-guard.js). */
+      html.landing-no-splash #splash-screen {
+        display: none;
+      }
+
       #splash-screen {
         position: fixed;
         inset: 0;

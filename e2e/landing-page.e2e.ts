@@ -73,7 +73,7 @@ test('interactive hero: tabs, keyboard and embedded booking demo', async ({ page
   await page.goto('/');
 
   const hero = page.locator('.landing-hero-visual');
-  await expect(hero.getByText('DEMO · dados fictícios')).toBeVisible();
+  await expect(hero.getByText('DEMO', { exact: true })).toBeVisible();
 
   const agendaTab = hero.getByRole('tab', { name: 'Agenda' });
   await agendaTab.click();
@@ -113,6 +113,88 @@ test('interactive hero on mobile: panel hidden, demo mounts on tap', async ({ pa
     .toBeVisible();
   await hero.getByRole('button', { name: 'Testar o agendamento' }).click();
   await expect(hero.getByText('Escolha o serviço')).toBeVisible();
+  expect(await page.evaluate(
+    () => document.documentElement.scrollWidth <= innerWidth + 1
+  )).toBe(true);
+});
+
+for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
+  test(`hero composition at ${width}x${height}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+    await page.goto('/');
+
+    await expect(page.locator('#splash-screen')).toBeHidden();
+    await expect(page.getByRole('heading', {
+      level: 1,
+      name: 'Chega de fechar o mês no caderno.'
+    })).toBeVisible();
+    expect(await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1
+    )).toBe(true);
+
+    const copy = await page.locator('.landing-hero-copy').boundingBox();
+    const stage = await page.locator('.landing-hero-stage').boundingBox();
+    const panel = await page.locator('.landing-hero-panel').boundingBox();
+    const phone = await page.locator('.landing-hero-phone').boundingBox();
+    const lastTab = await page.getByRole('tab', { name: 'Comissões' })
+      .boundingBox();
+    expect(copy && stage && panel && phone && lastTab).toBeTruthy();
+    if (copy && stage && panel && phone && lastTab) {
+      // Grade real: cópia termina 48px antes do visual.
+      expect(stage.x - (copy.x + copy.width)).toBeGreaterThanOrEqual(47);
+      // Celular 300x600 sobrepondo no máximo 80px da borda do painel.
+      expect(Math.round(phone.width)).toBe(300);
+      expect(Math.round(phone.height)).toBe(600);
+      expect(panel.x + panel.width - phone.x).toBeLessThanOrEqual(81);
+      // Última aba a pelo menos 16px da moldura do celular.
+      expect(phone.x - (lastTab.x + lastTab.width))
+        .toBeGreaterThanOrEqual(16);
+    }
+
+    // Valores dos KPIs sem quebra nem corte.
+    const kpiOverflow = await page.evaluate(() => Array.from(
+      document.querySelectorAll('.landing-hero-panel .landing-kpis dd')
+    ).some((dd) => dd.scrollWidth > dd.clientWidth + 1));
+    expect(kpiOverflow).toBe(false);
+
+    // CTAs e botão principal do celular visíveis na primeira tela.
+    for (const name of ['Começar agora', 'Ver o agendamento público']) {
+      const box = await page.getByRole('link', { name }).first()
+        .boundingBox();
+      expect(box && box.y + box.height <= height).toBe(true);
+    }
+    const continueBox = await page.locator('.landing-hero-visual')
+      .getByRole('button', { name: 'Continuar' }).boundingBox();
+    expect(continueBox && continueBox.y >= 0
+      && continueBox.y + continueBox.height <= height).toBe(true);
+    if (phone && continueBox) {
+      expect(continueBox.y + continueBox.height)
+        .toBeLessThanOrEqual(phone.y + phone.height);
+    }
+
+    await page.locator('.landing-hero').screenshot({
+      path: testInfo.outputPath(`landing-hero-${width}.png`)
+    });
+  });
+}
+
+test('hero composition at 390x844 without horizontal scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('https://e2e.supabase.test/**', route => route.abort());
+
+  await page.goto('/');
+
+  await expect(page.locator('#splash-screen')).toBeHidden();
+  const hero = page.locator('.landing-hero-visual');
+  await hero.getByRole('button', { name: 'Testar o agendamento' }).click();
+  const phone = await hero.locator('.landing-hero-phone').boundingBox();
+  expect(phone && phone.width <= 340).toBe(true);
+  expect(phone && Math.round(phone.height)).toBe(560);
+  await expect(hero.getByRole('button', { name: 'Continuar' }))
+    .toBeVisible();
   expect(await page.evaluate(
     () => document.documentElement.scrollWidth <= innerWidth + 1
   )).toBe(true);

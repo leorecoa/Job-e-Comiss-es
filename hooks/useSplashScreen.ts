@@ -29,6 +29,10 @@ export const useSplashScreen = () => {
   useEffect(() => {
     const splash = document.getElementById('splash-screen');
     if (!splash) return;
+    if (document.documentElement.classList.contains('landing-no-splash')) {
+      splash.remove();
+      return;
+    }
 
     let hidden = false;
     let removeTimeout: number | undefined;

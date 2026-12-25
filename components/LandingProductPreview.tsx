@@ -106,7 +106,7 @@ export function KpiStrip() {
   );
 }
 
-export function AgendaTable({ limit = appointments.length }: { limit?: number }) {
+export function AgendaTable({ limit = appointments.length, hero = false }: { limit?: number; hero?: boolean }) {
   return (
     <div className="landing-table-wrap">
       <table className="landing-table">
@@ -114,17 +114,23 @@ export function AgendaTable({ limit = appointments.length }: { limit?: number })
         <thead>
           <tr>
             <th scope="col">Hora</th><th scope="col">Cliente</th>
-            <th scope="col">Serviço</th><th scope="col">Barbeiro</th>
-            <th scope="col">Valor</th><th scope="col">Status</th>
+            <th scope="col">Serviço</th>
+            {!hero && <th scope="col">Barbeiro</th>}
+            <th scope="col">Valor</th>
+            {!hero && <th scope="col">Status</th>}
           </tr>
         </thead>
         <tbody>
           {appointments.slice(0, limit).map(([time, client, service, barber, value, status]) => (
             <tr key={`${time}-${client}`}>
-              <th scope="row" className="landing-number">{time}</th>
-              <td>{client}</td><td>{service}</td><td>{barber}</td>
+              <th scope="row" className="landing-number">
+                {time}
+                {hero && <span className="landing-status landing-status-under">{status}</span>}
+              </th>
+              <td>{client}</td><td>{service}</td>
+              {!hero && <td>{barber}</td>}
               <td className="landing-number">{value}</td>
-              <td><span className="landing-status">{status}</span></td>
+              {!hero && <td><span className="landing-status">{status}</span></td>}
             </tr>
           ))}
         </tbody>
