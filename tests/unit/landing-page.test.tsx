@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { LandingPage } from '../../components/LandingPage';
+import { LandingBookingDemo } from '../../components/LandingBookingDemo';
 import {
   getPublicAuthInitialMode,
+  getSignupBackHref,
   shouldShowLandingPage
 } from '../../utils/publicRoutes';
 
@@ -59,5 +61,24 @@ describe('public landing page', () => {
     expect(getPublicAuthInitialMode('/cadastro')).toBe('signup');
     expect(getPublicAuthInitialMode('/entrar')).toBe('signin');
     expect(getPublicAuthInitialMode('/')).toBe('signin');
+  });
+
+  it('returns from public signup to the landing, not to login', () => {
+    expect(getSignupBackHref('/cadastro')).toBe('/');
+    expect(getSignupBackHref('/entrar')).toBeUndefined();
+    expect(getSignupBackHref('/')).toBeUndefined();
+  });
+
+  it('renders a fictional booking demo with no real reservation', () => {
+    const html = renderToStaticMarkup(<LandingBookingDemo />);
+
+    expect(html).toContain('Assim seu cliente agenda sozinho.');
+    expect(html).toContain('DEMONSTRAÇÃO');
+    expect(html).toContain('dados fictícios');
+    expect(html).toContain('nenhum horário é reservado de verdade');
+    expect(html).toContain('Escolha o serviço');
+    expect(html).toContain('href="/"');
+    expect(html).toContain('href="/cadastro"');
+    expect(html).not.toContain('expirou');
   });
 });

@@ -198,6 +198,7 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
             paymentsStatus={commissionPayments.status}
             onRegisterPayment={commissionPayments.register}
             onReversePayment={commissionPayments.reverse}
+            onSelectMonth={onMonthChange}
           />
         </div>
       )}

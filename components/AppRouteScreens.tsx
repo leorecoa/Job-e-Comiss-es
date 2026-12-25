@@ -1,5 +1,6 @@
 import React from 'react';
 import { PublicBookingPage } from './PublicBookingPage';
+import { LandingBookingDemo } from './LandingBookingDemo';
 import { ToastContainer } from './Toast';
 import { AuthCallbackScreen } from './AuthCallbackScreen';
 import { ResetPasswordScreen } from './ResetPasswordScreen';
@@ -14,7 +15,7 @@ import {
   ViewFallback
 } from './lazyViews';
 import { getInternalAuthView } from '../utils/appBootstrap';
-import { getPublicAuthInitialMode, shouldShowLandingPage } from '../utils/publicRoutes';
+import { getPublicAuthInitialMode, getSignupBackHref, shouldShowLandingPage } from '../utils/publicRoutes';
 import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import type { AuthSession } from '../services/authRepository';
@@ -98,6 +99,14 @@ if (operationalBlockingMessage) {
   );
 }
 
+if (isPublicBookingRoute && !publicBookingSlug) {
+  // `/book` sem slug é a demonstração fictícia aberta pela página pública:
+  // mesmo fluxo do agendamento real, dados fictícios e nenhuma reserva.
+  // Link de barbearia continua em `/book/:slug`, incluindo o estado de
+  // link expirado ou incompleto quando o slug não resolve.
+  return <LandingBookingDemo />;
+}
+
 if (isPublicBookingRoute) {
   return (
     <>
@@ -155,6 +164,7 @@ if (internalAuthView === 'auth') {
       <React.Suspense fallback={<ViewFallback />}>
         <AuthScreen
           initialMode={getPublicAuthInitialMode(window.location.pathname)}
+          signupBackHref={getSignupBackHref(window.location.pathname)}
           onSignIn={handleAuthSignIn}
           onSignUp={handleAuthSignUp}
           onRequestPasswordReset={handleRequestPasswordReset}

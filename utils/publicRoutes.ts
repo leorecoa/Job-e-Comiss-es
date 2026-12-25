@@ -39,3 +39,13 @@ export const shouldShowLandingPage = ({
 export const getPublicAuthInitialMode = (pathname: string): PublicAuthMode => (
   pathname === '/cadastro' ? 'signup' : 'signin'
 );
+
+/**
+ * Destino da setinha "Voltar" no cadastro aberto pela página pública
+ * (`/cadastro`, botão "Começar agora"): volta para a landing (`/`), não
+ * para o login. Quem alterna para o cadastro a partir do login continua
+ * voltando para o login, dentro da própria tela.
+ */
+export const getSignupBackHref = (pathname: string): string | undefined => (
+  pathname === '/cadastro' ? '/' : undefined
+);

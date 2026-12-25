@@ -44,6 +44,29 @@ describe('cartão de fechamento mensal', () => {
     expect(html).not.toContain('marca o mês como pago');
   });
 
+  it('mês sem comissões continua fechável e mês antigo aberto tem ação no histórico', () => {
+    const summary = buildCommissionsSummary(clients, vales, 50, '2027-01', 'America/Sao_Paulo');
+    const html = renderToStaticMarkup(
+      <OwnerMonthClosing
+        barbershopId="shop-1"
+        clients={clients}
+        vales={vales}
+        valesAvailable
+        commissionRate={50}
+        selectedMonth="2027-01"
+        periodLabel="janeiro de 2027"
+        summary={summary}
+        financialTimezone="America/Sao_Paulo"
+        onSelectMonth={() => undefined}
+      />
+    );
+    expect(html).toContain('Sem comissões neste mês');
+    expect(html).toContain('Fechar mês');
+    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Fechar mês/);
+    expect(html).toContain('2026-12');
+    expect(html).toContain('Abrir para fechar');
+  });
+
   it('com vales ativos, declara o desconto e separa o pagamento da conferência', () => {
     const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
     const html = renderToStaticMarkup(
