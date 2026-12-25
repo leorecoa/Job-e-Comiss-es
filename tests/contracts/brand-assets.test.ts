@@ -57,7 +57,7 @@ describe('brand assets', () => {
 
     const source = read('public/og-image.svg');
     expect(source).toContain('viewBox="0 0 1200 630"');
-    expect(source).toContain('JOB');
+    expect(source).toContain('Job');
     expect(source).toContain('Comissões');
     expect(source).toContain('Chega de fechar');
 
