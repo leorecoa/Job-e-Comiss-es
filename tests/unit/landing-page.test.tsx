@@ -74,7 +74,7 @@ describe('public landing page', () => {
 
     expect(html).toContain('Assim seu cliente agenda sozinho.');
     expect(html).toContain('DEMONSTRAÇÃO');
-    expect(html).toContain('dados fictícios');
+    expect(html).toContain('DADOS FICTÍCIOS');
     expect(html).toContain('nenhum horário é reservado de verdade');
     expect(html).toContain('Escolha o serviço');
     expect(html).toContain('href="/"');
