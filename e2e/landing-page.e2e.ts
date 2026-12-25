@@ -19,8 +19,8 @@ for (const [width, height] of sizes) {
     await expect(page.getByRole('link', { name: 'Começar agora' }).first())
       .toHaveAttribute('href', '/cadastro');
     await expect(page.getByRole('link', {
-      name: 'Testar agendamento público'
-    })).toHaveAttribute('href', '/book');
+      name: 'Ver planos'
+    })).toHaveAttribute('href', '#planos');
     await expect(page.getByText('R$ 49,90')).toBeVisible();
     await expect(page.getByText('R$ 79,90')).toBeVisible();
     await expect(page.getByRole('heading', {
@@ -198,7 +198,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
 
     // CTAs e botão principal do celular visíveis na primeira tela.
     if (width >= 1280) {
-      for (const name of ['Começar agora', 'Testar agendamento público']) {
+      for (const name of ['Começar agora', 'Ver planos']) {
         const box = await page.getByRole('link', { name }).first()
           .boundingBox();
         expect(box && box.y + box.height <= height).toBe(true);

@@ -82,8 +82,8 @@ export function LandingPage() {
             </p>
             <div className="landing-actions">
               <a className="landing-button" href="/cadastro">Começar agora</a>
-              <a className="landing-button landing-button-outline" href="/book">
-                Testar agendamento público
+              <a className="landing-button landing-button-outline" href="#planos">
+                Ver planos
               </a>
             </div>
             <p className="landing-hero-note">
