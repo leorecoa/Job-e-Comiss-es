@@ -36,8 +36,20 @@ for (const [width, height] of sizes) {
 test('public entry points keep signup, login and Android start separate', async ({ page }) => {
   await page.route('https://e2e.supabase.test/**', route => route.abort());
 
+  await page.goto('/book');
+  await expect(page.getByRole('heading', {
+    name: 'Assim seu cliente agenda sozinho.'
+  })).toBeVisible();
+  await expect(page.getByText('Este link expirou ou está incompleto'))
+    .toHaveCount(0);
+
   await page.goto('/cadastro');
   await expect(page.getByRole('heading', { name: 'Criar acesso' })).toBeVisible();
+  await page.getByRole('button', { name: 'Voltar' }).click();
+  await expect(page.getByRole('heading', {
+    level: 1,
+    name: 'Chega de fechar o mês no caderno.'
+  })).toBeVisible();
 
   await page.goto('/entrar');
   await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();

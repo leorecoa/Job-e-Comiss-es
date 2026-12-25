@@ -65,7 +65,7 @@ describe('branded design system foundations', () => {
       '--accent-soft': '#dce7e0',
       '--success': '#1f4a38',
       '--danger': '#b3261e',
-      '--warning': '#8a5a00',
+      '--warning': '#5c5f55',
       '--radius-sm': '6px',
       '--radius-md': '6px',
       '--radius-lg': '6px'

@@ -38,6 +38,7 @@ interface OwnerMonthClosingProps {
     input: Omit<CreateCommissionPaymentInput, 'idempotencyKey'>
   ) => Promise<CommissionPayment>;
   onReversePayment?: (paymentId: string, reason?: string) => Promise<CommissionPayment>;
+  onSelectMonth?: (month: string) => void;
 }
 
 const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR', {
@@ -64,12 +65,23 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   payments = [],
   paymentsStatus = 'unavailable',
   onRegisterPayment,
-  onReversePayment
+  onReversePayment,
+  onSelectMonth
 }) => {
   const [closings, setClosings] = useState<MonthClosing[]>([]);
   const [source, setSource] = useState<AutomationSource>('local');
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Trocar de período cancela uma confirmação pendente e limpa avisos do
+  // mês anterior, para o botão nunca fechar um mês diferente do exibido.
+  useEffect(() => {
+    setConfirmingClose(false);
+    setNotice(null);
+    setErrorNotice(null);
+  }, [selectedMonth]);
 
   useEffect(() => {
     let cancelled = false;
@@ -93,27 +105,43 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   const closed = isMonthClosed(closings, selectedMonth);
 
   const handleClose = () => {
-    void closeMonth(barbershopId, selectedMonth, { ...snapshot }).then((result) => {
-      setSource(result.source);
-      setClosings((current) => [
-        result.closing,
-        ...current.filter((entry) => entry.periodMonth !== selectedMonth)
-      ]);
-      setConfirmingClose(false);
-      setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(snapshot.totals.balance)}.`);
-    });
+    if (saving) return;
+    setSaving(true);
+    setErrorNotice(null);
+    void closeMonth(barbershopId, selectedMonth, { ...snapshot })
+      .then((result) => {
+        setSource(result.source);
+        setClosings((current) => [
+          result.closing,
+          ...current.filter((entry) => entry.periodMonth !== selectedMonth)
+        ]);
+        setConfirmingClose(false);
+        setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(snapshot.totals.balance)}.`);
+      })
+      .catch(() => {
+        setErrorNotice('Não foi possível fechar o mês agora. Confira a conexão e tente de novo.');
+      })
+      .finally(() => setSaving(false));
   };
 
   const handleReopen = () => {
-    void reopenMonth(barbershopId, selectedMonth).then((savedSource) => {
-      setSource(savedSource);
-      setClosings((current) => current.map((entry) => (
-        entry.periodMonth === selectedMonth
-          ? { ...entry, reopenedAt: new Date().toISOString() }
-          : entry
-      )));
-      setNotice(`Mês de ${periodLabel} reaberto. A reabertura fica registrada.`);
-    });
+    if (saving) return;
+    setSaving(true);
+    setErrorNotice(null);
+    void reopenMonth(barbershopId, selectedMonth)
+      .then((savedSource) => {
+        setSource(savedSource);
+        setClosings((current) => current.map((entry) => (
+          entry.periodMonth === selectedMonth
+            ? { ...entry, reopenedAt: new Date().toISOString() }
+            : entry
+        )));
+        setNotice(`Mês de ${periodLabel} reaberto. A reabertura fica registrada.`);
+      })
+      .catch(() => {
+        setErrorNotice('Não foi possível reabrir o mês agora. Confira a conexão e tente de novo.');
+      })
+      .finally(() => setSaving(false));
   };
 
   return (
@@ -146,32 +174,39 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         </InlineNotice>
       )}
       {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
+      {errorNotice && <InlineNotice tone="error">{errorNotice}</InlineNotice>}
+      {!closed && summary.rows.length === 0 && (
+        <p className="text-sm text-muted-foreground">
+          Sem comissões neste mês: fechar grava o retrato zerado do período,
+          sem registrar pagamento. Meses anteriores em aberto podem ser
+          fechados pelo histórico abaixo.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {!closed && !confirmingClose && (
-          <Button type="button" onClick={() => setConfirmingClose(true)} disabled={summary.rows.length === 0}>
+          <Button type="button" onClick={() => setConfirmingClose(true)} disabled={saving}>
             <Lock size={16} aria-hidden="true" /> Fechar mês
           </Button>
         )}
         {!closed && confirmingClose && (
           <>
-            <Button type="button" onClick={handleClose}>
-              <Lock size={16} aria-hidden="true" /> Confirmar fechamento
+            <Button type="button" onClick={handleClose} disabled={saving}>
+              <Lock size={16} aria-hidden="true" /> {saving ? 'Fechando…' : 'Confirmar fechamento'}
             </Button>
-            <Button variant="ghost" type="button" onClick={() => setConfirmingClose(false)}>
+            <Button variant="ghost" type="button" onClick={() => setConfirmingClose(false)} disabled={saving}>
               Voltar
             </Button>
           </>
         )}
         {closed && (
-          <Button variant="secondary" type="button" onClick={handleReopen}>
-            <LockOpen size={16} aria-hidden="true" /> Reabrir mês
+          <Button variant="secondary" type="button" onClick={handleReopen} disabled={saving}>
+            <LockOpen size={16} aria-hidden="true" /> {saving ? 'Reabrindo…' : 'Reabrir mês'}
           </Button>
         )}
         <Button
           variant="secondary"
           type="button"
-          disabled={summary.rows.length === 0}
           onClick={() => downloadMonthClosingCsv(snapshot, periodLabel, { valesAvailable })}
         >
           <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
@@ -216,6 +251,15 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
                   {entry.status === 'paid' ? 'Fechado — aguardando pagamento' : 'Aberto'}
                 </Badge>
                 <span>saldo de {formatCurrency(entry.balance)}</span>
+                {onSelectMonth && entry.periodMonth !== selectedMonth && (
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() => onSelectMonth(entry.periodMonth)}
+                  >
+                    {entry.status === 'paid' ? 'Abrir mês' : 'Abrir para fechar'}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

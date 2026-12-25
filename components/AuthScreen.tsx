@@ -17,6 +17,8 @@ interface AuthScreenProps {
   signupRole?: 'barber';
   embedded?: boolean;
   initialMode?: 'signin' | 'signup';
+  /** Destino da setinha "Voltar" no cadastro vindo da página pública. */
+  signupBackHref?: string;
 }
 
 type AuthMode = 'signin' | 'signup' | 'forgot';
@@ -80,7 +82,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   error,
   signupRole,
   embedded = false,
-  initialMode = 'signin'
+  initialMode = 'signin',
+  signupBackHref
 }) => {
   const reduceMotion = useReducedMotion();
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -166,6 +169,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             type="button"
             className="ui-auth-link ui-auth-link-button ui-auth-back"
             onClick={() => {
+              if (mode === 'signup' && signupBackHref) {
+                window.location.assign(signupBackHref);
+                return;
+              }
               if (signupConfirmation) setConfirmationDismissed(true);
               goToMode('signin');
             }}
