@@ -300,7 +300,8 @@
   border-radius: var(--radius-surface);
   background: var(--color-surface);
 }
-.landing-booking-crop .landing-slots { grid-template-columns: repeat(3, 1fr); }
+.landing-booking-crop .landing-slots { grid-template-columns: repeat(4, 1fr); }
+.landing-crop-table { font-size: .85rem; }
 .landing-booking-crop > p {
   margin-top: 1rem !important;
   color: var(--color-muted);
@@ -318,4 +319,5 @@
   .landing-dashboard-title { align-items: start; flex-direction: column; }
   .landing-table { min-width: 560px; }
   .landing-commissions .landing-table { min-width: 460px; }
+  .landing-crop-table { min-width: 0; }
 }

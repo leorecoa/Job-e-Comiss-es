@@ -1,15 +1,13 @@
 import {
-  AgendaTable,
+  AgendaCrop,
   BookingPhonePreview,
   BookingSlotsPreview,
-  CommissionPanel,
+  CommissionCrop,
   DashboardPreview
 } from './LandingProductPreview';
 import './LandingPage.css';
 
-const SUPPORT_URL = `https://wa.me/5581989064910?text=${encodeURIComponent(
-  'Olá! Quero conhecer o Job & Comissões para a minha barbearia.'
-)}`;
+const SUPPORT_EMAIL = 'suporte@jobecomissoes.com.br';
 
 const plans = [
   {
@@ -35,6 +33,25 @@ const plans = [
       'Agenda por profissional',
       'Relatórios de comissão e pagamento'
     ]
+  }
+];
+
+const faq = [
+  {
+    question: 'Preciso instalar algo?',
+    answer: 'Não. O Job funciona no navegador, sem instalação.'
+  },
+  {
+    question: 'Funciona no celular?',
+    answer: 'Sim. Painel e agendamento público foram feitos para o celular.'
+  },
+  {
+    question: 'Meus dados ficam separados dos de outras barbearias?',
+    answer: 'Sim. Cada barbearia só enxerga os próprios dados.'
+  },
+  {
+    question: 'Consigo cancelar quando quiser?',
+    answer: 'Sim, sem multa. Durante o piloto nem cobrança há.'
   }
 ];
 
@@ -70,8 +87,8 @@ export function LandingPage() {
               </a>
             </div>
             <p className="landing-hero-note">
-              <strong className="landing-number">14 dias grátis</strong> para
-              começar. Sem cartão no cadastro.
+              <strong className="landing-number">Grátis durante o piloto</strong>.
+              Sem cartão no cadastro.
             </p>
           </div>
           <figure className="landing-hero-visual">
@@ -94,28 +111,19 @@ export function LandingPage() {
             <article>
               <p className="landing-feature-number">01</p>
               <h3>Agenda</h3>
-              <p>
-                Veja quem chega, com qual profissional e quanto entra —
-                sem reconstruir a conversa do WhatsApp.
-              </p>
-              <AgendaTable />
+              <p>Quem chega, com quem e quanto entra, em uma olhada.</p>
+              <AgendaCrop />
             </article>
             <article>
               <p className="landing-feature-number">02</p>
               <h3>Comissões</h3>
-              <p>
-                Comissão calculada por atendimento, vale descontado do
-                saldo e pagamento registrado sem apagar o histórico.
-              </p>
-              <CommissionPanel />
+              <p>Saldo de cada barbeiro calculado, vale já descontado.</p>
+              <CommissionCrop />
             </article>
             <article>
               <p className="landing-feature-number">03</p>
               <h3>Booking público</h3>
-              <p>
-                Seu cliente escolhe serviço, profissional e horário pelo
-                link da barbearia, a qualquer hora.
-              </p>
+              <p>Cliente escolhe serviço e horário pelo link da barbearia.</p>
               <BookingSlotsPreview />
             </article>
           </div>
@@ -142,11 +150,11 @@ export function LandingPage() {
 
         <section id="planos" className="landing-container landing-pricing" aria-labelledby="pricing-title">
           <div className="landing-section-head">
-            <p className="landing-eyebrow">PLANOS</p>
-            <h2 id="pricing-title">Preço de barbearia, sem surpresa.</h2>
+            <p className="landing-eyebrow">PILOTO DE LANÇAMENTO</p>
+            <h2 id="pricing-title">Grátis durante o piloto.</h2>
             <p>
-              Comece com 14 dias grátis. A cobrança recorrente está em
-              ativação e nenhum pagamento é solicitado no cadastro.
+              Estamos com vagas limitadas para barbearias parceiras. Você usa
+              o sistema completo, sem cartão e sem cobrança durante o piloto.
             </p>
           </div>
           <div className="landing-plan-grid">
@@ -159,21 +167,50 @@ export function LandingPage() {
                 <h3>{plan.name}</h3>
                 <p>{plan.audience}</p>
                 <p className="landing-price">
-                  <strong>{plan.price}</strong><span>/mês</span>
+                  <s>{plan.price}</s><span>/mês depois do piloto</span>
                 </p>
                 <ul>
                   {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
                 <a className="landing-button" href="/cadastro">
-                  Começar teste grátis
+                  Entrar no piloto grátis
                 </a>
               </article>
             ))}
+            <article className="landing-plan landing-plan-slim">
+              <div>
+                <h3>6+ barbeiros</h3>
+                <p>Equipe maior? Fale com a gente.</p>
+              </div>
+              <a className="landing-button landing-button-outline" href={`mailto:${SUPPORT_EMAIL}`}>
+                {SUPPORT_EMAIL}
+              </a>
+            </article>
           </div>
           <p className="landing-pricing-note">
-            Depois do vencimento, são 3 dias de tolerância com a agenda
-            funcionando normalmente.
+            Preço de lançamento, sujeito a mudança. Nenhum pagamento é
+            solicitado no cadastro.
           </p>
+        </section>
+
+        <section className="landing-container landing-faq" aria-labelledby="faq-title">
+          <div className="landing-section-head">
+            <p className="landing-eyebrow">PERGUNTAS FREQUENTES</p>
+            <h2 id="faq-title">Antes de começar.</h2>
+          </div>
+          <dl className="landing-faq-list">
+            {faq.map((item, index) => (
+              <div key={item.question}>
+                <dt>
+                  <span className="landing-faq-number">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  {item.question}
+                </dt>
+                <dd>{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
         </section>
 
         <section className="landing-container landing-final-cta" aria-labelledby="final-cta-title">
@@ -191,7 +228,7 @@ export function LandingPage() {
         <nav aria-label="Links públicos">
           <a href="/privacidade">Privacidade</a>
           <a href="/excluir-conta">Excluir conta</a>
-          <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer">Suporte</a>
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Suporte</a>
           <a href="/entrar">Entrar</a>
         </nav>
         <p className="landing-legal">© 2026 JOB &amp; COMISSÕES · RECIFE/PE</p>

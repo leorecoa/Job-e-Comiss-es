@@ -20,7 +20,15 @@ describe('public landing page', () => {
     expect(html).toContain('href="/book"');
     expect(html).toContain('R$ 49,90');
     expect(html).toContain('R$ 79,90');
-    expect(html).toContain('14 dias grátis');
+    expect(html).toContain('PILOTO DE LANÇAMENTO');
+    expect(html).toContain('Grátis durante o piloto.');
+    expect(html).toContain('depois do piloto');
+    expect(html).toContain('6+ barbeiros');
+    expect(html).toContain('mailto:suporte@jobecomissoes.com.br');
+    expect(html).toContain('Preciso instalar algo?');
+    expect(html).toContain('Consigo cancelar quando quiser?');
+    expect(html).not.toContain('cobrança recorrente está em');
+    expect(html).not.toContain('wa.me');
     expect(html).toContain('dados fictícios');
     expect(html).toContain('href="/privacidade"');
     expect(html).toContain('href="/excluir-conta"');
