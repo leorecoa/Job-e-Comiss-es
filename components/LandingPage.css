@@ -131,9 +131,14 @@
 }
 .landing-button-outline:hover { background: var(--accent-soft); }
 .landing-hero-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .4rem;
   margin-top: 1.2rem;
   color: var(--color-muted);
+  line-height: 1.5;
 }
+.landing-hero-note strong { white-space: nowrap; }
 .landing-number,
 .landing-price strong {
   font-family: var(--font-number);
@@ -322,12 +327,14 @@
   font-size: .72rem;
   letter-spacing: .1em;
 }
-@media (max-width: 1099px) {
+@media (max-width: 1279px) {
   .landing-hero {
     grid-template-columns: minmax(0, 1fr);
     gap: 2.5rem;
     padding: 48px 24px 56px;
   }
+}
+@media (max-width: 1099px) {
   .landing-feature-grid { grid-template-columns: 1fr; }
   .landing-feature-grid article + article {
     border-left: 0;

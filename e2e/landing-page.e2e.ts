@@ -158,8 +158,12 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
       .boundingBox();
     expect(copy && stage && panel && phone && lastTab).toBeTruthy();
     if (copy && stage && panel && phone && lastTab) {
-      // Grade real: cópia termina 48px antes do visual.
-      expect(stage.x - (copy.x + copy.width)).toBeGreaterThanOrEqual(47);
+      // Grade real no desktop; abaixo de 1280px, coluna única.
+      if (width >= 1280) {
+        expect(stage.x - (copy.x + copy.width)).toBeGreaterThanOrEqual(47);
+      } else {
+        expect(stage.y).toBeGreaterThanOrEqual(copy.y + copy.height);
+      }
       // Celular 300x600 sobrepondo no máximo 80px da borda do painel.
       expect(Math.round(phone.width)).toBe(300);
       expect(Math.round(phone.height)).toBe(600);
@@ -169,6 +173,23 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
         .toBeGreaterThanOrEqual(16);
     }
 
+    // Painel sem barra horizontal e coluna Valor fora da área do celular.
+    expect(await page.evaluate(() => Array.from(
+      document.querySelectorAll('.landing-hero-panel .landing-table-wrap')
+    ).every((wrap) => wrap.scrollWidth <= wrap.clientWidth + 1))).toBe(true);
+    const valorCell = await page.locator(
+      '.landing-hero-panel .landing-table tbody tr:first-child td:last-child'
+    ).boundingBox();
+    expect(valorCell && phone
+      && valorCell.x + valorCell.width <= phone.x - 4).toBe(true);
+
+    // Nota do piloto legível, sem sobreposição com o visual.
+    const note = await page.locator('.landing-hero-note').boundingBox();
+    expect(note && stage && note.y + note.height <= stage.y + stage.height)
+      .toBe(true);
+    await expect(page.locator('.landing-hero-note'))
+      .toContainText('Grátis durante o piloto.');
+
     // Valores dos KPIs sem quebra nem corte.
     const kpiOverflow = await page.evaluate(() => Array.from(
       document.querySelectorAll('.landing-hero-panel .landing-kpis dd')
@@ -176,15 +197,20 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
     expect(kpiOverflow).toBe(false);
 
     // CTAs e botão principal do celular visíveis na primeira tela.
-    for (const name of ['Começar agora', 'Testar agendamento público']) {
-      const box = await page.getByRole('link', { name }).first()
-        .boundingBox();
-      expect(box && box.y + box.height <= height).toBe(true);
+    if (width >= 1280) {
+      for (const name of ['Começar agora', 'Testar agendamento público']) {
+        const box = await page.getByRole('link', { name }).first()
+          .boundingBox();
+        expect(box && box.y + box.height <= height).toBe(true);
+      }
     }
     const continueBox = await page.locator('.landing-hero-visual')
       .getByRole('button', { name: 'Confirmar agendamento' }).boundingBox();
-    expect(continueBox && continueBox.y >= 0
-      && continueBox.y + continueBox.height <= height).toBe(true);
+    expect(continueBox && continueBox.y >= 0).toBe(true);
+    if (width >= 1280) {
+      expect(continueBox && continueBox.y + continueBox.height <= height)
+        .toBe(true);
+    }
     if (phone && continueBox) {
       expect(continueBox.y + continueBox.height)
         .toBeLessThanOrEqual(phone.y + phone.height);

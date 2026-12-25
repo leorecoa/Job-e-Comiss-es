@@ -87,8 +87,8 @@ export function LandingPage() {
               </a>
             </div>
             <p className="landing-hero-note">
-              <strong className="landing-number">Grátis durante o piloto</strong>.
-              Sem cartão no cadastro.
+              <strong className="landing-number">Grátis durante o piloto.</strong>
+              <span>Sem cartão no cadastro.</span>
             </p>
           </div>
           <LandingHeroVisual />
