@@ -33,6 +33,26 @@ describe('public landing page', () => {
     expect(html).toContain('href="/privacidade"');
     expect(html).toContain('href="/excluir-conta"');
     expect(html).not.toContain('leorecoa2@gmail.com');
+    expect(html).not.toContain('14 dias grátis');
+  });
+
+  it('presents an interactive hero with demo badge and owner panel tabs', () => {
+    const html = renderToStaticMarkup(<LandingPage />);
+
+    expect(html).toContain('Grátis durante o piloto');
+    expect(html).toContain('DEMO · dados fictícios');
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('Painel do dono');
+    expect(html).toContain('Agenda');
+    expect(html).toContain('Comissões');
+    expect(html).toContain('R$ 1.240');
+    expect(html).toContain('R$ 512');
+    expect(html).toContain('R$ 728');
+    expect(html).toContain('R$ 150');
+    expect(html).toContain(
+      'Telas do produto com dados fictícios de demonstração.'
+    );
+    expect(html).toContain('Testar o agendamento');
   });
 
   it('shows only for an unauthenticated visitor at the root', () => {
@@ -88,5 +108,16 @@ describe('public landing page', () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/cadastro"');
     expect(html).not.toContain('expirou');
+    expect(html).toContain('Grátis durante o piloto');
+    expect(html).not.toContain('14 dias grátis');
+  });
+
+  it('renders the embedded demo card without page chrome', () => {
+    const html = renderToStaticMarkup(<LandingBookingDemo embedded />);
+
+    expect(html).toContain('Escolha o serviço');
+    expect(html).toContain('Barbearia Norte');
+    expect(html).not.toContain('Assim seu cliente agenda sozinho.');
+    expect(html).not.toContain('Voltar ao início');
   });
 });

@@ -1,6 +1,6 @@
+import { LandingHeroVisual } from './LandingHeroVisual';
 import {
   AgendaCrop,
-  BookingPhonePreview,
   BookingSlotsPreview,
   CommissionCrop,
   DashboardPreview
@@ -91,15 +91,7 @@ export function LandingPage() {
               Sem cartão no cadastro.
             </p>
           </div>
-          <figure className="landing-hero-visual">
-            <div className="landing-hero-dashboard" aria-hidden="true">
-              <DashboardPreview compact />
-            </div>
-            <BookingPhonePreview />
-            <figcaption>
-              Telas do produto com dados fictícios de demonstração.
-            </figcaption>
-          </figure>
+          <LandingHeroVisual />
         </section>
 
         <section id="produto" className="landing-container landing-features" aria-labelledby="features-title">

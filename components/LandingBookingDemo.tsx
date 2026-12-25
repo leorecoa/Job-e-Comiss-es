@@ -7,7 +7,8 @@ import './LandingBookingDemo.css';
  * do agendamento real — serviço, profissional, data e hora, confirmação —
  * com dados fictícios declarados e nenhuma reserva gravada: a seleção
  * vive só no estado local e nada é enviado ao servidor. O link real de
- * cada barbearia continua em `/book/:slug`, inalterado.
+ * cada barbearia continua em `/book/:slug`, inalterado. Com `embedded`,
+ * só o cartão interativo é renderizado, para o hero da página pública.
  */
 
 const SERVICES = [
@@ -30,7 +31,7 @@ const SLOTS = ['08:30', '09:00', '09:45', '10:30', '11:15', '13:00'];
 
 const STEPS = ['Serviço', 'Profissional', 'Data e hora', 'Confirmar'];
 
-export function LandingBookingDemo() {
+export function LandingBookingDemo({ embedded = false }: { embedded?: boolean }) {
   const [step, setStep] = useState(0);
   const [service, setService] = useState(0);
   const [barber, setBarber] = useState(0);
@@ -40,25 +41,7 @@ export function LandingBookingDemo() {
 
   const summary = `${SERVICES[service].name} com ${BARBERS[barber]} · ${DAYS[day].weekday} ${DAYS[day].day} às ${SLOTS[slot]} · ${SERVICES[service].price}`;
 
-  return (
-    <div className="landing-demo">
-      <header className="landing-demo-header">
-        <a className="landing-demo-brand" href="/" aria-label="Job e Comissões, voltar ao início">
-          <img src="/brand-mark.svg" width="36" height="36" alt="" />
-          <span>Job &amp; Comissões</span>
-        </a>
-        <span className="landing-demo-tag">DEMONSTRAÇÃO</span>
-      </header>
-
-      <main className="landing-demo-main">
-        <p className="landing-demo-eyebrow">AGENDAMENTO PÚBLICO · DADOS FICTÍCIOS</p>
-        <h1>Assim seu cliente agenda sozinho.</h1>
-        <p className="landing-demo-lead">
-          Esta é a página que o cliente da sua barbearia abre pelo link de
-          agendamento. Toque nas opções para ver o fluxo — é só demonstração,
-          nenhum horário é reservado de verdade.
-        </p>
-
+  const card = (
         <section className="landing-demo-card" aria-label="Demonstração do agendamento público">
           <div className="landing-demo-shop">
             <span className="landing-demo-monogram" aria-hidden="true">BN</span>
@@ -182,7 +165,7 @@ export function LandingBookingDemo() {
                   >
                     Voltar
                   </button>
-                ) : (
+                ) : embedded ? null : (
                   <a className="landing-demo-button landing-demo-button-outline" href="/">
                     Voltar ao início
                   </a>
@@ -208,10 +191,34 @@ export function LandingBookingDemo() {
             </>
           )}
         </section>
+  );
+
+  if (embedded) return card;
+
+  return (
+    <div className="landing-demo">
+      <header className="landing-demo-header">
+        <a className="landing-demo-brand" href="/" aria-label="Job e Comissões, voltar ao início">
+          <img src="/brand-mark.svg" width="36" height="36" alt="" />
+          <span>Job &amp; Comissões</span>
+        </a>
+        <span className="landing-demo-tag">DEMONSTRAÇÃO</span>
+      </header>
+
+      <main className="landing-demo-main">
+        <p className="landing-demo-eyebrow">AGENDAMENTO PÚBLICO · DADOS FICTÍCIOS</p>
+        <h1>Assim seu cliente agenda sozinho.</h1>
+        <p className="landing-demo-lead">
+          Esta é a página que o cliente da sua barbearia abre pelo link de
+          agendamento. Toque nas opções para ver o fluxo — é só demonstração,
+          nenhum horário é reservado de verdade.
+        </p>
+
+        {card}
 
         <section className="landing-demo-cta">
           <h2>Quer esse link para a sua barbearia?</h2>
-          <p>14 dias grátis para começar. Sem cartão no cadastro.</p>
+          <p>Grátis durante o piloto. Sem cartão no cadastro.</p>
           <a className="landing-demo-button" href="/cadastro">Começar agora</a>
         </section>
       </main>

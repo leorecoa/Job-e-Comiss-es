@@ -87,12 +87,7 @@ export function DashboardPreview({ compact = false }: { compact?: boolean }) {
           </div>
           <span className="landing-number">TER · 23 DEZ</span>
         </div>
-        <dl className="landing-kpis">
-          <div><dt>Faturamento bruto</dt><dd>R$ 1.240</dd></div>
-          <div><dt>Comissão calculada</dt><dd>R$ 512</dd></div>
-          <div><dt>Saldo estimado</dt><dd>R$ 728</dd></div>
-          <div><dt>Vales em aberto</dt><dd>R$ 150</dd></div>
-        </dl>
+        <KpiStrip />
         <AgendaTable />
         {!compact && <CommissionPanel />}
       </div>
@@ -100,7 +95,18 @@ export function DashboardPreview({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AgendaTable() {
+export function KpiStrip() {
+  return (
+    <dl className="landing-kpis">
+      <div><dt>Faturamento bruto</dt><dd>R$ 1.240</dd></div>
+      <div><dt>Comissão calculada</dt><dd>R$ 512</dd></div>
+      <div><dt>Saldo estimado</dt><dd>R$ 728</dd></div>
+      <div><dt>Vales em aberto</dt><dd>R$ 150</dd></div>
+    </dl>
+  );
+}
+
+export function AgendaTable({ limit = appointments.length }: { limit?: number }) {
   return (
     <div className="landing-table-wrap">
       <table className="landing-table">
@@ -113,7 +119,7 @@ export function AgendaTable() {
           </tr>
         </thead>
         <tbody>
-          {appointments.map(([time, client, service, barber, value, status]) => (
+          {appointments.slice(0, limit).map(([time, client, service, barber, value, status]) => (
             <tr key={`${time}-${client}`}>
               <th scope="row" className="landing-number">{time}</th>
               <td>{client}</td><td>{service}</td><td>{barber}</td>
