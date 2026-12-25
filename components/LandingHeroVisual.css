@@ -86,11 +86,29 @@
   font-size: clamp(18px, 2vw, 22px);
   white-space: nowrap;
 }
-.landing-hero-panel .landing-table { font-size: .78rem; }
+.landing-hero-panel .landing-table-wrap { overflow: hidden; }
+.landing-hero-panel .landing-table {
+  table-layout: fixed;
+  min-width: 0;
+  font-size: .74rem;
+}
 .landing-hero-panel .landing-table th,
 .landing-hero-panel .landing-table td {
-  padding: .55rem .35rem;
+  padding: .5rem .25rem;
   white-space: normal;
+  overflow-wrap: break-word;
+}
+.landing-hero-panel .landing-table th:nth-child(1),
+.landing-hero-panel .landing-table td:nth-child(1) { width: 25%; }
+.landing-hero-panel .landing-table th:nth-child(2),
+.landing-hero-panel .landing-table td:nth-child(2) { width: 23%; }
+.landing-hero-panel .landing-table th:nth-child(3),
+.landing-hero-panel .landing-table td:nth-child(3) { width: 29%; }
+.landing-hero-panel .landing-table th:nth-child(4),
+.landing-hero-panel .landing-table td:nth-child(4) { width: 23%; }
+.landing-hero-panel .landing-status-under {
+  padding: .08rem .3rem;
+  font-size: .62rem;
 }
 .landing-hero-panel .landing-table .landing-number { white-space: nowrap; }
 .landing-hero-panel .landing-commissions { margin-top: 0; }
@@ -178,7 +196,7 @@
   }
   .landing-hero-phone {
     width: 100%;
-    height: 560px;
+    height: 600px;
   }
   .landing-hero-visual figcaption { text-align: center; }
   .landing-hero-caption-wide { display: none; }

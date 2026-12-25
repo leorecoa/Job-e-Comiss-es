@@ -17,7 +17,7 @@ describe('public landing page', () => {
     expect(html).toContain('SISTEMA OPERACIONAL PARA BARBEARIAS');
     expect(html).toContain('href="/cadastro"');
     expect(html).toContain('href="/entrar"');
-    expect(html).toContain('href="/book"');
+    expect(html).toContain('href="#planos"');
     expect(html).toContain('R$ 49,90');
     expect(html).toContain('R$ 79,90');
     expect(html).toContain('PILOTO DE LANÇAMENTO');
@@ -55,7 +55,7 @@ describe('public landing page', () => {
     );
     // Sem portão: a demonstração já vem montada, toda na primeira tela.
     expect(html).not.toContain('Testar o agendamento');
-    expect(html).toContain('Testar agendamento público');
+    expect(html).toContain('Ver planos');
     expect(html).toContain('Escolha o serviço');
     expect(html).toContain('Escolha o dia');
     expect(html).toContain('Escolha o horário');

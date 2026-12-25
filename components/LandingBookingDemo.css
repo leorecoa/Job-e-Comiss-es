@@ -300,7 +300,7 @@
 }
 .is-embedded .landing-demo-shop {
   gap: .6rem;
-  padding-bottom: .45rem;
+  padding-bottom: .35rem;
 }
 .is-embedded .landing-demo-monogram { width: 34px; height: 34px; }
 .is-embedded .landing-demo-shop strong { font-size: .95rem; }
@@ -309,7 +309,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: .35rem;
-  margin: .5rem 0 .55rem;
+  margin: .4rem 0 .45rem;
   font-size: .68rem;
 }
 .is-embedded .landing-demo-steps li {
@@ -319,17 +319,23 @@
 }
 .is-embedded .landing-demo-steps li span { width: 18px; height: 18px; font-size: .68rem; }
 .is-embedded .landing-demo-fieldset { gap: .35rem; }
-.is-embedded .landing-demo-fieldset + .landing-demo-fieldset { margin-top: .5rem; }
+.is-embedded .landing-demo-fieldset + .landing-demo-fieldset { margin-top: .45rem; }
 .is-embedded .landing-demo-fieldset legend {
-  margin-bottom: .35rem;
-  font-size: .95rem;
+  margin-bottom: .3rem;
+  font-size: .92rem;
 }
 .is-embedded .landing-demo-option {
   min-height: 44px;
   padding: .4rem .7rem;
 }
-.is-embedded .landing-demo-option strong { font-size: .92rem; }
-.is-embedded .landing-demo-option small { font-size: .78rem; }
+.is-embedded .landing-demo-option > span {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+}
+.is-embedded .landing-demo-option strong { font-size: .9rem; white-space: nowrap; }
+.is-embedded .landing-demo-option small { font-size: .78rem; white-space: nowrap; }
 .is-embedded .landing-demo-days,
 .is-embedded .landing-demo-slots { gap: .4rem; margin-top: 0; }
 .is-embedded .landing-demo-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -341,16 +347,17 @@
 }
 .is-embedded .landing-demo-actions {
   margin-top: auto;
-  padding-top: .55rem;
+  padding-top: .45rem;
 }
 .is-embedded .landing-demo-actions .landing-demo-button {
   flex: 1;
-  min-height: 46px;
+  min-height: 44px;
   margin-left: 0;
 }
 .is-embedded .landing-demo-embedded-note {
-  margin: .4rem 0 0;
+  margin: .35rem 0 0;
   font-size: .75rem;
+  line-height: 1.35;
   text-align: center;
 }
 .is-embedded .landing-demo-success { margin-top: .5rem; }
