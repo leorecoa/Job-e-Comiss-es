@@ -53,7 +53,14 @@ describe('public landing page', () => {
     expect(html).toContain(
       'Telas do produto com dados fictícios de demonstração.'
     );
-    expect(html).toContain('Testar o agendamento');
+    // Sem portão: a demonstração já vem montada, toda na primeira tela.
+    expect(html).not.toContain('Testar o agendamento');
+    expect(html).toContain('Testar agendamento público');
+    expect(html).toContain('Escolha o serviço');
+    expect(html).toContain('Escolha o dia');
+    expect(html).toContain('Escolha o horário');
+    expect(html).toContain('Confirmar agendamento');
+    expect(html).toContain('Recarregar');
   });
 
   it('shows only for an unauthenticated visitor at the root', () => {
@@ -120,5 +127,17 @@ describe('public landing page', () => {
     expect(html).toContain('Barbearia Norte');
     expect(html).not.toContain('Assim seu cliente agenda sozinho.');
     expect(html).not.toContain('Voltar ao início');
+  });
+
+  it('shows the whole embedded demo on the first screen, no steps to advance', () => {
+    const html = renderToStaticMarkup(<LandingBookingDemo embedded />);
+
+    expect(html).toContain('Corte + barba');
+    expect(html).toContain('R$ 70,00');
+    expect(html).toContain('Escolha o dia');
+    expect(html).toContain('Escolha o horário');
+    expect(html).toContain('09:45');
+    expect(html).toContain('Confirmar agendamento');
+    expect(html).not.toContain('Continuar');
   });
 });

@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { LandingBookingDemo } from './LandingBookingDemo';
 import {
   AgendaTable,
-  BookingPhonePreview,
   CommissionPanel,
   KpiStrip
 } from './LandingProductPreview';
@@ -15,9 +14,11 @@ import './LandingHeroVisual.css';
  * painel reservando a área do celular para nenhum dado ficar coberto.
  * O celular traz a demonstração fictícia do agendamento público (a mesma
  * de `/book`, dados fictícios declarados, nenhuma reserva gravada), com um
- * único selo de demonstração dentro do cabeçalho da própria demo e rolagem
- * interna contida. Abas acessíveis por teclado, sem avanço automático;
- * abaixo de 900px o painel some e a demonstração monta após o toque.
+ * único selo de demonstração dentro do cabeçalho da própria demo, com
+ * toda a informação na primeira tela do aparelho, sem rolagem. Todas as
+ * telas renderizam na carga, sem botão para revelar; abas acessíveis por
+ * teclado, sem avanço automático e com troca em crossfade de opacidade.
+ * Abaixo de 900px o painel some e fica só o celular com a demonstração.
  */
 
 const TABS = [
@@ -42,15 +43,8 @@ function PanelTitle({ title }: { title: string }) {
 
 export function LandingHeroVisual() {
   const [activeTab, setActiveTab] = useState<TabId>('painel');
-  const [demoReady, setDemoReady] = useState(false);
   const [demoKey, setDemoKey] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-
-  useEffect(() => {
-    if (window.matchMedia('(min-width: 901px)').matches) {
-      setDemoReady(true);
-    }
-  }, []);
 
   const selectTab = (index: number, focus = false) => {
     const next = TABS[(index + TABS.length) % TABS.length];
@@ -105,55 +99,52 @@ export function LandingHeroVisual() {
         <div className="landing-hero-panel">
           <div
             role="tabpanel"
-            id={`landing-hero-panel-${activeTab}`}
-            aria-labelledby={`landing-hero-tab-${activeTab}`}
+            id="landing-hero-panel-painel"
+            aria-labelledby="landing-hero-tab-painel"
+            aria-hidden={activeTab !== 'painel'}
+            className={activeTab === 'painel' ? 'is-active' : undefined}
           >
-            {activeTab === 'painel' && (
-              <>
-                <PanelTitle title="Hoje na barbearia" />
-                <KpiStrip />
-                <AgendaTable limit={3} hero />
-              </>
-            )}
-            {activeTab === 'agenda' && (
-              <>
-                <PanelTitle title="Agenda de hoje" />
-                <AgendaTable hero />
-              </>
-            )}
-            {activeTab === 'comissoes' && <CommissionPanel />}
+            <PanelTitle title="Hoje na barbearia" />
+            <KpiStrip />
+            <AgendaTable limit={3} hero />
+          </div>
+          <div
+            role="tabpanel"
+            id="landing-hero-panel-agenda"
+            aria-labelledby="landing-hero-tab-agenda"
+            aria-hidden={activeTab !== 'agenda'}
+            className={activeTab === 'agenda' ? 'is-active' : undefined}
+          >
+            <PanelTitle title="Agenda de hoje" />
+            <AgendaTable hero />
+          </div>
+          <div
+            role="tabpanel"
+            id="landing-hero-panel-comissoes"
+            aria-labelledby="landing-hero-tab-comissoes"
+            aria-hidden={activeTab !== 'comissoes'}
+            className={activeTab === 'comissoes' ? 'is-active' : undefined}
+          >
+            <CommissionPanel />
           </div>
         </div>
 
         <div className="landing-hero-phone-wrap">
-          {demoReady ? (
-            <div className="landing-hero-phone">
-              <div className="landing-hero-phone-bar">
-                <span className="landing-hero-phone-pill" aria-hidden="true" />
-                <button
-                  type="button"
-                  className="landing-hero-reload"
-                  onClick={() => setDemoKey((key) => key + 1)}
-                >
-                  Recarregar
-                </button>
-              </div>
-              <div className="landing-hero-phone-scroll">
-                <LandingBookingDemo key={demoKey} embedded />
-              </div>
-            </div>
-          ) : (
-            <>
-              <BookingPhonePreview />
+          <div className="landing-hero-phone">
+            <div className="landing-hero-phone-bar">
+              <span className="landing-hero-phone-pill" aria-hidden="true" />
               <button
                 type="button"
-                className="landing-button landing-hero-demo-start"
-                onClick={() => setDemoReady(true)}
+                className="landing-hero-reload"
+                onClick={() => setDemoKey((key) => key + 1)}
               >
-                Testar o agendamento
+                Recarregar
               </button>
-            </>
-          )}
+            </div>
+            <div className="landing-hero-phone-body">
+              <LandingBookingDemo key={demoKey} embedded />
+            </div>
+          </div>
         </div>
       </div>
 

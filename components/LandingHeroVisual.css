@@ -33,12 +33,12 @@
 }
 .landing-hero-tabs button:hover { color: var(--color-foreground); }
 .landing-hero-tabs button:focus-visible,
-.landing-hero-reload:focus-visible,
-.landing-hero-demo-start:focus-visible {
+.landing-hero-reload:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .landing-hero-panel {
+  display: grid;
   position: relative;
   z-index: 1;
   max-width: 560px;
@@ -49,6 +49,20 @@
   border-radius: var(--radius-surface);
   background: var(--color-surface);
   text-align: left;
+}
+.landing-hero-panel [role="tabpanel"] {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 300ms ease, visibility 0s linear 300ms;
+}
+.landing-hero-panel [role="tabpanel"].is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 300ms ease;
 }
 .landing-hero-panel .landing-dashboard-title {
   align-items: start;
@@ -131,49 +145,10 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.landing-hero-phone-scroll {
-  position: relative;
+.landing-hero-phone-body {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-}
-.landing-hero-phone-scroll::after {
-  content: '';
-  position: sticky;
-  bottom: 0;
-  display: block;
-  height: 24px;
-  margin-top: -24px;
-  background: linear-gradient(to bottom, transparent, var(--color-surface));
-  pointer-events: none;
-}
-.landing-hero-phone .landing-demo-card {
-  padding: .2rem .1rem 1.2rem;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.landing-hero-phone .landing-demo-steps {
-  gap: .4rem .6rem;
-  font-size: .76rem;
-}
-.landing-hero-phone .landing-demo-actions .landing-demo-button {
-  flex: 1;
-  min-height: 48px;
-}
-.landing-hero-phone .landing-demo-actions .landing-demo-button:last-child {
-  margin-left: 0;
-}
-.landing-hero-phone-wrap .landing-phone {
-  width: 100%;
-  height: 600px;
   overflow: hidden;
-}
-.landing-hero-demo-start {
-  width: 100%;
-  margin-top: .9rem;
 }
 .landing-hero-visual figcaption {
   margin-top: .8rem;
@@ -205,7 +180,6 @@
     width: 100%;
     height: 560px;
   }
-  .landing-hero-phone-wrap .landing-phone { height: 560px; }
   .landing-hero-visual figcaption { text-align: center; }
   .landing-hero-caption-wide { display: none; }
   .landing-hero-caption-narrow { display: inline; }
