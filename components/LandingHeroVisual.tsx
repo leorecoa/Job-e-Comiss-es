@@ -9,13 +9,15 @@ import {
 import './LandingHeroVisual.css';
 
 /**
- * Visual interativo do hero da página pública: celular com a demonstração
- * fictícia do agendamento público (a mesma de `/book`, dados fictícios
- * declarados, nenhuma reserva gravada) sobre um painel com abas do dono.
- * As prévias do painel são fiéis ao produto com dados fictícios, sem
- * acoplar os componentes internos do painel logado. Sem avanço automático
- * de abas; no celular o painel some e a demonstração só monta após o toque,
- * para a manchete continuar sendo o elemento principal da primeira tela.
+ * Visual interativo do hero da página pública, em grade real sem margem
+ * negativa larga: painel do dono com abas à esquerda e celular absoluto à
+ * direita sobrepondo no máximo 80px da borda do painel, com o conteúdo do
+ * painel reservando a área do celular para nenhum dado ficar coberto.
+ * O celular traz a demonstração fictícia do agendamento público (a mesma
+ * de `/book`, dados fictícios declarados, nenhuma reserva gravada), com um
+ * único selo de demonstração dentro do cabeçalho da própria demo e rolagem
+ * interna contida. Abas acessíveis por teclado, sem avanço automático;
+ * abaixo de 900px o painel some e a demonstração monta após o toque.
  */
 
 const TABS = [
@@ -26,34 +28,15 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id'];
 
-function OwnerPanel() {
+function PanelTitle({ title }: { title: string }) {
   return (
-    <>
-      <div className="landing-dashboard-title">
-        <div>
-          <span className="landing-kicker">BARBEARIA NORTE · DEMONSTRAÇÃO</span>
-          <h3>Hoje na barbearia</h3>
-        </div>
-        <span className="landing-number">TER · 23 DEZ</span>
+    <div className="landing-dashboard-title">
+      <div>
+        <span className="landing-kicker">BARBEARIA NORTE · DEMONSTRAÇÃO</span>
+        <h3>{title}</h3>
       </div>
-      <KpiStrip />
-      <AgendaTable limit={3} />
-    </>
-  );
-}
-
-function AgendaPanel() {
-  return (
-    <>
-      <div className="landing-dashboard-title">
-        <div>
-          <span className="landing-kicker">BARBEARIA NORTE · DEMONSTRAÇÃO</span>
-          <h3>Agenda de hoje</h3>
-        </div>
-        <span className="landing-number">TER · 23 DEZ</span>
-      </div>
-      <AgendaTable />
-    </>
+      <span className="landing-number">TER · 23 DEZ</span>
+    </div>
   );
 }
 
@@ -95,7 +78,7 @@ export function LandingHeroVisual() {
 
   return (
     <figure className="landing-hero-visual">
-      <div className="landing-hero-panel">
+      <div className="landing-hero-stage">
         <div
           className="landing-hero-tabs"
           role="tablist"
@@ -118,45 +101,60 @@ export function LandingHeroVisual() {
             </button>
           ))}
         </div>
-        <div
-          role="tabpanel"
-          id={`landing-hero-panel-${activeTab}`}
-          aria-labelledby={`landing-hero-tab-${activeTab}`}
-        >
-          {activeTab === 'painel' && <OwnerPanel />}
-          {activeTab === 'agenda' && <AgendaPanel />}
-          {activeTab === 'comissoes' && <CommissionPanel />}
-        </div>
-      </div>
 
-      <div className="landing-hero-phone-wrap">
-        <span className="landing-hero-demo-badge">DEMO · dados fictícios</span>
-        {demoReady ? (
-          <div className="landing-hero-phone">
-            <div className="landing-phone-bar" aria-hidden="true"><span /></div>
-            <LandingBookingDemo key={demoKey} embedded />
-          </div>
-        ) : (
-          <>
-            <BookingPhonePreview />
-            <button
-              type="button"
-              className="landing-button landing-hero-demo-start"
-              onClick={() => setDemoReady(true)}
-            >
-              Testar o agendamento
-            </button>
-          </>
-        )}
-        {demoReady && (
-          <button
-            type="button"
-            className="landing-hero-reload"
-            onClick={() => setDemoKey((key) => key + 1)}
+        <div className="landing-hero-panel">
+          <div
+            role="tabpanel"
+            id={`landing-hero-panel-${activeTab}`}
+            aria-labelledby={`landing-hero-tab-${activeTab}`}
           >
-            Recarregar
-          </button>
-        )}
+            {activeTab === 'painel' && (
+              <>
+                <PanelTitle title="Hoje na barbearia" />
+                <KpiStrip />
+                <AgendaTable limit={3} hero />
+              </>
+            )}
+            {activeTab === 'agenda' && (
+              <>
+                <PanelTitle title="Agenda de hoje" />
+                <AgendaTable hero />
+              </>
+            )}
+            {activeTab === 'comissoes' && <CommissionPanel />}
+          </div>
+        </div>
+
+        <div className="landing-hero-phone-wrap">
+          {demoReady ? (
+            <div className="landing-hero-phone">
+              <div className="landing-hero-phone-bar">
+                <span className="landing-hero-phone-pill" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="landing-hero-reload"
+                  onClick={() => setDemoKey((key) => key + 1)}
+                >
+                  Recarregar
+                </button>
+              </div>
+              <div className="landing-hero-phone-scroll">
+                <LandingBookingDemo key={demoKey} embedded />
+              </div>
+            </div>
+          ) : (
+            <>
+              <BookingPhonePreview />
+              <button
+                type="button"
+                className="landing-button landing-hero-demo-start"
+                onClick={() => setDemoReady(true)}
+              >
+                Testar o agendamento
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <figcaption>

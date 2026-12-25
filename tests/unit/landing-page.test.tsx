@@ -40,7 +40,8 @@ describe('public landing page', () => {
     const html = renderToStaticMarkup(<LandingPage />);
 
     expect(html).toContain('Grátis durante o piloto');
-    expect(html).toContain('DEMO · dados fictícios');
+    expect(html).not.toContain('DEMO · dados fictícios');
+    expect(html).toContain('DEMO');
     expect(html).toContain('role="tablist"');
     expect(html).toContain('Painel do dono');
     expect(html).toContain('Agenda');

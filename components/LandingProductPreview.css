@@ -277,6 +277,7 @@
   font-family: var(--font-number);
   font-size: .7rem;
 }
+.landing-status-under { display: block; width: fit-content; margin-top: .3rem; }
 .landing-commissions { margin-top: 1.6rem; }
 .landing-commissions-head {
   display: flex;
