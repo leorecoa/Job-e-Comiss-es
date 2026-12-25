@@ -306,6 +306,48 @@ describe('privacy-safe production observability', () => {
     expect(sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: 'Unexpected operational error' }));
   });
 
+  it('classifies plain provider errors with their technical code', () => {
+    initializeObservability({ dsn: 'https://public@example.invalid/1' });
+
+    // Erros do banco/API chegam como objeto simples, sem instância de Error.
+    const correlationId = reportUnexpectedError('dashboard:load-appointments', {
+      message: 'permission denied for table appointments',
+      code: '42501',
+      details: null,
+      hint: null
+    });
+
+    expect(correlationId).toBeDefined();
+    expect(sentry.scope.setTag).toHaveBeenCalledWith('provider_code', '42501');
+    expect(sentry.scope.setTag).toHaveBeenCalledWith('error_kind', 'permission-denied');
+  });
+
+  it('keeps the scoped error kind when sanitizing a generic event', () => {
+    const event = sanitizeSentryEvent({
+      type: undefined,
+      environment: 'production',
+      tags: { operation: 'dashboard:load-appointments', error_kind: 'database-timeout', provider_code: '57014' },
+      exception: {
+        values: [{ type: 'Error', value: 'Unexpected operational error' }]
+      }
+    });
+
+    expect(event.tags?.error_kind).toBe('database-timeout');
+    expect(event.tags?.provider_code).toBe('57014');
+  });
+
+  it('does not report an expired session during a dashboard load', () => {
+    initializeObservability({ dsn: 'https://public@example.invalid/1' });
+
+    expect(isExpectedOperationalError({ message: 'JWT expired', code: 'PGRST303' })).toBe(true);
+    expect(reportUnexpectedError('dashboard:load-appointments', { message: 'JWT expired', code: 'PGRST303' })).toBeUndefined();
+    // Token inválido sem expiração continua sendo defeito reportável.
+    expect(isExpectedOperationalError({ message: 'No suitable key or wrong key type', code: 'PGRST301' })).toBe(false);
+    expect(reportUnexpectedError('dashboard:load-appointments', { message: 'No suitable key or wrong key type', code: 'PGRST301' })).toBeDefined();
+    expect(sentry.scope.setTag).toHaveBeenCalledWith('provider_code', 'PGRST301');
+    expect(sentry.captureException).toHaveBeenCalledTimes(1);
+  });
+
   it('does not break the application when the reporter fails', () => {
     initializeObservability({ dsn: 'https://public@example.invalid/1' });
     sentry.withScope.mockImplementationOnce(() => {

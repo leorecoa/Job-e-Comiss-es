@@ -79,6 +79,9 @@ const sanitizeRoute = (): string => {
 // sem copiar texto livre, para o monitoramento distinguir as causas.
 const ERROR_KIND_PATTERNS: Array<[string, RegExp]> = [
   ['chunk-load', /chunk|dynamically imported module|importing a module script failed/i],
+  ['session-expired', /jwt expired|session (has )?expired|refresh token (not found|expired|invalid)/i],
+  ['permission-denied', /permission denied|row-level security|\b42501\b/i],
+  ['database-timeout', /statement timeout|canceling statement|\b57014\b/i],
   ['network-fetch', /failed to fetch|networkerror|load failed/i],
   ['resize-observer', /resizeobserver/i],
   ['null-access', /cannot read propert|cannot set propert|is not an object|undefined is not/i],
@@ -117,7 +120,10 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
       .filter(([key]) => allowedTagNames.has(key))
       .map(([key, value]) => [key, sanitizeText(String(value))])
   );
-  tags.error_kind = errorKind;
+  // Erros de objeto simples do provedor (sem instância de Error) são
+  // classificados na captura e chegam aqui com error_kind no escopo; a
+  // classificação pelo evento genérico não pode apagar essa categoria.
+  tags.error_kind = errorKind !== 'unclassified' || !tags.error_kind ? errorKind : tags.error_kind;
   const correlationId = typeof event.extra?.correlation_id === 'string'
     ? event.extra.correlation_id
     : createCorrelationId();
@@ -206,8 +212,24 @@ const isExpectedAuthError = (error: unknown): boolean => {
   return EXPECTED_AUTH_ERROR_MESSAGES.some((expected) => message.includes(expected));
 };
 
+const isSessionExpiredError = (error: unknown): boolean => {
+  const errorLike = error as ErrorLike;
+  const code = [errorLike?.code, errorLike?.providerCode]
+    .find((value): value is string => typeof value === 'string')
+    ?.trim()
+    .toLowerCase();
+  if (code === 'session_expired') return true;
+  const message = String(errorLike?.message || '');
+  return /jwt expired|session (has )?expired|refresh token (not found|expired|invalid)/i.test(message);
+};
+
 export const isExpectedOperationalError = (error: unknown): boolean => {
   if (isExpectedAuthError(error)) return true;
+  // Sessão expirada durante uma carga do painel é ciclo de vida esperado da
+  // autenticação, tratado na interface com pedido de novo acesso. Erros de
+  // validação de token sem expiração (assinatura, relógio, audiência)
+  // continuam sendo reportados.
+  if (isSessionExpiredError(error)) return true;
 
   const code = getPublicCode(error);
   if (code?.startsWith('PUBLIC_APPOINTMENT_') || code === 'APPOINTMENT_ACTIVE_SLOT_CONFLICT') return true;
@@ -245,7 +267,11 @@ export const reportUnexpectedError = (operation: string, error: unknown): string
   const correlationId = createCorrelationId();
   const errorLike = error as ErrorLike;
   const publicCode = getPublicCode(error);
-  const providerCode = sanitizeTechnicalCode(errorLike?.providerCode);
+  // Erros do banco/API chegam como objeto simples com o código técnico em
+  // `code` (ex.: PGRST303, 42501, 57014), sem providerCode. Sem esse
+  // fallback o alerta chega sem código e sem categoria acionável.
+  const providerCode = sanitizeTechnicalCode(errorLike?.providerCode)
+    ?? sanitizeTechnicalCode(errorLike?.code);
   const statusValue = typeof errorLike?.httpStatus === 'number' ? errorLike.httpStatus : errorLike?.status;
   const status = typeof statusValue === 'number' ? String(statusValue) : undefined;
 
@@ -255,6 +281,10 @@ export const reportUnexpectedError = (operation: string, error: unknown): string
       scope.setTag('route', sanitizeRoute());
       if (publicCode) scope.setTag('public_code', publicCode);
       if (providerCode) scope.setTag('provider_code', providerCode);
+      scope.setTag('error_kind', classifyErrorKind(
+        error instanceof Error ? error.name : undefined,
+        [errorLike?.message, providerCode].filter((value): value is string => typeof value === 'string').join(' ')
+      ));
       if (status) scope.setTag('http_status', status);
       scope.setExtra('correlation_id', correlationId);
       // Captura o erro original para preservar tipo e pilha reais; a

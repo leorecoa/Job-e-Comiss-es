@@ -66,3 +66,15 @@ Para investigar um erro:
 5. Compare o contexto do log com o fluxo testado.
 
 Se o erro envolver banco, RLS ou RPC, valide o comportamento no Supabase sem liberar dados sensiveis no frontend.
+
+## Classificação no monitoramento
+
+Erros do provedor de dados chegam como objeto simples com código técnico
+(ex.: `PGRST303`, `42501`, `57014`), sem instância de `Error`. O relatório
+ao monitoramento inclui apenas operação, rota sanitizada, código técnico e
+categoria derivada (`error_kind`: sessão expirada, permissão negada, tempo
+limite do banco, rede, entre outras), nunca a mensagem original.
+
+Sessão expirada é ciclo de vida esperado da autenticação: a interface pede
+novo acesso e o evento não gera alerta. Token inválido sem expiração,
+permissão negada, tempo limite e falhas de servidor continuam reportados.

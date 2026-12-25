@@ -221,7 +221,7 @@ export const useAppointments = ({
           isPublicBookingRoute
             ? 'Não foi possível carregar a disponibilidade da barbearia. Tente novamente.'
             : 'Não foi possível carregar os agendamentos. Tente novamente.',
-          { networkMessage: 'Não foi possível conectar ao Supabase para carregar os agendamentos.' }
+          { authExpiredMessage: isPublicBookingRoute ? undefined : 'Sua sessão pode ter expirado. Entre novamente.', networkMessage: 'Não foi possível conectar ao Supabase para carregar os agendamentos.' }
         ));
       } finally {
         if (active) setAppointmentsLoading(false);
