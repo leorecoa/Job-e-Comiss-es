@@ -335,7 +335,7 @@
   min-width: 0;
 }
 .is-embedded .landing-demo-option strong { font-size: .9rem; white-space: nowrap; }
-.is-embedded .landing-demo-option small { font-size: .78rem; }
+.is-embedded .landing-demo-option small { font-size: .78rem; white-space: nowrap; }
 .is-embedded .landing-demo-days,
 .is-embedded .landing-demo-slots { gap: .4rem; margin-top: 0; }
 .is-embedded .landing-demo-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }

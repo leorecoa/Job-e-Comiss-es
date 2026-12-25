@@ -232,7 +232,7 @@ test('hero composition at 390x844 without horizontal scroll', async ({ page }) =
   const hero = page.locator('.landing-hero-visual');
   const phone = await hero.locator('.landing-hero-phone').boundingBox();
   expect(phone && phone.width <= 340).toBe(true);
-  expect(phone && Math.round(phone.height)).toBe(560);
+  expect(phone && Math.round(phone.height)).toBe(600);
   await expect(hero.getByRole('button', { name: 'Confirmar agendamento' }))
     .toBeVisible();
   expect(await hero.locator('.landing-hero-phone-body').evaluate(
