@@ -18,6 +18,10 @@ import {
   type MonthClosing
 } from '../services/automationRepository';
 import { Badge, Button, InlineNotice, Surface } from './ui';
+import {
+  isSubscriptionWritePausedError,
+  SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+} from '../utils/subscription';
 import { OwnerCommissionPayments } from './OwnerCommissionPayments';
 import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
 import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
@@ -118,8 +122,10 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         setConfirmingClose(false);
         setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(snapshot.totals.balance)}.`);
       })
-      .catch(() => {
-        setErrorNotice('Não foi possível fechar o mês agora. Confira a conexão e tente de novo.');
+      .catch((error: unknown) => {
+        setErrorNotice(isSubscriptionWritePausedError(error)
+          ? SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+          : 'Não foi possível fechar o mês agora. Confira a conexão e tente de novo.');
       })
       .finally(() => setSaving(false));
   };
@@ -138,8 +144,10 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         )));
         setNotice(`Mês de ${periodLabel} reaberto. A reabertura fica registrada.`);
       })
-      .catch(() => {
-        setErrorNotice('Não foi possível reabrir o mês agora. Confira a conexão e tente de novo.');
+      .catch((error: unknown) => {
+        setErrorNotice(isSubscriptionWritePausedError(error)
+          ? SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+          : 'Não foi possível reabrir o mês agora. Confira a conexão e tente de novo.');
       })
       .finally(() => setSaving(false));
   };

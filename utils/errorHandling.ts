@@ -76,6 +76,11 @@ export const getOperationalErrorMessage = (
     .join(' ');
   const normalized = `${message} ${code}`.toLowerCase();
 
+  // Trava de escrita do banco (058): mensagem específica em qualquer tela.
+  if (normalized.includes('billing_write_paused')) {
+    return SUBSCRIPTION_WRITE_PAUSED_MESSAGE;
+  }
+
   if (
     options.authExpiredMessage
     && (
@@ -104,3 +109,4 @@ export const getOperationalErrorMessage = (
   return fallbackMessage;
 };
 import { reportUnexpectedError } from './observability';
+import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from './subscription';

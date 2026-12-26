@@ -1,6 +1,7 @@
 import { assertOperationalSupabase, supabase } from '../lib/supabase';
 import { Appointment, Client, ClientType, ServiceType } from '../types';
 import { OperationalError, sanitizeTechnicalCode } from '../utils/operationalError';
+import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 
 export type FinancialRecordRow = {
   id: string;
@@ -25,7 +26,8 @@ const FINANCIAL_COMPLETION_ERRORS: Record<string, string> = {
   FINANCIAL_COMPLETION_UNAUTHENTICATED: 'Sua sessão expirou. Entre novamente antes de concluir o agendamento.',
   FINANCIAL_COMPLETION_FORBIDDEN: 'Você não tem permissão para concluir este agendamento.',
   FINANCIAL_COMPLETION_APPOINTMENT_NOT_FOUND: 'Agendamento não encontrado ou indisponível para este usuário.',
-  FINANCIAL_COMPLETION_INVALID_STATUS: 'Agendamentos cancelados ou marcados como falta não podem ser concluídos.'
+  FINANCIAL_COMPLETION_INVALID_STATUS: 'Agendamentos cancelados ou marcados como falta não podem ser concluídos.',
+  BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 
 export const mapFinancialRecordToClient = (

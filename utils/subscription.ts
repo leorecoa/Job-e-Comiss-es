@@ -9,7 +9,8 @@
  * Planos aprovados: Essencial R$ 49,90/mês (1–2 barbeiros), Equipe
  * R$ 79,90/mês (3–5 barbeiros), teste grátis de 14 dias sem cartão,
  * tolerância de 3 dias após o vencimento e bloqueio suave depois disso
- * (agenda visível, sem novos agendamentos até pagar).
+ * (leitura liberada; novos agendamentos e escrita operacional pausados
+ * no banco até regularizar, migração 058).
  */
 
 export const TRIAL_DAYS = 14;
@@ -144,13 +145,40 @@ export const canCreateNewAppointments = (effective: EffectiveSubscriptionStatus)
 
 /** Mensagem humana única do bloqueio suave (dono e barbeiro). */
 export const SUBSCRIPTION_BLOCKED_MESSAGE =
-  'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
-  + 'A agenda continua visível; assine um plano ou regularize o pagamento para voltar a agendar.';
+  'Novos agendamentos e registros estão pausados porque a assinatura da barbearia não está em dia. '
+  + 'A agenda continua visível para consulta; assine um plano ou regularize o pagamento para voltar a registrar.';
 
 /** Mesma pausa, sem condução a pagamento, para o aplicativo Android. */
 export const SUBSCRIPTION_BLOCKED_MESSAGE_APP =
-  'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
+  'Novos agendamentos e registros estão pausados porque a assinatura da barbearia não está em dia. '
   + 'A agenda continua visível para consulta.';
+
+/** Código estável do banco quando a escrita operacional está pausada (058). */
+export const SUBSCRIPTION_WRITE_PAUSED_CODE = 'BILLING_WRITE_PAUSED';
+
+/** Mensagem específica da escrita pausada, para qualquer superfície. */
+export const SUBSCRIPTION_WRITE_PAUSED_MESSAGE =
+  'Assinatura pausada: esta alteração não foi salva porque a assinatura da barbearia não está em dia. '
+  + 'Os dados continuam visíveis para consulta; assine um plano ou regularize o pagamento para voltar a registrar.';
+
+/** true quando o erro veio da trava de escrita do banco (058). */
+export const isSubscriptionWritePausedError = (error: unknown): boolean => {
+  const message = error instanceof Error
+    ? error.message
+    : typeof (error as { message?: unknown })?.message === 'string'
+      ? (error as { message: string }).message
+      : '';
+  return message.includes(SUBSCRIPTION_WRITE_PAUSED_CODE)
+    || message === SUBSCRIPTION_WRITE_PAUSED_MESSAGE;
+};
+
+/**
+ * Escrita operacional (editar/concluir agendamento, financeiro, vales,
+ * pagamentos de comissão, fechamento e cadastros) segue a mesma regra
+ * do agendamento novo: teste válido, ativo e tolerância escrevem;
+ * fundadora é ativa sem período e nunca pausa.
+ */
+export const canWriteOperationalData = canCreateNewAppointments;
 
 /** true quando o estado efetivo impede novos agendamentos (bloqueio suave). */
 export const isSubscriptionBlocking = (effective: EffectiveSubscriptionStatus): boolean =>
@@ -245,8 +273,8 @@ export const getSubscriptionNotice = (
         tone: 'error',
         title: 'Assinatura cancelada',
         message: hidePurchaseFlow
-          ? 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias.'
-          : 'Novos agendamentos estão pausados e os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.',
+          ? 'Novos agendamentos e registros estão pausados e os dados da barbearia ficam guardados por 30 dias.'
+          : 'Novos agendamentos e registros estão pausados e os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a registrar.',
         actionLabel: hidePurchaseFlow ? '' : 'Assinar um plano',
         until: null,
         daysRemaining: null
@@ -270,8 +298,8 @@ export const getSubscriptionNotice = (
         title: 'Assinatura não encontrada',
         message: hidePurchaseFlow
           ? SUBSCRIPTION_BLOCKED_MESSAGE_APP
-          : 'Novos agendamentos estão pausados porque a barbearia está sem '
-            + 'assinatura registrada. Assine um plano para voltar a agendar.',
+          : 'Novos agendamentos e registros estão pausados porque a barbearia está sem '
+            + 'assinatura registrada. Assine um plano para voltar a registrar.',
         actionLabel: hidePurchaseFlow ? '' : 'Ver planos',
         until: null,
         daysRemaining: null
