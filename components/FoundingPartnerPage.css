@@ -25,7 +25,7 @@
 .partner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-block: 1.75rem 1rem; }
 .partner-button { display: inline-flex; align-items: center; justify-content: center; gap: 1.5rem; min-height: 48px; padding: .8rem 1.25rem; border: 1px solid var(--color-primary); border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-primary-foreground); font-weight: 600; }
 .partner-button:hover { background: var(--color-primary-hover); }
-.partner-button:disabled { background: var(--color-surface-muted); border-color: var(--color-border); color: var(--color-muted); cursor: not-allowed; }
+.partner-button:disabled { background: var(--color-disabled); border-color: var(--color-border); color: var(--color-muted); cursor: not-allowed; }
 .partner-text-link { display: inline-flex; align-items: center; gap: .75rem; min-height: 44px; font-weight: 500; }
 .partner-note { font-size: .875rem; color: var(--color-muted); }
 .partner-preview { margin: 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-surface); }
@@ -37,13 +37,13 @@
 .partner-appointment strong, .partner-appointment div > span { display: block; }
 .partner-appointment div > span { font-size: .82rem; color: var(--color-muted); }
 .partner-status { font-family: var(--font-number); font-size: .7rem; padding: .2rem .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-control); margin-left: auto; }
-.partner-completion { display: flex; align-items: start; gap: .8rem; margin-top: .75rem; padding: 1rem; background: var(--color-surface-muted); border-left: 3px solid var(--color-success); }
+.partner-completion { display: flex; align-items: start; gap: .8rem; margin-top: .75rem; padding: 1rem; background: color-mix(in srgb, var(--color-success) 8%, var(--color-surface)); border-left: 3px solid var(--color-success); }
 .partner-completion > span { color: var(--color-success); }
 .partner-completion p { font-size: .85rem; color: var(--color-muted); }
 .partner-preview figcaption { padding: 0 1.6rem 1.3rem; font-size: .75rem; color: var(--color-muted); }
 .partner-section { padding-block: 4.5rem; }
 .partner-section > h2 { margin: .8rem 0 2.5rem; }
-.partner-problem { border-block: 1px solid var(--color-border); padding-block: 3.5rem; background: var(--color-surface-muted); }
+.partner-problem { border-block: 1px solid var(--color-border); padding-block: 3.5rem; background: var(--color-background); }
 .partner-split { display: grid; grid-template-columns: 1fr 1.2fr; gap: 5rem; }
 .partner-split h2 { margin: .8rem 0 1.5rem; }
 .partner-problems { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; }
@@ -58,7 +58,7 @@
 .partner-booking ol { list-style: none; margin: 0; padding: 0; }
 .partner-booking li { display: flex; align-items: center; gap: 1rem; padding: .6rem 0; }
 .partner-booking li span { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: var(--radius-control); color: var(--color-accent); font-family: var(--font-number); background: var(--color-surface); }
-.partner-partnership { background: var(--color-surface-muted); padding-block: 4rem; border-block: 1px solid var(--color-border); }
+.partner-partnership { background: var(--color-background); padding-block: 4rem; border-block: 1px solid var(--color-border); }
 .partner-partnership p + p { margin-top: 1rem; color: var(--color-muted); }
 .partner-partnership ul { list-style: none; margin: 1.5rem 0 0; padding: 0; }
 .partner-partnership li { padding-block: .6rem; border-bottom: 1px solid var(--color-border); }

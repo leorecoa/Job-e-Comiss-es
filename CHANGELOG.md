@@ -34,6 +34,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Coerência visual: avisos, estados, selos, cards de prontidão, "Como funciona", cabeçalhos de tabela e seções da página de parceiro deixam o fundo bege apagado e passam à superfície clara da identidade editorial, com tinta leve por tom em sucesso/erro e sage no selecionado; item ativo do menu da Gestão ganha marca sage, tabela perde a barra final em tinta cheia e a trilha da barra de rolagem acompanha o papel quente. Apresentação apenas, sem regra ou fluxo alterado.
 - Monitoramento de erros em produção passa a classificar erros de objeto simples do provedor de dados com código técnico e categoria (permissão, tempo limite do banco, rede, sessão expirada), sem enviar mensagem original nem dado pessoal. Sessão expirada durante a carga do painel é tratada como ciclo de vida esperado da autenticação, com mensagem de novo acesso na interface, e deixa de gerar alerta; token inválido sem expiração e falhas de servidor continuam reportados.
 
 ### Added

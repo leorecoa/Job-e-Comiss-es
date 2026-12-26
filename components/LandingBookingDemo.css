@@ -156,7 +156,7 @@
   padding: .8rem 1rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: var(--color-background);
+  background: var(--color-surface);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -190,7 +190,7 @@
   padding: .55rem .3rem;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
-  background: var(--color-background);
+  background: var(--color-surface);
   color: inherit;
   font-family: var(--font-number);
   font-size: .82rem;
