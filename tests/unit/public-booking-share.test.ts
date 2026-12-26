@@ -78,8 +78,8 @@ describe('prévia de compartilhamento por barbearia', () => {
       'https://www.jobecomissoes.com.br'
     );
     expect(html).toContain("<title>Barbearia $&amp; $' $$ $1 | Agendamento online</title>");
-    expect(html).toContain('property="og:site_name" content="Barbearia $&amp; $' $$ $1"');
-    expect(html).toContain('property="og:description" content="Corte $&amp; e barba $' por $$"');
+    expect(html).toContain("property=\"og:site_name\" content=\"Barbearia $&amp; $' $$ $1\"");
+    expect(html).toContain("property=\"og:description\" content=\"Corte $&amp; e barba $' por $$\"");
     expect(html).not.toContain('Descrição da plataforma | Agendamento');
   });
 
