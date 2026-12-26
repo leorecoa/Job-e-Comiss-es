@@ -906,7 +906,7 @@ test.describe('owner team invitations', () => {
     expect(await page.locator('#management-team').innerHTML()).not.toContain(tokenA);
     mocks.failRevoke(true);
     await page.getByRole('button', { name: 'Revogar', exact: true }).click();
-    await expect(page.getByText('Não foi possível concluir está ação com o convite.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Não foi possível concluir esta ação com o convite.', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Link do convite', { exact: true })).toBeVisible();
     mocks.failRevoke(false);
     await page.getByRole('button', { name: 'Revogar', exact: true }).click();
@@ -1022,7 +1022,7 @@ test.describe('owner team invitations', () => {
     await signInAsOwner(page, '/#management-team');
     await open(page);
     await page.getByRole('button', { name: 'Gerar convite', exact: true }).click();
-    await expect(page.getByText('Não foi possível concluir está ação com o convite.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Não foi possível concluir esta ação com o convite.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Gerar convite', exact: true })).toBeEnabled();
     await expect(page.getByLabel('Link do convite', { exact: true })).toHaveCount(0);
     expect(await page.locator('#management-team').innerHTML()).not.toContain(tokenA);

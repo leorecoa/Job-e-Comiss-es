@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', () => ({
   supabase: { rpc: mocks.rpc, from: mocks.from }
 }));
 vi.mock('../../utils/observability', () => ({ reportUnexpectedError: mocks.report }));
-import { acceptTeamInvitation, getTeamInvitationErrorMessage, issueTeamInvitation, revokeTeamInvitation } from '../../services/teamInvitationRepository';
+import { acceptTeamInvitation, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const row = { invitation_id: id, token: 'a'.repeat(64), expires_at: '2030-10-01T10:00:00+00:00' };
@@ -28,7 +28,7 @@ describe('team invitation repository', () => {
     [{ ...row, expires_at: '2030-10-01' }]
   ])('rejects invalid or ambiguous result %#', async (data) => {
     mocks.rpc.mockResolvedValue({ data, error: null });
-    await expect(issueTeamInvitation(id, 'barber@example.test')).rejects.toThrow('Não foi possível concluir está ação com o convite.');
+    await expect(issueTeamInvitation(id, 'barber@example.test')).rejects.toThrow('Não foi possível concluir esta ação com o convite.');
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
   });
   it('revokes using only invitation id, accepts void', async () => {
@@ -40,7 +40,10 @@ describe('team invitation repository', () => {
     ['AUTH_REQUIRED', 'Entre novamente para continuar.'],
     ['TEAM_INVITATION_FORBIDDEN', 'Você não pode gerenciar convites nesta sessão.'],
     ['TEAM_INVITATION_INPUT_INVALID', 'Confira o profissional e o e-mail informado.'],
-    ['TEAM_INVITATION_UNAVAILABLE', 'Não foi possível concluir está ação com o convite.']
+    ['TEAM_INVITATION_UNAVAILABLE', 'Não foi possível concluir esta ação com o convite.'],
+    ['TEAM_INVITATION_RECIPIENT_INCOMPATIBLE', 'Este e-mail já pertence a uma conta de dono ou a um barbeiro vinculado a uma barbearia. Confira o e-mail do profissional.'],
+    ['TEAM_INVITATION_RATE_LIMITED', 'Muitos convites gerados em pouco tempo. Aguarde alguns minutos e tente novamente.'],
+    ['BILLING_WRITE_PAUSED', 'A assinatura está pausada. Regularize o plano em Gestão para convidar ou vincular profissionais.']
   ])('maps P0001 domain message %s without raw details', async (code, message) => {
     mocks.rpc.mockResolvedValue({ error: { code: 'P0001', message: code, details: row.token, hint: 'private SQL' } });
     for (const operation of [() => issueTeamInvitation(id, 'barber@example.test'), () => revokeTeamInvitation(id)]) {
@@ -59,7 +62,7 @@ describe('team invitation repository', () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.rpc.mockRejectedValue(new Error(`network payload ${row.token}`));
     const error = await issueTeamInvitation(id, 'barber@example.test').catch((error) => error);
-    expect(error.message).toBe('Não foi possível concluir está ação com o convite.');
+    expect(error.message).toBe('Não foi possível concluir esta ação com o convite.');
     expect(JSON.stringify(error)).not.toContain(row.token);
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     expect(mocks.from).not.toHaveBeenCalled();
@@ -114,10 +117,46 @@ describe('team invitation repository', () => {
   });
   it('sanitizes acceptance network failure and fails closed locally', async () => {
     mocks.rpc.mockRejectedValue(new Error(row.token));
-    await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Não foi possível concluir está ação com o convite.');
+    await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Não foi possível concluir esta ação com o convite.');
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
     mocks.local = true;
     await expect(acceptTeamInvitation(row.token)).rejects.toThrow('Convites disponíveis apenas no ambiente online.');
     expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists pending invitations with only validated fields', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      invitation_id: id, barber_id: id, barber_name: 'Gabriel',
+      recipient_email: 'barber@example.test', created_at: '2030-09-29T10:00:00+00:00',
+      expires_at: row.expires_at, expired: false, token_hash: 'must not escape'
+    }], error: null });
+    expect(await listPendingTeamInvitations()).toEqual([{
+      invitationId: id, barberId: id, barberName: 'Gabriel',
+      recipientEmail: 'barber@example.test', createdAt: '2030-09-29T10:00:00+00:00',
+      expiresAt: row.expires_at, expired: false
+    }]);
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('list_team_invitations');
+  });
+  it('rejects malformed pending invitation rows', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{ invitation_id: 'bad' }], error: null });
+    await expect(listPendingTeamInvitations()).rejects.toThrow('Não foi possível concluir esta ação com o convite.');
+  });
+  it('lists linked barbers and unlinks by barber id only', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: [{ barber_id: id }], error: null });
+    expect(await listLinkedBarberIds()).toEqual([id]);
+    expect(mocks.rpc).toHaveBeenCalledWith('list_linked_barber_profiles');
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(unlinkBarberProfile(id)).resolves.toBeUndefined();
+    expect(mocks.rpc).toHaveBeenLastCalledWith('unlink_barber_profile', { p_barber_id: id });
+    await expect(unlinkBarberProfile('bad')).rejects.toThrow('Confira');
+  });
+  it.each([
+    ['TEAM_INVITATION_EMAIL_MISMATCH', 'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar.'],
+    ['BILLING_WRITE_PAUSED', 'A assinatura está pausada. Regularize o plano em Gestão para convidar ou vincular profissionais.']
+  ])('maps acceptance %s specifically', async (code, message) => {
+    mocks.rpc.mockResolvedValue({ error: { message: code, details: row.token } });
+    const error = await acceptTeamInvitation(row.token).catch((failure) => failure);
+    expect(error).toMatchObject({ message, publicCode: code });
+    expect(JSON.stringify(error)).not.toContain(row.token);
   });
 });

@@ -12,19 +12,20 @@ import {
 } from './_email.js';
 
 /**
- * Envio formal do convite de equipe por e-mail (fase 5):
+ * Envio formal do convite de equipe por e-mail:
  * POST /api/invitations/send-email com { token }.
  *
  * Serve para o primeiro envio e para o reenvio do mesmo convite ainda
- * válido (reemitir continua gerando token novo pela tela do dono ou
- * pelo suporte). O corpo só traz o token: destinatário, profissional e
- * barbearia vêm da RPC invitation_email_context (migração 049,
- * service_role), que exige o proprietário ativo da mesma barbearia —
- * convite de outro tenant, expirado, revogado ou aceito é 404, sem
- * vazar nada. Sem a migração 049 ou sem RESEND_API_KEY /
- * INVITATION_EMAIL_FROM (plano gratuito), responde 503
- * INVITATION_EMAIL_UNAVAILABLE e o link manual atual continua valendo.
- * Sem sessão: 401. Token e e-mail nunca são registrados em log.
+ * válido. O corpo só traz o token: destinatário, profissional e
+ * barbearia vêm da RPC claim_invitation_email_send (migração 062,
+ * service_role), que exige o proprietário ativo da mesma barbearia,
+ * aplica o limite de envio por convite e por barbearia e registra o
+ * envio antes da chamada ao provedor. Convite de outro tenant,
+ * expirado, revogado ou aceito é 404, sem vazar nada; limite atingido
+ * é 429. Sem a migração 062 ou sem RESEND_API_KEY /
+ * INVITATION_EMAIL_FROM, responde 503 INVITATION_EMAIL_UNAVAILABLE e o
+ * link manual continua valendo. Sem sessão: 401. Token e e-mail nunca
+ * são registrados em log.
  */
 
 const MAX_BODY_BYTES = 2_048;
@@ -54,12 +55,17 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'INVITATION_EMAIL_UNAVAILABLE' }, 503);
   }
 
-  const result = await callServerRpc<unknown>('invitation_email_context', {
+  const result = await callServerRpc<unknown>('claim_invitation_email_send', {
     p_actor_id: user.id,
     p_token: input.token
   });
   if (result.errorCode) {
     return jsonResponse({ code: 'INVITATION_EMAIL_UNAVAILABLE' }, 503);
+  }
+
+  const status = (result.data as { status?: unknown } | null)?.status;
+  if (status === 'rate_limited') {
+    return jsonResponse({ code: 'INVITATION_EMAIL_RATE_LIMITED' }, 429);
   }
 
   const context = parseInvitationEmailContext(result.data);

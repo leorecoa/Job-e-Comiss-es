@@ -13,14 +13,26 @@ Issue, copy/share, reissue and revoke remain available. Tokens stay in memory;
 never log or persist invitation URLs/tokens. The database stores only token hashes.
 Direct authenticated profile mutations remain forbidden.
 
-Phase 5 adds formal email delivery (send/resend) without changing the
-acceptance flow: `POST /api/invitations/send-email` receives only the
-token, reads the recipient from the database through the service-role
-RPC `invitation_email_context` (migration 049, owner of the same
-barbershop only) and sends via Resend's free tier when
-`RESEND_API_KEY`/`INVITATION_EMAIL_FROM` are configured on the server.
-Without the migration or the provider it returns 503 and the manual
-link keeps working. See [onboarding.md](onboarding.md).
+Formal email delivery (send/resend) does not change the acceptance
+flow: `POST /api/invitations/send-email` receives only the token and
+reserves the send through the service-role RPC
+`claim_invitation_email_send` (migration 062, owner of the same
+barbershop only), which reads the recipient from the database and
+enforces the send limit per invitation and per barbershop before the
+Resend call when `RESEND_API_KEY`/`INVITATION_EMAIL_FROM` are
+configured on the server. Without the migration or the provider it
+returns 503 and the manual link keeps working; a reached limit
+returns 429. See [onboarding.md](onboarding.md).
+
+Migration 062 completes team invitation management: the owner lists
+pending and expired invitations (revoke/reissue from the list), unlinks
+a barber with an audit record without deleting appointments or
+financial history, issuance is rate limited per barbershop and warns
+when the email already belongs to an owner account or a linked barber,
+acceptance reports a specific email-mismatch error only to a valid
+pending token holder, and issuing or accepting is refused while the
+subscription write entitlement is paused (revoking, unlinking and
+listing remain available).
 
 ## Retirement rollout
 

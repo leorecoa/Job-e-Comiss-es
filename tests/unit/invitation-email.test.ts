@@ -66,6 +66,9 @@ describe('e-mail do convite de equipe (fase 5)', () => {
     const url = `https://exemplo.test/convite#token=${TOKEN}`;
     const message = buildInvitationEmail(context, url);
     expect(message.subject).toContain('GAP & Studio');
+    expect(message.text).toContain('Job & Comissões');
+    expect(message.html).toContain('Job &amp; Comissões');
+    expect(message.text).not.toContain('Job e Comissões');
     expect(message.text).toContain(url);
     expect(message.text).toContain('Aceite o convite');
     expect(message.html).not.toContain('<script>');
