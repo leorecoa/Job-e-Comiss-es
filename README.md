@@ -28,10 +28,10 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 
 | Plano | Para quem | Preço |
 | --- | --- | --- |
-| **Essencial** | Barbearias com 1–2 barbeiros | R$ 49,90/mês depois do piloto |
-| **Equipe** | Barbearias com 3–5 barbeiros | R$ 79,90/mês depois do piloto |
+| **Essencial** | Barbearias com 1–2 barbeiros | R$ 49,90/mês |
+| **Equipe** | Barbearias com 3–5 barbeiros | R$ 79,90/mês |
 
-**Grátis durante o piloto de lançamento**, com vagas limitadas para barbearias parceiras, sem cartão e sem cobrança durante o piloto. Preço de lançamento, sujeito a mudança; nenhum pagamento é solicitado no cadastro. Equipes com 6+ barbeiros falam com a gente pelo e-mail suporte@jobecomissoes.com.br.
+**14 dias grátis no plano Essencial** ao criar a barbearia, sem cartão e sem pagamento no cadastro. Ao fim do teste há 3 dias de tolerância; depois, novos agendamentos pausam até assinar, com a agenda e o histórico sempre visíveis. As barbearias parceiras fundadoras do piloto seguem sem cobrança por decisão comercial explícita. Equipes com 6+ barbeiros falam com a gente pelo e-mail suporte@jobecomissoes.com.br.
 
 ## Como começar
 
@@ -81,3 +81,4 @@ Software proprietário — todos os direitos reservados. Este repositório não 
 Desenvolvido por **Leandro Jessé** — barbeiro e desenvolvedor, Recife/PE.
 
 GitHub: https://github.com/leorecoa
+

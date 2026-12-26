@@ -270,6 +270,90 @@ describe('billing subscription endpoint', () => {
     expect(await duplicate.json()).toEqual({ code: 'BILLING_SUBSCRIPTION_EXISTS' });
   });
 
+  it('converte o teste nascido no cadastro sem renovar a janela', async () => {
+    const trialEndsAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    const trialStartedAt = new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription,
+        payment_method: null,
+        asaas_customer_id: null,
+        asaas_subscription_id: null,
+        trial_started_at: trialStartedAt,
+        trial_ends_at: trialEndsAt
+      })),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body).toMatchObject({ status: 'trialing', trialEndsAt });
+    expect(body.nextDueDate).toBe(trialEndsAt.slice(0, 10));
+    const upsertCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).includes('billing_upsert_subscription'));
+    expect(JSON.parse(String(upsertCall?.[1]?.body))).toMatchObject({
+      p_status: 'trialing',
+      p_trial_started_at: trialStartedAt,
+      p_trial_ends_at: trialEndsAt
+    });
+  });
+
+  it('teste vencido assina com cobrança imediata, sem segundo teste', async () => {
+    const trialEndsAt = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription,
+        payment_method: null,
+        asaas_customer_id: null,
+        asaas_subscription_id: null,
+        trial_started_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+        trial_ends_at: trialEndsAt
+      })),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body).toMatchObject({ status: 'pending', trialEndsAt: null });
+    expect(body.nextDueDate).toBe(new Date().toISOString().slice(0, 10));
+  });
+
+  it('parceira fundadora não assina, não troca de plano e não cancela', async () => {
+    const founder = {
+      ...existingSubscription,
+      status: 'active',
+      plan_code: 'founding_partner',
+      payment_method: null,
+      asaas_customer_id: null,
+      asaas_subscription_id: null,
+      trial_started_at: null,
+      trial_ends_at: null
+    };
+    for (const body of [
+      { action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix', cpfCnpj: '52998224725' },
+      { action: 'change_plan', planCode: 'equipe' },
+      { action: 'cancel' }
+    ]) {
+      vi.mocked(fetch).mockClear();
+      routeFetch({ ...supabaseRoutes(ownerContext(founder)) });
+      const response = await subscriptionHandler(subscribeRequest(body));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ code: 'BILLING_FOUNDING_PARTNER' });
+      expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+        .toBe(false);
+    }
+  });
+
   it('troca de plano atualiza valor no Asaas e mantém o teste', async () => {
     routeFetch({
       ...supabaseRoutes(ownerContext(existingSubscription), {
@@ -550,3 +634,4 @@ describe('billing webhook endpoint', () => {
       .toBe(400);
   });
 });
+
