@@ -221,15 +221,18 @@ textarea {
   }
 }
 
-/* Booking público: faixa horizontal de 14 dias com rolagem evidente
-   (barra fina na cor da linha) e respiro no fim para o último cartão
-   aparecer inteiro; barra de progresso respeitando movimento reduzido. */
+/* Booking público: faixa horizontal de 14 dias sem barra de rolagem
+   visível; o esmaecimento discreto na borda direita indica a
+   continuação e o respiro no fim faz o último cartão aparecer
+   inteiro ao rolar até o fim. Barra de progresso respeitando
+   movimento reduzido. */
 .ui-booking-date-strip {
   max-width: 100%;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
 }
 
 /* Listas de opções do agendamento público no celular: serviços,
@@ -262,16 +265,7 @@ textarea {
 }
 
 .ui-booking-date-strip::-webkit-scrollbar {
-  height: 4px;
-}
-
-.ui-booking-date-strip::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--line-strong);
-}
-
-.ui-booking-date-strip::-webkit-scrollbar-track {
-  background: transparent;
+  display: none;
 }
 
 .ui-booking-progress-bar {
