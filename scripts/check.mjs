@@ -29,9 +29,10 @@ const failureLines = (output) => {
   const lines = output.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const named = lines.filter((line) =>
     /^(FAIL|✕|×|Error:|AssertionError)/.test(line)
+    || /\.(test\.)?(ts|tsx|mjs):\d+/.test(line)
     || line.includes("failed")
     || line.includes("expected"));
-  return (named.length ? named : lines.slice(-5)).slice(0, 8);
+  return (named.length ? named : lines.slice(-5)).slice(0, 12);
 };
 
 const escapeAnnotation = (text) =>
