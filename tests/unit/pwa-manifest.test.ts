@@ -22,10 +22,10 @@ describe('manifesto do aplicativo instalável', () => {
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
     expect(manifest.lang).toBe('pt-BR');
-    expect(manifest.theme_color).toBe('#f3f1eb');
-    expect(manifest.background_color).toBe('#f3f1eb');
+    expect(manifest.theme_color).toBe('#f7f7f5');
+    expect(manifest.background_color).toBe('#f7f7f5');
     const indexHtml = readText('index.html');
-    expect(indexHtml).toContain('<meta name="theme-color" content="#f3f1eb" />');
+    expect(indexHtml).toContain('<meta name="theme-color" content="#f7f7f5" />');
     expect(indexHtml).toContain('<link rel="manifest" href="/site.webmanifest" />');
     expect(indexHtml).toContain('/icons/apple-touch-icon.png');
   });

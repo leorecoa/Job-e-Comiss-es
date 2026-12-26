@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-label="Agendamento público do Job e Comissões com dados de demonstração">
-  <rect width="1200" height="675" fill="#f3f1eb"/>
+  <rect width="1200" height="675" fill="#f7f7f5"/>
   <text x="600" y="70" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" letter-spacing="3" fill="#1f4a38">AGENDAMENTO PÚBLICO · DEMONSTRAÇÃO</text>
   <text x="600" y="118" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="600" font-size="38" fill="#14150f">Barbearia de demonstração</text>
   <rect x="540" y="136" width="120" height="4" fill="#1f4a38"/>
@@ -12,12 +12,12 @@
     <circle cx="510" cy="196" r="20" fill="#1f4a38"/>
     <text x="510" y="202" font-weight="bold" fill="#f3f1eb">2</text>
     <text x="510" y="242" fill="#14150f">Profissional</text>
-    <line x1="536" y1="196" x2="664" y2="196" stroke="#d7d3c7" stroke-width="2"/>
-    <circle cx="690" cy="196" r="20" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <line x1="536" y1="196" x2="664" y2="196" stroke="#dcdcd8" stroke-width="2"/>
+    <circle cx="690" cy="196" r="20" fill="#ffffff" stroke="#dcdcd8"/>
     <text x="690" y="202" fill="#5c5f55">3</text>
     <text x="690" y="242" fill="#5c5f55">Data e hora</text>
-    <line x1="716" y1="196" x2="844" y2="196" stroke="#d7d3c7" stroke-width="2"/>
-    <circle cx="870" cy="196" r="20" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <line x1="716" y1="196" x2="844" y2="196" stroke="#dcdcd8" stroke-width="2"/>
+    <circle cx="870" cy="196" r="20" fill="#ffffff" stroke="#dcdcd8"/>
     <text x="870" y="202" fill="#5c5f55">4</text>
     <text x="870" y="242" fill="#5c5f55">Confirmação</text>
   </g>
@@ -29,7 +29,7 @@
     <text x="282" y="404" font-size="16" fill="#5c5f55">60 minutos</text>
     <text x="282" y="462" font-size="30" font-weight="bold" fill="#14150f">R$ 70,00</text>
 
-    <rect x="620" y="286" width="330" height="210" rx="6" fill="#fbfaf6" stroke="#d7d3c7"/>
+    <rect x="620" y="286" width="330" height="210" rx="6" fill="#ffffff" stroke="#dcdcd8"/>
     <text x="652" y="332" font-size="14" fill="#5c5f55">PROFISSIONAL</text>
     <circle cx="692" cy="386" r="28" fill="#dce7e0"/>
     <text x="692" y="396" text-anchor="middle" font-size="22" font-weight="bold" fill="#1f4a38">R</text>

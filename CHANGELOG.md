@@ -22,6 +22,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Fundo geral da página claro e neutro (`#f7f7f5`, superfícies brancas e hairlines neutras) em todas as telas, abertura, e-mail de convite e prévia de compartilhamento, sem leitura bege/marrom; testes de contrato barram o retorno ao papel quente. Apresentação apenas.
 - Proteção contra regressão visual: testes de contrato barram fundo bege em cartão, aviso, estado, selo e tabela, barra de rolagem visível em faixa horizontal de cartões, cores antigas e rótulos abaixo da escala legível; painéis internos restantes passam do fundo quente da página para a superfície clara.
 - Faixa de datas do agendamento público sem barra de rolagem visível, com encaixe por cartão e respiro no fim para o último dia aparecer inteiro ao rolar e cartão mais largo para os rótulos Hoje, Amanhã e Fechado caberem sem estourar, no computador e no celular.
 - Demonstração do hero em etapas dentro do celular: serviço, profissional, data e hora e confirmação, com botão de avançar em cada etapa e confirmação somente na última, cada etapa cabendo inteira na moldura sem rolagem interna, no desktop e no celular; nota do piloto do hero com tipografia de texto legível, sem fonte de números em peso não carregado.

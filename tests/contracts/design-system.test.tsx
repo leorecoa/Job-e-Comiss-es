@@ -55,12 +55,12 @@ describe('branded design system foundations', () => {
   it('defines the redesign tokens as the single source of truth', () => {
     const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
     const tokens: Record<string, string> = {
-      '--bg': '#f3f1eb',
-      '--surface': '#fbfaf6',
+      '--bg': '#f7f7f5',
+      '--surface': '#ffffff',
       '--ink': '#14150f',
       '--muted': '#5c5f55',
-      '--line': '#d7d3c7',
-      '--line-strong': '#a8a294',
+      '--line': '#dcdcd8',
+      '--line-strong': '#a8a8a2',
       '--accent': '#1f4a38',
       '--accent-soft': '#dce7e0',
       '--success': '#1f4a38',
@@ -77,7 +77,7 @@ describe('branded design system foundations', () => {
     expect(css).toContain('--color-background: var(--bg);');
     expect(css).toContain('--color-accent: var(--accent);');
     expect(css).toContain('--color-destructive: var(--danger);');
-    // Papel quente em todo o aplicativo, sem sombra, gradiente ou dourado.
+    // Fundo claro neutro em todo o aplicativo, sem sombra, gradiente ou dourado.
     expect(css).toContain('color-scheme: light;');
     expect(css).not.toContain('linear-gradient');
     expect(css).not.toContain('--gold');
@@ -100,7 +100,7 @@ describe('branded design system foundations', () => {
     expect(html).toContain('name="viewport" content="width=device-width, initial-scale=1.0"');
     expect(html).not.toContain('maximum-scale');
     expect(html).not.toContain('user-scalable=no');
-    expect(html).toContain('<meta name="theme-color" content="#f3f1eb" />');
+    expect(html).toContain('<meta name="theme-color" content="#f7f7f5" />');
     expect(html).toContain('Archivo');
     expect(html).toContain('IBM+Plex+Mono');
     expect(html).not.toContain('Fraunces');
@@ -164,10 +164,19 @@ describe('proteção contra regressão visual', () => {
     expect(css).not.toMatch(/background(?:-color)?:\s*var\(--surface-muted\)/);
     expect(css).not.toMatch(/background(?:-color)?:\s*var\(--color-surface-muted\)/);
     expect(css).not.toMatch(/background(?:-color)?:\s*#ece8dc/i);
+    expect(css).not.toMatch(/background(?:-color)?:\s*#fbfaf6/i);
     expect(css).toContain('.bg-surface-muted { background: var(--color-surface); }');
     expect(css).toMatch(/\.ui-surface-muted \{\s*background: var\(--color-surface\);/);
     expect(css).toMatch(/\.ui-card-muted \{\s*background: var\(--surface\);/);
-    expect(css).toContain('--surface: #fbfaf6;');
+    expect(css).toContain('--surface: #ffffff;');
+  });
+
+  it('mantém o fundo geral claro e neutro, sem voltar ao papel quente', () => {
+    expect(css).toContain('--bg: #f7f7f5;');
+    expect(css).not.toContain('--bg: #f3f1eb;');
+    expect(css).toContain('--surface-muted: #eeeeea;');
+    expect(css).not.toContain('#ece8dc');
+    expect(css).toMatch(/body \{\s*background: var\(--bg\);/);
   });
 
   it('mantém faixa horizontal de cartões sem barra de rolagem visível', () => {
