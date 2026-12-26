@@ -1,5 +1,5 @@
 import type { Appointment, Client } from '../types';
-import { getBrazilianLocalDigits, getBrazilianWhatsAppError } from './brazilianPhone';
+import { getBrazilianLocalDigits, getBrazilianWhatsAppError, getBrazilianWhatsAppUrl } from './brazilianPhone';
 import { clientHistoryKey } from './clientHistory';
 
 /**
@@ -13,9 +13,10 @@ import { clientHistoryKey } from './clientHistory';
  * (`dispatchKey`) para não repetir, e telefones que pediram para não
  * receber (opt-out) ficam fora da fila.
  *
- * Isolamento de tenant: agendamentos de outra barbearia nunca entram
- * (filtro por `barbershopId`); os clientes financeiros já vêm escopados
- * pela barbearia de quem está logado.
+ * Isolamento de tenant estrito: só entra agendamento cuja barbearia é
+ * exatamente a atual. Agendamento sem barbearia é ignorado, nunca tratado
+ * como da barbearia atual, e sem barbearia atual a fila fica vazia. Os
+ * clientes financeiros já vêm escopados pela barbearia de quem está logado.
  */
 
 export type MessageKind = 'confirmation' | 'reminder' | 'cancellation' | 'inactive';
@@ -42,6 +43,18 @@ export const DEFAULT_MESSAGE_TEMPLATES: MessageTemplates = {
     'Olá, {nome}. Aqui é da {barbearia}. Seu horário de {servico} com {barbeiro}, que era {data} às {hora}, foi cancelado. Quer remarcar? É só responder aqui ou agendar pelo link: {link}',
   inactive:
     'Olá, {nome}! Aqui é da {barbearia}. Faz um tempo que você não aparece por aqui e bateu a saudade. Que tal agendar um horário essa semana? {link}'
+};
+
+/** Modelo vazio ou só com espaços volta ao texto padrão, nunca fica sem saída. */
+export const resolveMessageTemplates = (
+  templates?: Partial<MessageTemplates> | null
+): MessageTemplates => {
+  const resolved = { ...DEFAULT_MESSAGE_TEMPLATES };
+  (Object.keys(DEFAULT_MESSAGE_TEMPLATES) as MessageKind[]).forEach((kind) => {
+    const value = templates?.[kind];
+    if (typeof value === 'string' && value.trim()) resolved[kind] = value;
+  });
+  return resolved;
 };
 
 export interface MessageQueueItem {
@@ -115,11 +128,12 @@ const formatTime = (iso: string, timezone?: string): string => new Intl.DateTime
 const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name.trim();
 
 export const buildMessageQueue = (input: BuildMessageQueueInput): MessageQueueItem[] => {
+  if (!input.barbershopId) return [];
   const now = input.now ?? new Date();
   const nowMs = now.getTime();
   const reminderWindowMs = (input.reminderWindowHours ?? 48) * 60 * 60 * 1000;
   const inactiveMs = (input.inactiveDays ?? 30) * DAY_MS;
-  const templates: MessageTemplates = { ...DEFAULT_MESSAGE_TEMPLATES, ...input.templates };
+  const templates = resolveMessageTemplates(input.templates);
   const sentKeys = input.sentKeys ?? new Set<string>();
   const optOut = new Set(
     Array.from(input.optOutPhones ?? [])
@@ -141,15 +155,13 @@ export const buildMessageQueue = (input: BuildMessageQueueInput): MessageQueueIt
     items.push({
       ...item,
       message,
-      whatsappUrl: `https://wa.me/55${item.clientPhone}?text=${encodeURIComponent(message)}`,
+      whatsappUrl: getBrazilianWhatsAppUrl(item.clientPhone, message) ?? '',
       sent
     });
   };
 
   const tenantAppointments = input.appointments.filter(
-    (appointment) => !input.barbershopId
-      || !appointment.barbershopId
-      || appointment.barbershopId === input.barbershopId
+    (appointment) => appointment.barbershopId === input.barbershopId
   );
 
   tenantAppointments.forEach((appointment) => {

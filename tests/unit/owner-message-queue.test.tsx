@@ -20,8 +20,8 @@ const appointment: Appointment = {
   updatedAt: tomorrow
 };
 
-describe('tela Mensagens do dono (fase 6)', () => {
-  it('mostra a fila com texto pronto, envio wa.me e ações de controle', () => {
+describe('tela Mensagens do dono', () => {
+  it('não mostra a fila antes de carregar enviados e opt-outs', () => {
     const html = renderToStaticMarkup(
       <OwnerMessageQueue
         barbershopId="shop-1"
@@ -33,17 +33,18 @@ describe('tela Mensagens do dono (fase 6)', () => {
       />
     );
     expect(html).toContain('Mensagens para clientes');
-    expect(html).toContain('Lembrete');
-    expect(html).toContain('Carlos Silva');
-    expect(html).toContain('Enviar no WhatsApp');
-    expect(html).toContain('https://wa.me/5581999991234?text=');
-    expect(html).toContain('Já enviei');
-    expect(html).toContain('Não quer receber');
-    expect(html).toContain('Editar modelos de texto');
+    expect(html).toContain('Carregando mensagens');
     expect(html).toContain('sem envio automático');
+    // Nada da fila pode aparecer antes das marcações carregarem: mostrar
+    // antes arriscaria repetir envio ou chamar quem pediu para não receber.
+    expect(html).not.toContain('Carlos Silva');
+    expect(html).not.toContain('Enviar no WhatsApp');
+    expect(html).not.toContain('Não quer receber');
+    expect(html).not.toContain('Nenhuma mensagem aguardando.');
+    expect(html).not.toContain('migração');
   });
 
-  it('mostra estado vazio orientando quando não há nada para enviar', () => {
+  it('mantém o estado de carregamento também sem agendamentos', () => {
     const html = renderToStaticMarkup(
       <OwnerMessageQueue
         barbershopId="shop-1"
@@ -52,6 +53,7 @@ describe('tela Mensagens do dono (fase 6)', () => {
         clients={[]}
       />
     );
-    expect(html).toContain('Nenhuma mensagem aguardando.');
+    expect(html).toContain('Carregando mensagens');
+    expect(html).not.toContain('Nenhuma mensagem aguardando.');
   });
 });

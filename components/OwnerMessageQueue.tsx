@@ -32,7 +32,7 @@ interface OwnerMessageQueueProps {
 const KIND_ORDER: MessageKind[] = ['reminder', 'confirmation', 'cancellation', 'inactive'];
 
 /**
- * Mensagens (fase 6): fila assistida de WhatsApp sem custo. O sistema
+ * Mensagens: fila assistida de WhatsApp sem custo. O sistema
  * monta confirmações, lembretes, avisos de cancelamento e recuperação de
  * inativos com texto pronto; quem envia é o dono/barbeiro, com um toque
  * no wa.me. Marcar como enviado tira da fila para não repetir, e quem
@@ -50,23 +50,37 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
   const [optOutPhones, setOptOutPhones] = useState<Set<string>>(new Set());
   const [source, setSource] = useState<AutomationSource>('local');
   const [templates, setTemplates] = useState<MessageTemplates>(DEFAULT_MESSAGE_TEMPLATES);
+  const [markingsLoaded, setMarkingsLoaded] = useState(false);
+  const [markingsError, setMarkingsError] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+  const [lastOptOut, setLastOptOut] = useState<{ phone: string; name: string } | null>(null);
   const [showSent, setShowSent] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     setTemplates(loadMessageTemplates(barbershopId));
+    setMarkingsLoaded(false);
+    setMarkingsError(false);
+    setSentKeys(new Set());
+    setOptOutPhones(new Set());
+    setLastOptOut(null);
     let cancelled = false;
     void loadMessageMarkings(barbershopId).then((markings) => {
       if (cancelled) return;
       setSentKeys(markings.sentKeys);
       setOptOutPhones(markings.optOutPhones);
       setSource(markings.source);
+      setMarkingsLoaded(true);
+    }).catch(() => {
+      if (!cancelled) setMarkingsError(true);
     });
     return () => { cancelled = true; };
-  }, [barbershopId]);
+  }, [barbershopId, reloadCount]);
 
-  const queue = useMemo(() => buildMessageQueue({
+  // A fila só aparece depois de carregar enviados e opt-outs: mostrar antes
+  // arriscaria repetir envio ou chamar quem pediu para não receber.
+  const queue = useMemo(() => (!markingsLoaded ? [] : buildMessageQueue({
     appointments,
     clients,
     barbershopId,
@@ -77,7 +91,7 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
     optOutPhones,
     includeSent: showSent,
     timezone
-  }), [appointments, clients, barbershopId, barbershopName, bookingUrl, templates, sentKeys, optOutPhones, showSent, timezone]);
+  })), [markingsLoaded, appointments, clients, barbershopId, barbershopName, bookingUrl, templates, sentKeys, optOutPhones, showSent, timezone]);
 
   const pendingCount = queue.filter((item) => !item.sent).length;
 
@@ -105,7 +119,23 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
     void setMessageOptOut(barbershopId, item.clientPhone, true).then((savedSource) => {
       setSource(savedSource);
       setOptOutPhones((current) => new Set(current).add(item.clientPhone));
+      setLastOptOut({ phone: item.clientPhone, name: item.clientName });
       setNotice(`${item.clientName} não vai mais aparecer na fila de mensagens.`);
+    });
+  };
+
+  const handleUndoOptOut = () => {
+    if (!lastOptOut) return;
+    const { phone, name } = lastOptOut;
+    void setMessageOptOut(barbershopId, phone, false).then((savedSource) => {
+      setSource(savedSource);
+      setOptOutPhones((current) => {
+        const next = new Set(current);
+        next.delete(phone);
+        return next;
+      });
+      setLastOptOut(null);
+      setNotice(`${name} voltou a poder aparecer na fila de mensagens.`);
     });
   };
 
@@ -115,6 +145,15 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
       saveMessageTemplates(barbershopId, next);
       return next;
     });
+  };
+
+  const handleTemplateRestore = (kind: MessageKind) => {
+    handleTemplateChange(kind, DEFAULT_MESSAGE_TEMPLATES[kind]);
+    setNotice(`Modelo de ${MESSAGE_KIND_LABELS[kind].toLowerCase()} restaurado para o texto padrão.`);
+  };
+
+  const handleTemplateBlur = (kind: MessageKind) => {
+    if (!templates[kind].trim()) handleTemplateRestore(kind);
   };
 
   return (
@@ -127,16 +166,24 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
         </p>
       </div>
 
-      {source === 'local' && (
+      {markingsLoaded && source === 'local' && (
         <InlineNotice tone="info">
           As marcações de enviado estão salvas só neste aparelho por enquanto.
-          Quando a atualização do banco (migração 050) for aplicada, elas passam a valer para toda a equipe.
         </InlineNotice>
       )}
-      {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
+      {notice && (
+        <div className="flex flex-wrap items-center gap-2">
+          <InlineNotice tone="success">{notice}</InlineNotice>
+          {lastOptOut && (
+            <Button variant="secondary" size="sm" type="button" onClick={handleUndoOptOut}>
+              <RotateCcw size={16} aria-hidden="true" /> Desfazer
+            </Button>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge>{pendingCount} aguardando envio</Badge>
+        <Badge>{markingsLoaded ? `${pendingCount} aguardando envio` : 'Carregando mensagens'}</Badge>
         <Button variant="ghost" size="sm" type="button" onClick={() => setShowSent((value) => !value)}>
           {showSent ? 'Esconder enviadas' : 'Mostrar enviadas'}
         </Button>
@@ -152,19 +199,45 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
             O texto é preenchido automaticamente para cada cliente.
           </p>
           {KIND_ORDER.map((kind) => (
-            <label key={kind} className="grid gap-1 text-sm font-semibold text-foreground">
-              {MESSAGE_KIND_LABELS[kind]}
-              <Textarea
-                value={templates[kind]}
-                rows={3}
-                onChange={(event) => handleTemplateChange(kind, event.target.value)}
-              />
-            </label>
+            <div key={kind} className="grid gap-1">
+              <label className="grid gap-1 text-sm font-semibold text-foreground">
+                {MESSAGE_KIND_LABELS[kind]}
+                <Textarea
+                  value={templates[kind]}
+                  rows={3}
+                  onChange={(event) => handleTemplateChange(kind, event.target.value)}
+                  onBlur={() => handleTemplateBlur(kind)}
+                />
+              </label>
+              {templates[kind] !== DEFAULT_MESSAGE_TEMPLATES[kind] && (
+                <div>
+                  <Button variant="ghost" size="sm" type="button" onClick={() => handleTemplateRestore(kind)}>
+                    <RotateCcw size={16} aria-hidden="true" /> Restaurar texto padrão
+                  </Button>
+                </div>
+              )}
+            </div>
           ))}
         </Surface>
       )}
 
-      {queue.length === 0 ? (
+      {!markingsLoaded ? (
+        <Surface>
+          <EmptyState
+            title={markingsError ? 'Não foi possível carregar as mensagens.' : 'Carregando mensagens...'}
+            description={markingsError
+              ? 'Confira a conexão e tente novamente. A fila fica escondida até carregar para não repetir envio.'
+              : 'Conferindo o que já foi enviado e quem pediu para não receber, para não repetir nenhuma mensagem.'}
+          />
+          {markingsError && (
+            <div className="flex justify-center pb-4">
+              <Button variant="secondary" type="button" onClick={() => setReloadCount((value) => value + 1)}>
+                Tentar novamente
+              </Button>
+            </div>
+          )}
+        </Surface>
+      ) : queue.length === 0 ? (
         <Surface>
           <EmptyState
             title="Nenhuma mensagem aguardando."
