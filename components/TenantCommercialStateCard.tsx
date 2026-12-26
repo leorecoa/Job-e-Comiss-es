@@ -36,8 +36,8 @@ function ActiveCommercialCard() {
     return () => { current = false; };
   }, [attempt]);
   const loading = state.kind === 'idle' || state.kind === 'loading';
-  return <Surface aria-label="Estado comercial" aria-busy={loading}>
-    <h2 className="text-xl font-bold text-foreground">Estado comercial</h2>
+  return <Surface className="p-5" aria-label="Estado comercial" aria-busy={loading}>
+    <h2 className="text-2xl font-display font-bold text-foreground">Estado comercial</h2>
     <p className="mt-2 text-sm text-muted-foreground">Informação administrativa, sem alteração das funcionalidades disponíveis.</p>
     {loading && <InlineNotice>Carregando estado comercial...</InlineNotice>}
     {state.kind === 'error' && <InlineNotice>Estado comercial indisponível</InlineNotice>}

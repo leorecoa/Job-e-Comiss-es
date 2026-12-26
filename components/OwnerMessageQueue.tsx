@@ -182,7 +182,7 @@ export const OwnerMessageQueue: React.FC<OwnerMessageQueueProps> = ({
                   <span className="text-sm text-muted-foreground">{item.detail}</span>
                   {item.sent && <Badge>Enviada</Badge>}
                 </div>
-                <p className="whitespace-pre-wrap rounded-md bg-[var(--surface-muted)] p-3 text-sm text-foreground">{item.message}</p>
+                <p className="whitespace-pre-wrap rounded-md border border-border bg-surface p-3 text-sm text-foreground">{item.message}</p>
                 <div className="flex flex-wrap gap-2">
                   {!item.sent ? (
                     <a

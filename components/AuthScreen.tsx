@@ -381,10 +381,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
       transition={{ duration: reduceMotion ? 0 : 0.22 }}
     >
       {embedded && (
-        <div className="ui-auth-brand" aria-label="Job e Comissões">
+        <div className="ui-auth-brand" aria-label="Job & Comissões">
           <span className="ui-auth-mark"><Lock size={22} aria-hidden="true" /></span>
           <div>
-            <strong className="block font-display text-lg">Job e Comissões</strong>
+            <strong className="block font-display text-lg">Job & Comissões</strong>
             <span className="text-xs text-[var(--color-muted)]">Operação de barbearia</span>
           </div>
         </div>

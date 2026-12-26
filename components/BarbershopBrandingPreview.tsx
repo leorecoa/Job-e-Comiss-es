@@ -37,12 +37,12 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
             ? <img src={formData.coverImageUrl} alt="" className="h-full w-full object-cover" />
             : <span className="text-xs font-medium">Capa da barbearia (1600 × 600 px)</span>}
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] inset-y-[18%] rounded-sm border border-dashed border-[var(--on-ink)] opacity-80" />
-          <span className="absolute bottom-1 right-1 rounded-sm bg-[var(--ink)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--on-ink)]">
+          <span className="absolute bottom-1 right-1 rounded-sm bg-[var(--ink)] px-1.5 py-0.5 text-xs font-medium text-[var(--on-ink)]">
             Zona segura da capa
           </span>
         </div>
         <div className="relative p-4">
-          <div className="ui-branding-preview-logo mb-3 flex h-20 w-fit max-w-full items-center justify-center overflow-hidden rounded-md border bg-white p-2">
+          <div className="ui-branding-preview-logo mb-3 flex h-20 w-fit max-w-full items-center justify-center overflow-hidden rounded-md border bg-[var(--color-surface)] p-2">
             {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-auto max-w-[200px] object-contain" /> : <Globe2 size={26} />}
           </div>
           <h3 className="font-display text-xl font-bold text-foreground">{formData.name || 'Nome da barbearia'}</h3>
@@ -53,7 +53,7 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
           <div className="mt-4 flex flex-wrap gap-2">
             <span
               className="rounded-md border px-3 py-2 text-xs font-bold"
-              style={{ backgroundColor: 'var(--color-surface-muted)', borderColor: primaryColor, color: 'var(--color-foreground)' }}
+              style={{ backgroundColor: 'var(--color-surface)', borderColor: primaryColor, color: 'var(--color-foreground)' }}
             >
               Agendar agora
             </span>
@@ -118,7 +118,7 @@ export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> =
           <span className={`ui-branding-status ui-branding-status-${status}`}>{STATUS_LABEL[status]}</span>
         )}
       </span>
-      <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'h-36 w-full bg-white p-2' : 'aspect-[8/3] w-full'}`}>
+      <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'h-36 w-full bg-[var(--color-surface)] p-2' : 'aspect-[8/3] w-full'}`}>
         {previewUrl
           ? <img src={previewUrl} alt="" className={`h-full w-full ${kind === 'logo' ? 'object-contain' : 'object-cover'}`} />
           : 'Sem imagem'}

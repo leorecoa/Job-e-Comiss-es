@@ -85,12 +85,12 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
             aria-pressed={selected}
             aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
             onClick={() => { setDate(option.date); setSelectedSlot(null); }}
-            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed disabled:opacity-50 ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
+            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
           >
             <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.weekdayLabel}</span>
             <span className="font-display block text-xl font-semibold leading-tight tabular-nums">{option.dayLabel}</span>
             <span className="block text-[11px] font-semibold text-muted-foreground">{option.monthLabel}</span>
-            <span className={`ui-booking-date-status block text-[10px] font-bold ${isToday && !option.closed ? 'is-today' : ''}`}>
+            <span className={`ui-booking-date-status block text-xs font-bold ${isToday && !option.closed ? 'is-today' : ''}`}>
               {option.closed ? 'Fechado' : option.relativeLabel || '\u00a0'}
             </span>
           </button>
@@ -168,7 +168,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
                   onClick={() => setSelectedSlot(slot)}
                   className={`ui-booking-slot-chip min-h-11 rounded-md border px-2 py-3 text-sm font-bold tabular-nums ${
                     !slot.available
-                      ? 'cursor-not-allowed border-border bg-surface-muted text-muted-foreground line-through opacity-60'
+                      ? 'cursor-not-allowed border-border bg-[var(--disabled)] text-muted-foreground line-through'
                       : selected
                         ? 'is-selected'
                         : 'ui-owner-card text-foreground'

@@ -103,7 +103,7 @@ export const OwnerOnboardingIdentity: React.FC<OwnerOnboardingIdentityProps> = (
           <BarbershopBrandingPreview formData={formData} />
         </Surface>
 
-        <Surface>
+        <Surface className="ui-onboarding-form">
           {error && <InlineNotice tone="error" className="mb-4">{error}</InlineNotice>}
           <div className="grid gap-4 md:grid-cols-2">
             <BrandingImageUploadField

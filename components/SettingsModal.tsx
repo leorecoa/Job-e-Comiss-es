@@ -346,11 +346,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
 
           {manageCatalogRemotely ? (
-            <div className="rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 p-4 text-sm text-foreground">
+            <div className="rounded-md border border-border bg-surface p-4 text-sm text-foreground">
               O catalogo operacional da sua barbearia agora e gerenciado direto no painel principal.
             </div>
           ) : (
-          <div className="p-4 rounded-md border border-accent-500/20 bg-accent-500/5 space-y-3">
+          <div className="p-4 rounded-md border border-border bg-surface space-y-3">
             <div className="flex items-center gap-2 text-accent-500 mb-2">
               <DollarSign size={18} />
               <h3 className="font-bold text-sm">Serviços da Agenda</h3>
@@ -364,7 +364,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 >
                   <div className="min-w-0">
                     <span className="block truncate text-sm font-medium text-foreground">{service.name}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Agenda</span>
+                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Agenda</span>
                   </div>
 
                   <label className="text-xs text-muted-foreground">
@@ -466,7 +466,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Local barber management for development/demo fallback. Supabase tenants use OwnerCatalogManager. */}
           {!manageCatalogRemotely && (
-            <div className="p-4 rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 space-y-3">
+            <div className="p-4 rounded-md border border-border bg-surface space-y-3">
               <div className="flex items-center gap-2 text-[#1f4a38] mb-2">
                 <Users size={18} />
                 <h3 className="font-bold text-sm">Equipe</h3>

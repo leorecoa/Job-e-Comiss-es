@@ -23,7 +23,7 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   <div className="space-y-4 p-4 sm:p-6">
     <header className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-white object-contain p-2 sm:h-20 sm:max-w-[220px]" decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 sm:h-20 sm:max-w-[220px]" decoding="async" />
       ) : (
         <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:h-20 sm:w-20">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
@@ -81,7 +81,7 @@ export const PublicBookingProgress: React.FC<{ booking: PublicBookingState }> = 
       const isDone = index < bookingStep;
       const content = (
         <>
-          <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-muted">
+          <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-[var(--disabled)]">
             <span
               className="ui-booking-progress-bar block h-full rounded-full"
               style={{ width: isDone || isCurrent ? '100%' : '0%' }}

@@ -16,7 +16,7 @@ export const PublicBookingLoading: React.FC = () => {
   return (
     <div className="ui-public-shell min-h-screen flex items-start justify-center p-4 pt-20 font-sans">
       <div className="ui-surface w-full max-w-md rounded-md p-5 text-center" role="status">
-        <div className="mx-auto mb-4 h-9 w-9 animate-pulse rounded-md border border-border bg-surface-muted" aria-hidden="true" />
+        <div className="mx-auto mb-4 h-9 w-9 animate-pulse rounded-md border border-border bg-[var(--disabled)]" aria-hidden="true" />
         <p className="ui-booking-accent-text mb-2 text-[11px] font-bold uppercase tracking-widest">Reserva pública</p>
         <h1 className="font-display text-xl font-bold mb-2">Carregando barbearia…</h1>
         <p className="ui-owner-help text-sm">Preparando a agenda.</p>

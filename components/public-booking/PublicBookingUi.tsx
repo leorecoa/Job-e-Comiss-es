@@ -10,7 +10,7 @@ type SectionTitleProps = {
 
 export const SectionTitle: React.FC<SectionTitleProps> = ({ step, title, description }) => (
   <div className="flex items-start gap-3">
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-[11px] font-black text-foreground">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border bg-[var(--accent-soft)] text-xs font-black text-[var(--color-accent)]">
       {step}
     </span>
     <span>

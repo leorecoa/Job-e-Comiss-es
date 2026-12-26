@@ -154,7 +154,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
 
   const missing = !invitation.token && !accepted && !pendingConfirmation;
   return <AuthLayout>
-    <Surface className="space-y-4">
+    <Surface className="space-y-4 p-6">
       <h1 className="font-display text-2xl">Convite para a equipe</h1>
       {!online ? <InlineNotice>{INVITATIONS_ONLINE_ONLY}</InlineNotice>
         : invalidated ? <InlineNotice>Este fluxo foi encerrado. Reabra o link original do convite.</InlineNotice>
