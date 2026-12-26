@@ -24,11 +24,14 @@ import {
  *   nunca é gravado no nosso banco nem logado.
  * - Sem ASAAS_API_KEY: 503 BILLING_UNAVAILABLE, sem tocar em nada.
  * - Teste de 14 dias: nasce na criação da barbearia (migração 056), sem
- *   cartão e sem assinatura no provedor. Assinar durante o teste converte
- *   a mesma janela: primeira cobrança (nextDueDate) só no fim do teste,
- *   sem segundo teste. Quem já teve assinatura (mesmo cancelada) ou deixou
- *   o teste vencer assina com primeira cobrança imediata e status pending
- *   até o webhook confirmar o pagamento.
+ *   cartão e sem assinatura no provedor, sempre no plano Essencial.
+ *   Assinar durante o teste converte a mesma janela: primeira cobrança
+ *   (nextDueDate) só no fim do teste, sem segundo teste. Assinar ou trocar
+ *   para outro plano durante o teste é recusado (o teste não vira plano
+ *   maior grátis); a troca fica para depois da ativação. Quem já teve
+ *   assinatura (mesmo cancelada) ou deixou o teste vencer assina com
+ *   primeira cobrança imediata e status pending até o webhook confirmar
+ *   o pagamento.
  * - Barbearia parceira fundadora (plano founding_partner) usa sem cobrança
  *   por decisão comercial explícita: assinar, trocar de plano e cancelar
  *   são recusados aqui; conversão só por ato administrativo.
@@ -36,6 +39,9 @@ import {
 
 const MAX_BODY_BYTES = 4_096;
 const PLAN_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+
+/** Único plano do período de teste gratuito. */
+const TRIAL_PLAN_CODE = 'essencial';
 
 type PaymentMethod = 'pix' | 'credit_card';
 
@@ -182,6 +188,9 @@ export async function POST(request: Request): Promise<Response> {
         || !current.asaas_customer_id) {
         return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
       }
+      if (current.status === 'trialing' && plan.code !== TRIAL_PLAN_CODE) {
+        return jsonResponse({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' }, 422);
+      }
       const paymentMethod = payload.paymentMethod || current.payment_method || 'pix';
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
@@ -222,6 +231,18 @@ export async function POST(request: Request): Promise<Response> {
       return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
     }
     const paymentMethod = payload.paymentMethod as PaymentMethod;
+
+    // O teste gratuito vale só no Essencial: converter o teste em andamento
+    // (ou ganhar um teste novo, no caminho sem linha prévia) para outro
+    // plano daria o plano maior grátis até o fim da janela. Teste já
+    // vencido assina qualquer plano com cobrança imediata, sem janela.
+    const trialWindowRunning = convertingTrial
+      && current.trial_ends_at !== null
+      && new Date(current.trial_ends_at) > new Date();
+    const grantsNewTrial = !current && (plan.trial_days ?? 0) > 0;
+    if ((trialWindowRunning || grantsNewTrial) && plan.code !== TRIAL_PLAN_CODE) {
+      return jsonResponse({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' }, 422);
+    }
 
     let customerId = current?.asaas_customer_id || null;
     if (!customerId) {

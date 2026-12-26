@@ -183,7 +183,7 @@ Em **Gestão → Plano**, o dono vê o estado atual (teste grátis com dias
 restantes, ativo com próxima cobrança, tolerância com data limite,
 bloqueado, cancelado ou aguardando pagamento) e os dois planos:
 **Essencial R$ 49,90/mês (1–2 barbeiros)** e **Equipe R$ 79,90/mês
-(3–5 barbeiros)**. O **teste de 14 dias grátis sem cartão** nasce na criação da barbearia, no plano Essencial; assinar durante o teste mantém a mesma janela, sem segundo teste. Assinar, trocar de plano/forma de pagamento e cancelar chamam
+(3–5 barbeiros)**. O **teste de 14 dias grátis sem cartão** nasce na criação da barbearia, no plano Essencial; assinar durante o teste mantém a mesma janela, sem segundo teste, e somente no Essencial: assinar ou trocar para o Equipe durante o teste é recusado no servidor (`BILLING_TRIAL_ESSENCIAL_ONLY`), com a troca liberada depois da ativação. Assinar, trocar de plano/forma de pagamento e cancelar chamam
 `POST /api/billing/subscription`; Pix ou cartão são escolhidos na tela, o
 cartão é digitado só na fatura hospedada do Asaas (link exibido quando o
 servidor retorna `invoiceUrl`) e o **CPF/CNPJ é pedido só no ato de
