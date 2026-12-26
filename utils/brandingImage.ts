@@ -2,9 +2,11 @@
  * Regras de tamanho e proporção das imagens de identidade da barbearia.
  * Mesma regra no onboarding e nas configurações de marca:
  *
- * - Logo quadrada (1:1), exibida sempre inteira (contain, nunca corte),
- *   com área segura ao redor. Imagem fora do quadrado é completada com
- *   fundo transparente, sem cortar nada da marca.
+ * - Logo quadrada ou larga, exibida sempre inteira (contain, nunca
+ *   corte) e em tamanho legível no cabeçalho público. A proporção
+ *   original é preservada no envio: completar uma logo larga para
+ *   quadrado com fundo transparente a transformava em faixa fina
+ *   ilegível dentro da caixa de exibição.
  * - Capa em 8:3, com zona segura central indicada na prévia. Imagem
  *   fora da proporção é recortada pelo centro de forma guiada antes do
  *   envio, para caber certinho na página pública.
@@ -27,14 +29,14 @@ export type BrandingImageSpec = {
 export const BRANDING_IMAGE_SPECS: Record<BrandingImageKind, BrandingImageSpec> = {
   logo: {
     kind: 'logo',
-    idealWidth: 512,
+    idealWidth: 1024,
     idealHeight: 512,
     minWidth: 256,
-    minHeight: 256,
+    minHeight: 128,
     maxBytes: 2 * 1024 * 1024,
     ratio: 1,
-    idealLabel: '512 × 512 px (quadrada)',
-    helpText: 'Ideal: 512 × 512 px (quadrada), PNG, JPG ou WEBP até 2MB. A logo aparece inteira, sem corte; deixe uma margem ao redor da marca.'
+    idealLabel: '512 × 512 px (quadrada) ou até 1024 × 512 px (larga)',
+    helpText: 'Ideal: 512 × 512 px (quadrada) ou até 1024 × 512 px (larga), PNG, JPG ou WEBP até 2MB. A logo aparece inteira e legível, sem corte; deixe uma margem ao redor da marca.'
   },
   cover: {
     kind: 'cover',
@@ -83,23 +85,19 @@ export const getCenterCropRect = (width: number, height: number, ratio: number):
 };
 
 /**
- * Enquadramento da logo: completa para quadrado com fundo, sem cortar.
- * Retorna o tamanho do quadro e onde a imagem entra dentro dele.
+ * Enquadramento da logo: preserva a proporção original (quadrada ou
+ * larga) e só reduz quando passa do tamanho ideal, sem cortar e sem
+ * completar com fundo transparente.
  */
-export const getLogoPadLayout = (width: number, height: number): {
-  frame: number;
-  x: number;
-  y: number;
+export const getLogoFitLayout = (width: number, height: number): {
   width: number;
   height: number;
 } => {
-  const frame = Math.max(width, height);
+  const spec = getBrandingImageSpec('logo');
+  const scale = Math.min(1, spec.idealWidth / width, spec.idealHeight / height);
   return {
-    frame,
-    x: Math.round((frame - width) / 2),
-    y: Math.round((frame - height) / 2),
-    width,
-    height
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale))
   };
 };
 
@@ -118,10 +116,10 @@ const canvasToFile = async (canvas: HTMLCanvasElement, file: File): Promise<File
 };
 
 /**
- * Prepara a imagem antes do envio: valida dimensão mínima, enquadra a
- * logo em quadrado com fundo transparente (sem corte) e recorta a capa
- * pelo centro para 8:3, reduzindo para o tamanho ideal quando maior.
- * Imagem já na proporção e tamanho certos segue sem alteração.
+ * Prepara a imagem antes do envio: valida dimensão mínima, reduz a
+ * logo preservando a proporção original quando maior que o ideal (sem
+ * corte e sem fundo transparente) e recorta a capa pelo centro para
+ * 8:3. Imagem já no tamanho certo segue sem alteração.
  */
 export const prepareBrandingImage = async (file: File, kind: BrandingImageKind): Promise<File> => {
   const spec = getBrandingImageSpec(kind);
@@ -129,10 +127,11 @@ export const prepareBrandingImage = async (file: File, kind: BrandingImageKind):
   try {
     validateBrandingImageDimensions(kind, bitmap.width, bitmap.height);
 
-    const alreadyIdeal =
-      Math.abs(bitmap.width / bitmap.height - spec.ratio) < 0.01 &&
-      bitmap.width <= spec.idealWidth &&
-      bitmap.height <= spec.idealHeight;
+    const alreadyIdeal = kind === 'logo'
+      ? bitmap.width <= spec.idealWidth && bitmap.height <= spec.idealHeight
+      : Math.abs(bitmap.width / bitmap.height - spec.ratio) < 0.01 &&
+        bitmap.width <= spec.idealWidth &&
+        bitmap.height <= spec.idealHeight;
     if (alreadyIdeal) return file;
 
     const canvas = document.createElement('canvas');
@@ -140,17 +139,10 @@ export const prepareBrandingImage = async (file: File, kind: BrandingImageKind):
     if (!context) throw new Error('Não foi possível preparar a imagem. Tente novamente.');
 
     if (kind === 'logo') {
-      const layout = getLogoPadLayout(bitmap.width, bitmap.height);
-      const scale = Math.min(1, spec.idealWidth / layout.frame);
-      canvas.width = Math.round(layout.frame * scale);
-      canvas.height = canvas.width;
-      context.drawImage(
-        bitmap,
-        layout.x * scale,
-        layout.y * scale,
-        layout.width * scale,
-        layout.height * scale
-      );
+      const layout = getLogoFitLayout(bitmap.width, bitmap.height);
+      canvas.width = layout.width;
+      canvas.height = layout.height;
+      context.drawImage(bitmap, 0, 0, layout.width, layout.height);
     } else {
       const crop = getCenterCropRect(bitmap.width, bitmap.height, spec.ratio);
       const scale = Math.min(1, spec.idealWidth / crop.width);
