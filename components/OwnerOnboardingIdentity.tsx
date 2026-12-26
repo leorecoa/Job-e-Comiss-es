@@ -17,6 +17,7 @@ import {
   BrandingImageUploadField
 } from './BarbershopBrandingPreview';
 import { Badge, Button, InlineNotice, Surface } from './ui';
+import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingImage';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 
 /**
@@ -53,13 +54,14 @@ export const OwnerOnboardingIdentity: React.FC<OwnerOnboardingIdentityProps> = (
     setError(null);
     setUploadingType(type);
     try {
-      const publicUrl = await uploadBarbershopBrandingImage({ barbershopId: barbershop.id, file, type });
+      const preparedFile = await prepareBrandingImage(file, type);
+      const publicUrl = await uploadBarbershopBrandingImage({ barbershopId: barbershop.id, file: preparedFile, type });
       handleChange(getBarbershopBrandingImageField(type), publicUrl);
     } catch (uploadFailure) {
       logOperationalError('owner:onboarding-upload-branding-image', uploadFailure);
       const uploadMessage = uploadFailure instanceof Error ? uploadFailure.message : '';
       setError(
-        /^Use uma imagem|deve ter no máximo/i.test(uploadMessage)
+        /^Use uma imagem|deve ter no máximo|precisa ter pelo menos/i.test(uploadMessage)
           ? uploadMessage
           : getOperationalErrorMessage(uploadFailure, 'Não foi possível enviar a imagem. Tente novamente ou pule esta etapa.')
       );
@@ -105,15 +107,17 @@ export const OwnerOnboardingIdentity: React.FC<OwnerOnboardingIdentityProps> = (
           {error && <InlineNotice tone="error" className="mb-4">{error}</InlineNotice>}
           <div className="grid gap-4 md:grid-cols-2">
             <BrandingImageUploadField
+              kind="logo"
               label="Upload da logo"
-              helpText="PNG, JPG ou WEBP até 2MB"
+              helpText={getBrandingImageSpec('logo').helpText}
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
               onChange={(event) => void handleImageUpload('logo', event)}
             />
             <BrandingImageUploadField
+              kind="cover"
               label="Upload da capa"
-              helpText="PNG, JPG ou WEBP até 5MB"
+              helpText={getBrandingImageSpec('cover').helpText}
               previewUrl={formData.coverImageUrl}
               uploading={uploadingType === 'cover'}
               onChange={(event) => void handleImageUpload('cover', event)}
