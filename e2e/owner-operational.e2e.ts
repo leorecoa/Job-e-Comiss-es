@@ -857,6 +857,12 @@ test.describe('owner team invitations', () => {
         await fulfillJson(route, 400, { code: 'P0001', message: 'TEAM_INVITATION_UNAVAILABLE', details: 'private detail' });
       } else { await fulfillJson(route, 200, null); }
     });
+    for (const rpc of ['list_team_invitations', 'list_linked_barber_profiles']) {
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/${rpc}`, async (route) => {
+        if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS_HEADERS }); return; }
+        await fulfillJson(route, 200, []);
+      });
+    }
     return { network, calls, failRevoke: (value: boolean) => { revokeFails = value; } };
   };
   const open = async (page: Page) => {
