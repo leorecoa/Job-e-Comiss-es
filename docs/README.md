@@ -14,13 +14,16 @@
 - [onboarding.md](onboarding.md) — fluxo de entrada/ativação (fase 5): cadastro, plano, teste de 14 dias, equipe, serviços, horários, publicação do link, assinatura, convite por e-mail e Redirect URLs.
 - [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
 - [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
-- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real (migrações 001–055 aplicadas em produção).
+- [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real.
+- [checklist-operacao-producao.md](checklist-operacao-producao.md) — operação contínua de produção: backup antes de migração, merge só com CI verde, Sentry, segredos só em painel e o que nunca fazer.
+- [auditoria-comercial-final.md](auditoria-comercial-final.md) — verificação final das correções comerciais de 2026-12-26, resultado teste a teste e riscos restantes (migrações 001–061 aplicadas em produção).
 
 ## Cobrança e assinatura (Asaas)
 
 - [billing-asaas.md](billing-asaas.md) — integração Asaas, tela de planos do dono, webhook, sandbox e ativação em produção (planos Essencial R$ 49,90/mês e Equipe R$ 79,90/mês, 14 dias grátis, tolerância de 3 dias, bloqueio suave).
 - [billing-foundation.md](billing-foundation.md) — modelo de dados e estados da assinatura (`commercial_plans`, `tenant_subscriptions`).
 - [commercial-access-policy.md](commercial-access-policy.md) — política de acesso comercial e estados da assinatura.
+- [plano-homologacao-comercial.md](plano-homologacao-comercial.md) — validação da cobrança real com pagamento de baixo valor: clique único, conferência de webhook e livro, cancelamento, estorno, rollback e critérios para anunciar pago.
 - [tenant-plan-foundation.md](tenant-plan-foundation.md) — fundação de planos por tenant.
 - [super-admin.md](super-admin.md) — painel global do dono do SaaS (fase 3): permissão, MRR, auditoria e como ativar.
 - [suporte.md](suporte.md) — módulo de suporte (fase 4): papéis distintos, permissões limitadas, diagnóstico de acesso, reenvio de convite, desbloqueio operacional, auditoria e como ativar.
@@ -29,7 +32,7 @@
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — camadas, rotas, persistência, cobrança e limites atuais.
 - [security-model.md](security-model.md) — modelo de segurança e isolamento por tenant.
-- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–055.
+- [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–061.
 - [rollback-e-revogacao.md](rollback-e-revogacao.md) — voltar deploy, trocar variáveis e revogar chaves (Asaas, webhook, Supabase, Stripe fora do lugar e Turnstile) sem registrar valor de segredo.
 - [decisions.md](decisions.md) — decisões registradas.
 - [dependency-audit.md](dependency-audit.md) — auditoria de dependências.

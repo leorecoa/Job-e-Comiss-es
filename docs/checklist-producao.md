@@ -1,16 +1,16 @@
 # Checklist de produção final (fase 7)
 
 Estado atual: código completo e mergeado com CI verde; migrações
-**001–055 aplicadas em produção** (046–050 aplicadas em 2026-12-18, a
-051, dos vales persistidos, aplicada em 2026-12-19, a 052, do
-pagamento de comissão, e a 053, da integridade do saldo e da
-idempotência do pagamento, aplicadas em 2026-12-20, a 054, do livro
-de cobranças e reconciliação, e a 055, da exclusão de conta, aplicadas
-em 2026-12-21, todas com backup
-prévio e 55 migrações registradas no
-histórico do Supabase); Turnstile e CSP ativos; cobrança Asaas em
-sandbox aguardando o teste completo. Este documento é a ordem segura para
-liberar.
+**001–061 aplicadas em produção**, com backup prévio nas últimas;
+Turnstile e CSP ativos; cobrança validada em sandbox e conta de
+produção do provedor configurada, ainda sem anúncio de cobrança paga
+para clientes. Este documento é o registro da ordem de liberação; a
+operação contínua está em
+[checklist-operacao-producao.md](checklist-operacao-producao.md), a
+verificação comercial final em
+[auditoria-comercial-final.md](auditoria-comercial-final.md) e a
+validação com pagamento real em
+[plano-homologacao-comercial.md](plano-homologacao-comercial.md).
 
 > Nunca cole chave, token ou senha no chat, no GitHub ou em print. Valores
 > são digitados só nos painéis do Supabase, da Vercel, do Asaas e do Resend.
@@ -243,9 +243,10 @@ Só avance com os cinco itens verdes.
    dependem de sessão válida e dos limites do Supabase/Vercel; reenvio de
    convite por e-mail é ação do dono sobre o próprio tenant. Revisar se
    houver abuso.
-4. **Grandfather sem prazo:** barbearias antigas sem assinatura não são
-   cobradas até você definir o fim do período — decisão comercial, não
-   técnica.
+4. **Parceiras fundadoras sem prazo:** as barbearias do piloto estão
+   registradas explicitamente como fundadoras sem cobrança nem limite
+   (migração 056); encerrar esse benefício é decisão comercial com ato
+   administrativo explícito, não efeito colateral de fluxo do dono.
 5. **Backup manual sem alerta:** ver acima; risco aceito até haver receita
    para o plano pago.
 6. **Preview da Vercel falhando** nos PRs recentes (deploy de preview,
