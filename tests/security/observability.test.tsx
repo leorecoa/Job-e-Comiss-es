@@ -172,6 +172,30 @@ describe('privacy-safe production observability', () => {
     expect(real?.exception?.values?.[0]?.value).toBe('Unexpected application error');
   });
 
+  it('drops DOM mutation noise from translation or extensions but keeps other NotFoundError', () => {
+    const noise = beforeSendSentryEvent({
+      exception: { values: [{ type: 'NotFoundError', value: "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node." }] },
+      tags: { operation: 'react:error-boundary', route: '/entrar' }
+    } as never);
+    expect(noise).toBeNull();
+
+    const real = beforeSendSentryEvent({
+      exception: { values: [{ type: 'NotFoundError', value: 'Record not found' }] },
+      tags: { operation: 'react:error-boundary', route: '/entrar' }
+    } as never);
+    expect(real).not.toBeNull();
+  });
+
+  it('tags the first meaningful component instead of a generic wrapper', () => {
+    const event = beforeSendSentryEvent({
+      exception: { values: [{ type: 'TypeError', value: "Cannot read properties of null (reading 'trim')" }] },
+      tags: { operation: 'react:error-boundary', route: '/' },
+      extra: { component_stack: ['Lazy', 'div', 'OwnerDashboard'] }
+    } as never);
+    expect(event?.tags?.component).toBe('OwnerDashboard');
+    expect(event?.extra?.component_stack).toEqual(['Lazy', 'div', 'OwnerDashboard']);
+  });
+
   it('uses a safe release fallback only when build SHA is unavailable', () => {
     initializeObservability({ dsn: 'https://public@example.invalid/1', environment: 'preview' });
 

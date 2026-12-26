@@ -37,6 +37,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Monitoramento de erros descarta o ruído de mutação de DOM causado por tradução automática e extensões do navegador (NotFoundError de removeChild/insertBefore), mantendo qualquer outro NotFoundError reportado; a tag de componente do alerta passa a nomear o primeiro componente significativo da pilha, em vez de invólucros genéricos como Lazy ou div.
+
 - Estado comercial explícito para toda barbearia (migração 056): barbearia nova nasce em teste de 14 dias no plano Essencial, com limite de barbeiros desde o cadastro, tolerância de 3 dias ao fim do teste e bloqueio suave depois; as barbearias do piloto são registradas como parceiras fundadoras sem cobrança nem limite, em vez de uso gratuito por ausência de assinatura. Assinar durante o teste converte a mesma janela, sem segundo teste, e fundadora não assina, troca de plano nem cancela pelo fluxo do dono.
 - Botão Sair com ícone limpo da mesma família dos ícones de navegação e formato padrão do sistema (raio, respiro e alvo mínimo) na barra lateral, no cabeçalho, na gaveta do celular, no painel do barbeiro e na tela de vínculo pendente, sem o ícone antigo de seta saindo de colchete. Apresentação apenas.
 - Rótulos de papel em português em todas as superfícies (Dono, Barbeiro, Administrador, sem alterar valores internos), botão Sair com contorno verde-garrafa sobre superfície clara e confirmação de saída acolhedora ("Quer sair por agora? Seus dados ficam salvos e você volta quando quiser.", com "Continuar aqui" para ficar), no painel do dono, no painel do barbeiro e no celular. Apresentação e texto apenas.
