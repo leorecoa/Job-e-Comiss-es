@@ -1664,7 +1664,9 @@ textarea {
 }
 
 .ui-branding-status {
-  flex: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   padding: 0.25rem 0.5rem;

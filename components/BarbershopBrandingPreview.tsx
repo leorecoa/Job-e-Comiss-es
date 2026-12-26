@@ -109,7 +109,7 @@ export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> =
 
   return (
     <div className="ui-branding-upload block rounded-md p-4">
-      <span className="mb-3 flex items-start justify-between gap-3">
+      <span className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <span>
           <span className="font-display block text-base font-bold">{label}</span>
           <span className="ui-branding-help block text-xs">{helpText}</span>
