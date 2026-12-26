@@ -39,13 +39,15 @@ Webhook (token validado, cada evento aplicado uma única vez):
   (`originalValue` quando há multa/juros, senão `value`; nunca o líquido
   `netValue`) precisa alcançar o preço do plano da assinatura. Abaixo do
   preço, o evento não ativa nem renova: responde `200` com
-  `ignored_value_mismatch`, a cobrança entra no livro e o alerta
+  `ignored_value_mismatch`, a cobrança entra no livro, a pendência de
+  reconciliação fica registrada no banco (migração 063) e o alerta
   `BILLING_WEBHOOK_VALUE_MISMATCH` (plano, esperado e recebido, sem dado
-  pessoal) pede reconciliação manual. Payload sem valor mantém o
-  comportamento anterior com alerta `BILLING_WEBHOOK_VALUE_MISSING`; se a
-  leitura do plano da assinatura estiver indisponível, vale o piso do
-  menor plano vendável com alerta
-  `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`, sem travar pagamento legítimo.
+  pessoal) acompanha. Payload sem valor também não ativa: responde
+  `ignored_value_missing` com pendência registrada e alerta
+  `BILLING_WEBHOOK_VALUE_MISSING`. Se a leitura do plano da assinatura
+  estiver indisponível, vale o piso do menor plano vendável com alerta
+  `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`; se nem o piso lê, responde
+  `503` para o provedor reenviar, sem ativar sem conferência.
   O preço do plano é lido pela RPC `billing_subscription_plan_price`
   (migração 057); antes dela, a leitura degrada para o piso acima.
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
@@ -54,7 +56,20 @@ Webhook (token validado, cada evento aplicado uma única vez):
   (migração 059), não antecipa o fim do teste/período pago.
 - Cobrança avulsa da diferença proporcional do upgrade (sem assinatura
   vinculada) → libera o plano maior no banco e atualiza o valor da
-  recorrência; abaixo do valor calculado não libera.
+  recorrência; abaixo do valor calculado não libera e gera pendência
+  registrada. Se atualizar a recorrência no provedor falhar depois de
+  liberar o plano maior, a pendência é registrada e o webhook responde
+  `503`: o provedor reenvia o evento e a atualização é repetida sem
+  liberar duas vezes — nunca plano maior pagando o menor em silêncio.
+- `PAYMENT_REFUNDED` / `PAYMENT_RECEIVED_IN_CASH_UNDONE` /
+  `PAYMENT_CHARGEBACK_REQUESTED` / `PAYMENT_CHARGEBACK_DISPUTE` → a
+  assinatura volta a `past_due` com tolerância de 3 dias e a pendência
+  de reconciliação fica registrada (migração 063); cancelamento já
+  agendado tem o fim antecipado para agora, com a mesma tolerância.
+  Estorno parcial, estorno em processamento e reversão de chargeback
+  geram pendência sem mudar o estado automaticamente. Estorno da
+  cobrança avulsa da diferença proporcional gera pendência para
+  reconciliação manual, sem reverter o plano automaticamente.
 - `PAYMENT_DELETED` → registrado sem efeito (fase 2): excluir uma cobrança
   não cancela a assinatura nem pausa a agenda.
 - Qualquer outro evento autenticado (ex.: `PAYMENT_CHECKOUT_VIEWED`) →
@@ -133,8 +148,13 @@ planos mostra o estado como indisponível — a agenda segue funcionando.
    Guarde para colar na Vercel como `ASAAS_WEBHOOK_TOKEN`.
 4. **Versão da API:** 3. **Tipo de envio:** sequencial (`SEQUENTIALLY`).
 5. **Eventos:** marque `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`,
-   `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `SUBSCRIPTION_DELETED` e
-   `SUBSCRIPTION_INACTIVATED`.
+   `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `PAYMENT_REFUNDED`,
+   `PAYMENT_PARTIALLY_REFUNDED`, `PAYMENT_REFUND_IN_PROGRESS`,
+   `PAYMENT_RECEIVED_IN_CASH_UNDONE`, `PAYMENT_CHARGEBACK_REQUESTED`,
+   `PAYMENT_CHARGEBACK_DISPUTE`, `PAYMENT_AWAITING_CHARGEBACK_REVERSAL`,
+   `SUBSCRIPTION_DELETED` e `SUBSCRIPTION_INACTIVATED`. Os eventos de
+   estorno e chargeback são tratados pelo código desde a migração 063;
+   marcá-los no painel é configuração da conta do provedor.
 6. Salve e deixe **habilitado**.
 
 ### 4. Colar as variáveis na Vercel (só servidor)
@@ -298,8 +318,13 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
    Integrações → Webhooks → o webhook precisa estar **habilitado**, com
    URL `https://SEU-DOMINIO/api/billing/webhook`, API versão 3, envio
    sequencial e os eventos `PAYMENT_CONFIRMED`, `PAYMENT_RECEIVED`,
-   `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `SUBSCRIPTION_DELETED` e
-   `SUBSCRIPTION_INACTIVATED` marcados.
+   `PAYMENT_OVERDUE`, `PAYMENT_DELETED`, `PAYMENT_REFUNDED`,
+   `PAYMENT_PARTIALLY_REFUNDED`, `PAYMENT_REFUND_IN_PROGRESS`,
+   `PAYMENT_RECEIVED_IN_CASH_UNDONE`, `PAYMENT_CHARGEBACK_REQUESTED`,
+   `PAYMENT_CHARGEBACK_DISPUTE`, `PAYMENT_AWAITING_CHARGEBACK_REVERSAL`,
+   `SUBSCRIPTION_DELETED` e `SUBSCRIPTION_INACTIVATED` marcados (estorno
+   e chargeback tratados desde a migração 063; marcar no painel é
+   configuração da conta).
 4. **Token igual dos dois lados:** o token gerado no webhook do Asaas é o
    mesmo valor colado em `ASAAS_WEBHOOK_TOKEN` na Vercel. Token trocado
    ou de outro ambiente = webhook responde `401` e nada é aplicado.
@@ -328,3 +353,6 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
 
 A migração 054, aplicada em produção em 2026-12-21 com backup prévio, cria `billing_charges`: uma linha por cobrança do provedor, com valor bruto, líquido e taxa somente quando o Asaas informa (`value`/`netValue`), status, vencimento, data de pagamento e estorno. A barbearia é derivada da assinatura gravada; o corpo do webhook nunca escolhe o tenant. A gravação é idempotente por cobrança e por evento, evento fora de ordem não regride o estado (recebida não volta a pendente; estorno após o recebimento é aceito) e a leitura do histórico na API do provedor reconcilia o livro. Escrita somente do servidor (`service_role`); leitura direta do cliente é negada e o resumo é restrito ao Super Admin. Cobranças anteriores entram pela reconciliação com o histórico do provedor. O resumo separa recebido, confirmado, pendente, vencido, taxas e estornos; lucro efetivo continua dependendo das despesas da plataforma, que não vivem neste livro.
 
+## Pendências de reconciliação (migração 063)
+
+Divergência de valor, pagamento sem valor, falha ao gravar no livro de cobranças, falha ao atualizar a recorrência após o upgrade proporcional, estorno e chargeback geram linha em `billing_reconciliation_pending`, idempotente por tipo e evento, com a barbearia derivada da assinatura gravada e sem dado pessoal. A contagem de pendências abertas entra no resumo do livro do Super Admin (`reconciliation_pending_count`). Falha ao gravar no livro com pendência registrada responde `200`; se nem a pendência grava, o webhook responde `503` para o provedor reenviar. Para conferir as pendências abertas no SQL Editor do Supabase: `select kind, event_id, asaas_payment_id, asaas_subscription_id, expected_cents, received_cents, attempts, created_at from public.billing_reconciliation_pending where status = 'pending' order by created_at;` Depois de reconciliar manualmente, marque a linha como resolvida no banco; pendência de atualização de recorrência do upgrade é resolvida automaticamente quando o reenvio do provedor conclui a atualização.

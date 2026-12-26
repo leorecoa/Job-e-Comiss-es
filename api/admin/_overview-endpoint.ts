@@ -27,7 +27,8 @@ const parseChargesSummary = (value: unknown): AdminChargesSummary | null => {
     overdueGrossCents: asCents(raw.overdue_gross_cents),
     feesCents: asCents(raw.fees_cents),
     refundedCents: asCents(raw.refunded_cents),
-    chargebackGrossCents: asCents(raw.chargeback_gross_cents)
+    chargebackGrossCents: asCents(raw.chargeback_gross_cents),
+    reconciliationPendingCount: asCents(raw.reconciliation_pending_count)
   };
 };
 

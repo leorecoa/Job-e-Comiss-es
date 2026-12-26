@@ -859,6 +859,8 @@ describe('billing webhook endpoint', () => {
     'billing_subscription_expected_price': () => json(planRow),
     'billing_subscription_plan_price': () => json(planRow),
     'billing_record_charge': () => json({ result: 'recorded' }),
+    'billing_record_reconciliation_pending': () => json({ result: 'recorded' }),
+    'billing_resolve_reconciliation_pending': () => json({ resolved: 0 }),
     ...extra
   });
 
@@ -1078,7 +1080,7 @@ describe('billing webhook endpoint', () => {
     }
   });
 
-  it('payload sem valor mantém o comportamento e alerta; vencimento não confere valor', async () => {
+  it('payload sem valor não ativa, registra pendência e alerta; vencimento não confere valor', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       routeFetch(webhookRoutes({
@@ -1087,9 +1089,20 @@ describe('billing webhook endpoint', () => {
       const noValue = asaasPaidPayload(49.9);
       delete (noValue.payment as Record<string, unknown>).value;
       const response = await webhookHandler(webhookRequest(noValue));
-      expect(await response.json()).toEqual({ received: true, result: 'processed' });
+      expect(await response.json())
+        .toEqual({ received: true, result: 'ignored_value_missing' });
       expect(JSON.parse(String(warn.mock.calls[0][0])).code)
         .toBe('BILLING_WEBHOOK_VALUE_MISSING');
+      const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+      expect(urls.some((url) => url.includes('billing_apply_webhook_event')))
+        .toBe(false);
+      const pendingCall = vi.mocked(fetch).mock.calls
+        .find(([url]) => String(url)
+          .includes('billing_record_reconciliation_pending'));
+      expect(JSON.parse(String(pendingCall?.[1]?.body))).toMatchObject({
+        p_kind: 'value_missing',
+        p_asaas_subscription_id: 'sub_123'
+      });
 
       warn.mockClear();
       vi.mocked(fetch).mockClear();
@@ -1116,6 +1129,7 @@ describe('billing webhook endpoint', () => {
           asaas_subscription_id: 'sub_123', attempts: 1
         }),
         'billing_record_charge': () => json({ result: 'recorded' }),
+        'billing_resolve_reconciliation_pending': () => json({ resolved: 0 }),
         'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
       });
       const response = await webhookHandler(webhookRequest({

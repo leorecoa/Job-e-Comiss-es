@@ -155,23 +155,31 @@ describe('fase 7 — RBAC: suporte sem financeiro, dono comum sem admin', () => 
 describe('fase 7 — webhook, logs e segredos', () => {
   it('webhook falha fechado sem token, compara em tempo constante e não loga payload', () => {
     const webhook = read('api/billing/_webhook.ts');
+    const prorationWebhook = read('api/billing/_prorationWebhook.ts');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAVAILABLE');
     expect(webhook).toContain('timingSafeTokenEqual');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAUTHORIZED');
     // Logs permitidos: alertas estruturados da conferência de valor
-    // (ausente, leitura indisponível e divergência), da diferença
-    // proporcional (valor divergente e falha ao atualizar a recorrência
-    // depois da liberação), metadados do evento não casado e da falha ao
-    // gravar a cobrança no livro. Nenhum loga payload/token/dado pessoal.
-    const logs = webhook.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
-    expect(logs).toHaveLength(7);
+    // (ausente, leitura indisponível e divergência), metadados do
+    // evento não casado, falha ao gravar a cobrança no livro e, no
+    // arquivo da diferença proporcional, valor divergente, pendência
+    // de reconciliação, falha no livro e falha ao atualizar a
+    // recorrência depois da liberação. Nenhum loga
+    // payload/token/dado pessoal.
+    const logs = [
+      ...(webhook.match(/console\.\w+\([\s\S]*?\);/g) ?? []),
+      ...(prorationWebhook.match(/console\.\w+\([\s\S]*?\);/g) ?? [])
+    ];
+    expect(logs).toHaveLength(9);
     expect(logs[0]).toContain('BILLING_WEBHOOK_VALUE_MISSING');
     expect(logs[1]).toContain('BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE');
     expect(logs[2]).toContain('BILLING_WEBHOOK_VALUE_MISMATCH');
-    expect(logs[3]).toContain('BILLING_PRORATION_VALUE_MISMATCH');
-    expect(logs[4]).toContain('BILLING_PRORATION_PROVIDER_UPDATE_FAILED');
-    expect(logs[5]).toContain('BILLING_WEBHOOK_UNMATCHED');
-    expect(logs[6]).toContain('BILLING_CHARGE_RECORD_FAILED');
+    expect(logs[3]).toContain('BILLING_WEBHOOK_UNMATCHED');
+    expect(logs[4]).toContain('BILLING_CHARGE_RECORD_FAILED');
+    expect(logs[5]).toContain('BILLING_PRORATION_VALUE_MISMATCH');
+    expect(logs[6]).toContain('BILLING_PRORATION_RECONCILIATION_PENDING');
+    expect(logs[7]).toContain('BILLING_CHARGE_RECORD_FAILED');
+    expect(logs[8]).toContain('BILLING_PRORATION_PROVIDER_UPDATE_FAILED');
     for (const log of logs) {
       for (const forbidden of ['payload', 'token', 'cpf', 'email', 'body']) {
         expect(log.toLowerCase()).not.toContain(forbidden);
