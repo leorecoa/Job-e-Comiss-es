@@ -37,7 +37,7 @@ export const PublicInfoShell: React.FC<{
         <a href="/" className="flex min-h-11 items-center gap-2 font-semibold" aria-label="Job & Comissões, início">
           <img src="/brand-mark.svg" width="34" height="34" alt="" />
           <span>
-            Job <span className="text-[var(--color-warning)]">&</span> Comissões
+            Job <span className="text-[var(--color-accent)]">&</span> Comissões
           </span>
         </a>
         <nav aria-label="Páginas públicas" className="flex flex-wrap gap-x-5">
@@ -52,7 +52,7 @@ export const PublicInfoShell: React.FC<{
     </header>
 
     <main id="conteudo" className="mx-auto w-full max-w-3xl px-5 pb-16 pt-10">
-      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-warning)]">
+      <p className="text-xs font-bold uppercase tracking-[0.12em] text-[var(--color-accent)]">
         {eyebrow}
       </p>
       <h1 className="mt-3 font-display text-4xl font-bold leading-tight">

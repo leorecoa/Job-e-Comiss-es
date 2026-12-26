@@ -45,11 +45,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin }) => {
             transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
             className="ui-auth-mark w-20 h-20 rounded-md flex items-center justify-center mx-auto mb-4"
           >
-             <img src="/brand-mark.svg" alt="Job e Comissões" className="w-14 h-14" />
+             <img src="/brand-mark.svg" alt="Job & Comissões" className="w-14 h-14" />
           </motion.div>
           
-          <h1 className="text-2xl font-display font-bold mb-1">Job e Comissões</h1>
-          <p className="text-[var(--color-accent)] font-bold text-[10px] uppercase tracking-widest mb-2">Sistema operacional</p>
+          <h1 className="text-2xl font-display font-bold mb-1">Job & Comissões</h1>
+          <p className="text-[var(--color-accent)] font-bold text-xs uppercase tracking-widest mb-2">Sistema operacional</p>
           <p className="ui-owner-help text-sm">Configure sua barbearia para começar</p>
         </div>
 

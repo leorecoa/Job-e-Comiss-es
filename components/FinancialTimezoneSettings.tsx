@@ -31,7 +31,7 @@ export const FinancialTimezoneSettings = ({ barbershop, onSave }: {
     }
   };
 
-  return <Surface className="mt-6">
+  return <Surface className="mt-6 p-5">
     <h2 className="text-xl font-bold text-foreground">Timezone financeira</h2>
     <p className="mt-2 text-sm text-foreground">{barbershop.financialTimezone
       ? `Timezone atual: ${barbershop.financialTimezone}` : 'Timezone financeira não configurada'}</p>

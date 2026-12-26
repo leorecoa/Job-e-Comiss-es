@@ -212,7 +212,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
       <StatsCard title="Saldo estimado de comissão" value={formatCurrency(stats.netCommission)} subtitle="Comissão calculada menos vales" icon={<TrendingUp size={20} />} colorClass="ui-owner-metric" />
    </div>
 
-    <div className="mb-6 rounded-md border border-[#1f4a38]/30 bg-[#1f4a38]/10 p-4 text-sm text-foreground">
+    <div className="mb-6 rounded-md border border-[var(--color-accent)] bg-surface p-4 text-sm text-foreground">
       Os valores de comissão são calculados a partir dos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões.
     </div>
 

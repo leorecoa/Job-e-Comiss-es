@@ -189,7 +189,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
 
   return (
-    <Surface className="ui-billing-panel" aria-label="Plano da barbearia" aria-busy={loading}>
+    <Surface className="ui-billing-panel p-5" aria-label="Plano da barbearia" aria-busy={loading}>
       <h2 className="text-xl font-bold text-foreground">Plano da barbearia</h2>
       <p className="mt-2 text-sm text-muted-foreground">
         {hidePurchaseFlow
@@ -234,7 +234,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                 key={code}
                 className={`ui-billing-plan block border p-5 ${selectedPlan === code
                   ? 'ui-billing-plan-selected'
-                  : 'border-border'} ${tooSmall ? 'opacity-60' : 'cursor-pointer'}`}
+                  : 'border-border'} ${tooSmall ? '' : 'cursor-pointer'}`}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2 font-bold text-foreground">

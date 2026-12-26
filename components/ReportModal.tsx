@@ -39,7 +39,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
   return (
     <div className="ui-modal-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 animate-slide-in">
       <div className="ui-modal rounded-md w-full max-w-sm">
-        <div className="ui-modal-header flex justify-between items-center p-6 rounded-t-2xl">
+        <div className="ui-modal-header flex justify-between items-center p-6 rounded-t-md">
           <div>
             <h2 className="text-xl font-bold font-display">Relatórios</h2>
             <p className="ui-owner-help text-xs">Escolha o período desejado</p>
@@ -91,7 +91,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
             
             <div className="grid grid-cols-2 gap-3">
                 <div>
-                    <label className="ui-label block text-[10px] mb-1">De:</label>
+                    <label className="ui-label block text-xs mb-1">De:</label>
                     <div className="relative">
                         <input
                         type="date"
@@ -104,7 +104,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
                 </div>
 
                 <div>
-                    <label className="ui-label block text-[10px] mb-1">Até:</label>
+                    <label className="ui-label block text-xs mb-1">Até:</label>
                     <div className="relative">
                         <input
                         type="date"

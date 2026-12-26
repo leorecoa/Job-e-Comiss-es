@@ -248,7 +248,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
           <p className="ui-owner-help mt-1">Confira se sua barbearia já tem o mínimo necessário para receber agendamentos no link público.</p>
         </div>
 
-        <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-bold ${
+        <div className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-bold ${
           checklist.ready
             ? 'ui-owner-status-success'
             : 'ui-owner-status-warning'
@@ -292,7 +292,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
               {item.key === 'active-services' ? <Package size={15} className="text-accent-500" /> : null}
               {item.key === 'public-link' ? <Link2 size={15} className="text-[#1f4a38]" /> : null}
               {!['active-barbers', 'active-services', 'public-link'].includes(item.key) ? (
-                item.complete ? <CheckCircle2 size={15} className="text-accent-500" /> : <CircleAlert size={15} className="text-[#8a5a00]" />
+                item.complete ? <CheckCircle2 size={15} className="text-accent-500" /> : <CircleAlert size={15} className="text-[var(--color-muted)]" />
               ) : null}
               <span className="text-sm font-semibold text-foreground">{item.label}</span>
             </div>

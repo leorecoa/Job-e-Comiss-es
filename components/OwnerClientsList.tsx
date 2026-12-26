@@ -81,7 +81,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                         <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
                                                             <Clock size={12}/> {formatFinancialTime(c.timestamp, financialTimezone)}
                                                         </span>
-                                                        <span className={`text-[10px] font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-[var(--accent-soft)] text-accent-500' : 'bg-accent-500/10 text-accent-500'}`}>
+                                                        <span className={`text-xs font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-[var(--accent-soft)] text-accent-500' : 'bg-surface text-foreground border border-border'}`}>
                                                             {c.clientType === ClientType.NEW ? 'NOVO' : 'CASA'}
                                                         </span>
                                                     </div>
@@ -106,7 +106,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                     {c.products && c.products.length > 0 && (
                                                         <div className="flex flex-wrap gap-1 mt-2">
                                                             {c.products.map(p => (
-                                                                <span key={p.id} className="ui-owner-badge rounded px-2 py-0.5 text-[10px]">
+                                                                <span key={p.id} className="ui-owner-badge rounded px-2 py-0.5 text-xs">
                                                                     + {p.name}
                                                                 </span>
                                                             ))}
@@ -157,7 +157,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                               <Avatar name={c.name} size="sm" />
                                                               <span>
                                                                 {c.name}
-                                                                <span className={`block text-[10px] ${c.clientType === ClientType.NEW ? 'text-accent-500' : 'text-accent-500'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
+                                                                <span className={`block text-xs ${c.clientType === ClientType.NEW ? 'text-accent-500 font-bold' : 'text-muted-foreground'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
                                                                 {historyLine(c) && <span className="block text-xs font-normal text-muted-foreground">{historyLine(c)}</span>}
                                                               </span>
                                                             </span>

@@ -73,7 +73,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                 <div key={i} className={`flex flex-col items-center group ${period === 'monthly' ? 'min-w-[12px] flex-1' : 'flex-1'}`}>
                     <div className="relative w-full flex justify-center h-32 items-end">
                         {/* Tooltip */}
-                        <div className="ui-chart-tooltip pointer-events-none absolute bottom-full z-10 mb-2 whitespace-nowrap rounded px-2 py-1 text-[10px] opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="ui-chart-tooltip pointer-events-none absolute bottom-full z-10 mb-2 whitespace-nowrap rounded px-2 py-1 text-xs opacity-0 transition-opacity group-hover:opacity-100">
                             <span className="font-bold block">{d.day}</span>
                             {formatCurrency(d.value)}
                         </div>
@@ -109,23 +109,23 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                     <div key={d.name} className="group">
                         <div className="mb-1.5 flex justify-between text-xs font-medium text-foreground">
                             <span className="flex items-center gap-2">
-                                <span className={`w-2 h-2 rounded-full ${
+                                <span className={`w-2 h-2 rounded-sm ${
                                     d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
                                     d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[#a85b3f]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-[#5c7a68]' : 'ui-chart-legend-mark'
+                                    d.name === ServiceType.COMBO ? 'bg-[var(--ink)]' : 
+                                    d.name === ServiceType.PRODUCT ? 'bg-[var(--muted)]' : 'ui-chart-legend-mark'
                                 }`}></span>
                                 {d.name}
                             </span>
                             <span>{Math.round(d.percent)}%</span>
                         </div>
-                        <div className="ui-chart-track h-2.5 w-full overflow-hidden rounded-full">
+                        <div className="ui-chart-track h-2.5 w-full overflow-hidden rounded-md">
                             <div 
-                                className={`h-full rounded-full transition-all duration-1000 ease-out ${
+                                className={`h-full rounded-md transition-all duration-1000 ease-out ${
                                     d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
                                     d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[#a85b3f]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-[#5c7a68]' : 'ui-chart-segment'
+                                    d.name === ServiceType.COMBO ? 'bg-[var(--ink)]' : 
+                                    d.name === ServiceType.PRODUCT ? 'bg-[var(--muted)]' : 'ui-chart-segment'
                                 }`}
                                 style={{ width: `${d.percent}%` }}
                             ></div>

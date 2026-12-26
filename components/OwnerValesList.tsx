@@ -40,13 +40,13 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                 {/* Mobile View: Cards for Vales */}
                 <div className="md:hidden p-4 space-y-3">
                     {filteredVales.map(v => (
-                        <div key={v.id} className="ui-owner-record-card relative border-l-4 border-l-red-600 transition-colors">
+                        <div key={v.id} className="ui-owner-record-card relative border-l-4 border-l-[var(--danger)] transition-colors">
                             <div className="flex justify-between items-start mb-2">
                                  <div className="flex items-center gap-2">
                                     <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
                                         <Clock size={12}/> {formatTime(v.timestamp)}
                                     </span>
-                                    <span className="text-[10px] font-bold px-2 py-1 rounded bg-[#b3261e]/10 text-[#b3261e]">
+                                    <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#b3261e]/10 text-[#b3261e]">
                                         VALE
                                     </span>
                                 </div>
