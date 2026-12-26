@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, LogOut, Menu, Scissors } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Menu, Power, Scissors } from 'lucide-react';
 import { Avatar, Badge, Button, ConfirmDialog, Drawer } from './ui';
 
 export type DashboardNavigationItem = {
@@ -103,7 +103,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </div>
           </div>
           <Button variant="secondary" className="ui-logout-button" type="button" onClick={requestLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
-            <LogOut size={17} aria-hidden="true" /> <span className="ui-dashboard-nav-label">Sair</span>
+            <Power size={18} strokeWidth={2} aria-hidden="true" /> <span className="ui-dashboard-nav-label">Sair</span>
           </Button>
           <button
             type="button"
@@ -141,7 +141,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             <Avatar name={userName} size="sm" />
             <span className="ui-dashboard-header-user-name" title={userName}>{userName}</span>
             <button type="button" className="ui-dashboard-header-logout ui-logout-button" aria-label="Sair da conta" title="Sair" onClick={requestLogout}>
-              <LogOut size={17} aria-hidden="true" />
+              <Power size={18} strokeWidth={2} aria-hidden="true" />
             </button>
           </div>
         </header>
@@ -177,7 +177,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         onClose={() => setMobileOpen(false)}
         footer={(
           <Button variant="secondary" className="ui-logout-button" type="button" onClick={requestLogout}>
-            <LogOut size={17} aria-hidden="true" /> Sair
+            <Power size={18} strokeWidth={2} aria-hidden="true" /> Sair
           </Button>
         )}
       >

@@ -13,7 +13,7 @@ import {
   Calendar,
   Clock,
   Plus,
-  LogOut,
+  Power,
   XCircle,
   CheckCircle,
   Scissors
@@ -270,7 +270,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             onClick={handlePendingSignOut}
             className="ui-logout-button mt-5 min-h-11 w-full justify-center"
           >
-            <LogOut size={18} aria-hidden="true" />
+            <Power size={18} strokeWidth={2} aria-hidden="true" />
             {isSigningOut ? 'Saindo...' : 'Sair da conta'}
           </Button>
           {remote && (
@@ -305,11 +305,11 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           <button
             type="button"
             onClick={() => setConfirmingSignOut(true)}
-            className="ui-button ui-button-secondary ui-logout-button shrink-0"
+            className="ui-button ui-button-secondary ui-logout-button ui-logout-button-icon-only shrink-0"
             title="Sair"
             aria-label="Sair"
           >
-            <LogOut size={20} />
+            <Power size={18} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       </header>
