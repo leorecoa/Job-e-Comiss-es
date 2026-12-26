@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import type { Vale } from '../types';
+import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 
 /**
  * Vales (adiantamentos) persistidos no banco.
@@ -72,7 +73,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   BARBER_ADVANCE_INVALID_DESCRIPTION: 'A descrição do vale deve ter até 200 caracteres.',
   BARBER_ADVANCE_BARBER_NOT_FOUND: 'Profissional não encontrado ou inativo nesta barbearia.',
   BARBER_ADVANCE_MONTH_CLOSED: 'Este mês já foi fechado para conferência. Reabra o mês antes de lançar ou estornar vales nele.',
-  BARBER_ADVANCE_NOT_FOUND: 'Vale não encontrado nesta barbearia.'
+  BARBER_ADVANCE_NOT_FOUND: 'Vale não encontrado nesta barbearia.',
+  BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 
 export const valeErrorMessage = (error: { message?: string } | null | undefined): string => {

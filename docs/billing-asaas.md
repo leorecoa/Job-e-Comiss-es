@@ -216,10 +216,26 @@ Bloqueio suave completo (migração 045): além do booking público (042), o
 agendamento interno do dono (`create_owner_appointment`) e do barbeiro
 (`create_barber_appointment`) recusa com `BILLING_SUBSCRIPTION_BLOCKED`
 quando o estado efetivo é bloqueado/cancelado/pendente. Na tolerância
-(`past_due`) agenda normalmente. A agenda continua visível e editar,
-concluir ou cancelar agendamento existente não é afetado. O barbeiro lê
+(`past_due`) agenda normalmente. O barbeiro lê
 só o acesso mínimo (`get_tenant_subscription_access`: estado efetivo +
 pode-agendar), sem plano/preço.
+
+Escrita operacional pausada (migração 058): com a assinatura cancelada,
+bloqueada, pendente, sem registro ou com o teste vencido além da
+tolerância de 3 dias, gatilhos no banco recusam com
+`BILLING_WRITE_PAUSED` editar/reagendar/reativar agendamento (inclusive
+reativar cancelado para data futura), concluir atendimento e o registro
+financeiro, lançar/estornar vales e pagamentos de comissão, fechar ou
+reabrir o mês e criar/editar/excluir barbeiros, serviços e horários
+(jornada, folgas, horário de funcionamento e passo da agenda). Vale
+para RPC e para escrita direta autorizada por RLS. A leitura não muda:
+agenda, financeiro e cadastros continuam visíveis. Cancelar ou marcar
+falta sem alterar outro campo, e salvar a aparência sem mudar horários,
+continuam permitidos; servidor (`service_role`: cobrança, suporte e
+exclusão de conta) não pausa. Parceira fundadora (ativa sem período),
+teste válido e tolerância escrevem normalmente. A tela mostra mensagem
+específica de assinatura pausada e o fechamento mensal recusado não
+degrada para gravação só no aparelho.
 
 Limite de barbeiros por plano: a tela de catálogo mostra a contagem
 (ex.: "2 de 2 barbeiros ativos no plano Essencial"), desabilita adicionar/

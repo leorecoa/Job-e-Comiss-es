@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barberLimitMessage, canCreateNewAppointments, dataRetentionUntil, daysRemainingUntil,
-  formatPlanPrice, getSubscriptionNotice, graceUntil, isSubscriptionBlocking,
+  barberLimitMessage, canCreateNewAppointments, canWriteOperationalData,
+  dataRetentionUntil, daysRemainingUntil, formatPlanPrice, getSubscriptionNotice,
+  graceUntil, isSubscriptionBlocking, isSubscriptionWritePausedError,
   isWithinBarberLimit, maxBarbersForPlan, planForBarberCount,
-  resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS, trialEndsAt,
+  resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS,
+  SUBSCRIPTION_WRITE_PAUSED_MESSAGE, trialEndsAt,
   type SubscriptionDates
 } from '../../utils/subscription';
 
@@ -148,6 +150,26 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
     expect(isSubscriptionBlocking('unassigned')).toBe(true);
     expect(isSubscriptionBlocking('trial')).toBe(false);
     expect(isSubscriptionBlocking('active')).toBe(false);
+  });
+
+  it('escrita operacional pausa fora de teste, ativo e tolerância (058)', () => {
+    expect(canWriteOperationalData('trial')).toBe(true);
+    expect(canWriteOperationalData('active')).toBe(true);
+    expect(canWriteOperationalData('past_due')).toBe(true);
+    expect(canWriteOperationalData('blocked')).toBe(false);
+    expect(canWriteOperationalData('canceled')).toBe(false);
+    expect(canWriteOperationalData('pending')).toBe(false);
+    expect(canWriteOperationalData('unassigned')).toBe(false);
+  });
+
+  it('erro da trava de escrita é reconhecido pelo código e pela mensagem', () => {
+    expect(isSubscriptionWritePausedError(new Error('BILLING_WRITE_PAUSED'))).toBe(true);
+    expect(isSubscriptionWritePausedError({ message: 'BILLING_WRITE_PAUSED' })).toBe(true);
+    expect(isSubscriptionWritePausedError(new Error(SUBSCRIPTION_WRITE_PAUSED_MESSAGE))).toBe(true);
+    expect(isSubscriptionWritePausedError(new Error('outro erro'))).toBe(false);
+    expect(isSubscriptionWritePausedError(null)).toBe(false);
+    expect(SUBSCRIPTION_WRITE_PAUSED_MESSAGE).toContain('Assinatura pausada');
+    expect(SUBSCRIPTION_WRITE_PAUSED_MESSAGE).toContain('não foi salva');
   });
 
   it('mensagem de limite sugere upgrade para o Equipe', () => {

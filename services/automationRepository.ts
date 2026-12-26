@@ -1,6 +1,10 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import type { MessageKind, MessageTemplates } from '../utils/messageQueue';
 import { DEFAULT_MESSAGE_TEMPLATES } from '../utils/messageQueue';
+import {
+  isSubscriptionWritePausedError,
+  SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+} from '../utils/subscription';
 
 /**
  * Persistência da fase 6 (fila de mensagens + fechamento mensal).
@@ -191,6 +195,10 @@ export const closeMonth = async (
       reopened_by: null
     }, { onConflict: 'barbershop_id,period_month' });
     if (!error) return { closing, source: 'remote' };
+    // Assinatura pausada (058): recusa do banco, nunca sucesso local.
+    if (isSubscriptionWritePausedError(error)) {
+      throw new Error(SUBSCRIPTION_WRITE_PAUSED_MESSAGE);
+    }
   }
   const closings = readLocal<MonthClosing[]>(barbershopId, 'fechamentos', [])
     .filter((entry) => entry.periodMonth !== periodMonth);
@@ -209,6 +217,9 @@ export const reopenMonth = async (
       .eq('barbershop_id', barbershopId)
       .eq('period_month', periodMonth);
     if (!error) return 'remote';
+    if (isSubscriptionWritePausedError(error)) {
+      throw new Error(SUBSCRIPTION_WRITE_PAUSED_MESSAGE);
+    }
   }
   const closings = readLocal<MonthClosing[]>(barbershopId, 'fechamentos', [])
     .map((entry) => (entry.periodMonth === periodMonth ? { ...entry, reopenedAt } : entry));

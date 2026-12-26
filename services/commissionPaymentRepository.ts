@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import type { CommissionPayment, CommissionPaymentMethod } from '../types';
+import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 
 /**
  * Pagamento efetivo de comissão persistido no banco (migração 052;
@@ -106,7 +107,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   COMMISSION_PAYMENT_EXCEEDS_BALANCE: 'Este período já foi pago até o saldo. Estorne o registro anterior antes de lançar outro pagamento.',
   COMMISSION_PAYMENT_NOT_FOUND: 'Pagamento não encontrado nesta barbearia.',
   COMMISSION_PAYMENT_INVALID_IDEMPOTENCY_KEY: 'Não foi possível identificar esta tentativa de pagamento. Recarregue a tela e tente novamente.',
-  COMMISSION_PAYMENT_IDEMPOTENCY_CONFLICT: 'Esta tentativa já foi usada com outros valores. Confira o histórico antes de lançar um novo pagamento.'
+  COMMISSION_PAYMENT_IDEMPOTENCY_CONFLICT: 'Esta tentativa já foi usada com outros valores. Confira o histórico antes de lançar um novo pagamento.',
+  BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 
 /**

@@ -37,6 +37,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Bloqueio suave fecha a escrita operacional no banco (migração 058): com a assinatura cancelada, bloqueada ou com o teste vencido além da tolerância de 3 dias, editar/reagendar/reativar agendamento, concluir atendimento, lançar ou estornar vales e pagamentos de comissão, fechar ou reabrir o mês e alterar barbeiros, serviços e horários recusam com `BILLING_WRITE_PAUSED` e mensagem específica na tela, sem gravar nada. A leitura continua liberada, cancelar agendamento sem outra alteração continua permitido, e parceira fundadora, teste válido e tolerância escrevem normalmente. O fechamento mensal recusado não vira mais sucesso gravado só no aparelho.
+
 - Assinar reserva a barbearia de forma atômica no banco antes de chamar o provedor (migração 057): clique duplo ou repetição simultânea é recusado sem criar uma segunda assinatura cobrando, a reserva expira em 15 minutos e é liberada em falha. Barbearia sem assinatura registrada deixa de ter acesso livre e de ficar sem teto de barbeiros (vale o teto do Essencial; parceira fundadora segue sem cobrança e sem limite, e a gravação da assinatura também recusa convertê-la). O webhook passa a ler o preço do plano da assinatura por função do banco, conferindo o valor pago contra o preço cheio do plano em vez do piso do menor plano.
 
 - Senha nova exige no mínimo 8 caracteres no cadastro e na troca, no cliente e na configuração de autenticação do repositório; quem já tem senha menor continua entrando normalmente. Novo runbook de rollback e revogação documenta voltar deploy, trocar variáveis e revogar chaves do Asaas, do webhook, do Supabase, do Stripe fora do lugar e do Turnstile, sem registrar valor de segredo.
