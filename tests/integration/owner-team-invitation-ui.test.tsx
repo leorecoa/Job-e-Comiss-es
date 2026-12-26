@@ -35,6 +35,7 @@ describe('owner invitation entry', () => {
     expect(html).not.toContain('id="invite-email"');
     expect(html).not.toContain('/convite#token=');
     expect(html).toContain('Profissionais da equipe');
+    expect(html).toContain('Convites pendentes');
   });
   it('does not expose either operation to barber UI', () => { expect(render('barber')).toBe(''); });
 });
