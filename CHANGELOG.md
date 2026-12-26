@@ -66,6 +66,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Added
 
+- Documentação comercial e operacional final: auditoria das correções de cobrança e segurança com resultado teste a teste e riscos restantes (`docs/auditoria-comercial-final.md`), plano de homologação da cobrança real com pagamento de baixo valor (`docs/plano-homologacao-comercial.md`) e checklist de operação contínua de produção (`docs/checklist-operacao-producao.md`), indexados na documentação com o estado de migrações 001–061 aplicadas.
+
 - Página pública na raiz do site para visitante sem sessão, com apresentação do produto, prévia do agendamento público, painel do dono, planos Essencial e Equipe e entrada para cadastro em `/cadastro` ou acesso da equipe em `/entrar`. Sessão existente continua no painel, a URL inicial do aplicativo Android continua no acesso da equipe e o agendamento público permanece inalterado.
 
 ### Changed

@@ -62,7 +62,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 
 ## Estado atual
 
-Produto em **piloto controlado** com barbearias reais, cobrança por assinatura implementada e validada em ambiente de teste, com ativação em produção em andamento. O detalhe técnico e operacional — arquitetura, segurança, cobrança, deploy e histórico de versões — vive na [documentação](./docs/README.md) e no [changelog](./CHANGELOG.md), que dizem o mesmo estado que a produção.
+Produto em **piloto controlado** com barbearias reais, cobrança por assinatura implementada e validada em ambiente de teste, com ativação em produção em andamento e verificação comercial final registrada. O detalhe técnico e operacional — arquitetura, segurança, cobrança, deploy, auditoria, homologação e histórico de versões — vive na [documentação](./docs/README.md) e no [changelog](./CHANGELOG.md), que dizem o mesmo estado que a produção.
 
 ## Desenvolvimento
 
