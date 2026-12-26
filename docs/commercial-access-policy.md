@@ -33,9 +33,11 @@ writing authority through this policy.
 
 ## Compatibility
 
-`unassigned` preserves the current operational behavior. It is not blocked,
-trialing or active, and is not an implicit commercial plan. Do not automatically
-backfill existing or newly created tenants.
+Since migration 056 every barbershop has an explicit commercial state
+(trial at signup or explicit founding partner), and since 057 `unassigned`
+no longer preserves operational access: it denies new internal and public
+appointments and carries the Essencial barber cap. It is not trialing,
+active, or an implicit commercial plan; it is an operational anomaly.
 
 Resolver errors, invalid identity, missing tenant and malformed commercial data
 must not be converted to `unassigned`. A failed lookup is not proof of absence.
@@ -48,7 +50,7 @@ Preserved access always remains subject to the existing RBAC and tenant scope.
 
 | Persisted state / condition | Derived meaning | Policy (public creation enforced in 042) |
 | --- | --- | --- |
-| No subscription | `unassigned` | Preserve current operational compatibility until an explicit migration strategy is approved. |
+| No subscription | `unassigned` | Deny new demand (057); Essencial barber cap; anomaly after 056. |
 | `pending` | Pending relationship | Do not initiate new demand; preserve reads, history and existing commitments. |
 | `trialing`, start <= now < end | Valid trial | Permit new demand during `[trial_started_at, trial_ends_at)`. |
 | `trialing`, now < start | `trial_not_started` | No new public booking through the official RPC. |
@@ -59,9 +61,10 @@ Preserved access always remains subject to the existing RBAC and tenant scope.
 
 ## New demand and capability boundaries
 
-The observational capabilities are `can_create_internal_appointment` and
-`can_accept_public_booking`. Both are true only for `unassigned`, `trial_valid`
-and `active`; both are false for all other conditions in the matrix. True does
+The capabilities are `can_create_internal_appointment` and
+`can_accept_public_booking`. Both are true only for `trial_valid`, `active`
+and `past_due` (grace); both are false for `unassigned` and every other
+condition in the matrix (057). True does
 not authorize RBAC/tenant access; false blocks only the official public writer.
 
 Suspending appointment creation does not automatically restrict team management,

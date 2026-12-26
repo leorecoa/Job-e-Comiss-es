@@ -21,6 +21,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Fechamento que não finge pagamento** — fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico.
 - **Saldo provado pelo banco** — o teto do pagamento é recalculado no servidor a partir dos registros oficiais; valor manipulado no navegador não autoriza pagamento acima do saldo real.
 - **Pagamento conferido pelo valor** — a confirmação automática só ativa ou renova a assinatura quando o valor bruto pago alcança o preço do plano; pagamento abaixo do preço fica registrado com alerta para reconciliação, sem liberar o plano.
+- **Assinatura sem duplicidade** — assinar reserva a barbearia no banco antes de falar com o provedor de pagamento: clique duplo ou repetição simultânea é recusado sem criar uma segunda assinatura cobrando.
 - **Cobrança que não sequestra a agenda** — assinatura com período de teste, tolerância após o vencimento e bloqueio suave: novos agendamentos pausam, mas a agenda continua visível.
 
 ![Agendamento público com dados de demonstração](./docs/assets/agendamento-publico.svg)

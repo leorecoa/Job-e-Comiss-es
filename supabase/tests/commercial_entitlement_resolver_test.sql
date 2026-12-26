@@ -13,7 +13,7 @@ create temp table expected (
   n integer, status text, condition text, allowed boolean, reason text
 );
 insert into expected values
-  (1,NULL,'unassigned',true,'UNASSIGNED_COMPATIBILITY'),
+  (1,NULL,'unassigned',false,'UNASSIGNED_NO_SUBSCRIPTION'),
   (2,'pending','pending',false,'COMMERCIAL_PENDING'),
   (3,'trialing','trial_valid',true,'TRIAL_VALID'),
   (4,'trialing','trial_not_started',false,'TRIAL_NOT_STARTED'),

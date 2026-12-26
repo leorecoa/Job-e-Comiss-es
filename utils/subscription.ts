@@ -36,11 +36,21 @@ export const SUBSCRIPTION_PLANS: Record<PlanCode, SubscriptionPlan> = {
 export const getSubscriptionPlan = (planCode: string | null | undefined): SubscriptionPlan | null =>
   planCode === 'essencial' || planCode === 'equipe' ? SUBSCRIPTION_PLANS[planCode] : null;
 
-/** Limite de barbeiros do plano; null para plano legado/desconhecido (sem limite definido). */
-export const maxBarbersForPlan = (planCode: string | null | undefined): number | null =>
-  getSubscriptionPlan(planCode)?.maxBarbers ?? null;
+/** Parceira fundadora: sem cobrança e sem limite de barbeiros. */
+export const FOUNDING_PARTNER_PLAN_CODE = 'founding_partner';
 
-/** true se a quantidade de barbeiros cabe no plano. Plano sem limite definido aceita. */
+/**
+ * Limite de barbeiros do plano. Fundadora não tem limite (null); sem
+ * assinatura ou plano desconhecido vale o teto do Essencial, nunca
+ * ilimitado (migração 057).
+ */
+export const maxBarbersForPlan = (planCode: string | null | undefined): number | null => {
+  if (planCode === FOUNDING_PARTNER_PLAN_CODE) return null;
+  return getSubscriptionPlan(planCode)?.maxBarbers
+    ?? SUBSCRIPTION_PLANS.essencial.maxBarbers;
+};
+
+/** true se a quantidade de barbeiros cabe no plano. Só a fundadora é ilimitada. */
 export const isWithinBarberLimit = (planCode: string | null | undefined, barberCount: number): boolean => {
   const max = maxBarbersForPlan(planCode);
   return max === null || barberCount <= max;
@@ -123,9 +133,14 @@ export const resolveEffectiveSubscriptionStatus = (
   return grace !== null && at < grace ? 'past_due' : 'blocked';
 };
 
-/** Bloqueio suave: só blocked/canceled/pending impedem novos agendamentos. */
+/**
+ * Bloqueio suave: só teste válido, ativo e tolerância criam agendamento
+ * novo. Sem assinatura (unassigned) não é acesso livre: após a migração
+ * 056 toda barbearia tem estado comercial explícito, então a ausência é
+ * anomalia e pausa como os demais estados sem direito (migração 057).
+ */
 export const canCreateNewAppointments = (effective: EffectiveSubscriptionStatus): boolean =>
-  effective === 'unassigned' || effective === 'trial' || effective === 'active' || effective === 'past_due';
+  effective === 'trial' || effective === 'active' || effective === 'past_due';
 
 /** Mensagem humana única do bloqueio suave (dono e barbeiro). */
 export const SUBSCRIPTION_BLOCKED_MESSAGE =
@@ -244,6 +259,19 @@ export const getSubscriptionNotice = (
         message: hidePurchaseFlow
           ? 'Os novos agendamentos são liberados quando a assinatura estiver ativa.'
           : 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.',
+        actionLabel: hidePurchaseFlow ? '' : 'Ver planos',
+        until: null,
+        daysRemaining: null
+      };
+    case 'unassigned':
+      return {
+        kind: 'blocked',
+        tone: 'error',
+        title: 'Assinatura não encontrada',
+        message: hidePurchaseFlow
+          ? SUBSCRIPTION_BLOCKED_MESSAGE_APP
+          : 'Novos agendamentos estão pausados porque a barbearia está sem '
+            + 'assinatura registrada. Assine um plano para voltar a agendar.',
         actionLabel: hidePurchaseFlow ? '' : 'Ver planos',
         until: null,
         daysRemaining: null
