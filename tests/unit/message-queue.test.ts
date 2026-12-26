@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ClientType, ServiceType, type Appointment, type Client } from '../../types';
-import { buildMessageQueue, normalizeMessagePhone, renderMessageTemplate } from '../../utils/messageQueue';
+import {
+  buildMessageQueue,
+  DEFAULT_MESSAGE_TEMPLATES,
+  normalizeMessagePhone,
+  renderMessageTemplate,
+  resolveMessageTemplates
+} from '../../utils/messageQueue';
 
 const now = new Date('2026-12-18T15:00:00.000Z'); // 12h em America/Sao_Paulo
 const hoursFromNow = (hours: number) => new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString();
@@ -137,6 +143,42 @@ describe('fila de mensagens assistidas (fase 6)', () => {
     });
     expect(queue).toHaveLength(1);
     expect(queue[0].message).toBe('Oi Carlos, Corte amanhã na GAP Barber!');
+  });
+
+  it('ignora agendamento sem barbearia e não trata como da barbearia atual', () => {
+    const queue = buildMessageQueue({
+      ...baseInput,
+      appointments: [
+        appointment({ id: 'sem-tenant', barbershopId: undefined }),
+        appointment({ id: 'tenant-vazio', barbershopId: '' }),
+        appointment({ id: 'da-barbearia' })
+      ]
+    });
+    expect(queue.map((item) => item.appointmentId)).toEqual(['da-barbearia']);
+
+    const semBarbeariaAtual = buildMessageQueue({
+      ...baseInput,
+      barbershopId: undefined,
+      appointments: [appointment({})],
+      clients: [client({})]
+    });
+    expect(semBarbeariaAtual).toEqual([]);
+  });
+
+  it('modelo vazio restaura o texto padrão em vez de gerar mensagem vazia', () => {
+    expect(resolveMessageTemplates({ reminder: '' }).reminder)
+      .toBe(DEFAULT_MESSAGE_TEMPLATES.reminder);
+    expect(resolveMessageTemplates({ reminder: '   ' }).reminder)
+      .toBe(DEFAULT_MESSAGE_TEMPLATES.reminder);
+    expect(resolveMessageTemplates({ reminder: 'Oi {nome}' }).reminder).toBe('Oi {nome}');
+    const queue = buildMessageQueue({
+      ...baseInput,
+      appointments: [appointment({})],
+      templates: { reminder: '' }
+    });
+    expect(queue).toHaveLength(1);
+    expect(queue[0].message).toContain('Carlos');
+    expect(queue[0].message.length).toBeGreaterThan(20);
   });
 
   it('normaliza telefone e renderiza marcadores desconhecidos sem quebrar', () => {

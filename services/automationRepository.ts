@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import type { MessageKind, MessageTemplates } from '../utils/messageQueue';
-import { DEFAULT_MESSAGE_TEMPLATES } from '../utils/messageQueue';
+import { resolveMessageTemplates } from '../utils/messageQueue';
 import {
   isSubscriptionWritePausedError,
   SUBSCRIPTION_WRITE_PAUSED_MESSAGE
@@ -138,13 +138,12 @@ export const setMessageOptOut = async (
 };
 
 /** Modelos editáveis ficam no aparelho da barbearia (sem custo e sem tabela nova). */
-export const loadMessageTemplates = (barbershopId: string): MessageTemplates => ({
-  ...DEFAULT_MESSAGE_TEMPLATES,
-  ...readLocal<Partial<MessageTemplates>>(barbershopId, 'modelos', {})
-});
+export const loadMessageTemplates = (barbershopId: string): MessageTemplates => (
+  resolveMessageTemplates(readLocal<Partial<MessageTemplates>>(barbershopId, 'modelos', {}))
+);
 
 export const saveMessageTemplates = (barbershopId: string, templates: MessageTemplates): void => {
-  writeLocal(barbershopId, 'modelos', templates);
+  writeLocal(barbershopId, 'modelos', resolveMessageTemplates(templates));
 };
 
 export const listMonthClosings = async (
