@@ -11,6 +11,17 @@ import {
   normalizeCpfCnpj,
   readJsonBody
 } from './_shared.js';
+import {
+  billingRpcFailure,
+  type OwnerContext,
+  type PaymentMethod,
+  type Plan
+} from './_billingTypes.js';
+import {
+  handleCancelSubscription,
+  handleUndoCancelSubscription
+} from './_cancellation.js';
+import { handleChangePlan } from './_planChange.js';
 
 /**
  * Assinatura do dono (etapa E2): assinar, trocar de plano e cancelar.
@@ -35,6 +46,19 @@ import {
  * - Barbearia parceira fundadora (plano founding_partner) usa sem cobrança
  *   por decisão comercial explícita: assinar, trocar de plano e cancelar
  *   são recusados aqui; conversão só por ato administrativo.
+ * - Troca de plano em ciclo pago (migração 059): upgrade agenda no
+ *   banco, cobra a diferença proporcional ao tempo restante em
+ *   cobrança avulsa e o plano maior só vale após a confirmação do
+ *   pagamento no webhook; downgrade fica agendado para a renovação,
+ *   sem crédito e sem perder o teto atual no ciclo pago. Antes da
+ *   migração, trocar responde indisponível sem tocar no provedor.
+ * - Cancelamento (migração 059): agenda primeiro no banco para o fim
+ *   do teste/período pago e só depois encerra a recorrência no
+ *   provedor, para o evento de exclusão não antecipar o fim do acesso
+ *   já pago; depois da data efetiva valem tolerância de 3 dias e
+ *   bloqueio suave. Desfazer o cancelamento recria a recorrência com
+ *   a próxima cobrança na data efetiva. Antes da migração, cancelar
+ *   responde indisponível sem tocar no provedor.
  * - Assinar reserva a barbearia no banco antes de chamar o provedor
  *   (billing_reserve_subscription, migração 057): clique duplo ou repetição
  *   simultânea é recusado com BILLING_SUBSCRIPTION_IN_PROGRESS sem criar
@@ -50,39 +74,11 @@ const PLAN_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
 /** Único plano do período de teste gratuito. */
 const TRIAL_PLAN_CODE = 'essencial';
 
-type PaymentMethod = 'pix' | 'credit_card';
-
 type SubscriptionPayload = {
-  action: 'subscribe' | 'change_plan' | 'cancel';
+  action: 'subscribe' | 'change_plan' | 'cancel' | 'undo_cancel';
   planCode?: string;
   paymentMethod?: PaymentMethod;
   cpfCnpj?: string;
-};
-
-type OwnerContext = {
-  barbershop_id: string;
-  barbershop_name: string;
-  owner_name: string | null;
-  active_barbers: number;
-  subscription: {
-    status: string;
-    plan_code: string;
-    payment_method: PaymentMethod | null;
-    asaas_customer_id: string | null;
-    asaas_subscription_id: string | null;
-    trial_started_at: string | null;
-    trial_ends_at: string | null;
-    current_period_started_at: string | null;
-    current_period_ends_at: string | null;
-  } | null;
-};
-
-type Plan = {
-  code: string;
-  name: string;
-  price_cents: number | null;
-  max_barbers: number | null;
-  trial_days: number | null;
 };
 
 const ALLOWED_KEYS = new Set(['action', 'planCode', 'paymentMethod', 'cpfCnpj']);
@@ -91,8 +87,8 @@ const isValidPayload = (value: unknown): value is SubscriptionPayload => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const payload = value as Record<string, unknown>;
   if (Object.keys(payload).some((key) => !ALLOWED_KEYS.has(key))) return false;
-  if (!['subscribe', 'change_plan', 'cancel'].includes(String(payload.action))) return false;
-  if (payload.action !== 'cancel') {
+  if (!['subscribe', 'change_plan', 'cancel', 'undo_cancel'].includes(String(payload.action))) return false;
+  if (payload.action === 'subscribe' || payload.action === 'change_plan') {
     if (typeof payload.planCode !== 'string' || !PLAN_CODE_PATTERN.test(payload.planCode)) {
       return false;
     }
@@ -111,21 +107,7 @@ const billingTypeFor = (method: PaymentMethod): AsaasBillingType => (
 
 const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
 
-const rpcFailure = (errorCode: string): Response => {
-  if (errorCode === 'BILLING_BARBER_LIMIT_EXCEEDED') {
-    return jsonResponse({ code: errorCode }, 422);
-  }
-  if (errorCode === 'BILLING_PLAN_NOT_SELLABLE') {
-    return jsonResponse({ code: errorCode }, 422);
-  }
-  if (errorCode === 'BILLING_SUBSCRIPTION_NOT_FOUND'
-    || errorCode === 'BILLING_SUBSCRIPTION_EXISTS'
-    || errorCode === 'BILLING_SUBSCRIPTION_IN_PROGRESS'
-    || errorCode === 'BILLING_FOUNDING_PARTNER') {
-    return jsonResponse({ code: errorCode }, 409);
-  }
-  return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
-};
+const rpcFailure = billingRpcFailure;
 
 export async function POST(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
@@ -168,24 +150,12 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     if (payload.action === 'cancel') {
-      if (!current) return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
-      if (current.status === 'canceled') {
-        return jsonResponse({ status: 'canceled', planCode: current.plan_code }, 200);
-      }
-      if (current.asaas_subscription_id) {
-        await client.cancelSubscription(current.asaas_subscription_id);
-      }
-      const canceled = await callBillingRpc<{ status: string; plan_code: string }>(
-        'billing_cancel_subscription',
-        { p_barbershop_id: context.barbershop_id }
-      );
-      if (canceled.errorCode || !canceled.data) {
-        return rpcFailure(canceled.errorCode || 'BILLING_UNAVAILABLE');
-      }
-      return jsonResponse(
-        { status: canceled.data.status, planCode: canceled.data.plan_code },
-        200
-      );
+      return await handleCancelSubscription({ client, context, current });
+    }
+    if (payload.action === 'undo_cancel') {
+      return await handleUndoCancelSubscription({
+        client, context, current, paymentMethod: payload.paymentMethod
+      });
     }
 
     const planResult = await callBillingRpc<Plan>('billing_get_plan', {
@@ -202,50 +172,28 @@ export async function POST(request: Request): Promise<Response> {
     const value = plan.price_cents / 100;
 
     if (payload.action === 'change_plan') {
-      if (!current || current.status === 'canceled' || !current.asaas_subscription_id
-        || !current.asaas_customer_id) {
-        return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
-      }
-      if (current.status === 'trialing' && plan.code !== TRIAL_PLAN_CODE) {
-        return jsonResponse({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' }, 422);
-      }
-      const paymentMethod = payload.paymentMethod || current.payment_method || 'pix';
-      await client.updateSubscription(current.asaas_subscription_id, {
-        billingType: billingTypeFor(paymentMethod),
-        value
+      return await handleChangePlan({
+        client, context, current, plan, paymentMethod: payload.paymentMethod
       });
-      const updated = await callBillingRpc<{ status: string; plan_code: string }>(
-        'billing_upsert_subscription',
-        {
-          p_barbershop_id: context.barbershop_id,
-          p_plan_code: plan.code,
-          p_status: current.status,
-          p_trial_started_at: current.trial_started_at,
-          p_trial_ends_at: current.trial_ends_at,
-          p_current_period_started_at: current.current_period_started_at,
-          p_current_period_ends_at: current.current_period_ends_at,
-          p_payment_method: paymentMethod,
-          p_asaas_customer_id: current.asaas_customer_id,
-          p_asaas_subscription_id: current.asaas_subscription_id
-        }
-      );
-      if (updated.errorCode || !updated.data) {
-        return rpcFailure(updated.errorCode || 'BILLING_UNAVAILABLE');
-      }
-      return jsonResponse({
-        status: updated.data.status,
-        planCode: updated.data.plan_code,
-        paymentMethod,
-        priceCents: plan.price_cents
-      }, 200);
     }
 
     // subscribe
     // Conversão do teste nascido no cadastro: linha trialing sem assinatura
     // no provedor pode assinar preservando a janela original do teste.
+    const cancellationScheduled = Boolean(current?.cancel_at_period_end
+      && current.cancellation_effective_at
+      && new Date(current.cancellation_effective_at) > new Date());
+    if (cancellationScheduled) {
+      return jsonResponse({ code: 'BILLING_CANCELLATION_SCHEDULED' }, 409);
+    }
+    const cancellationEffective = Boolean(current?.cancel_at_period_end
+      && current.cancellation_effective_at
+      && new Date(current.cancellation_effective_at) <= new Date());
     const convertingTrial = current?.status === 'trialing'
-      && !current.asaas_subscription_id;
-    if (current && current.status !== 'canceled' && !convertingTrial) {
+      && !current.asaas_subscription_id
+      && !current.cancel_at_period_end;
+    if (current && current.status !== 'canceled' && !convertingTrial
+      && !cancellationEffective) {
       return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
     }
     const paymentMethod = payload.paymentMethod as PaymentMethod;

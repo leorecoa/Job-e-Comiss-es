@@ -1,4 +1,4 @@
-import { timingSafeTokenEqual } from './_asaas.js';
+import { createAsaasClient, getAsaasConfig, timingSafeTokenEqual } from './_asaas.js';
 import { chargeFromWebhookPayment, recordCharge } from './_charges.js';
 import {
   callBillingRpc,
@@ -52,6 +52,14 @@ import {
  *   billing_subscription_plan_price (migração 057): a leitura direta da
  *   tabela pelo servidor é negada por desenho, e sem a RPC a conferência
  *   degrada para o piso, sem sucesso falso.
+ * - Troca de plano e cancelamento agendados (migração 059): com
+ *   downgrade agendado, a cobrança da renovação espera o preço do plano
+ *   menor (RPC `billing_subscription_expected_price` pelo vencimento);
+ *   a cobrança avulsa da diferença proporcional do upgrade, sem
+ *   assinatura vinculada, é aplicada pela RPC
+ *   `billing_apply_proration_payment` pela identificação da cobrança e
+ *   só então o valor da recorrência passa ao plano maior. Evento de
+ *   assinatura excluída não antecipa cancelamento agendado (banco).
  */
 
 const MAX_BODY_BYTES = 65_536;
@@ -72,6 +80,7 @@ type WebhookEvent = {
   id: string;
   event: string;
   payment?: {
+    id?: unknown;
     subscription?: unknown;
     externalReference?: unknown;
     dueDate?: unknown;
@@ -124,14 +133,27 @@ type ExpectedPrice =
  * planos vendáveis.
  */
 const expectedPriceForSubscription = async (
-  asaasSubscriptionId: string
+  asaasSubscriptionId: string,
+  dueDate: string | null
 ): Promise<ExpectedPrice> => {
-  const result = await callBillingRpc<{
+  // Com downgrade agendado, a renovação espera o preço do plano menor
+  // (059); antes da migração a RPC nova não existe e a leitura antiga
+  // pelo plano vigente continua valendo.
+  let result = await callBillingRpc<{
     plan_code: string | null;
     price_cents: number | null;
-  }>('billing_subscription_plan_price', {
-    p_asaas_subscription_id: asaasSubscriptionId
+  }>('billing_subscription_expected_price', {
+    p_asaas_subscription_id: asaasSubscriptionId,
+    p_due_date: dueDate
   });
+  if (result.errorCode) {
+    result = await callBillingRpc<{
+      plan_code: string | null;
+      price_cents: number | null;
+    }>('billing_subscription_plan_price', {
+      p_asaas_subscription_id: asaasSubscriptionId
+    });
+  }
   if (result.errorCode) return { kind: 'unavailable' };
   if (!result.data) return { kind: 'not_found' };
   const priceCents = result.data.price_cents;
@@ -208,7 +230,7 @@ export async function POST(request: Request): Promise<Response> {
         eventType: event.event
       }));
     } else if (asaasSubscriptionId) {
-      const expected = await expectedPriceForSubscription(asaasSubscriptionId);
+      const expected = await expectedPriceForSubscription(asaasSubscriptionId, dueDate);
       let expectedCents: number | null = null;
       let expectedPlanCode: string | null = null;
       if (expected.kind === 'found') {
@@ -239,6 +261,74 @@ export async function POST(request: Request): Promise<Response> {
         return jsonResponse({ received: true, result: 'ignored_value_mismatch' }, 200);
       }
     }
+  }
+
+  // Cobrança avulsa da diferença proporcional do upgrade: sem
+  // assinatura vinculada, quem identifica é a cobrança gravada no
+  // agendamento. Confirmada no valor calculado, libera o plano maior
+  // no banco e o valor da recorrência passa ao plano maior aqui.
+  const paymentId = asString(payment?.id, ASAAS_ID_PATTERN);
+  if (payment && !asaasSubscriptionId && paymentId
+    && ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE', 'PAYMENT_DELETED']
+      .includes(event.event)) {
+    const proration = await callBillingRpc<{
+      result: string;
+      status: string | null;
+      plan_code: string | null;
+      price_cents: number | null;
+      payment_method: string | null;
+      asaas_subscription_id: string | null;
+      attempts?: number;
+    }>('billing_apply_proration_payment', {
+      p_event_id: event.id.replace(/&/g, '_'),
+      p_event_type: event.event,
+      p_payment_id: paymentId,
+      p_amount_cents: paymentGrossCents(payment as Record<string, unknown>),
+      p_due_date: dueDate
+    });
+    if (proration.errorCode || !proration.data) {
+      return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
+    }
+    if (proration.data.result === 'ignored_value_mismatch') {
+      console.warn(JSON.stringify({
+        code: 'BILLING_PRORATION_VALUE_MISMATCH',
+        eventId: event.id,
+        eventType: event.event
+      }));
+    }
+    if (proration.data.asaas_subscription_id
+      && proration.data.price_cents
+      && proration.data.price_cents > 0) {
+      const config = getAsaasConfig();
+      try {
+        if (!config) throw new Error('BILLING_UNAVAILABLE');
+        await createAsaasClient(config).updateSubscription(
+          proration.data.asaas_subscription_id,
+          {
+            billingType: proration.data.payment_method === 'credit_card'
+              ? 'CREDIT_CARD' : 'PIX',
+            value: proration.data.price_cents / 100
+          }
+        );
+      } catch {
+        // Plano maior já liberado no banco; o reenvio do evento repete
+        // esta atualização sem liberar duas vezes.
+        console.warn(JSON.stringify({
+          code: 'BILLING_PRORATION_PROVIDER_UPDATE_FAILED',
+          eventId: event.id,
+          eventType: event.event
+        }));
+      }
+    }
+    const prorationCharge = chargeFromWebhookPayment(
+      event.id.replace(/&/g, '_'),
+      payment
+    );
+    if (prorationCharge) await recordCharge(prorationCharge);
+    return jsonResponse(
+      { received: true, result: proration.data.result },
+      200
+    );
   }
 
   const result = await callBillingRpc<{

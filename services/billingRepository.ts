@@ -12,7 +12,7 @@ import type { SubscriptionPaymentMethod } from './tenantCommercialRepository';
  * nada (a agenda continua visível).
  */
 
-export type BillingAction = 'subscribe' | 'change_plan' | 'cancel';
+export type BillingAction = 'subscribe' | 'change_plan' | 'cancel' | 'undo_cancel';
 
 export type BillingActionInput = {
   action: BillingAction;
@@ -31,6 +31,14 @@ export type BillingActionResult = {
   nextDueDate: string | null;
   /** Fatura hospedada do Asaas (Pix/cartão), quando o servidor retorna. */
   invoiceUrl: string | null;
+  /** Troca agendada (059): upgrade aguardando diferença ou downgrade na renovação. */
+  pendingPlanCode?: string | null;
+  pendingPlanKind?: 'upgrade_proration' | 'downgrade_renewal' | null;
+  pendingPlanEffectiveAt?: string | null;
+  prorationAmountCents?: number | null;
+  /** Cancelamento agendado para o fim do teste/período pago (059). */
+  cancelAtPeriodEnd?: boolean;
+  cancellationEffectiveAt?: string | null;
 };
 
 export class BillingError extends Error {
@@ -56,6 +64,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   BILLING_SUBSCRIPTION_NOT_FOUND: 'Nenhuma assinatura encontrada para esta barbearia.',
   BILLING_FOUNDING_PARTNER: 'Esta barbearia é parceira fundadora e usa o sistema sem cobrança.',
   BILLING_PLAN_NOT_SELLABLE: 'Esse plano não está disponível para assinatura agora.',
+  BILLING_CANCELLATION_SCHEDULED:
+    'O cancelamento já está agendado para o fim do período atual. Desfaça o cancelamento para manter a assinatura ou aguarde o fim do período para assinar de novo.',
+  BILLING_PENDING_PLAN_CHANGE:
+    'Já existe uma troca de plano em andamento para esta barbearia. Conclua ou desfaça a troca atual antes de pedir outra.',
+  BILLING_PLAN_CHANGE_NOT_ALLOWED:
+    'A troca de plano só pode ser feita com a assinatura ativa e dentro do período pago. Regularize a assinatura e tente de novo.',
   BILLING_TRIAL_ESSENCIAL_ONLY:
     'No período de teste gratuito vale o plano Essencial. Assine o Essencial agora e troque para o Equipe depois que o teste terminar.',
   BILLING_PROVIDER_ERROR: 'O provedor de pagamento não respondeu. Tente novamente em alguns minutos.',
@@ -129,7 +143,17 @@ export const postBillingAction = async (
     priceCents: typeof body.priceCents === 'number' ? body.priceCents : null,
     trialEndsAt: nullableString(body.trialEndsAt),
     nextDueDate: nullableString(body.nextDueDate),
-    invoiceUrl: sanitizeInvoiceUrl(body.invoiceUrl)
+    invoiceUrl: sanitizeInvoiceUrl(body.invoiceUrl),
+    pendingPlanCode: nullableString(body.pendingPlanCode),
+    pendingPlanKind: body.pendingPlanKind === 'upgrade_proration'
+      || body.pendingPlanKind === 'downgrade_renewal'
+      ? body.pendingPlanKind : null,
+    pendingPlanEffectiveAt: nullableString(body.pendingPlanEffectiveAt),
+    prorationAmountCents: typeof body.prorationAmountCents === 'number'
+      && Number.isInteger(body.prorationAmountCents)
+      ? body.prorationAmountCents : null,
+    cancelAtPeriodEnd: body.cancelAtPeriodEnd === true,
+    cancellationEffectiveAt: nullableString(body.cancellationEffectiveAt)
   };
 };
 

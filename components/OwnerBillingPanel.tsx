@@ -16,13 +16,14 @@ import {
 } from '../services/tenantCommercialRepository';
 import {
   SUBSCRIPTION_PLANS,
-  daysRemainingUntil,
   formatPlanPrice,
   getSubscriptionPlan,
   planForBarberCount,
   type PlanCode
 } from '../utils/subscription';
-import { formatBillingDate } from './SubscriptionNoticeBanner';
+import { PAYMENT_LABEL, subscriptionStateSummary } from './subscriptionSummary';
+
+export { subscriptionStateSummary } from './subscriptionSummary';
 import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { Badge, Button, InlineNotice, Surface } from './ui';
 
@@ -44,86 +45,6 @@ const PLAN_TEAM_LABEL: Record<PlanCode, string> = {
   essencial: 'Para barbearia com 1 ou 2 barbeiros',
   equipe: 'Para barbearia com 3 a 5 barbeiros'
 };
-const PAYMENT_LABEL: Record<SubscriptionPaymentMethod, string> = {
-  pix: 'Pix',
-  credit_card: 'Cartão de crédito'
-};
-
-export const subscriptionStateSummary = (
-  state: TenantSubscriptionState,
-  now: Date = new Date(),
-  hidePurchaseFlow = false
-): { title: string; detail: string } => {
-  const planName = state.planName || getSubscriptionPlan(state.planCode)?.name || 'Plano';
-  const method = state.paymentMethod ? ` · ${PAYMENT_LABEL[state.paymentMethod]}` : '';
-  if (state.planCode === 'founding_partner') {
-    return {
-      title: 'Barbearia parceira fundadora',
-      detail: 'Uso gratuito do piloto, sem cobrança e sem limite de barbeiros.'
-    };
-  }
-  switch (state.effectiveStatus) {
-    case 'unassigned':
-      return {
-        title: 'Assinatura em preparação',
-        detail: 'A agenda segue funcionando. Se este estado persistir, fale com o suporte.'
-      };
-    case 'trial': {
-      const days = daysRemainingUntil(state.trialEndsAt, now);
-      const ends = formatBillingDate(state.trialEndsAt);
-      return {
-        title: `Teste grátis do plano ${planName} — ${days <= 1 ? 'falta 1 dia' : `faltam ${days} dias`}`,
-        detail: hidePurchaseFlow
-          ? ends ? `O teste termina em ${ends}.` : 'Período de teste em andamento.'
-          : state.paymentMethod
-            ? `${ends ? `O teste termina em ${ends}. ` : ''}A primeira cobrança só acontece depois do teste${method}.`
-            : `${ends ? `O teste termina em ${ends}. ` : ''}Depois há 3 dias de tolerância e então novos agendamentos pausam. Assine para não pausar; sem assinar, nada é cobrado.`
-      };
-    }
-    case 'active': {
-      const renews = formatBillingDate(state.currentPeriodEnd);
-      return {
-        title: `Plano ${planName} ativo`,
-        detail: hidePurchaseFlow
-          ? renews ? `Período atual até ${renews}.` : 'Assinatura em dia.'
-          : `${renews ? `Próxima cobrança em ${renews}` : 'Assinatura em dia'}${method}.`
-      };
-    }
-    case 'past_due': {
-      const grace = formatBillingDate(state.graceUntil);
-      return {
-        title: `Plano ${planName} — em tolerância de 3 dias`,
-        detail: hidePurchaseFlow
-          ? `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando.`
-          : `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando; regularize para não pausar os novos agendamentos.`
-      };
-    }
-    case 'blocked':
-      return {
-        title: `Plano ${planName} — novos agendamentos pausados`,
-        detail: hidePurchaseFlow
-          ? 'A agenda continua visível para consulta.'
-          : 'A agenda continua visível. Assine um plano ou regularize o pagamento para liberar novos agendamentos na hora.'
-      };
-    case 'canceled':
-      return {
-        title: 'Assinatura cancelada',
-        detail: hidePurchaseFlow
-          ? 'Os dados da barbearia ficam guardados por 30 dias.'
-          : 'Os dados da barbearia ficam guardados por 30 dias. Assine um plano para voltar a agendar.'
-      };
-    case 'pending':
-      return {
-        title: `Plano ${planName} — aguardando pagamento`,
-        detail: hidePurchaseFlow
-          ? 'Os novos agendamentos são liberados quando a assinatura estiver ativa.'
-          : 'Assim que o pagamento for confirmado, os novos agendamentos são liberados.'
-      };
-    default:
-      return { title: 'Assinatura', detail: '' };
-  }
-};
-
 const CHARGE_STATUS_LABEL: Record<string, string> = {
   PENDING: 'Aguardando pagamento',
   CONFIRMED: 'Pago',
@@ -170,6 +91,7 @@ export type OwnerBillingPanelViewProps = {
   onChangePlan: () => void;
   onRequestCancel: () => void;
   onConfirmCancel: () => void;
+  onUndoCancel?: () => void;
   onDismissCancel: () => void;
   onRetry: () => void;
   now?: Date;
@@ -188,8 +110,11 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
     && state.effectiveStatus !== 'canceled');
   // Teste nascido no cadastro ainda não tem assinatura no provedor:
   // assinar converte a janela. Com forma de pagamento gravada, já converteu.
-  const needsSubscribe = !hasSubscription
-    || (effective === 'trial' && !state?.paymentMethod);
+  const cancellationEffective = Boolean(state?.cancelAtPeriodEnd
+    && state.cancellationEffectiveAt
+    && new Date(state.cancellationEffectiveAt) <= (now ?? new Date()));
+  const needsSubscribe = !hasSubscription || cancellationEffective
+    || (effective === 'trial' && !state?.paymentMethod && !state?.cancelAtPeriodEnd);
   const currentPlan = getSubscriptionPlan(state?.planCode)?.code ?? null;
   const recommended = planForBarberCount(Math.max(1, activeBarberCount));
   const selected = SUBSCRIPTION_PLANS[selectedPlan];
@@ -197,6 +122,13 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const busy = busyAction !== null;
   const hidePurchaseFlow = isFoundingPartner || (props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
+  const cancellationScheduled = Boolean(state?.cancelAtPeriodEnd
+    && state.cancellationEffectiveAt
+    && new Date(state.cancellationEffectiveAt) > (now ?? new Date()));
+  const pendingDowngrade = state?.pendingPlanKind === 'downgrade_renewal';
+  const pendingUpgrade = state?.pendingPlanKind === 'upgrade_proration';
+  const prorationInvoiceUrl = !hidePurchaseFlow && pendingUpgrade
+    ? state?.prorationInvoiceUrl ?? null : null;
 
   return (
     <Surface className="ui-billing-panel p-5" aria-label="Plano da barbearia" aria-busy={loading}>
@@ -330,10 +262,10 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         {feedback && (
           <InlineNotice tone={feedback.tone} className="mt-5">{feedback.message}</InlineNotice>
         )}
-        {invoiceUrl && (
+        {(invoiceUrl || prorationInvoiceUrl) && (
           <p className="mt-4">
             <a
-              href={invoiceUrl}
+              href={invoiceUrl || prorationInvoiceUrl || undefined}
               target="_blank"
               rel="noreferrer"
               className="ui-button ui-button-secondary inline-flex"
@@ -360,14 +292,31 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
               <Button
                 type="button"
                 loading={busyAction === 'change_plan'}
-                disabled={busy || selectedTooSmall
-                  || (selectedPlan === currentPlan && paymentMethod === state?.paymentMethod)}
+                disabled={busy || selectedTooSmall || cancellationScheduled
+                  || (selectedPlan === currentPlan
+                    && paymentMethod === state?.paymentMethod
+                    && !pendingDowngrade && !pendingUpgrade)}
                 onClick={props.onChangePlan}
               >
-                {selectedPlan === currentPlan
-                  ? 'Atualizar forma de pagamento'
-                  : `Trocar para o plano ${selected.name}`}
+                {pendingDowngrade && selectedPlan === currentPlan
+                  ? `Manter plano ${selected.name}`
+                  : pendingUpgrade && selectedPlan === state?.pendingPlanCode
+                    ? 'Ver fatura da diferença proporcional'
+                    : selectedPlan === currentPlan
+                      ? 'Atualizar forma de pagamento'
+                      : `Trocar para o plano ${selected.name}`}
               </Button>
+              {cancellationScheduled && props.onUndoCancel && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={busyAction === 'undo_cancel'}
+                  disabled={busy}
+                  onClick={props.onUndoCancel}
+                >
+                  Manter assinatura
+                </Button>
+              )}
               {!confirmingCancel ? (
                 <Button
                   type="button"
@@ -380,7 +329,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
               ) : (
                 <>
                   <span className="self-center text-sm font-semibold text-foreground">
-                    Cancelar mesmo? Novos agendamentos pausam e os dados ficam guardados por 30 dias.
+                    Cancelar mesmo? Você mantém o acesso até o fim do período já pago ou do teste; depois há 3 dias de tolerância e então novos agendamentos e registros pausam. Os dados ficam guardados por 30 dias após o fim do período.
                   </span>
                   <Button
                     type="button"
@@ -553,8 +502,16 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
             ? 'Assinatura criada! Nenhuma cobrança foi feita agora; a primeira só vem no fim do teste.'
             : 'Assinatura criada! Pague a fatura para liberar os novos agendamentos.'
           : action === 'change_plan'
-            ? 'Plano atualizado. O novo valor vale para as próximas cobranças.'
-            : 'Assinatura cancelada. Os dados da barbearia ficam guardados por 30 dias.'
+            ? result.pendingPlanKind === 'upgrade_proration'
+              ? `Diferença proporcional${result.prorationAmountCents ? ` de ${formatPlanPrice(result.prorationAmountCents)}` : ''} gerada. Pague a fatura para liberar o plano maior; até lá vale o plano atual.`
+              : result.pendingPlanKind === 'downgrade_renewal'
+                ? 'Troca agendada para a renovação. Até lá vale o plano atual, sem crédito pelo tempo restante.'
+                : 'Plano atualizado. O novo valor vale para as próximas cobranças.'
+            : action === 'undo_cancel'
+              ? 'Cancelamento desfeito. A assinatura segue ativa e a próxima cobrança continua na data prevista.'
+              : result.cancelAtPeriodEnd
+                ? 'Cancelamento agendado. Você mantém o acesso até o fim do período já pago ou do teste; depois há 3 dias de tolerância e então os novos agendamentos pausam.'
+                : 'Assinatura cancelada. Os dados da barbearia ficam guardados por 30 dias.'
       });
       setAttempt((value) => value + 1);
       onSubscriptionChange?.();
@@ -594,6 +551,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       onChangePlan={() => void runAction('change_plan')}
       onRequestCancel={() => setConfirmingCancel(true)}
       onConfirmCancel={() => void runAction('cancel')}
+      onUndoCancel={() => void runAction('undo_cancel')}
       onDismissCancel={() => setConfirmingCancel(false)}
       onRetry={() => setAttempt((value) => value + 1)}
     />

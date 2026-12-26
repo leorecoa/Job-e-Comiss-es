@@ -16,6 +16,11 @@
  *   /v3/subscriptions/{id}` encerra a recorrência;
  *   `GET /v3/subscriptions/{id}/payments` lista as cobranças (invoiceUrl).
  *   https://docs.asaas.com/docs/creating-a-subscription
+ * - Cobrança avulsa da diferença proporcional do upgrade:
+ *   `POST /v3/payments` (customer, billingType, value, dueDate,
+ *   description, externalReference) e `DELETE /v3/payments/{id}` para
+ *   desfazer uma cobrança ainda não paga.
+ *   https://docs.asaas.com/docs/creating-a-new-charge
  * - Cartão sem dado de cartão aqui: billingType CREDIT_CARD gera a cobrança
  *   e o pagador informa o cartão na fatura hospedada do Asaas (invoiceUrl).
  *   https://docs.asaas.com/docs/payments-via-credit-card
@@ -95,11 +100,23 @@ export type AsaasSubscriptionUpdate = {
   value: number;
 };
 
+export type AsaasPaymentInput = {
+  customerId: string;
+  billingType: AsaasBillingType;
+  /** Diferença proporcional em reais, calculada no banco (migração 059). */
+  value: number;
+  dueDate: string;
+  description: string;
+  externalReference: string;
+};
+
 export type AsaasClient = {
   createCustomer: (input: AsaasCustomerInput) => Promise<{ id: string }>;
   createSubscription: (input: AsaasSubscriptionInput) => Promise<{ id: string }>;
   updateSubscription: (id: string, input: AsaasSubscriptionUpdate) => Promise<{ id: string }>;
   cancelSubscription: (id: string) => Promise<void>;
+  createPayment: (input: AsaasPaymentInput) => Promise<{ id: string; invoiceUrl: string | null }>;
+  deletePayment: (id: string) => Promise<void>;
   firstInvoiceUrl: (subscriptionId: string) => Promise<string | null>;
   listSubscriptionPayments: (subscriptionId: string) => Promise<AsaasCharge[]>;
 };
@@ -241,6 +258,28 @@ export const createAsaasClient = (
         await request('DELETE', `/subscriptions/${encodeURIComponent(id)}`);
       } catch (error) {
         // Já removida no Asaas = cancelamento cumprido (idempotente).
+        if (error instanceof AsaasError && error.status === 404) return;
+        throw error;
+      }
+    },
+
+    createPayment: async (input) => {
+      const body = await request('POST', '/payments', {
+        customer: input.customerId,
+        billingType: input.billingType,
+        value: input.value,
+        dueDate: input.dueDate,
+        description: input.description.slice(0, 500),
+        externalReference: input.externalReference
+      }) as { invoiceUrl?: unknown } | null;
+      return { id: readId(body), invoiceUrl: sanitizeInvoiceUrl(body?.invoiceUrl) };
+    },
+
+    deletePayment: async (id) => {
+      if (!ID_PATTERN.test(id)) throw new AsaasError(400);
+      try {
+        await request('DELETE', `/payments/${encodeURIComponent(id)}`);
+      } catch (error) {
         if (error instanceof AsaasError && error.status === 404) return;
         throw error;
       }
