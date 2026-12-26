@@ -1,40 +1,26 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Globe2, Save } from 'lucide-react';
 import { BarbershopBrandingPreview, BrandingField, BrandingImageStatus, BrandingImageUploadField } from './BarbershopBrandingPreview';
 import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingImage';
-import { Barbershop, BarbershopBusinessDayKey, BarbershopBusinessHours } from '../types';
+import { Barbershop, BarbershopBusinessDayKey } from '../types';
 import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../scheduling';
+import { DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../scheduling';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
-import { formatBrazilianWhatsApp, getBrazilianWhatsAppError, normalizeBrazilianWhatsAppForSave } from '../utils/brazilianPhone';
+import { formatBrazilianWhatsApp, getBrazilianWhatsAppError } from '../utils/brazilianPhone';
+import { getInstagramError, normalizeInstagramUrl } from '../utils/instagramHandle';
+import {
+  BUSINESS_DAY_FIELDS, SLOT_STEP_OPTIONS, canManageBarbershopBranding,
+  getBarbershopBrandingFormData, getBarbershopBrandingImageField,
+  getBarbershopBrandingSaveInput, isBarbershopBrandingFormDirty,
+  mergeBarbershopBrandingForm, type BarbershopBrandingFormData
+} from './barbershopBrandingForm';
 
-export type BarbershopBrandingFormData = {
-  name: string;
-  phone: string;
-  address: string;
-  whatsapp: string;
-  instagramUrl: string;
-  description: string;
-  logoUrl: string;
-  coverImageUrl: string;
-  primaryColor: string;
-  secondaryColor: string;
-  businessHours: BarbershopBusinessHours;
-  slotStepMinutes: number;
+export {
+  canManageBarbershopBranding, getBarbershopBrandingFormData,
+  getBarbershopBrandingImageField, getBarbershopBrandingSaveInput,
+  type BarbershopBrandingFormData
 };
-
-const BUSINESS_DAY_FIELDS: Array<{ key: BarbershopBusinessDayKey; label: string }> = [
-  { key: 'sunday', label: 'Domingo' },
-  { key: 'monday', label: 'Segunda' },
-  { key: 'tuesday', label: 'Terça' },
-  { key: 'wednesday', label: 'Quarta' },
-  { key: 'thursday', label: 'Quinta' },
-  { key: 'friday', label: 'Sexta' },
-  { key: 'saturday', label: 'Sábado' }
-];
-
-const SLOT_STEP_OPTIONS = [15, 30, 45, 60] as const;
 
 type BarbershopBrandingSettingsProps = {
   barbershop: Barbershop | null;
@@ -47,53 +33,16 @@ type BarbershopBrandingSettingsProps = {
   onUploadImage?: (file: File, type: BarbershopBrandingImageType) => Promise<string>;
 };
 
-export const canManageBarbershopBranding = (role?: AppRole | null): boolean => role !== 'barber';
-
-export const getBarbershopBrandingFormData = (barbershop: Barbershop | null): BarbershopBrandingFormData => ({
-  name: barbershop?.name || '',
-  phone: formatBrazilianWhatsApp(barbershop?.phone || ''),
-  address: barbershop?.address || '',
-  whatsapp: formatBrazilianWhatsApp(barbershop?.whatsapp || ''),
-  instagramUrl: barbershop?.instagramUrl || '',
-  description: barbershop?.description || '',
-  logoUrl: barbershop?.logoUrl || '',
-  coverImageUrl: barbershop?.coverImageUrl || '',
-  primaryColor: barbershop?.primaryColor || '#1f4a38',
-  secondaryColor: barbershop?.secondaryColor || '#dce7e0',
-  businessHours: normalizeBarbershopBusinessHours(barbershop?.businessHours || DEFAULT_BARBERSHOP_BUSINESS_HOURS),
-  slotStepMinutes: normalizeBarbershopSlotStepMinutes(barbershop?.slotStepMinutes || DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES)
-});
-
-export const getBarbershopBrandingSaveInput = (formData: BarbershopBrandingFormData): BarbershopBrandingInput => ({
-  name: formData.name,
-  phone: normalizeBrazilianWhatsAppForSave(formData.phone),
-  address: formData.address,
-  whatsapp: normalizeBrazilianWhatsAppForSave(formData.whatsapp),
-  instagramUrl: formData.instagramUrl,
-  description: formData.description,
-  logoUrl: formData.logoUrl,
-  coverImageUrl: formData.coverImageUrl,
-  primaryColor: formData.primaryColor,
-  secondaryColor: formData.secondaryColor,
-  businessHours: normalizeBarbershopBusinessHours(formData.businessHours),
-  slotStepMinutes: normalizeBarbershopSlotStepMinutes(formData.slotStepMinutes)
-});
-
-export const getBarbershopBrandingImageField = (type: BarbershopBrandingImageType): 'logoUrl' | 'coverImageUrl' => (
-  type === 'logo' ? 'logoUrl' : 'coverImageUrl'
-);
-
 export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProps> = ({
-  barbershop,
-  role,
-  loading = false,
-  saving = false,
-  error,
-  success,
-  onSave,
-  onUploadImage
+  barbershop, role, loading = false, saving = false, error, success, onSave, onUploadImage
 }) => {
   const [formData, setFormData] = useState<BarbershopBrandingFormData>(() => getBarbershopBrandingFormData(barbershop));
+  const baselineRef = useRef({
+    barbershopId: barbershop?.id ?? null, data: getBarbershopBrandingFormData(barbershop)
+  });
+  const [serverReloadedWhileDirty, setServerReloadedWhileDirty] = useState(false);
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
   const [uploadingType, setUploadingType] = useState<BarbershopBrandingImageType | null>(null);
   const [imageFeedback, setImageFeedback] = useState<Partial<Record<
     BarbershopBrandingImageType,
@@ -102,12 +51,37 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
   const [operationalError, setOperationalError] = useState<string | null>(null);
 
   useEffect(() => {
-    setFormData(getBarbershopBrandingFormData(barbershop));
+    const nextServer = getBarbershopBrandingFormData(barbershop);
+    const baseline = baselineRef.current;
+    if (baseline.barbershopId !== (barbershop?.id ?? null)) {
+      // Troca de barbearia: reset completo, edição de uma não vaza para outra.
+      baselineRef.current = { barbershopId: barbershop?.id ?? null, data: nextServer };
+      setServerReloadedWhileDirty(false);
+      setFormData(nextServer);
+      return;
+    }
+    const current = formDataRef.current;
+    const merged = mergeBarbershopBrandingForm(current, baseline.data, nextServer);
+    // Avisa só quando sobra edição não salva depois da mesclagem; recarga
+    // logo após salvar, com tudo igual ao servidor, não gera aviso.
+    if (isBarbershopBrandingFormDirty(current, baseline.data)
+      && isBarbershopBrandingFormDirty(merged, nextServer)) {
+      setServerReloadedWhileDirty(true);
+    }
+    setFormData(merged);
+    baselineRef.current = { barbershopId: baseline.barbershopId, data: nextServer };
   }, [barbershop]);
 
-  const canManage = canManageBarbershopBranding(role);
-
-  if (!canManage) return null;
+  // Fail-closed: enquanto o papel não é conhecido, nenhum controle de
+  // edição aparece como se pudesse salvar.
+  if (role === null || role === undefined) {
+    return (
+      <section id="owner-barbershop-settings" className="ui-branding-settings scroll-mt-24" aria-busy="true">
+        <p className="ui-owner-info rounded-md p-3 text-sm" role="status">Carregando permissões da barbearia...</p>
+      </section>
+    );
+  }
+  if (!canManageBarbershopBranding(role)) return null;
 
   const handleChange = (field: keyof BarbershopBrandingFormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -224,8 +198,18 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       return;
     }
 
+    const instagramError = getInstagramError(formData.instagramUrl);
+    if (instagramError) {
+      setOperationalError(instagramError);
+      return;
+    }
+
     setOperationalError(null);
-    await onSave(getBarbershopBrandingSaveInput(formData));
+    const normalizedInstagram = normalizeInstagramUrl(formData.instagramUrl) ?? formData.instagramUrl;
+    const toSave = { ...formData, instagramUrl: normalizedInstagram };
+    setFormData(toSave);
+    setServerReloadedWhileDirty(false);
+    await onSave(getBarbershopBrandingSaveInput(toSave));
   };
 
   return (
@@ -250,6 +234,11 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       {error && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{error}</p>}
       {success && <p className="ui-owner-status-success mb-4 rounded-md p-3 text-sm">{success}</p>}
       {operationalError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{operationalError}</p>}
+      {serverReloadedWhileDirty && (
+        <p className="ui-owner-info mb-4 rounded-md p-3 text-sm" role="status">
+          Os dados foram recarregados e suas alterações não salvas foram mantidas nesta tela. Confira e salve para publicar.
+        </p>
+      )}
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
         <form onSubmit={handleSubmit} className="ui-branding-form min-w-0 space-y-5">
@@ -313,7 +302,13 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             <BrandingField label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', formatBrazilianWhatsApp(value))} />
             <BrandingField label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
             <BrandingField label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', formatBrazilianWhatsApp(value))} />
-            <BrandingField label="Instagram" value={formData.instagramUrl} onChange={(value) => handleChange('instagramUrl', value)} />
+            <BrandingField
+              label="Instagram"
+              value={formData.instagramUrl}
+              placeholder="@usuario"
+              helpText="Aceita @usuario, usuario ou o link instagram.com/usuario."
+              onChange={(value) => handleChange('instagramUrl', value)}
+            />
             <BrandingField label="Cor principal" type="color" value={formData.primaryColor} onChange={(value) => handleChange('primaryColor', value)} />
             <BrandingField label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />
           </div>

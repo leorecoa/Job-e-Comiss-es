@@ -158,18 +158,24 @@ type BrandingFieldProps = {
   value: string;
   type?: string;
   required?: boolean;
+  placeholder?: string;
+  helpText?: string;
   onChange: (value: string) => void;
 };
 
-export const BrandingField: React.FC<BrandingFieldProps> = ({ label, value, type = 'text', required = false, onChange }) => (
+export const BrandingField: React.FC<BrandingFieldProps> = ({
+  label, value, type = 'text', required = false, placeholder, helpText, onChange
+}) => (
   <label className="block">
     <span className="ui-branding-label block text-sm font-medium mb-1.5">{label}</span>
     <input
       type={type}
       required={required}
       value={value}
+      placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
-      className="ui-input"
+      className="ui-input min-h-11"
     />
+    {helpText && <span className="ui-branding-help mt-1 block text-xs">{helpText}</span>}
   </label>
 );
