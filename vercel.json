@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/book/:slug",
+      "destination": "/api/public-booking/share?slug=:slug"
+    },
+    {
       "source": "/((?!api/|.well-known/).*)",
       "destination": "/index.html"
     }
