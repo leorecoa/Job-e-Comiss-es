@@ -4,7 +4,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
+  // Só variáveis públicas (prefixo VITE_) entram no ambiente do cliente:
+  // segredo de servidor nunca é carregado nem embutido no pacote do navegador.
+  const env = loadEnv(mode, '.', 'VITE_');
   const vercelCommitSha = process.env.VERCEL_GIT_COMMIT_SHA || env.VITE_VERCEL_GIT_COMMIT_SHA || '';
   const vercelEnvironment = process.env.VERCEL_ENV || env.VITE_VERCEL_ENV || '';
 
@@ -18,8 +20,6 @@ export default defineConfig(({ mode }) => {
       tailwindcss()
     ],
     define: {
-      'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
       'import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA': JSON.stringify(vercelCommitSha),
       'import.meta.env.VITE_VERCEL_ENV': JSON.stringify(vercelEnvironment)
     },

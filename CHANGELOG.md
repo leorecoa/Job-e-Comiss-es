@@ -37,6 +37,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Build do cliente não carrega mais todas as variáveis do servidor nem embute chave de API no pacote do navegador: a configuração do Vite lê somente variáveis públicas com prefixo `VITE_` e o teste de contrato barra o retorno do padrão antigo.
+
 - Monitoramento de erros descarta o ruído de mutação de DOM causado por tradução automática e extensões do navegador (NotFoundError de removeChild/insertBefore), mantendo qualquer outro NotFoundError reportado; a tag de componente do alerta passa a nomear o primeiro componente significativo da pilha, em vez de invólucros genéricos como Lazy ou div.
 
 - Estado comercial explícito para toda barbearia (migração 056): barbearia nova nasce em teste de 14 dias no plano Essencial, com limite de barbeiros desde o cadastro, tolerância de 3 dias ao fim do teste e bloqueio suave depois; as barbearias do piloto são registradas como parceiras fundadoras sem cobrança nem limite, em vez de uso gratuito por ausência de assinatura. Assinar durante o teste converte a mesma janela, sem segundo teste, e fundadora não assina, troca de plano nem cancela pelo fluxo do dono.
