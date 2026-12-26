@@ -1857,9 +1857,22 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByLabel('Nome da barbearia')).toHaveValue('Nome em edição não salvo');
     const zoomDimensions = await page.evaluate(() => ({
       clientWidth: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth
+      scrollWidth: document.documentElement.scrollWidth,
+      offenders: Array.from(document.querySelectorAll<HTMLElement>('body *'))
+        .map((element) => ({
+          tag: element.tagName.toLowerCase(),
+          className: typeof element.className === 'string' ? element.className.slice(0, 120) : '',
+          right: Math.round(element.getBoundingClientRect().right),
+          width: Math.round(element.getBoundingClientRect().width)
+        }))
+        .filter((item) => item.right > document.documentElement.clientWidth + 1)
+        .sort((a, b) => b.right - a.right)
+        .slice(0, 8)
     }));
-    expect(zoomDimensions.scrollWidth).toBeLessThanOrEqual(zoomDimensions.clientWidth + 1);
+    expect(
+      zoomDimensions.scrollWidth,
+      `elementos fora da largura: ${JSON.stringify(zoomDimensions.offenders)}`
+    ).toBeLessThanOrEqual(zoomDimensions.clientWidth + 1);
   });
 
   test('owner restores management hashes on refresh and browser history', async ({ page }) => {
