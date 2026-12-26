@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Copy, MessageCircle, Scissors } from 'lucide-react';
+import { ArrowRight, Scissors } from 'lucide-react';
 import { AuthSession } from '../services/authRepository';
 import {
   CreateBarbershopForCurrentOwnerInput,
@@ -11,6 +11,10 @@ import { requireFinancialTimezone } from '../utils/financialTimezone';
 import { isValidOperationalTimezone, requireOperationalTimezone } from '../utils/operationalTimezone';
 import { AuthLayout, Badge, Button, EmptyState, InlineNotice, Input, Label, Surface, Textarea } from './ui';
 import { AccountDeletionPanel } from './AccountDeletionPanel';
+import { OwnerOnboardingIdentity } from './OwnerOnboardingIdentity';
+import { OwnerBarbershopOnboardingSuccess, getOnboardingBookingUrl } from './OwnerOnboardingSuccess';
+
+export { OwnerBarbershopOnboardingSuccess, getOnboardingBookingQrUrl, getOnboardingBookingUrl, getOnboardingWhatsAppShareHref } from './OwnerOnboardingSuccess';
 import {
   BRAZILIAN_WHATSAPP_ERROR,
   formatBrazilianWhatsApp,
@@ -85,95 +89,6 @@ export const getOwnerBarbershopOnboardingPayload = (
   };
 };
 
-export const getOnboardingBookingUrl = (slug: string, origin?: string): string => {
-  const path = getBarbershopPublicBookingPath(slug);
-  const baseOrigin = origin ?? (typeof window !== 'undefined' ? window.location.origin : undefined);
-  return baseOrigin ? new URL(path, baseOrigin).href : path;
-};
-
-export const getOnboardingWhatsAppShareHref = (barbershopName: string, bookingUrl: string): string => {
-  const text = `Olá! Agora você pode agendar seu horário na ${barbershopName} pelo link: ${bookingUrl}`;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-};
-
-type OwnerBarbershopOnboardingSuccessProps = {
-  barbershop: Barbershop;
-  bookingUrl: string;
-  onComplete?: (barbershop: Barbershop) => void;
-};
-
-/**
- * Tela de sucesso que fica: sem redirect automático, para dar tempo de
- * copiar ou mandar o link de agendamento antes de ir pro painel.
- */
-export const OwnerBarbershopOnboardingSuccess: React.FC<OwnerBarbershopOnboardingSuccessProps> = ({
-  barbershop,
-  bookingUrl,
-  onComplete
-}) => {
-  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
-
-  const handleCopyLink = async () => {
-    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
-      setCopyFeedback('Não foi possível copiar. Segure o link acima para copiar.');
-      return;
-    }
-
-    try {
-      await navigator.clipboard.writeText(bookingUrl);
-      setCopyFeedback('Link copiado.');
-    } catch {
-      setCopyFeedback('Não foi possível copiar. Segure o link acima para copiar.');
-    }
-  };
-
-  const handleGoToPanel = () => {
-    if (onComplete) {
-      onComplete(barbershop);
-      return;
-    }
-    window.location.assign('/');
-  };
-
-  return (
-    <AuthLayout>
-      <Surface className="ui-auth-content ui-auth-content-center" role="status" aria-live="polite">
-        <CheckCircle2 className="ui-success-mark mx-auto" size={34} aria-hidden="true" />
-        <h1 className="ui-state-title mt-4 text-3xl">Barbearia criada</h1>
-        <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Guarde o link abaixo e compartilhe com seus clientes. Quando quiser, é só ir pro painel.
-        </p>
-        <InlineNotice tone="success" className="mt-5 text-left">
-          <strong>Seu link de agendamento</strong>
-          <code className="mt-1 block break-all">{bookingUrl}</code>
-        </InlineNotice>
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Button type="button" variant="secondary" className="min-h-11" onClick={() => void handleCopyLink()}>
-            <Copy size={16} aria-hidden="true" />
-            Copiar link
-          </Button>
-          <a
-            href={getOnboardingWhatsAppShareHref(barbershop.name, bookingUrl)}
-            target="_blank"
-            rel="noreferrer"
-            className="ui-button ui-button-secondary min-h-11"
-          >
-            <MessageCircle size={16} aria-hidden="true" />
-            Mandar no WhatsApp
-          </a>
-          <Button type="button" className="min-h-11" onClick={handleGoToPanel}>
-            Ir pro painel
-            <ArrowRight size={16} aria-hidden="true" />
-          </Button>
-        </div>
-        {copyFeedback && (
-          <p className="mt-3 text-sm text-[var(--color-muted)]" role="status">{copyFeedback}</p>
-        )}
-      </Surface>
-    </AuthLayout>
-  );
-};
-
 export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps> = ({
   authSession,
   onCreate,
@@ -191,6 +106,7 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [createdBarbershop, setCreatedBarbershop] = useState<Barbershop | null>(null);
+  const [identityStepDone, setIdentityStepDone] = useState(false);
 
   const previewPath = useMemo(() => getOwnerBarbershopOnboardingPreview(form.slug), [form.slug]);
 
@@ -243,6 +159,16 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
       setSaving(false);
     }
   };
+
+  if (createdBarbershop && !identityStepDone) {
+    return (
+      <OwnerOnboardingIdentity
+        barbershop={createdBarbershop}
+        onDone={() => setIdentityStepDone(true)}
+        onSkip={() => setIdentityStepDone(true)}
+      />
+    );
+  }
 
   if (createdBarbershop) {
     return (

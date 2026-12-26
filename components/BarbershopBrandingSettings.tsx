@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, Globe2, Save, Upload } from 'lucide-react';
+import { Globe2, Save } from 'lucide-react';
+import { BarbershopBrandingPreview, BrandingField, BrandingImageUploadField } from './BarbershopBrandingPreview';
 import { Barbershop, BarbershopBusinessDayKey, BarbershopBusinessHours } from '../types';
 import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
@@ -80,8 +81,6 @@ export const getBarbershopBrandingImageField = (type: BarbershopBrandingImageTyp
   type === 'logo' ? 'logoUrl' : 'coverImageUrl'
 );
 
-const isSafeHexColor = (color: string): boolean => /^#[0-9a-fA-F]{6}$/.test(color);
-
 export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProps> = ({
   barbershop,
   role,
@@ -103,22 +102,6 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
   }, [barbershop]);
 
   const canManage = canManageBarbershopBranding(role);
-  const primaryColor = isSafeHexColor(formData.primaryColor) ? formData.primaryColor : '#1f4a38';
-  const secondaryColor = isSafeHexColor(formData.secondaryColor) ? formData.secondaryColor : '#dce7e0';
-  const previewStyle = useMemo(() => ({
-    borderColor: primaryColor
-  }), [primaryColor, secondaryColor]);
-
-  const primaryButtonStyle = useMemo(() => ({
-    backgroundColor: 'var(--color-surface-muted)',
-    borderColor: primaryColor,
-    color: 'var(--color-foreground)'
-  }), [primaryColor]);
-
-  const secondaryButtonStyle = useMemo(() => ({
-    borderColor: secondaryColor,
-    color: 'var(--color-foreground)'
-  }), [secondaryColor]);
 
   if (!canManage) return null;
 
@@ -237,14 +220,14 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <form onSubmit={handleSubmit} className="ui-branding-form space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
-            <ImageUploadField
+            <BrandingImageUploadField
               label="Upload da logo"
               helpText="PNG, JPG ou WEBP até 2MB"
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
               onChange={(event) => handleImageUpload('logo', event)}
             />
-            <ImageUploadField
+            <BrandingImageUploadField
               label="Upload da capa"
               helpText="PNG, JPG ou WEBP até 5MB"
               previewUrl={formData.coverImageUrl}
@@ -254,15 +237,15 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           </div>
 
           <div className="grid md:grid-cols-2 gap-4">
-            <Field label="Nome da barbearia" value={formData.name} onChange={(value) => handleChange('name', value)} required />
-            <Field label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', value)} />
-            <Field label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
-            <Field label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', value)} />
-            <Field label="Instagram" value={formData.instagramUrl} onChange={(value) => handleChange('instagramUrl', value)} />
-            <Field label="URL da logo" value={formData.logoUrl} onChange={(value) => handleChange('logoUrl', value)} />
-            <Field label="URL da imagem de capa" value={formData.coverImageUrl} onChange={(value) => handleChange('coverImageUrl', value)} />
-            <Field label="Cor principal" type="color" value={formData.primaryColor} onChange={(value) => handleChange('primaryColor', value)} />
-            <Field label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />
+            <BrandingField label="Nome da barbearia" value={formData.name} onChange={(value) => handleChange('name', value)} required />
+            <BrandingField label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', value)} />
+            <BrandingField label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
+            <BrandingField label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', value)} />
+            <BrandingField label="Instagram" value={formData.instagramUrl} onChange={(value) => handleChange('instagramUrl', value)} />
+            <BrandingField label="URL da logo" value={formData.logoUrl} onChange={(value) => handleChange('logoUrl', value)} />
+            <BrandingField label="URL da imagem de capa" value={formData.coverImageUrl} onChange={(value) => handleChange('coverImageUrl', value)} />
+            <BrandingField label="Cor principal" type="color" value={formData.primaryColor} onChange={(value) => handleChange('primaryColor', value)} />
+            <BrandingField label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />
           </div>
 
           <label className="block">
@@ -315,14 +298,14 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
                         <span className="font-medium">{day.label}</span>
                       </label>
 
-                      <Field
+                      <BrandingField
                         label="Abre"
                         type="time"
                         value={dayConfig.open}
                         onChange={(value) => handleBusinessDayChange(day.key, 'open', value)}
                       />
 
-                      <Field
+                      <BrandingField
                         label="Fecha"
                         type="time"
                         value={dayConfig.close}
@@ -341,89 +324,9 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           </button>
         </form>
 
-        <div className="ui-branding-preview rounded-md border p-4" style={previewStyle}>
-          <div className="ui-branding-preview-heading mb-3 flex items-center gap-2">
-            <Eye size={18} />
-            <span className="text-xs font-bold uppercase tracking-widest">Prévia pública</span>
-          </div>
-          <div className="ui-branding-preview-card overflow-hidden rounded-md border">
-            <div className="ui-branding-preview-cover relative flex h-20 items-center justify-center">
-              {formData.coverImageUrl
-                ? <img src={formData.coverImageUrl} alt="" className="h-full w-full object-cover" />
-                : <span className="text-xs font-medium">Capa da barbearia</span>}
-            </div>
-            <div className="relative p-4">
-              <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border">
-                {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-full object-cover" /> : <Globe2 size={26} />}
-              </div>
-              <h3 className="font-display text-xl font-bold text-foreground">{formData.name || 'Nome da barbearia'}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{formData.description || 'Descrição curta da experiência pública.'}</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-foreground">
-                {formData.address && <span className="ui-branding-preview-detail rounded-md px-2 py-1">{formData.address}</span>}
-              </div>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-md border px-3 py-2 text-xs font-bold" style={primaryButtonStyle}>Agendar agora</span>
-                {formData.whatsapp && <span className="rounded-md border px-3 py-2 text-xs font-bold" style={secondaryButtonStyle}>WhatsApp</span>}
-                {formData.instagramUrl && <span className="ui-branding-preview-action rounded-md border px-3 py-2 text-xs font-bold">Instagram</span>}
-              </div>
-            </div>
-          </div>
-        </div>
+        <BarbershopBrandingPreview formData={formData} />
       </div>
     </section>
   );
 };
 
-type ImageUploadFieldProps = {
-  label: string;
-  helpText: string;
-  previewUrl: string;
-  uploading: boolean;
-  onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-};
-
-const ImageUploadField: React.FC<ImageUploadFieldProps> = ({ label, helpText, previewUrl, uploading, onChange }) => (
-  <label className="ui-branding-upload block rounded-md p-4">
-    <span className="mb-3 flex items-center justify-between gap-3">
-      <span>
-        <span className="block text-sm font-bold">{label}</span>
-        <span className="ui-branding-help block text-xs">{helpText}</span>
-      </span>
-      <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-md">
-        <Upload size={17} />
-      </span>
-    </span>
-    <span className="ui-branding-upload-preview mb-3 flex h-28 items-center justify-center overflow-hidden rounded-md border border-dashed text-xs">
-      {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : 'Sem imagem'}
-    </span>
-    <input
-      type="file"
-      accept="image/png,image/jpeg,image/webp"
-      disabled={uploading}
-      onChange={onChange}
-      className="ui-branding-file block w-full text-sm"
-    />
-    {uploading && <span className="ui-branding-help mt-2 block text-xs">Enviando imagem...</span>}
-  </label>
-);
-
-type FieldProps = {
-  label: string;
-  value: string;
-  type?: string;
-  required?: boolean;
-  onChange: (value: string) => void;
-};
-
-const Field: React.FC<FieldProps> = ({ label, value, type = 'text', required = false, onChange }) => (
-  <label className="block">
-    <span className="ui-branding-label block text-sm font-medium mb-1.5">{label}</span>
-    <input
-      type={type}
-      required={required}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="ui-input"
-    />
-  </label>
-);
