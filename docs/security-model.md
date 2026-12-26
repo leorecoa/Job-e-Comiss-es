@@ -69,6 +69,21 @@ That table contains client data such as:
 
 Public availability must use `public.get_public_appointment_slots(uuid)`, not full `appointments` rows and not a global slot query.
 
+## Default privileges for new objects
+
+Since migration 060, a new table, sequence or function created by the
+migration role (`postgres`) in the `public` schema is born without grants
+for `anon`, `authenticated` or `PUBLIC`. Each future migration grants
+explicitly only what the new object needs, following the same pattern the
+current migrations already use object by object. Existing objects keep
+their current grants and `service_role` keeps its server-side default.
+
+The public `EXECUTE` on new functions is removed at the role's global
+default, because revoking it only inside the `public` schema does not
+remove the built-in PostgreSQL grant. The `supabase_admin` role defaults
+cannot be changed by this migration, so an object created manually by
+another role still requires explicit revocation in its own migration.
+
 The availability RPC is `security definer`, accepts a required `barbershop_id`, filters active barbershops/barbers, and returns only occupied slot fields needed by public booking.
 
 ## Public booking
