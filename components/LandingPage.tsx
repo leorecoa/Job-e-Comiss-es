@@ -50,8 +50,12 @@ const faq = [
     answer: 'Sim. Cada barbearia só enxerga os próprios dados.'
   },
   {
+    question: 'Como funciona o teste grátis?',
+    answer: 'Ao criar a barbearia você ganha 14 dias no plano Essencial, sem cartão. Depois há 3 dias de tolerância; se não assinar, novos agendamentos pausam e a agenda continua visível.'
+  },
+  {
     question: 'Consigo cancelar quando quiser?',
-    answer: 'Sim, sem multa. Durante o piloto nem cobrança há.'
+    answer: 'Sim, sem multa. E sem assinar não há cobrança automática: o teste simplesmente termina.'
   }
 ];
 
@@ -87,7 +91,7 @@ export function LandingPage() {
               </a>
             </div>
             <p className="landing-hero-note">
-              <strong>Grátis durante o piloto.</strong>
+              <strong>14 dias grátis no plano Essencial.</strong>
               <span>Sem cartão no cadastro.</span>
             </p>
           </div>
@@ -142,11 +146,12 @@ export function LandingPage() {
 
         <section id="planos" className="landing-container landing-pricing" aria-labelledby="pricing-title">
           <div className="landing-section-head">
-            <p className="landing-eyebrow">PILOTO DE LANÇAMENTO</p>
-            <h2 id="pricing-title">Grátis durante o piloto.</h2>
+            <p className="landing-eyebrow">PLANOS E TESTE GRÁTIS</p>
+            <h2 id="pricing-title">14 dias grátis para testar.</h2>
             <p>
-              Estamos com vagas limitadas para barbearias parceiras. Você usa
-              o sistema completo, sem cartão e sem cobrança durante o piloto.
+              Ao criar a barbearia, o teste de 14 dias no plano Essencial
+              começa na hora, sem cartão. Depois, assine o plano da sua
+              equipe para continuar agendando.
             </p>
           </div>
           <div className="landing-plan-grid">
@@ -159,13 +164,13 @@ export function LandingPage() {
                 <h3>{plan.name}</h3>
                 <p>{plan.audience}</p>
                 <p className="landing-price">
-                  <s>{plan.price}</s><span>/mês depois do piloto</span>
+                  {plan.price}<span>/mês</span>
                 </p>
                 <ul>
                   {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
                 <a className="landing-button" href="/cadastro">
-                  Entrar no piloto grátis
+                  Começar teste grátis
                 </a>
               </article>
             ))}
@@ -180,8 +185,9 @@ export function LandingPage() {
             </article>
           </div>
           <p className="landing-pricing-note">
-            Preço de lançamento, sujeito a mudança. Nenhum pagamento é
-            solicitado no cadastro.
+            Nenhum pagamento é solicitado no cadastro e não há cobrança
+            automática ao fim do teste: sem assinar, novos agendamentos
+            pausam após a tolerância de 3 dias.
           </p>
         </section>
 
@@ -228,3 +234,4 @@ export function LandingPage() {
     </div>
   );
 }
+

@@ -221,7 +221,7 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
 
         <section className="landing-demo-cta">
           <h2>Quer esse link para a sua barbearia?</h2>
-          <p>Grátis durante o piloto. Sem cartão no cadastro.</p>
+          <p>14 dias grátis no plano Essencial. Sem cartão no cadastro.</p>
           <a className="landing-demo-button" href="/cadastro">Começar agora</a>
         </section>
       </main>
@@ -233,3 +233,4 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
     </div>
   );
 }
+

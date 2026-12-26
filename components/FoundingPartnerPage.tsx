@@ -1,6 +1,6 @@
 import { isPlayStoreAppSession } from '../utils/appRuntime';
 
-const COMMERCIAL_CONTACT_URL = `https://wa.me/5581989064910?text=${encodeURIComponent('Olá! Vi a apresentação do Job & Comissões e quero conhecer a proposta de Parceiro Fundador.')}`;
+const COMMERCIAL_CONTACT_URL = `https://wa.me/5581989064910?text=${encodeURIComponent('Olá! Vi a apresentação do Job & Comissões e quero conhecer os planos e o teste grátis.')}`;
 
 const capabilities = [
   ['Agenda', 'Visualize os atendimentos e acompanhe a operação do dia.'],
@@ -30,7 +30,7 @@ export function FoundingPartnerPage(
       <main id="conteudo">
         <section id="inicio" className="partner-hero partner-container" aria-labelledby="partner-title">
           <div>
-            <p className="partner-eyebrow"><span className="partner-dot" /> Convite — Parceiro Fundador</p>
+            <p className="partner-eyebrow"><span className="partner-dot" /> Teste grátis de 14 dias</p>
             <h1 id="partner-title">Menos confusão na agenda.<br /><em>Mais controle</em> da sua barbearia.</h1>
             <p className="partner-lead">O Job & Comissões reúne agendamentos, equipe, serviços e comissões em uma gestão simples para o dia a dia da barbearia.</p>
             <div className="partner-actions">
@@ -39,7 +39,7 @@ export function FoundingPartnerPage(
               )}
               <a className="partner-text-link" href="#como-funciona">Ver como funciona <span aria-hidden="true">↓</span></a>
             </div>
-            <p className="partner-note">Uma primeira operação real. Com acompanhamento próximo.</p>
+            <p className="partner-note">14 dias grátis no plano Essencial, sem cartão.</p>
           </div>
           <figure className="partner-preview">
             <div className="partner-preview-heading"><span>JOB & COMISSÕES</span><span>Agenda</span></div>
@@ -80,18 +80,18 @@ export function FoundingPartnerPage(
 
         <section id="parceria" className="partner-partnership" aria-labelledby="partnership-title">
           <div className="partner-container partner-split">
-            <div><p className="partner-eyebrow">Parceiro Fundador</p><h2 id="partnership-title">Estamos selecionando as primeiras barbearias parceiras.</h2><p>Você cuida da barbearia. O Job & Comissões ajuda a organizar a operação.</p><p>O Parceiro Fundador utiliza o produto em uma operação real e participa diretamente desta fase.</p></div>
+            <div><p className="partner-eyebrow">Como começar</p><h2 id="partnership-title">Teste grátis de 14 dias, sem cartão.</h2><p>Você cuida da barbearia. O Job & Comissões ajuda a organizar a operação.</p><p>As barbearias parceiras fundadoras do piloto já foram selecionadas; quem entra agora começa pelo teste no plano Essencial.</p></div>
             <div><h3>Construir essa fase de perto</h3><ul>
               <li>Acompanhamento próximo na implantação</li><li>Ajuda na configuração inicial</li><li>Contato direto para feedback</li><li>Participação na evolução do produto</li><li>Acesso antecipado às melhorias desta fase</li>
             </ul></div>
           </div>
-          <div className="partner-container partner-start"><h3>Como a parceria começa</h3><ol><li>Conhecemos sua operação.</li><li>Demonstramos o produto.</li><li>Configuramos juntos.</li><li>Começa o piloto acompanhado.</li></ol></div>
+          <div className="partner-container partner-start"><h3>Como o teste começa</h3><ol><li>Crie seu acesso.</li><li>Cadastre a barbearia.</li><li>Configure serviços e equipe.</li><li>Começa o teste de 14 dias.</li></ol></div>
         </section>
 
         <section id="contato" className="partner-container partner-section partner-contact" aria-labelledby="contact-title">
-          <p className="partner-eyebrow">Vamos conversar</p><h2 id="contact-title">Quer conhecer o Job & Comissões na prática?</h2><p>Estamos selecionando as primeiras barbearias para esta fase do produto.</p>
+          <p className="partner-eyebrow">Vamos conversar</p><h2 id="contact-title">Quer conhecer o Job & Comissões na prática?</h2><p>Crie sua barbearia e comece o teste grátis de 14 dias no plano Essencial, sem cartão.</p>
           {!hideCommercialContact && (
-            <a className="partner-button" href={COMMERCIAL_CONTACT_URL} target="_blank" rel="noopener noreferrer">Quero ser Parceiro Fundador</a>
+            <a className="partner-button" href="/cadastro">Começar teste grátis</a>
           )}
           <a className="partner-text-link" href="#como-funciona">Ver como funciona</a>
         </section>
@@ -100,3 +100,4 @@ export function FoundingPartnerPage(
     </div>
   );
 }
+
