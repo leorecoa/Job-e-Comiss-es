@@ -406,13 +406,13 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         <div className="mt-8" aria-label="Histórico de cobranças">
           <h3 className="text-base font-bold text-foreground">Histórico de cobranças</h3>
           <p className="mt-2 text-sm text-muted-foreground">
-            Nenhuma cobrança ainda. {hidePurchaseFlow
+            Nenhuma cobrança ainda. {isFoundingPartner
+              ? 'Barbearia parceira fundadora: nenhuma fatura é gerada.'
+              : hidePurchaseFlow
               ? 'Quando houver registros, eles aparecem aqui para consulta.'
               : effective === 'trial'
               ? 'Durante o teste grátis de 14 dias nada é cobrado; a primeira fatura aparece aqui depois do teste.'
-              : isFoundingPartner
-                ? 'Barbearia parceira fundadora: nenhuma fatura é gerada.'
-                : effective === 'unassigned'
+              : effective === 'unassigned'
                   ? 'Quando uma fatura for gerada, ela aparece aqui.'
                 : 'Quando uma fatura for gerada, ela aparece aqui com valor, vencimento e link para pagar.'}
           </p>

@@ -9,18 +9,20 @@ describe('founding partner public page', () => {
     const html = renderToStaticMarkup(<FoundingPartnerPage />);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain('Menos confusão na agenda.');
-    expect(html).toContain('Parceiro Fundador');
+    expect(html).toContain('Teste grátis de 14 dias');
+    expect(html).toContain('parceiras fundadoras do piloto já foram selecionadas');
+    expect(html).toContain('href="/cadastro"');
     for (const id of ['produto', 'como-funciona', 'parceria', 'contato']) expect(html).toContain(`id="${id}"`);
     expect(html).toContain('href="#como-funciona"');
     expect(html).toContain('Quero conhecer');
     expect(html).not.toContain('disabled=""');
     expect(html).not.toContain('Canal comercial em preparação.');
     const contacts = [...html.matchAll(/<a[^>]+href="(https:[^"]+)"[^>]*>/g)];
-    expect(contacts).toHaveLength(2);
+    expect(contacts).toHaveLength(1);
     for (const [link, href] of contacts) {
       const url = new URL(href);
       expect(url.origin + url.pathname).toBe('https://wa.me/5581989064910');
-      expect(url.searchParams.get('text')).toBe('Olá! Vi a apresentação do Job & Comissões e quero conhecer a proposta de Parceiro Fundador.');
+      expect(url.searchParams.get('text')).toBe('Olá! Vi a apresentação do Job & Comissões e quero conhecer os planos e o teste grátis.');
       expect(link).toContain('target="_blank"');
       expect(link).toContain('rel="noopener noreferrer"');
     }
@@ -40,3 +42,4 @@ describe('founding partner public page', () => {
     expect(operationalImport).not.toHaveBeenCalled();
   });
 });
+
