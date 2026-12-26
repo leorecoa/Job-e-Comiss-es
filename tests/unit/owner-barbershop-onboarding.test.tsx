@@ -5,6 +5,7 @@ import {
   OwnerBarbershopOnboardingSuccess,
   detectOnboardingTimezone,
   formatBrazilianWhatsApp,
+  getOnboardingBookingQrUrl,
   getOnboardingBookingUrl,
   getOnboardingWhatsAppError,
   getOnboardingWhatsAppShareHref,
@@ -118,6 +119,31 @@ describe('onboarding enxuto: tela de sucesso que fica', () => {
     expect(html).toContain('Mandar no WhatsApp');
     expect(html).toContain('https://wa.me/?text=');
     expect(html).toContain('Ir pro painel');
+    expect(html).toContain('Compartilhar');
+    expect(html).toContain('QR code do seu link');
+    expect(html).toContain(encodeURIComponent(bookingUrl));
+    expect(getOnboardingBookingQrUrl(bookingUrl)).toContain('api.qrserver.com');
     expect(html).not.toContain('será aberto em instantes');
+  });
+});
+
+describe('onboarding: passo opcional de identidade', () => {
+  it('mostra logo, capa, cores, prévia e pular sem travar', async () => {
+    const { OwnerOnboardingIdentity } = await import('../../components/OwnerOnboardingIdentity');
+    const html = renderToStaticMarkup(
+      <OwnerOnboardingIdentity
+        barbershop={{ id: 'shop-1', name: 'Barbearia do Léo', slug: 'barbearia-do-leo', active: true }}
+        onDone={vi.fn()}
+        onSkip={vi.fn()}
+      />
+    );
+    expect(html).toContain('Deixe a página com a sua cara');
+    expect(html).toContain('Upload da logo');
+    expect(html).toContain('Upload da capa');
+    expect(html).toContain('Cor principal');
+    expect(html).toContain('Cor secundária');
+    expect(html).toContain('Prévia pública');
+    expect(html).toContain('Pular por agora');
+    expect(html).toContain('Salvar identidade');
   });
 });

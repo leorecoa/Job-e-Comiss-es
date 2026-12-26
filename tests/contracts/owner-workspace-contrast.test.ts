@@ -29,7 +29,8 @@ describe('owner workspace contrast regression', () => {
   });
 
   it('keeps owner branding fields and uploads off legacy dark utility classes', () => {
-    const source = readSource('../../components/BarbershopBrandingSettings.tsx');
+    const source = readSource('../../components/BarbershopBrandingSettings.tsx')
+      + readSource('../../components/BarbershopBrandingPreview.tsx');
 
     expect(source).toContain('ui-branding-settings');
     expect(source).toContain('ui-branding-upload');
@@ -68,7 +69,8 @@ describe('owner workspace contrast regression', () => {
       '../../components/PublicBookingPage.tsx',
       '../../components/public-booking/PublicBookingHeader.tsx'
     ].map((path) => readSource(path)).join('\n');
-    const branding = readSource('../../components/BarbershopBrandingSettings.tsx');
+    const branding = readSource('../../components/BarbershopBrandingSettings.tsx')
+      + readSource('../../components/BarbershopBrandingPreview.tsx');
 
     expect(booking).not.toContain('ui-public-hero');
     expect(booking).toContain('className="ui-surface overflow-hidden rounded-md mb-5" aria-label="Sobre a barbearia"');
