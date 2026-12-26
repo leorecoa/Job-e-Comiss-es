@@ -108,6 +108,7 @@ export type AdminChargesSummary = {
   feesCents: number;
   refundedCents: number;
   chargebackGrossCents: number;
+  reconciliationPendingCount: number;
 };
 
 export type PlatformAdminOverview = {

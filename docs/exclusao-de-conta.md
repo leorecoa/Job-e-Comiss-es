@@ -24,11 +24,25 @@ pode ser excluída. A senha nunca é gravada nem registrada.
 
 ## Sequência no servidor
 
-1. Função transacional `delete_own_account_data` (migração 055),
+1. Freio de tentativas de senha no banco (migração 063): 5 senhas
+   incorretas em 15 minutos bloqueiam novas conferências por
+   15 minutos (`429 ACCOUNT_DELETION_PASSWORD_RATE_LIMITED`), para
+   sessão roubada não testar senhas sem limite.
+2. Conferência da senha atual no provedor de autenticação.
+3. Cancelamento da recorrência e da cobrança avulsa da diferença
+   proporcional pendente no provedor de cobrança, com confirmação
+   registrada no banco. Falha do provedor impede a exclusão
+   (`502 ACCOUNT_DELETION_PROVIDER_CANCEL_FAILED`), sem apagar nada e
+   sem deixar cobrança órfã. Quem já cancelou com agendamento é
+   liberado sem esperar a data efetiva.
+4. Função transacional `delete_own_account_data` (migrações 055/063),
    executável apenas por `service_role`, apaga ou anonimiza os dados.
-2. Purga dos arquivos de imagem no bucket `barbershop-branding`
+   Ela bloqueia qualquer recorrência viva (teste, aguardando
+   pagamento, inadimplente, ativa ou pausada) sem cancelamento
+   confirmado no provedor.
+5. Purga dos arquivos de imagem no bucket `barbershop-branding`
    (prefixo da barbearia ou do profissional).
-3. Exclusão do usuário de autenticação pela API administrativa; perfil e
+6. Exclusão do usuário de autenticação pela API administrativa; perfil e
    papel de plataforma caem por cascata.
 
 A migração 055 está aplicada em produção e a exclusão dentro do
@@ -63,9 +77,13 @@ conclui, porque a função é idempotente.
 
 ### Bloqueios, sem apagar nada
 
-- Assinatura ativa no provedor de cobrança
-  (`ACCOUNT_DELETION_SUBSCRIPTION_ACTIVE`): cancelar antes em
-  Gestão → Plano.
+- Recorrência viva sem cancelamento confirmado no provedor
+  (`ACCOUNT_DELETION_SUBSCRIPTION_ACTIVE`): o servidor tenta cancelar
+  no provedor antes de apagar; se o provedor recusar ou estiver fora,
+  a exclusão não prossegue e pode ser repetida.
+- Muitas senhas incorretas seguidas
+  (`ACCOUNT_DELETION_PASSWORD_RATE_LIMITED`): aguardar a janela de
+  15 minutos.
 - Outro proprietário vinculado à mesma barbearia
   (`ACCOUNT_DELETION_OTHER_OWNER`): resolver o vínculo antes.
 
@@ -83,6 +101,9 @@ reaplique** o arquivo.
 - `tests/security/account-deletion.test.ts`: confirmação forte, senha
   conferida antes de apagar, só a própria conta, indisponibilidade sem a
   migração, bloqueios e sequência completa com dados fictícios.
+- `tests/security/account-deletion-provider.test.ts`: freio de senha,
+  cancelamento da recorrência no provedor antes de apagar, falha do
+  provedor impedindo a exclusão e cancelamento agendado liberado.
 - `tests/unit/account-deletion-panel.test.tsx`: avisos por papel e regra
   de liberação do botão.
 - `tests/unit/public-info-pages.test.tsx`: páginas públicas de privacidade

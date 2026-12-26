@@ -77,7 +77,8 @@ const overview: PlatformAdminOverview = {
     chargesCount: 3, receivedGrossCents: 4990, receivedNetCents: 4831,
     receivedWithoutNetCount: 0, confirmedGrossCents: 0,
     pendingGrossCents: 7990, overdueGrossCents: 4990,
-    feesCents: 159, refundedCents: 0, chargebackGrossCents: 0
+    feesCents: 159, refundedCents: 0, chargebackGrossCents: 0,
+    reconciliationPendingCount: 0
   },
   paymentEvents: [{
     eventId: 'evt_1', eventType: 'PAYMENT_CONFIRMED', result: 'processed',

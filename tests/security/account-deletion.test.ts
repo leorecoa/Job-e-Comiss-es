@@ -40,6 +40,21 @@ const sessionRoute = {
 const passwordRoute = {
   '/auth/v1/token': () => json({ user: { id: USER_ID } })
 };
+const gateRoute = {
+  'account_deletion_password_gate': () => json({
+    allowed: true, failures: 0, retry_after_seconds: 0
+  }),
+  'account_deletion_password_failed': () => json({ result: 'recorded' }),
+  'account_deletion_password_succeeded': () => json({ result: 'cleared' }),
+  'billing_account_deletion_context': () => json({
+    role: 'owner',
+    status: 'trialing',
+    asaas_subscription_id: null,
+    proration_payment_id: null,
+    cancel_at_period_end: false,
+    provider_canceled: false
+  })
+};
 
 describe('exclusão da própria conta (endpoint)', () => {
   beforeEach(() => {
@@ -78,6 +93,7 @@ describe('exclusão da própria conta (endpoint)', () => {
   it('senha incorreta é 403 e a função de exclusão não é chamada', async () => {
     routeFetch({
       ...sessionRoute,
+      ...gateRoute,
       '/auth/v1/token': () => json({ error: 'invalid_grant' }, 400)
     });
     const response = await deleteHandler(deleteRequest(validBody));
@@ -93,6 +109,7 @@ describe('exclusão da própria conta (endpoint)', () => {
   it('sem a migração aplicada responde 503 sem apagar nada', async () => {
     routeFetch({
       ...sessionRoute,
+      ...gateRoute,
       ...passwordRoute,
       'delete_own_account_data': () => json(
         { code: 'PGRST202', message: 'function not found' },
@@ -112,6 +129,7 @@ describe('exclusão da própria conta (endpoint)', () => {
   it('assinatura ativa bloqueia com 409 e código estável', async () => {
     routeFetch({
       ...sessionRoute,
+      ...gateRoute,
       ...passwordRoute,
       'delete_own_account_data': () => json(
         { message: 'ACCOUNT_DELETION_SUBSCRIPTION_ACTIVE' },
@@ -129,6 +147,7 @@ describe('exclusão da própria conta (endpoint)', () => {
     const order: string[] = [];
     routeFetch({
       ...sessionRoute,
+      ...gateRoute,
       '/auth/v1/token': () => {
         order.push('password');
         return json({ user: { id: USER_ID } });
@@ -178,6 +197,7 @@ describe('exclusão da própria conta (endpoint)', () => {
   it('falha ao excluir o Auth responde 502 para repetir e concluir', async () => {
     routeFetch({
       ...sessionRoute,
+      ...gateRoute,
       ...passwordRoute,
       'delete_own_account_data': () => json({
         result: 'deleted',
@@ -237,4 +257,5 @@ describe('migração de exclusão de conta', () => {
     expect(migration.indexOf('ACCOUNT_DELETION_SUBSCRIPTION_ACTIVE'))
       .toBeLessThan(migration.indexOf('delete from public.appointments'));
   });
+
 });

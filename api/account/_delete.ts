@@ -6,11 +6,16 @@
  * mais a senha atual, conferida no provedor de autenticação antes de
  * qualquer exclusão. A senha nunca é gravada nem registrada.
  *
- * Sequência: função transacional no banco (apaga/anonimiza), purga dos
- * arquivos de imagem e exclusão do usuário de autenticação. Sem a
- * migração da função, responde 503 sem apagar nada. Falha depois do
- * banco responde 502 e repetir a chamada conclui, porque a função é
- * idempotente e o prefixo de arquivos é determinístico.
+ * Sequência: freio de tentativas de senha, conferência da senha,
+ * cancelamento da recorrência no provedor de cobrança (falha do
+ * provedor impede a exclusão, sem cobrança órfã), função
+ * transacional no banco (apaga/anonimiza), purga dos arquivos de
+ * imagem e exclusão do usuário de autenticação. Quem já cancelou
+ * com agendamento é liberado sem esperar a data efetiva. Sem a
+ * migração 063, responde 503 sem apagar nada nem tocar no provedor.
+ * Falha depois do banco responde 502 e repetir a chamada conclui,
+ * porque a função é idempotente e o prefixo de arquivos é
+ * determinístico.
  */
 import {
   authenticateOwner,
@@ -22,6 +27,13 @@ import {
   readJsonBody,
   verifyAccountPassword
 } from '../billing/_shared.js';
+import {
+  cancelProviderRecurrenceForDeletion,
+  checkDeletionPasswordGate,
+  clearDeletionPasswordFailures,
+  loadDeletionSubscriptionContext,
+  recordDeletionPasswordFailure
+} from './_deletionSupport.js';
 
 export async function POST(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
@@ -58,9 +70,40 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'ACCOUNT_DELETION_UNAUTHORIZED' }, 401);
   }
 
+  const gate = await checkDeletionPasswordGate(user.id);
+  if (gate.ok === false) {
+    return jsonResponse({ code: 'ACCOUNT_DELETION_UNAVAILABLE' }, 503);
+  }
+  if (!gate.allowed) {
+    return jsonResponse(
+      {
+        code: 'ACCOUNT_DELETION_PASSWORD_RATE_LIMITED',
+        retryAfterSeconds: gate.retryAfterSeconds
+      },
+      429
+    );
+  }
+
   const passwordOk = await verifyAccountPassword(email, passwordValue, user.id);
   if (!passwordOk) {
+    await recordDeletionPasswordFailure(user.id);
     return jsonResponse({ code: 'ACCOUNT_DELETION_PASSWORD_INVALID' }, 403);
+  }
+  await clearDeletionPasswordFailures(user.id);
+
+  const context = await loadDeletionSubscriptionContext(user.id);
+  if (!context) {
+    return jsonResponse({ code: 'ACCOUNT_DELETION_UNAVAILABLE' }, 503);
+  }
+  const providerCanceled = await cancelProviderRecurrenceForDeletion(
+    user.id,
+    context
+  );
+  if (!providerCanceled) {
+    return jsonResponse(
+      { code: 'ACCOUNT_DELETION_PROVIDER_CANCEL_FAILED' },
+      502
+    );
   }
 
   const deletion = await deleteOwnAccountData(user.id);

@@ -1,30 +1,19 @@
-import { createAsaasClient, getAsaasConfig, timingSafeTokenEqual } from './_asaas.js';
+import { timingSafeTokenEqual } from './_asaas.js';
 import { chargeFromWebhookPayment, recordCharge } from './_charges.js';
 import {
-  callBillingRpc,
-  jsonResponse,
-  readJsonBody
-} from './_shared.js';
+  handleProrationWebhook,
+  PRORATION_WEBHOOK_EVENTS
+} from './_prorationWebhook.js';
+import { recordReconciliationPending } from './_reconciliation.js';
+import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
 
 /**
  * Webhook do Asaas (etapa E2).
  *
- * Fontes oficiais (docs.asaas.com, conferidas na etapa E2):
- * - O token configurado no webhook (authToken, 32–255 caracteres, nunca a
- *   chave de API) é enviado em toda notificação no header
- *   `asaas-access-token`; valide antes de processar.
- *   https://docs.asaas.com/docs/create-new-webhook-via-web-application
- * - Entrega "at least once" (pode repetir): o `id` do evento é a chave de
- *   idempotência. O formato real é `evt_<hash>&<sequência>` (com `&`),
- *   conforme os exemplos oficiais; para persistir na tabela de eventos
- *   (que aceita letras, números, `_` e `-`), o separador é normalizado
- *   para `_` de forma determinística, sem perder a idempotência.
- *   https://docs.asaas.com/docs/about-webhooks
- * - Eventos de cobrança: PAYMENT_CONFIRMED (pago, saldo ainda não liberado),
- *   PAYMENT_RECEIVED (valor na conta), PAYMENT_OVERDUE, PAYMENT_DELETED.
- *   https://docs.asaas.com/docs/payment-events
- * - Eventos de assinatura: SUBSCRIPTION_CREATED/UPDATED/INACTIVATED/DELETED.
- *   https://docs.asaas.com/docs/subscription-events
+ * Fontes oficiais (docs.asaas.com): o token do webhook chega no header
+ * `asaas-access-token` e é validado antes de processar; a entrega é
+ * "at least once" e o `id` do evento (formato real `evt_<hash>&<seq>`,
+ * com `&` normalizado para `_`) é a chave de idempotência.
  *
  * Segurança:
  * - Fail-closed: sem ASAAS_WEBHOOK_TOKEN no servidor, nada é processado.
@@ -42,13 +31,14 @@ import {
  *   valor bruto da cobrança (originalValue quando há multa/juros, senão
  *   value; nunca o líquido netValue, que já vem sem a taxa do provedor)
  *   precisa alcançar o preço do plano da assinatura. Pagamento abaixo do
- *   preço não ativa: a cobrança é registrada no livro, um alerta
- *   estruturado é emitido e o evento responde 200 sem aplicar a
- *   transição, para reconciliação manual. Valor acima (multa/juros de
- *   atraso) ativa normalmente. Payload sem valor mantém o comportamento
- *   anterior e gera alerta. Se a leitura do plano da assinatura estiver
- *   indisponível, vale o piso do menor plano vendável e o alerta registra
- *   a indisponibilidade, sem travar pagamento legítimo. O preço vem da RPC
+ *   preço não ativa: a cobrança é registrada no livro, a pendência de
+ *   reconciliação é registrada no banco (migração 063) e o evento
+ *   responde 200 sem aplicar a transição. Valor acima (multa/juros de
+ *   atraso) ativa normalmente. Payload sem valor também não ativa e
+ *   gera pendência registrada. Se a leitura do plano da assinatura
+ *   estiver indisponível, vale o piso do menor plano vendável; se nem
+ *   o piso lê, responde 503 para o provedor reenviar, sem ativar sem
+ *   conferência. O preço vem da RPC
  *   billing_subscription_plan_price (migração 057): a leitura direta da
  *   tabela pelo servidor é negada por desenho, e sem a RPC a conferência
  *   degrada para o piso, sem sucesso falso.
@@ -58,8 +48,17 @@ import {
  *   a cobrança avulsa da diferença proporcional do upgrade, sem
  *   assinatura vinculada, é aplicada pela RPC
  *   `billing_apply_proration_payment` pela identificação da cobrança e
- *   só então o valor da recorrência passa ao plano maior. Evento de
- *   assinatura excluída não antecipa cancelamento agendado (banco).
+ *   só então o valor da recorrência passa ao plano maior; se atualizar
+ *   a recorrência falhar, a pendência é registrada e a resposta é 503
+ *   para o provedor reenviar (063). Evento de assinatura excluída não
+ *   antecipa cancelamento agendado (banco).
+ * - Estorno e chargeback (PAYMENT_REFUNDED, PAYMENT_CHARGEBACK_* e
+ *   afins, migração 063): a assinatura volta a inadimplente com
+ *   tolerância de 3 dias e a pendência de reconciliação fica
+ *   registrada. Habilitar esses eventos no painel do provedor é
+ *   configuração da conta; o código trata quando eles chegam.
+ * - Falha ao gravar no livro de cobranças gera pendência registrada;
+ *   se nem a pendência grava, responde 503 para reenvio (063).
  */
 
 const MAX_BODY_BYTES = 65_536;
@@ -218,117 +217,104 @@ export async function POST(request: Request): Promise<Response> {
   const dueDate = asString(payment?.dueDate, DATE_PATTERN)
     || asString(subscription?.nextDueDate, DATE_PATTERN);
 
-  // Conferência de valor antes de ativar (ver cabeçalho): pagamento abaixo
-  // do preço do plano não aplica a transição; fica no livro de cobranças
-  // com alerta para reconciliação manual.
-  if (ACTIVATING_EVENTS.has(event.event) && payment) {
-    const receivedCents = paymentGrossCents(payment as Record<string, unknown>);
+  // Conferência de valor antes de ativar (ver cabeçalho): pagamento
+  // sem valor ou abaixo do preço do plano não aplica a transição;
+  // fica no livro de cobranças com pendência de reconciliação
+  // registrada no banco (063), não só log.
+  const normalizedEventId = event.id.replace(/&/g, '_');
+  const paymentId = asString(payment?.id, ASAAS_ID_PATTERN);
+  if (ACTIVATING_EVENTS.has(event.event) && asaasSubscriptionId) {
+    const receivedCents = payment
+      ? paymentGrossCents(payment as Record<string, unknown>)
+      : null;
     if (receivedCents === null) {
       console.warn(JSON.stringify({
         code: 'BILLING_WEBHOOK_VALUE_MISSING',
         eventId: event.id,
         eventType: event.event
       }));
-    } else if (asaasSubscriptionId) {
-      const expected = await expectedPriceForSubscription(asaasSubscriptionId, dueDate);
-      let expectedCents: number | null = null;
-      let expectedPlanCode: string | null = null;
-      if (expected.kind === 'found') {
-        expectedCents = expected.priceCents;
-        expectedPlanCode = expected.planCode;
-      } else if (expected.kind === 'unavailable') {
-        console.warn(JSON.stringify({
-          code: 'BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE',
-          eventId: event.id,
-          eventType: event.event
-        }));
-        expectedCents = await sellableFloorCents();
+      await recordReconciliationPending({
+        kind: 'value_missing',
+        eventId: normalizedEventId,
+        paymentId,
+        subscriptionId: asaasSubscriptionId,
+        expectedCents: null,
+        receivedCents: null
+      });
+      return jsonResponse(
+        { received: true, result: 'ignored_value_missing' },
+        200
+      );
+    }
+    const expected = await expectedPriceForSubscription(asaasSubscriptionId, dueDate);
+    let expectedCents: number | null = null;
+    let expectedPlanCode: string | null = null;
+    if (expected.kind === 'found') {
+      expectedCents = expected.priceCents;
+      expectedPlanCode = expected.planCode;
+    } else if (expected.kind === 'unavailable') {
+      console.warn(JSON.stringify({
+        code: 'BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE',
+        eventId: event.id,
+        eventType: event.event
+      }));
+      expectedCents = await sellableFloorCents();
+      if (expectedCents === null) {
+        // Sem como conferir o valor, não ativa: 503 para reenvio.
+        return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
       }
-      if (expectedCents !== null && receivedCents < expectedCents) {
-        console.warn(JSON.stringify({
-          code: 'BILLING_WEBHOOK_VALUE_MISMATCH',
-          eventId: event.id,
-          eventType: event.event,
-          planCode: expectedPlanCode,
-          expectedCents,
-          receivedCents
-        }));
-        const mismatchCharge = chargeFromWebhookPayment(
-          event.id.replace(/&/g, '_'),
-          payment
-        );
-        if (mismatchCharge) await recordCharge(mismatchCharge);
-        return jsonResponse({ received: true, result: 'ignored_value_mismatch' }, 200);
+    }
+    if (expectedCents !== null && receivedCents < expectedCents) {
+      console.warn(JSON.stringify({
+        code: 'BILLING_WEBHOOK_VALUE_MISMATCH',
+        eventId: event.id,
+        eventType: event.event,
+        planCode: expectedPlanCode,
+        expectedCents,
+        receivedCents
+      }));
+      await recordReconciliationPending({
+        kind: 'value_mismatch',
+        eventId: normalizedEventId,
+        paymentId,
+        subscriptionId: asaasSubscriptionId,
+        expectedCents,
+        receivedCents
+      });
+      const mismatchCharge = chargeFromWebhookPayment(
+        normalizedEventId,
+        payment
+      );
+      if (mismatchCharge) {
+        const recorded = await recordCharge(mismatchCharge);
+        if (!recorded) {
+          await recordReconciliationPending({
+            kind: 'charge_record_failed',
+            eventId: normalizedEventId,
+            paymentId,
+            subscriptionId: asaasSubscriptionId,
+            expectedCents,
+            receivedCents
+          });
+        }
       }
+      return jsonResponse({ received: true, result: 'ignored_value_mismatch' }, 200);
     }
   }
 
   // Cobrança avulsa da diferença proporcional do upgrade: sem
   // assinatura vinculada, quem identifica é a cobrança gravada no
-  // agendamento. Confirmada no valor calculado, libera o plano maior
-  // no banco e o valor da recorrência passa ao plano maior aqui.
-  const paymentId = asString(payment?.id, ASAAS_ID_PATTERN);
+  // agendamento (ver _prorationWebhook.ts).
   if (payment && !asaasSubscriptionId && paymentId
-    && ['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE', 'PAYMENT_DELETED']
-      .includes(event.event)) {
-    const proration = await callBillingRpc<{
-      result: string;
-      status: string | null;
-      plan_code: string | null;
-      price_cents: number | null;
-      payment_method: string | null;
-      asaas_subscription_id: string | null;
-      attempts?: number;
-    }>('billing_apply_proration_payment', {
-      p_event_id: event.id.replace(/&/g, '_'),
-      p_event_type: event.event,
-      p_payment_id: paymentId,
-      p_amount_cents: paymentGrossCents(payment as Record<string, unknown>),
-      p_due_date: dueDate
+    && PRORATION_WEBHOOK_EVENTS.has(event.event)) {
+    return handleProrationWebhook({
+      eventId: event.id,
+      eventType: event.event,
+      payment: payment as Record<string, unknown>,
+      paymentId,
+      amountCents: paymentGrossCents(payment as Record<string, unknown>),
+      dueDate
     });
-    if (proration.errorCode || !proration.data) {
-      return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
-    }
-    if (proration.data.result === 'ignored_value_mismatch') {
-      console.warn(JSON.stringify({
-        code: 'BILLING_PRORATION_VALUE_MISMATCH',
-        eventId: event.id,
-        eventType: event.event
-      }));
-    }
-    if (proration.data.asaas_subscription_id
-      && proration.data.price_cents
-      && proration.data.price_cents > 0) {
-      const config = getAsaasConfig();
-      try {
-        if (!config) throw new Error('BILLING_UNAVAILABLE');
-        await createAsaasClient(config).updateSubscription(
-          proration.data.asaas_subscription_id,
-          {
-            billingType: proration.data.payment_method === 'credit_card'
-              ? 'CREDIT_CARD' : 'PIX',
-            value: proration.data.price_cents / 100
-          }
-        );
-      } catch {
-        // Plano maior já liberado no banco; o reenvio do evento repete
-        // esta atualização sem liberar duas vezes.
-        console.warn(JSON.stringify({
-          code: 'BILLING_PRORATION_PROVIDER_UPDATE_FAILED',
-          eventId: event.id,
-          eventType: event.event
-        }));
-      }
-    }
-    const prorationCharge = chargeFromWebhookPayment(
-      event.id.replace(/&/g, '_'),
-      payment
-    );
-    if (prorationCharge) await recordCharge(prorationCharge);
-    return jsonResponse(
-      { received: true, result: proration.data.result },
-      200
-    );
   }
 
   const result = await callBillingRpc<{
@@ -367,20 +353,33 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // Livro de cobranças: grava a cobrança do evento já autenticado e
-  // aplicado. Falha aqui (ex.: migração 054 ainda não aplicada) não
-  // derruba o webhook; a reconciliação pelo histórico preenche depois.
-  const charge = chargeFromWebhookPayment(
-    event.id.replace(/&/g, '_'),
-    payment
-  );
+  // aplicado. Falha aqui gera pendência de reconciliação registrada
+  // (063); se nem a pendência grava, responde 503 para o provedor
+  // reenviar e a gravação ser repetida, sem perder a cobrança em
+  // silêncio. A reconciliação pelo histórico continua preenchendo o
+  // livro a partir do provedor.
+  const charge = chargeFromWebhookPayment(normalizedEventId, payment);
   if (charge) {
     const recorded = await recordCharge(charge);
     if (!recorded) {
+      const pendingRecorded = await recordReconciliationPending({
+        kind: 'charge_record_failed',
+        eventId: normalizedEventId,
+        paymentId,
+        subscriptionId: asaasSubscriptionId,
+        expectedCents: null,
+        receivedCents: payment
+          ? paymentGrossCents(payment as Record<string, unknown>)
+          : null
+      });
       console.warn(JSON.stringify({
         code: 'BILLING_CHARGE_RECORD_FAILED',
         eventId: event.id,
         eventType: event.event
       }));
+      if (!pendingRecorded) {
+        return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
+      }
     }
   }
 
