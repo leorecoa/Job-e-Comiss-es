@@ -688,6 +688,23 @@ textarea {
   color: var(--color-muted);
 }
 
+/* Saída discreta na paleta: contorno e texto verde-garrafa sobre superfície clara. */
+.ui-logout-button {
+  border-color: var(--accent) !important;
+  background: var(--color-surface) !important;
+  color: var(--accent) !important;
+}
+
+.ui-logout-button:hover {
+  background: var(--accent-soft) !important;
+  color: var(--accent-hover) !important;
+}
+
+.ui-logout-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .ui-button-ghost[aria-pressed="true"] {
   background: var(--color-surface) !important;
   color: var(--color-foreground);
@@ -1207,6 +1224,10 @@ textarea {
   justify-content: flex-start;
   margin-top: 0.75rem;
   color: var(--ink);
+}
+
+.ui-dashboard-user .ui-logout-button {
+  color: var(--accent);
 }
 
 .ui-dashboard-mobile-layer {

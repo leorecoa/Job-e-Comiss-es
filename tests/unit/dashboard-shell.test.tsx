@@ -15,7 +15,7 @@ describe('owner dashboard shell', () => {
       <DashboardShell
         barbershopName="Barbearia com um nome operacional muito longo"
         userName="Owner"
-        roleLabel="OWNER"
+        roleLabel="Dono"
         activeItemId="appointments"
         items={items}
         onNavigate={vi.fn()}
@@ -31,6 +31,8 @@ describe('owner dashboard shell', () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain('Barbearia com um nome operacional muito longo');
     expect(html).toContain('Conteudo preservado');
+    expect(html).toContain('Dono');
+    expect(html).toContain('ui-logout-button');
     expect(html).toContain('Sair');
   });
 
@@ -39,7 +41,7 @@ describe('owner dashboard shell', () => {
       <DashboardShell
         barbershopName="Barbearia"
         userName="Owner"
-        roleLabel="OWNER"
+        roleLabel="Dono"
         activeItemId="clients"
         items={items}
         onNavigate={vi.fn()}
@@ -66,7 +68,7 @@ describe('owner dashboard shell', () => {
       <DashboardShell
         barbershopName="Barbearia"
         userName="Leo Silva"
-        roleLabel="OWNER"
+        roleLabel="Dono"
         activeItemId="appointments"
         items={items}
         bottomItems={bottomItems}

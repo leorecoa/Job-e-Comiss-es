@@ -83,7 +83,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
   return (
     <div className={`ui-dashboard-shell${collapsed ? ' ui-dashboard-shell-collapsed' : ''}`}>
-      <aside className="ui-dashboard-sidebar" aria-label="Navegação principal do owner">
+      <aside className="ui-dashboard-sidebar" aria-label="Navegação principal do dono">
         <div className="ui-dashboard-brand">
           <span className="ui-dashboard-brand-mark"><Scissors size={20} aria-hidden="true" /></span>
           <div className="ui-dashboard-name-group">
@@ -102,7 +102,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
               <strong title={userName}>{userName}</strong>
             </div>
           </div>
-          <Button variant="ghost" type="button" onClick={requestLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
+          <Button variant="secondary" className="ui-logout-button" type="button" onClick={requestLogout} aria-label={collapsed ? 'Sair' : undefined} title={collapsed ? 'Sair' : undefined}>
             <LogOut size={17} aria-hidden="true" /> <span className="ui-dashboard-nav-label">Sair</span>
           </Button>
           <button
@@ -140,7 +140,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             {headerAction}
             <Avatar name={userName} size="sm" />
             <span className="ui-dashboard-header-user-name" title={userName}>{userName}</span>
-            <button type="button" className="ui-dashboard-header-logout" aria-label="Sair da conta" title="Sair" onClick={requestLogout}>
+            <button type="button" className="ui-dashboard-header-logout ui-logout-button" aria-label="Sair da conta" title="Sair" onClick={requestLogout}>
               <LogOut size={17} aria-hidden="true" />
             </button>
           </div>
@@ -176,7 +176,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         closeLabel="Fechar navegação"
         onClose={() => setMobileOpen(false)}
         footer={(
-          <Button variant="secondary" type="button" onClick={requestLogout}>
+          <Button variant="secondary" className="ui-logout-button" type="button" onClick={requestLogout}>
             <LogOut size={17} aria-hidden="true" /> Sair
           </Button>
         )}
@@ -188,9 +188,10 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
       <ConfirmDialog
         open={confirmingLogout}
-        title="Deseja sair?"
-        description="Você precisará entrar novamente para acessar o painel."
+        title="Quer sair por agora?"
+        description="Seus dados ficam salvos e você volta quando quiser."
         confirmLabel="Sair"
+        cancelLabel="Continuar aqui"
         onCancel={() => setConfirmingLogout(false)}
         onConfirm={() => {
           setConfirmingLogout(false);

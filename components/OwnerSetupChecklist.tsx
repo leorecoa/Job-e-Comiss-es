@@ -100,7 +100,7 @@ export const getOwnerSetupChecklistState = ({
       key: 'barbershop-loaded',
       label: 'Barbearia carregada',
       complete: hasLoadedBarbershop,
-      description: 'Confirma que o painel está usando a barbearia do owner autenticado.',
+      description: 'Confirma que o painel está usando a barbearia do dono autenticado.',
       nextStep: 'Entre novamente ou conclua a criação da barbearia se este item continuar pendente.'
     },
     {

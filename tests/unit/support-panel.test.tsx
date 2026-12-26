@@ -197,11 +197,11 @@ describe('painel de suporte (fase 4)', () => {
     expect(html).not.toMatch(/R\$|price_cents/i);
   });
 
-  it('legenda distingue Super Admin, Suporte, Proprietário e barbeiro', () => {
+  it('legenda distingue Administrador, Suporte, Dono e barbeiro', () => {
     const html = render();
     expect(html).toContain('Legenda — quem pode o quê');
-    expect(html).toContain('Super Admin');
-    expect(html).toContain('Proprietário e barbeiro');
+    expect(html).toContain('Administrador');
+    expect(html).toContain('Dono e barbeiro');
     expect(html).toContain('O suporte nunca');
     expect(html).toContain('apaga dados ou concede acesso de administrador');
   });

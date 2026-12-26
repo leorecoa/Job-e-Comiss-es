@@ -37,7 +37,7 @@ type BarberDashboardProps = {
   onSignOut: (confirmLogout?: boolean) => Promise<void>;
 };
 
-export const BARBER_PROFILE_INCOMPLETE_MESSAGE = 'Seu perfil de barbeiro ainda não está vinculado a um profissional. Peça ao owner para revisar o vínculo da sua conta.';
+export const BARBER_PROFILE_INCOMPLETE_MESSAGE = 'Seu perfil de barbeiro ainda não está vinculado a um profissional. Peça ao dono para revisar o vínculo da sua conta.';
 
 const getTodayString = (): string => {
   const d = new Date();
@@ -268,7 +268,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             variant="secondary"
             loading={isSigningOut}
             onClick={handlePendingSignOut}
-            className="mt-5 min-h-11 w-full justify-center"
+            className="ui-logout-button mt-5 min-h-11 w-full justify-center"
           >
             <LogOut size={18} aria-hidden="true" />
             {isSigningOut ? 'Saindo...' : 'Sair da conta'}
@@ -305,7 +305,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           <button
             type="button"
             onClick={() => setConfirmingSignOut(true)}
-            className="ui-button ui-button-ghost shrink-0"
+            className="ui-button ui-button-secondary ui-logout-button shrink-0"
             title="Sair"
             aria-label="Sair"
           >
@@ -323,7 +323,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           />
         )}
         {remote && !operationalTimezone && <InlineNotice>
-          {zone?.context !== context ? 'Carregando configuração da agenda...' : zone.error || 'Fuso operacional não configurado. Peça ao owner para configurar a agenda.'}
+          {zone?.context !== context ? 'Carregando configuração da agenda...' : zone.error || 'Fuso operacional não configurado. Peça ao dono para configurar a agenda.'}
         </InlineNotice>}
         <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
           <div className="flex gap-2 w-full md:w-auto">
@@ -438,9 +438,10 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
 
       <ConfirmDialog
         open={confirmingSignOut}
-        title="Deseja sair?"
-        description="Você precisará entrar novamente para acessar sua agenda."
+        title="Quer sair por agora?"
+        description="Seus dados ficam salvos e você volta quando quiser."
         confirmLabel="Sair"
+        cancelLabel="Continuar aqui"
         onCancel={() => setConfirmingSignOut(false)}
         onConfirm={() => {
           setConfirmingSignOut(false);
