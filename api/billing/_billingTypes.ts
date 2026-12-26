@@ -1,5 +1,5 @@
 import type { AsaasBillingType, AsaasClient } from './_asaas.js';
-import { jsonResponse } from './_shared.js';
+import { callBillingRpc, jsonResponse } from './_shared.js';
 
 /**
  * Troca de plano e cancelamento do dono (migração 059).
@@ -15,6 +15,11 @@ import { jsonResponse } from './_shared.js';
  * cancelamento recria a recorrência com a próxima cobrança na data
  * efetiva. Antes da migração, trocar ou cancelar responde
  * indisponível sem tocar no provedor, em vez de aplicar a regra antiga.
+ * Criar cobrança no provedor (recriar a recorrência ao desfazer o
+ * cancelamento ou gerar a diferença proporcional) reserva a barbearia
+ * no banco antes da chamada (migração 061): tentativa simultânea é
+ * recusada sem criar uma segunda cobrança. Antes da migração, essas
+ * operações respondem indisponível sem tocar no provedor.
  */
 
 export type PaymentMethod = 'pix' | 'credit_card';
@@ -107,3 +112,39 @@ export const billingRpcFailure = (errorCode: string): Response => {
 };
 
 
+
+/**
+ * Reserva atômica da barbearia antes de criar cobrança no provedor
+ * (migração 061). Devolve o código de erro da RPC, ou null com a
+ * reserva concedida; quem chama libera em qualquer falha e a gravação
+ * que conclui a operação apaga a reserva na mesma transação.
+ */
+export const reserveProviderOperation = async (
+  barbershopId: string,
+  operation: 'undo_cancel' | 'proration',
+  planCode: string,
+  paymentMethod: PaymentMethod
+): Promise<string | null> => {
+  const reservation = await callBillingRpc<{ reserved: boolean }>(
+    'billing_reserve_provider_operation',
+    {
+      p_barbershop_id: barbershopId,
+      p_operation: operation,
+      p_plan_code: planCode,
+      p_payment_method: paymentMethod
+    }
+  );
+  if (reservation.errorCode || !reservation.data?.reserved) {
+    return reservation.errorCode || 'BILLING_UNAVAILABLE';
+  }
+  return null;
+};
+
+/** Libera a reserva da operação após falha; repetir é inofensivo. */
+export const releaseProviderOperation = async (
+  barbershopId: string
+): Promise<void> => {
+  await callBillingRpc('billing_release_subscription_reservation', {
+    p_barbershop_id: barbershopId
+  }).catch(() => undefined);
+};

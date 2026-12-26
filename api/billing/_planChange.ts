@@ -3,6 +3,8 @@ import {
   billingRpcFailure as rpcFailure,
   billingTypeFor,
   isoDate,
+  releaseProviderOperation,
+  reserveProviderOperation,
   TRIAL_PLAN_CODE,
   type Plan,
   type PlanChangeInput,
@@ -217,6 +219,14 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     }).catch(() => undefined);
     return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
   }
+  // Reserva atômica antes de criar a cobrança avulsa (migração 061):
+  // upgrade simultâneo é recusado sem gerar uma segunda cobrança da
+  // diferença. A pendência fica intacta para a tentativa vencedora ou
+  // para repetir depois; a ligação da cobrança apaga a reserva.
+  const reserveError = await reserveProviderOperation(
+    context.barbershop_id, 'proration', plan.code, paymentMethod
+  );
+  if (reserveError) return rpcFailure(reserveError);
   let payment: { id: string; invoiceUrl: string | null };
   try {
     payment = await client.createPayment({
@@ -228,6 +238,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       externalReference: context.barbershop_id
     });
   } catch (error) {
+    await releaseProviderOperation(context.barbershop_id);
     await callBillingRpc('billing_clear_pending_plan_change', {
       p_barbershop_id: context.barbershop_id
     }).catch(() => undefined);
@@ -243,6 +254,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   );
   if (attached.errorCode || !attached.data) {
     await client.deletePayment(payment.id).catch(() => undefined);
+    await releaseProviderOperation(context.barbershop_id);
     await callBillingRpc('billing_clear_pending_plan_change', {
       p_barbershop_id: context.barbershop_id
     }).catch(() => undefined);
