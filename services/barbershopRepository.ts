@@ -292,11 +292,15 @@ export const validateBarbershopBrandingImageFile = (
   return extension;
 };
 
+// Cada envio gera um caminho novo (versão única no nome do arquivo), para a
+// imagem substituída ter endereço diferente da anterior e aparecer na hora
+// na prévia e na página pública, sem esperar o cache do navegador expirar.
 export const getBarbershopBrandingImagePath = (
   barbershopId: string,
   type: BarbershopBrandingImageType,
-  extension: string
-): string => `${barbershopId}/${type}.${extension}`;
+  extension: string,
+  version: string = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+): string => `${barbershopId}/${type}-${version}.${extension}`;
 
 export const toBarbershopBrandingPayload = (input: BarbershopBrandingInput) => ({
   name: input.name.trim(),
