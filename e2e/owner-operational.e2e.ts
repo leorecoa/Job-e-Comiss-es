@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import { expect, test, type Page, type Route } from 'playwright/test';
 
 const SUPABASE_URL = 'https://e2e.supabase.test';
@@ -192,6 +193,40 @@ const fulfillJson = async (route: Route, status: number, body: unknown) => {
     headers: CORS_HEADERS,
     body: JSON.stringify(body)
   });
+};
+
+// PNG válido no tamanho pedido, para o upload de logo/capa passar pela
+// validação de dimensão mínima da tela.
+const makePngFixture = (name: string, width: number, height: number) => {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    let crc = 0xffffffff;
+    for (const byte of body) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+    const crcBuffer = Buffer.alloc(4);
+    crcBuffer.writeUInt32BE((crc ^ 0xffffffff) >>> 0);
+    return Buffer.concat([length, body, crcBuffer]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // profundidade de bits
+  header[9] = 2; // cor RGB
+  const scanline = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3, 0x1f)]);
+  const pixels = Buffer.concat(Array.from({ length: height }, () => scanline));
+  const buffer = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(pixels)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+  return { name, mimeType: 'image/png', buffer };
 };
 
 const getTodayString = (): string => {
@@ -412,6 +447,9 @@ const installOwnerSupabaseMocks = async (page: Page, scenario: MockScenario = {}
           }
           rows.forEach(shop => { shop.operational_timezone = String(body.operational_timezone); });
         }
+        // Persiste os campos enviados (aparência pública incluída), para o
+        // recarregar da página devolver o que foi salvo.
+        rows.forEach(shop => { Object.assign(shop, body); });
       }
       const accept = request.headers()['accept'] || '';
 
@@ -655,6 +693,88 @@ const openOwnerManagement = async (page: Page) => {
     .getByRole('button', { name: 'Gestão' })
     .click();
 };
+
+test('owner uploads logo and cover, saves next to the images and keeps them after refresh', async ({ page }) => {
+  await installOwnerSupabaseMocks(page);
+  const uploadedPaths: string[] = [];
+  await page.route('**/storage/v1/object/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: CORS_HEADERS });
+    if (request.method() === 'GET') {
+      return route.fulfill({
+        contentType: 'image/png',
+        body: makePngFixture('stored.png', 8, 8).buffer,
+        headers: CORS_HEADERS
+      });
+    }
+    expect(request.method()).toBe('POST');
+    const objectPath = new URL(request.url()).pathname.split('/barbershop-branding/')[1];
+    uploadedPaths.push(objectPath);
+    await fulfillJson(route, 200, { Key: `barbershop-branding/${objectPath}` });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsOwner(page, '/#management-public-presence');
+  const presence = page.locator('#management-public-presence');
+  await expect(presence.getByRole('button', { name: 'Escolher logo', exact: true })).toBeVisible();
+  await expect(presence.getByRole('button', { name: 'Escolher capa', exact: true })).toBeVisible();
+  await expect(presence.getByText('Não publicada', { exact: true })).toHaveCount(2);
+  // Endereço manual fora do caminho principal: recolhido até abrir.
+  await expect(presence.getByLabel('URL da logo')).toBeHidden();
+
+  await presence.getByLabel('Arquivo da logo', { exact: true })
+    .setInputFiles(makePngFixture('logo.png', 512, 512));
+  await expect(presence.getByText('Logo enviada. Falta salvar para publicar.')).toBeVisible();
+  await expect(presence.getByText('Falta salvar', { exact: true })).toHaveCount(1);
+
+  await presence.getByLabel('Arquivo da capa', { exact: true })
+    .setInputFiles(makePngFixture('capa.png', 1600, 600));
+  await expect(presence.getByText('Capa enviada. Falta salvar para publicar.')).toBeVisible();
+  await expect(presence.getByText('Falta salvar', { exact: true })).toHaveCount(2);
+  expect(uploadedPaths).toHaveLength(2);
+  expect(uploadedPaths[0]).toMatch(new RegExp(`^${OWNER_BARBERSHOP_ID}/logo-.+\\.png$`));
+  expect(uploadedPaths[1]).toMatch(new RegExp(`^${OWNER_BARBERSHOP_ID}/cover-.+\\.png$`));
+
+  await presence.getByRole('button', { name: 'Salvar aparência', exact: true }).click();
+  await expect(presence.getByText('Publicada', { exact: true })).toHaveCount(2);
+  const logoUrl = `${SUPABASE_URL}/storage/v1/object/public/barbershop-branding/${uploadedPaths[0]}`;
+  const coverUrl = `${SUPABASE_URL}/storage/v1/object/public/barbershop-branding/${uploadedPaths[1]}`;
+  await expect(presence.locator(`img[src="${logoUrl}"]`).first()).toBeVisible();
+  await expect(presence.locator(`img[src="${coverUrl}"]`).first()).toBeVisible();
+
+  await page.reload();
+  await expect(presence.getByText('Publicada', { exact: true })).toHaveCount(2);
+  await expect(presence.locator(`img[src="${logoUrl}"]`).first()).toBeVisible();
+  await expect(presence.locator(`img[src="${coverUrl}"]`).first()).toBeVisible();
+
+  // Substituir gera endereço novo: a prévia troca na hora, sem cache antigo.
+  await presence.getByLabel('Arquivo da logo', { exact: true })
+    .setInputFiles(makePngFixture('logo-nova.png', 512, 512));
+  await expect(presence.getByText('Falta salvar', { exact: true })).toHaveCount(1);
+  expect(uploadedPaths).toHaveLength(3);
+  expect(uploadedPaths[2]).not.toBe(uploadedPaths[0]);
+  const newLogoUrl = `${SUPABASE_URL}/storage/v1/object/public/barbershop-branding/${uploadedPaths[2]}`;
+  await expect(presence.locator(`img[src="${newLogoUrl}"]`).first()).toBeVisible();
+
+  // Respiro interno igual nas seções da Gestão no celular.
+  const paddings = await page.evaluate(() => {
+    const selectors = [
+      '#management-public-presence > section',
+      '#management-readiness > section',
+      '#management-team > section',
+      '#management-catalog > section',
+      '#management-billing .ui-billing-panel',
+      '#management-billing [aria-label="Estado comercial"]'
+    ];
+    return selectors.flatMap((selector) => {
+      const element = document.querySelector<HTMLElement>(selector);
+      return element ? [getComputedStyle(element).paddingLeft] : [];
+    });
+  });
+  expect(paddings.length).toBeGreaterThanOrEqual(4);
+  expect(new Set(paddings).size).toBe(1);
+  expect(Number.parseFloat(paddings[0])).toBeGreaterThanOrEqual(20);
+});
 
 test('owner adds and replaces a barber photo with persistence after refresh', async ({ page }) => {
   await installOwnerSupabaseMocks(page);

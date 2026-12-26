@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Globe2, Save } from 'lucide-react';
-import { BarbershopBrandingPreview, BrandingField, BrandingImageUploadField } from './BarbershopBrandingPreview';
+import { BarbershopBrandingPreview, BrandingField, BrandingImageStatus, BrandingImageUploadField } from './BarbershopBrandingPreview';
 import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingImage';
 import { Barbershop, BarbershopBusinessDayKey, BarbershopBusinessHours } from '../types';
 import { AppRole } from '../services/authRepository';
@@ -94,8 +94,10 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
 }) => {
   const [formData, setFormData] = useState<BarbershopBrandingFormData>(() => getBarbershopBrandingFormData(barbershop));
   const [uploadingType, setUploadingType] = useState<BarbershopBrandingImageType | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [uploadSuccess, setUploadSuccess] = useState<string | null>(null);
+  const [imageFeedback, setImageFeedback] = useState<Partial<Record<
+    BarbershopBrandingImageType,
+    { tone: 'success' | 'error'; message: string }
+  >>>({});
   const [operationalError, setOperationalError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -108,6 +110,16 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
 
   const handleChange = (field: keyof BarbershopBrandingFormData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // Estado de cada imagem comparando a tela com o que está publicado:
+  // diferente do cadastro gravado é "Falta salvar", igual é "Publicada".
+  const getImageStatus = (type: BarbershopBrandingImageType): BrandingImageStatus => {
+    const field = getBarbershopBrandingImageField(type);
+    const current = formData[field].trim();
+    const published = (type === 'logo' ? barbershop?.logoUrl : barbershop?.coverImageUrl)?.trim() || '';
+    if (current !== published) return 'pending';
+    return current ? 'published' : 'empty';
   };
 
   const handleBusinessDayChange = (
@@ -141,11 +153,13 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
     const file = input.files?.[0];
     if (!file) return;
 
-    setUploadError(null);
-    setUploadSuccess(null);
+    setImageFeedback(prev => ({ ...prev, [type]: undefined }));
 
     if (!onUploadImage) {
-      setUploadError('Upload de imagens não está disponível neste ambiente.');
+      setImageFeedback(prev => ({
+        ...prev,
+        [type]: { tone: 'error', message: 'Upload de imagens não está disponível neste ambiente.' }
+      }));
       input.value = '';
       return;
     }
@@ -156,22 +170,34 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       const preparedFile = await prepareBrandingImage(file, type);
       const publicUrl = await onUploadImage(preparedFile, type);
       handleChange(getBarbershopBrandingImageField(type), publicUrl);
-      setUploadSuccess(type === 'logo' ? 'Logo enviada. Salve a aparência para publicar.' : 'Capa enviada. Salve a aparência para publicar.');
+      setImageFeedback(prev => ({
+        ...prev,
+        [type]: {
+          tone: 'success',
+          message: type === 'logo'
+            ? 'Logo enviada. Falta salvar para publicar.'
+            : 'Capa enviada. Falta salvar para publicar.'
+        }
+      }));
     } catch (uploadFailure) {
       logOperationalError('owner:upload-branding-image', uploadFailure);
       const uploadMessage = uploadFailure instanceof Error ? uploadFailure.message : '';
-      setUploadError(
-        /^Use uma imagem|deve ter no máximo|precisa ter pelo menos/i.test(uploadMessage)
-          ? uploadMessage
-          : getOperationalErrorMessage(
-            uploadFailure,
-            'Não foi possível enviar a imagem. Tente novamente.',
-            {
-              authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de enviar a imagem.',
-              networkMessage: 'Não foi possível conectar ao Supabase para enviar a imagem.'
-            }
-          )
-      );
+      setImageFeedback(prev => ({
+        ...prev,
+        [type]: {
+          tone: 'error',
+          message: /^Use uma imagem|deve ter no máximo|precisa ter pelo menos/i.test(uploadMessage)
+            ? uploadMessage
+            : getOperationalErrorMessage(
+              uploadFailure,
+              'Não foi possível enviar a imagem. Tente novamente.',
+              {
+                authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de enviar a imagem.',
+                networkMessage: 'Não foi possível conectar ao Supabase para enviar a imagem.'
+              }
+            )
+        }
+      }));
     } finally {
       setUploadingType(null);
       input.value = '';
@@ -195,7 +221,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
   };
 
   return (
-    <section id="owner-barbershop-settings" className="ui-branding-settings mb-6 scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6 md:px-8">
+    <section id="owner-barbershop-settings" className="ui-branding-settings scroll-mt-24">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-5">
         <div>
           <div className="ui-branding-eyebrow flex items-center gap-2 mb-2">
@@ -215,8 +241,6 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       {loading && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">Carregando dados da barbearia...</p>}
       {error && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{error}</p>}
       {success && <p className="ui-owner-status-success mb-4 rounded-md p-3 text-sm">{success}</p>}
-      {uploadError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{uploadError}</p>}
-      {uploadSuccess && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">{uploadSuccess}</p>}
       {operationalError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{operationalError}</p>}
 
       <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
@@ -234,6 +258,8 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
               helpText={getBrandingImageSpec('logo').helpText}
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
+              status={getImageStatus('logo')}
+              feedback={imageFeedback.logo}
               onChange={(event) => handleImageUpload('logo', event)}
             />
             <BrandingImageUploadField
@@ -242,8 +268,30 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
               helpText={getBrandingImageSpec('cover').helpText}
               previewUrl={formData.coverImageUrl}
               uploading={uploadingType === 'cover'}
+              status={getImageStatus('cover')}
+              feedback={imageFeedback.cover}
               onChange={(event) => handleImageUpload('cover', event)}
             />
+          </div>
+
+          <details className="ui-branding-manual mt-4 rounded-md">
+            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+              Endereço manual das imagens (alternativa)
+            </summary>
+            <div className="grid gap-4 px-4 pb-4 md:grid-cols-2">
+              <BrandingField label="URL da logo" value={formData.logoUrl} onChange={(value) => handleChange('logoUrl', value)} />
+              <BrandingField label="URL da imagem de capa" value={formData.coverImageUrl} onChange={(value) => handleChange('coverImageUrl', value)} />
+            </div>
+          </details>
+
+          <div className="ui-branding-save mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="ui-branding-help text-sm">
+              Confira a prévia ao lado. Salvar publica logo, capa e os demais dados desta tela.
+            </p>
+            <button type="submit" disabled={saving || loading} className="ui-button ui-button-primary min-h-11 shrink-0">
+              <Save size={18} />
+              {saving ? 'Salvando...' : 'Salvar aparência'}
+            </button>
           </div>
           </section>
 
@@ -258,8 +306,6 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             <BrandingField label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
             <BrandingField label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', value)} />
             <BrandingField label="Instagram" value={formData.instagramUrl} onChange={(value) => handleChange('instagramUrl', value)} />
-            <BrandingField label="URL da logo" value={formData.logoUrl} onChange={(value) => handleChange('logoUrl', value)} />
-            <BrandingField label="URL da imagem de capa" value={formData.coverImageUrl} onChange={(value) => handleChange('coverImageUrl', value)} />
             <BrandingField label="Cor principal" type="color" value={formData.primaryColor} onChange={(value) => handleChange('primaryColor', value)} />
             <BrandingField label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />
           </div>
@@ -336,13 +382,6 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             </div>
           </section>
 
-          <div className="ui-branding-block ui-branding-save flex flex-col gap-3 rounded-md p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-            <p className="ui-branding-help text-sm">Confira a prévia ao lado e salve para publicar na página da barbearia.</p>
-            <button type="submit" disabled={saving || loading} className="ui-button ui-button-primary min-h-11 shrink-0">
-              <Save size={18} />
-              {saving ? 'Salvando...' : 'Salvar aparência'}
-            </button>
-          </div>
         </form>
 
         <BarbershopBrandingPreview formData={formData} />

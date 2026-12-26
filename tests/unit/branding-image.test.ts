@@ -6,6 +6,7 @@ import {
   getLogoFitLayout,
   validateBrandingImageDimensions
 } from '../../utils/brandingImage';
+import { getBarbershopBrandingImagePath } from '../../services/barbershopRepository';
 
 describe('identidade: tamanho e proporção de logo e capa', () => {
   it('logo quadrada 512 e capa 1600 × 600 com mínimos claros', () => {
@@ -65,5 +66,42 @@ describe('identidade: tamanho e proporção de logo e capa', () => {
     expect(settings).toContain('aria-label="Dias e horários de funcionamento"');
     expect(settings).toContain('ui-branding-save');
     expect(settings).toContain('minmax(0,1.2fr)');
+  });
+
+  it('cada imagem substituída ganha endereço novo, sem depender de cache', () => {
+    const first = getBarbershopBrandingImagePath('shop-1', 'logo', 'png', 'versao1');
+    const second = getBarbershopBrandingImagePath('shop-1', 'logo', 'png', 'versao2');
+    expect(first).toBe('shop-1/logo-versao1.png');
+    expect(second).toBe('shop-1/logo-versao2.png');
+    expect(second).not.toBe(first);
+    // Sem versão informada, dois envios seguidos também não repetem o caminho.
+    const uploads = new Set(
+      Array.from({ length: 20 }, () => getBarbershopBrandingImagePath('shop-1', 'cover', 'png'))
+    );
+    expect(uploads.size).toBe(20);
+    for (const path of uploads) expect(path).toMatch(/^shop-1\/cover-.+\.png$/);
+  });
+
+  it('um botão por imagem, estado visível e salvar junto aos quadros', () => {
+    const settings = readFileSync('components/BarbershopBrandingSettings.tsx', 'utf8');
+    const preview = readFileSync('components/BarbershopBrandingPreview.tsx', 'utf8');
+    const css = readFileSync('styles.css', 'utf8');
+    expect(preview).toContain("'Escolher logo'");
+    expect(preview).toContain("'Escolher capa'");
+    expect(preview).toContain("pending: 'Falta salvar'");
+    expect(preview).toContain("published: 'Publicada'");
+    // O quadro não é mais um <label> clicável: só o botão abre o seletor.
+    expect(preview).not.toContain('<label className="ui-branding-upload');
+    expect(preview).toContain('inputRef.current?.click()');
+    // Salvar fica no quadro de logo e capa, antes dos dados da página.
+    expect(settings.indexOf('Salvar aparência')).toBeGreaterThan(settings.indexOf('aria-label="Logo e capa"'));
+    expect(settings.indexOf('Salvar aparência')).toBeLessThan(settings.indexOf('aria-label="Dados da página"'));
+    expect(settings.match(/Salvar aparência/g)).toHaveLength(1);
+    // URL manual fora do caminho principal, em área recolhida própria.
+    expect(settings).toContain('Endereço manual das imagens (alternativa)');
+    expect(settings.indexOf('URL da logo')).toBeLessThan(settings.indexOf('aria-label="Dados da página"'));
+    // Respiro único das seções da Gestão.
+    expect(css).toContain('--settings-section-padding');
+    expect(css).toContain('.ui-settings-group > div > .ui-surface');
   });
 });

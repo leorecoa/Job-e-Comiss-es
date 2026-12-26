@@ -1441,9 +1441,24 @@ textarea {
 }
 
 .ui-settings-workspace {
+  /* Respiro único de todas as seções da Gestão: o mesmo recuo interno na
+     introdução, presença pública, plano, estado comercial, horários,
+     prontidão, equipe, catálogo e conta, no celular e no desktop. */
+  --settings-section-padding: 1.25rem;
   display: grid;
   gap: 1rem;
   min-width: 0;
+}
+
+@media (min-width: 40rem) {
+  .ui-settings-workspace {
+    --settings-section-padding: 1.5rem;
+  }
+}
+
+.ui-settings-intro .ui-page-header {
+  padding-right: var(--settings-section-padding);
+  padding-left: var(--settings-section-padding);
 }
 
 .ui-settings-intro {
@@ -1454,7 +1469,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
-  padding: 0 1.125rem 1.25rem;
+  padding: 0 var(--settings-section-padding) 1.25rem;
 }
 
 .ui-settings-navigation a {
@@ -1512,6 +1527,28 @@ textarea {
   border-radius: var(--radius-surface);
   background: var(--color-surface);
   box-shadow: none;
+}
+
+/* Mesmo respiro interno em toda seção da Gestão, venha ela de <section> ou
+   de superfície (plano, estado comercial e horários incluídos), para nenhum
+   título ou conteúdo encostar na borda esquerda. */
+.ui-settings-group > section,
+.ui-settings-group > .ui-surface,
+.ui-settings-group > div > .ui-surface {
+  box-sizing: border-box;
+  padding: var(--settings-section-padding);
+}
+
+.ui-settings-group > .ui-surface,
+.ui-settings-group > div > .ui-surface {
+  margin-bottom: 1rem;
+  box-shadow: none;
+}
+
+.ui-settings-group .ui-surface > h2 {
+  font-family: var(--font-heading);
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
 }
 
 .ui-settings-group:last-child > section {
@@ -1624,6 +1661,36 @@ textarea {
   border: 1px solid var(--color-border);
   background: var(--accent-soft);
   color: var(--color-accent);
+}
+
+.ui-branding-status {
+  flex: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 0.25rem 0.5rem;
+  background: var(--color-surface-muted);
+  color: var(--color-muted);
+  font-family: var(--font-number);
+  font-size: var(--text-12);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ui-branding-status-published {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.ui-branding-status-pending {
+  border-color: var(--color-warning);
+  color: var(--color-foreground);
+}
+
+.ui-branding-manual {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-foreground);
 }
 
 .ui-branding-file {
@@ -1854,8 +1921,6 @@ textarea {
 
   .ui-settings-navigation {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding-right: 1.75rem;
-    padding-left: 1.75rem;
   }
 }
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Eye, Globe2, Upload } from 'lucide-react';
 
 /**
@@ -70,41 +70,88 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
   );
 };
 
+export type BrandingImageStatus = 'published' | 'pending' | 'empty';
+
 type BrandingImageUploadFieldProps = {
   kind?: 'logo' | 'cover';
   label: string;
   helpText: string;
   previewUrl: string;
   uploading: boolean;
+  status?: BrandingImageStatus;
+  feedback?: { tone: 'success' | 'error'; message: string } | null;
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
-export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> = ({ kind = 'cover', label, helpText, previewUrl, uploading, onChange }) => (
-  <label className="ui-branding-upload block rounded-md p-4">
-    <span className="mb-3 flex items-center justify-between gap-3">
-      <span>
-        <span className="font-display block text-base font-bold">{label}</span>
-        <span className="ui-branding-help block text-xs">{helpText}</span>
+const STATUS_LABEL: Record<BrandingImageStatus, string> = {
+  published: 'Publicada',
+  pending: 'Falta salvar',
+  empty: 'Não publicada'
+};
+
+/**
+ * Quadro de uma imagem (logo ou capa): somente o botão próprio abre o
+ * seletor de arquivo; clicar no quadro ou na prévia não abre nada. O estado
+ * de publicação e o retorno do envio ficam junto do quadro.
+ */
+export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> = ({
+  kind = 'cover',
+  label,
+  helpText,
+  previewUrl,
+  uploading,
+  status,
+  feedback,
+  onChange
+}) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const buttonLabel = kind === 'logo' ? 'Escolher logo' : 'Escolher capa';
+
+  return (
+    <div className="ui-branding-upload block rounded-md p-4">
+      <span className="mb-3 flex items-start justify-between gap-3">
+        <span>
+          <span className="font-display block text-base font-bold">{label}</span>
+          <span className="ui-branding-help block text-xs">{helpText}</span>
+        </span>
+        {status && (
+          <span className={`ui-branding-status ui-branding-status-${status}`}>{STATUS_LABEL[status]}</span>
+        )}
       </span>
-      <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-md">
-        <Upload size={17} />
+      <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'h-36 w-full bg-white p-2' : 'aspect-[8/3] w-full'}`}>
+        {previewUrl
+          ? <img src={previewUrl} alt="" className={`h-full w-full ${kind === 'logo' ? 'object-contain' : 'object-cover'}`} />
+          : 'Sem imagem'}
       </span>
-    </span>
-    <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'h-36 w-full bg-white p-2' : 'aspect-[8/3] w-full'}`}>
-      {previewUrl
-        ? <img src={previewUrl} alt="" className={`h-full w-full ${kind === 'logo' ? 'object-contain' : 'object-cover'}`} />
-        : 'Sem imagem'}
-    </span>
-    <input
-      type="file"
-      accept="image/png,image/jpeg,image/webp"
-      disabled={uploading}
-      onChange={onChange}
-      className="ui-branding-file block w-full text-sm"
-    />
-    {uploading && <span className="ui-branding-help mt-2 block text-xs">Enviando imagem...</span>}
-  </label>
-);
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        disabled={uploading}
+        onChange={onChange}
+        aria-label={kind === 'logo' ? 'Arquivo da logo' : 'Arquivo da capa'}
+        className="ui-branding-file sr-only"
+      />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => inputRef.current?.click()}
+        className="ui-button ui-button-secondary min-h-11 w-full"
+      >
+        <Upload size={17} aria-hidden="true" />
+        {uploading ? 'Enviando imagem...' : buttonLabel}
+      </button>
+      {feedback && (
+        <span
+          role={feedback.tone === 'error' ? 'alert' : 'status'}
+          className={`mt-3 block rounded-md p-3 text-sm ${feedback.tone === 'error' ? 'ui-owner-status-error' : 'ui-owner-info'}`}
+        >
+          {feedback.message}
+        </span>
+      )}
+    </div>
+  );
+};
 
 type BrandingFieldProps = {
   label: string;
