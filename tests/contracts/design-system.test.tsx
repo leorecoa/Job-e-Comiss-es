@@ -198,4 +198,19 @@ describe('proteção contra regressão visual', () => {
     expect(css).not.toContain('font-size: 10px');
     expect(css).not.toContain('font-size: 0.625rem');
   });
+
+  it('mantém o botão de saída com ícone limpo e formato padrão', () => {
+    const shell = readFileSync(new URL('../../components/DashboardShell.tsx', import.meta.url), 'utf8');
+    const barber = readFileSync(new URL('../../components/BarberDashboard.tsx', import.meta.url), 'utf8');
+    // O ícone antigo de seta saindo de colchete não volta a nenhuma superfície.
+    expect(shell).not.toContain('LogOut');
+    expect(barber).not.toContain('LogOut');
+    expect(shell).toContain('<Power size={18} strokeWidth={2}');
+    expect(barber).toContain('<Power size={18} strokeWidth={2}');
+    const logout = css.match(/\.ui-logout-button \{([^}]*)\}/)?.[1] ?? '';
+    expect(logout).toContain('min-height: var(--touch-min);');
+    expect(logout).toContain('border-radius: var(--radius-control);');
+    expect(logout).toContain('gap: 0.5rem;');
+    expect(css).toMatch(/\.ui-logout-button-icon-only \{[^}]*width: var\(--touch-min\);/);
+  });
 });
