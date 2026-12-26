@@ -53,7 +53,7 @@ test.describe('authentication visual QA', () => {
       await expect(page.getByLabel('Nome')).toHaveAttribute('autocomplete', 'name');
       await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'new-password');
       await expect(page.getByText('Sou dono de barbearia')).toBeVisible();
-      await expect(page.getByText('Pelo menos 6 caracteres')).toBeVisible();
+      await expect(page.getByText('Pelo menos 8 caracteres')).toBeVisible();
       await expect(page.getByText(/Força da senha/)).toBeVisible();
       await expect(page.getByRole('button', { name: 'Voltar', exact: true })).toBeVisible();
       await assertNoHorizontalOverflow(page);

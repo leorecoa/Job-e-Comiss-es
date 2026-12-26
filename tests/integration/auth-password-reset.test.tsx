@@ -68,8 +68,8 @@ describe('password reset service', () => {
     expect(mocks.updateUser).toHaveBeenCalledWith({ password: 'nova-senha' });
   });
 
-  it('keeps the real minimum password rule of 6 characters', () => {
-    expect(PASSWORD_MIN_LENGTH).toBe(6);
+  it('keeps the minimum password rule of 8 characters for new passwords', () => {
+    expect(PASSWORD_MIN_LENGTH).toBe(8);
   });
 });
 
@@ -82,7 +82,8 @@ describe('auth screen login improvements', () => {
     expect(html).toContain('Esqueci minha senha');
     expect(html).toContain('aria-label="Mostrar senha"');
     expect(html).toContain('type="password"');
-    expect(html).toMatch(/minlength="6"/i);
+    // Entrar não exige o mínimo novo: senha antiga menor continua valendo.
+    expect(html).not.toMatch(/minlength=/i);
   });
 
   it('renders the redesigned login shell with one kicker and no repeated headings', () => {
@@ -162,10 +163,11 @@ describe('auth screen login improvements', () => {
 });
 
 describe('password strength meter', () => {
-  it('is only visual guidance over the real 6-character rule', () => {
+  it('is only visual guidance over the real 8-character rule', () => {
     expect(getPasswordStrength('')).toEqual({ score: 0, label: 'Digite uma senha' });
     expect(getPasswordStrength('abc')).toEqual({ score: 1, label: 'Fraca' });
     expect(getPasswordStrength('abcdef')).toEqual({ score: 1, label: 'Fraca' });
+    expect(getPasswordStrength('abcdefgh')).toEqual({ score: 1, label: 'Fraca' });
     expect(getPasswordStrength('Abcdefghij')).toEqual({ score: 3, label: 'Forte' });
     expect(getPasswordStrength('Abcdef1!xy').score).toBe(3);
   });
@@ -178,7 +180,7 @@ describe('reset password screen', () => {
     expect(html).toContain('Criar nova senha');
     expect(html).toContain('Nova senha');
     expect(html).toContain('Repita a nova senha');
-    expect(html).toContain('Pelo menos 6 caracteres');
+    expect(html).toContain('Pelo menos 8 caracteres');
     expect(html).toContain('Força da senha');
     expect(html).toContain('Progresso da recuperação de senha');
     expect(html).toContain('Nova senha');

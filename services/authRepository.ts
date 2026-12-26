@@ -4,8 +4,14 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 export type AppRole = 'owner' | 'barber';
 
-/** Regra real de senha: mínimo de 6 caracteres (supabase/config.toml: minimum_password_length = 6). */
-export const PASSWORD_MIN_LENGTH = 6;
+/**
+ * Regra de senha nova: mínimo de 8 caracteres no cadastro e na troca
+ * (supabase/config.toml: minimum_password_length = 8; o mesmo valor
+ * precisa estar na configuração de autenticação do projeto hospedado).
+ * O mínimo não vale para entrar: quem já tem senha menor continua
+ * acessando normalmente e só precisa de 8 ao trocar a senha.
+ */
+export const PASSWORD_MIN_LENGTH = 8;
 
 /** Rota que recebe o link de recuperação de senha enviado por e-mail. */
 export const RESET_PASSWORD_PATH = '/auth/reset-password';
