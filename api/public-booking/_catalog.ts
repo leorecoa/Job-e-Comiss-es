@@ -13,10 +13,14 @@ type PublicServiceRow = {
 const isPublicServiceRow = (value: unknown): value is PublicServiceRow => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
-  return typeof row.id === 'string'
-    && typeof row.name === 'string'
-    && (typeof row.price === 'number' || typeof row.price === 'string')
-    && typeof row.duration_minutes === 'number';
+  const price = typeof row.price === 'number' || typeof row.price === 'string'
+    ? Number(row.price)
+    : Number.NaN;
+  return typeof row.id === 'string' && row.id.length > 0
+    && typeof row.name === 'string' && row.name.length > 0
+    && Number.isFinite(price) && price >= 0
+    && typeof row.duration_minutes === 'number'
+    && Number.isFinite(row.duration_minutes) && row.duration_minutes > 0;
 };
 
 export async function GET(request: Request): Promise<Response> {
@@ -32,14 +36,18 @@ export async function GET(request: Request): Promise<Response> {
   const result = await callBookingRpc<unknown[]>('get_public_services_by_slug', { p_slug: slug });
   if (result.errorCode) return jsonResponse({ code: result.errorCode }, statusForPublicCode(result.errorCode), 'no-store');
 
-  const services = Array.isArray(result.data)
-    ? result.data.filter(isPublicServiceRow).map((service) => ({
-        id: service.id,
-        name: service.name,
-        price: Number(service.price),
-        duration_minutes: service.duration_minutes
-      }))
-    : [];
+  // Resposta fora da forma esperada não vira catálogo vazio cacheado:
+  // erro sem cache, para a página mostrar indisponibilidade e tentar de novo.
+  if (!Array.isArray(result.data) || !result.data.every(isPublicServiceRow)) {
+    return jsonResponse({ code: 'PUBLIC_BOOKING_UNAVAILABLE' }, 503, 'no-store');
+  }
+
+  const services = result.data.map((service) => ({
+    id: service.id,
+    name: service.name,
+    price: Number(service.price),
+    duration_minutes: service.duration_minutes
+  }));
 
   return jsonResponse({ services }, 200, CATALOG_CACHE_CONTROL);
 }

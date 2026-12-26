@@ -11,6 +11,16 @@ type SlotRow = {
   status: string;
 };
 
+const isSlotRow = (value: unknown): value is SlotRow => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (row.barber_id === null || typeof row.barber_id === 'string')
+    && typeof row.barber_name === 'string'
+    && typeof row.start_at === 'string' && Number.isFinite(Date.parse(row.start_at))
+    && typeof row.end_at === 'string' && Date.parse(row.end_at) > Date.parse(row.start_at)
+    && typeof row.status === 'string' && row.status.length > 0;
+};
+
 export async function GET(request: Request): Promise<Response> {
   if (request.method !== 'GET') {
     return jsonResponse({ code: 'METHOD_NOT_ALLOWED' }, 405, 'no-store');
@@ -21,8 +31,18 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_TENANT' }, 400, 'no-store');
   }
 
-  const result = await callBookingRpc<SlotRow[]>('get_public_appointment_slots_by_slug', { p_slug: slug });
+  const result = await callBookingRpc<unknown>('get_public_appointment_slots_by_slug', { p_slug: slug });
   if (result.errorCode) return jsonResponse({ code: result.errorCode }, 503, 'no-store');
 
-  return jsonResponse({ slots: result.data || [] }, 200, SLOT_CACHE_CONTROL);
+  // Forma inesperada nunca vira resposta pública nem entra no cache:
+  // só horário válido, com projeção fixa de campos, é cacheado.
+  if (!Array.isArray(result.data) || !result.data.every(isSlotRow)) {
+    return jsonResponse({ code: 'PUBLIC_BOOKING_UNAVAILABLE' }, 503, 'no-store');
+  }
+
+  return jsonResponse({
+    slots: result.data.map(({ barber_id, barber_name, start_at, end_at, status }) => (
+      { barber_id, barber_name, start_at, end_at, status }
+    ))
+  }, 200, SLOT_CACHE_CONTROL);
 }

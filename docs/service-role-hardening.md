@@ -25,6 +25,24 @@ acidente.
   disponibilidade e o bloqueio comercial. É um bypass administrativo,
   não o canal oficial — e é ele que o plano abaixo remove aos poucos.
 
+## Por que o proxy público mantém a credencial de servidor
+
+Revisão de 26/12/2026: as RPCs públicas (`create_public_appointment`,
+disponibilidade, catálogo e horários) têm EXECUTE somente para
+`service_role` de propósito. Conceder EXECUTE para `anon` tiraria o
+proxy do caminho e reabriria o desvio das proteções que só ele aplica
+antes da RPC: honeypot, tempo mínimo de preenchimento, validação de
+telefone e Turnstile fail-closed (sem a secret, a criação pública
+responde indisponível em vez de passar sem verificação). A leitura
+direta de `barbershops` (página pública e prévia de compartilhamento)
+usa projeção fixa de campos públicos, filtro por slug ativo e limite
+de uma linha; nenhum campo interno, de outro tenant ou de cliente
+entra na resposta, e a forma da resposta é validada antes de devolver
+ou cachear. Trocar essa leitura por RPC estreita continua sendo a fase
+C do plano abaixo; até lá, a credencial fica restrita ao servidor, sem
+prefixo público, e os testes de contrato barram leitura fora dos dois
+apoios allowlisted.
+
 ## Auditoria de usos (código e endpoints)
 
 | Onde | Uso da credencial | Destino | Observação |

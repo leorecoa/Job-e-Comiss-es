@@ -40,9 +40,26 @@ describe('public booking catalog endpoint', () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=120');
     expect(callBookingRpc).toHaveBeenCalledWith('get_public_services_by_slug', { p_slug: 'leo-do-leo' });
     expect(body).toEqual({ services: [{ id: 'service-1', name: 'Corte', price: 50, duration_minutes: 30 }] });
     expect(JSON.stringify(body)).not.toMatch(/commission_rate|barbershop_id|active|created_at|updated_at/);
+  });
+
+  it('does not cache malformed catalog rows as an empty catalog', async () => {
+    for (const data of [
+      null,
+      { services: [] },
+      [{ id: 'service-1', name: 'Corte', price: 'não-é-preço', duration_minutes: 30 }],
+      [{ id: 'service-1', name: 'Corte', price: -1, duration_minutes: 30 }],
+      [{ id: 'service-1', name: 'Corte', price: 50, duration_minutes: 0 }]
+    ]) {
+      callBookingRpc.mockResolvedValue({ data });
+      const response = await GET(request('/api/public-booking/catalog?slug=leo-do-leo'));
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      await expect(response.json()).resolves.toEqual({ code: 'PUBLIC_BOOKING_UNAVAILABLE' });
+    }
   });
 
   it('does not expose provider payloads when the RPC fails', async () => {

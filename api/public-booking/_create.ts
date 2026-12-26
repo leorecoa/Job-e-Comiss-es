@@ -1,4 +1,4 @@
-import { callBookingRpc, jsonResponse, statusForPublicCode } from './_shared.js';
+import { callBookingRpc, getServerCredentials, jsonResponse, statusForPublicCode } from './_shared.js';
 
 const MAX_BODY_BYTES = 8_192;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -6,7 +6,7 @@ const ALLOWED_KEYS = new Set([
   'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'startAt', 'endAt', 'notes',
   // Camada 1 anti-robô: campo-armadilha (honeypot) e instante em que o formulário foi exibido.
   'website', 'formStartedAt',
-  // Camada 2 anti-robô: token do Cloudflare Turnstile (só exigido se a secret estiver configurada).
+  // Camada 2 anti-robô: token do Cloudflare Turnstile, sempre exigido.
   'turnstileToken'
 ]);
 
@@ -95,16 +95,17 @@ const isValidPayload = (value: unknown): value is CreatePayload => {
 
 /**
  * Camada 2: valida o token do Cloudflare Turnstile.
- * Só exige quando TURNSTILE_SECRET_KEY está configurada no servidor; sem a secret,
- * o fluxo atual continua igual (não quebra produção antes de as chaves existirem).
- * Com a secret, é fail-closed: token ausente, inválido ou erro de rede recusam o envio.
+ * Fail-closed sempre: sem TURNSTILE_SECRET_KEY no servidor, token ausente,
+ * inválido ou erro de rede recusam o envio — nunca passa sem verificação.
  * Token e secret nunca são logados.
  */
-const passesTurnstileCheck = async (payload: CreatePayload): Promise<boolean> => {
+type TurnstileResult = 'ok' | 'rejected' | 'unconfigured';
+
+const passesTurnstileCheck = async (payload: CreatePayload): Promise<TurnstileResult> => {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
-  if (!secret) return true;
+  if (!secret) return 'unconfigured';
   const token = typeof payload.turnstileToken === 'string' ? payload.turnstileToken.trim() : '';
-  if (!token) return false;
+  if (!token) return 'rejected';
   try {
     const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
@@ -112,11 +113,11 @@ const passesTurnstileCheck = async (payload: CreatePayload): Promise<boolean> =>
       body: new URLSearchParams({ secret, response: token }),
       signal: AbortSignal.timeout(5_000)
     });
-    if (!response.ok) return false;
+    if (!response.ok) return 'rejected';
     const result = await response.json().catch(() => null) as { success?: unknown } | null;
-    return result?.success === true;
+    return result?.success === true ? 'ok' : 'rejected';
   } catch {
-    return false;
+    return 'rejected';
   }
 };
 
@@ -147,7 +148,19 @@ export async function POST(request: Request): Promise<Response> {
   if (!passesAntiSpamChecks(payload, Date.now())) {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
   }
-  if (!(await passesTurnstileCheck(payload))) {
+  if (!getServerCredentials()) {
+    return jsonResponse({ code: 'PUBLIC_BOOKING_UNAVAILABLE' }, 503, 'no-store');
+  }
+  const turnstile = await passesTurnstileCheck(payload);
+  if (turnstile === 'unconfigured') {
+    // Configuração ausente pausa o agendamento público com mensagem clara,
+    // sem tela quebrada e sem deixar envio sem verificação anti-robô.
+    return jsonResponse({
+      code: 'PUBLIC_BOOKING_UNAVAILABLE',
+      message: 'Agendamento online temporariamente indisponível. Tente novamente em alguns minutos ou fale com a barbearia.'
+    }, 503, 'no-store');
+  }
+  if (turnstile !== 'ok') {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
   }
 

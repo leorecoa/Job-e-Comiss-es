@@ -11,13 +11,26 @@ const validPayload = {
   clientPhone: '85999990000',
   startAt: '2026-09-10T12:00:00.000Z',
   endAt: '2026-09-10T12:30:00.000Z',
-  notes: null
+  notes: null,
+  turnstileToken: 'valid-token'
 };
+
+// Verificação anti-robô sempre aprovada, salvo nos testes que a exercitam:
+// o restante do fluxo recebe a resposta simulada do servidor de dados.
+const mockUpstream = (response: Response) => {
+  vi.mocked(fetch).mockImplementation(async (input) => (
+    String(input).includes('siteverify')
+      ? new Response(JSON.stringify({ success: true }), { status: 200 })
+      : response.clone()
+  ));
+};
+const rpcCalls = () => vi.mocked(fetch).mock.calls.filter(([input]) => String(input).includes('/rest/v1/rpc/'));
 
 describe('public booking Vercel proxy', () => {
   beforeEach(() => {
     process.env.SUPABASE_URL = 'https://project.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-test-key';
+    process.env.TURNSTILE_SECRET_KEY = 'test-secret';
     vi.stubGlobal('fetch', vi.fn());
   });
 
@@ -42,7 +55,7 @@ describe('public booking Vercel proxy', () => {
   });
 
   it.each(['PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE', 'COMMERCIAL_ENTITLEMENT_TRIAL_INVALID', 'canceling statement due to lock timeout'])('hides internal creation failure %s without retry', async (message) => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ message, details: 'plan=private-plan; status=paused; trial=private; capability=false', hint: 'private SQL' }), { status: 400 }));
+    mockUpstream(new Response(JSON.stringify({ message, details: 'plan=private-plan; status=paused; trial=private; capability=false', hint: 'private SQL' }), { status: 400 }));
     const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validPayload)
     }));
@@ -50,7 +63,7 @@ describe('public booking Vercel proxy', () => {
     expect(await response.json()).toEqual({ code: 'PUBLIC_BOOKING_UNAVAILABLE' });
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(response.headers.get('x-content-type-options')).toBe('nosniff');
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(rpcCalls()).toHaveLength(1);
   });
 
   it('slots accepts only GET', async () => {
@@ -66,7 +79,7 @@ describe('public booking Vercel proxy', () => {
   });
 
   it('calls only the controlled creation RPC and returns a sanitized id', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+    mockUpstream(new Response(JSON.stringify('appointment-id'), { status: 200 }));
     const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -75,8 +88,8 @@ describe('public booking Vercel proxy', () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ id: 'appointment-id' });
-    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
-    expect(vi.mocked(fetch).mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
+    expect(rpcCalls()[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
+    expect(rpcCalls()[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
@@ -91,14 +104,14 @@ describe('public booking Vercel proxy', () => {
   });
 
   it('preserves public conflict and rate-limit codes without leaking upstream details', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ message: 'PUBLIC_APPOINTMENT_SLOT_CONFLICT', details: 'private sql' }), { status: 400 }));
+    mockUpstream(new Response(JSON.stringify({ message: 'PUBLIC_APPOINTMENT_SLOT_CONFLICT', details: 'private sql' }), { status: 400 }));
     const conflict = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validPayload)
     }));
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toEqual({ code: 'PUBLIC_APPOINTMENT_SLOT_CONFLICT' });
 
-    vi.mocked(fetch).mockResolvedValueOnce(new Response(JSON.stringify({ message: 'PUBLIC_APPOINTMENT_RATE_LIMITED' }), { status: 400 }));
+    mockUpstream(new Response(JSON.stringify({ message: 'PUBLIC_APPOINTMENT_RATE_LIMITED' }), { status: 400 }));
     const limited = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validPayload)
     }));
@@ -111,7 +124,9 @@ describe('public booking Vercel proxy', () => {
       barber_name: 'Barbeiro',
       start_at: validPayload.startAt,
       end_at: validPayload.endAt,
-      status: 'scheduled'
+      status: 'scheduled',
+      barbershop_id: 'tenant-interno',
+      client_name: 'Não deve vazar'
     }]), { status: 200 }));
     const response = await slotsHandler({
       method: 'GET',
@@ -121,7 +136,13 @@ describe('public booking Vercel proxy', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=15, stale-while-revalidate=30');
-    expect(body.slots[0]).not.toHaveProperty('barbershop_id');
+    expect(body.slots[0]).toEqual({
+      barber_id: validPayload.barberId,
+      barber_name: 'Barbeiro',
+      start_at: validPayload.startAt,
+      end_at: validPayload.endAt,
+      status: 'scheduled'
+    });
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/get_public_appointment_slots_by_slug');
   });
 
@@ -177,24 +198,46 @@ describe('public booking Vercel proxy', () => {
   });
 
   it('accepts formatted Brazilian phones and normalizes before the RPC', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+    mockUpstream(new Response(JSON.stringify('appointment-id'), { status: 200 }));
     const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ...validPayload, clientPhone: '+55 (81) 99999-0000', website: '', formStartedAt: Date.now() - 60_000 })
     }));
     expect(response.status).toBe(201);
-    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0]?.[1]?.body));
+    const rpcBody = JSON.parse(String(rpcCalls()[0]?.[1]?.body));
     expect(rpcBody.p_client_phone).toBe('81999990000');
   });
 
-  it('without Turnstile secret keeps the current flow (no token required)', async () => {
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify('appointment-id'), { status: 200 }));
+  it('without Turnstile secret refuses creation with a clear unavailable error', async () => {
+    delete process.env.TURNSTILE_SECRET_KEY;
     const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify(validPayload)
     }));
-    expect(response.status).toBe(201);
-    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
+    expect(response.status).toBe(503);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const body = await response.json() as { code: string; message: string };
+    expect(body.code).toBe('PUBLIC_BOOKING_UNAVAILABLE');
+    expect(body.message).toContain('temporariamente indisponível');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('does not cache malformed slot rows from the RPC', async () => {
+    for (const data of [
+      { slots: [] },
+      [{ barber_id: 42, barber_name: 'Barbeiro', start_at: validPayload.startAt, end_at: validPayload.endAt, status: 'scheduled' }],
+      [{ barber_id: null, barber_name: 'Barbeiro', start_at: 'não-é-data', end_at: validPayload.endAt, status: 'scheduled' }],
+      [{ barber_id: null, barber_name: 'Barbeiro', start_at: validPayload.endAt, end_at: validPayload.startAt, status: 'scheduled' }]
+    ]) {
+      vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(data), { status: 200 }));
+      const response = await slotsHandler({
+        method: 'GET',
+        url: '/api/public-booking/slots?slug=barbearia-alpha'
+      } as Request);
+      expect(response.status).toBe(503);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(await response.json()).toEqual({ code: 'PUBLIC_BOOKING_UNAVAILABLE' });
+    }
   });
 
   it('with Turnstile secret accepts a valid token and then calls the RPC', async () => {
@@ -217,7 +260,7 @@ describe('public booking Vercel proxy', () => {
     process.env.TURNSTILE_SECRET_KEY = 'test-secret';
     const missing = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(validPayload)
+      body: JSON.stringify({ ...validPayload, turnstileToken: null })
     }));
     expect(missing.status).toBe(400);
     expect(fetch).not.toHaveBeenCalled();
