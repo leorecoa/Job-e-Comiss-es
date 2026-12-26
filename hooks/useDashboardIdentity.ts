@@ -11,8 +11,8 @@ interface UseDashboardIdentityParams {
 }
 
 /**
- * Identidade exibida no cabeçalho do painel: rótulo do papel (OWNER/BARBER/
- * OPERACIONAL/LOCAL) e nome ativo da barbearia.
+ * Identidade exibida no cabeçalho do painel: rótulo do papel em português
+ * (Dono/Barbeiro/Operacional/Local) e nome ativo da barbearia.
  * Extraído do App.tsx sem mudança de comportamento (etapa 13 da quebra
  * gradual).
  */
@@ -23,9 +23,9 @@ export const useDashboardIdentity = ({
   settings
 }: UseDashboardIdentityParams) => {
   const roleBadgeLabel = useMemo(() => {
-    if (authRole === 'owner') return 'OWNER';
-    if (authRole === 'barber') return 'BARBER';
-    return isSupabaseConfigured ? 'OPERACIONAL' : 'LOCAL';
+    if (authRole === 'owner') return 'Dono';
+    if (authRole === 'barber') return 'Barbeiro';
+    return isSupabaseConfigured ? 'Operacional' : 'Local';
   }, [authRole]);
 
   const activeShopName = useMemo(() => (

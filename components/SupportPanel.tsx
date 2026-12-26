@@ -48,7 +48,7 @@ const STATUS_TONE: Record<SupportEffectiveStatus, 'success' | 'warning' | 'dange
 };
 
 export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
-  super_admin: 'Super Admin',
+  super_admin: 'Administrador',
   support: 'Suporte'
 };
 
@@ -147,7 +147,7 @@ const ShopRow: React.FC<{
           /book/{shop.slug} · desde {formatSupportDate(shop.createdAt)}
         </p>
         <p className="text-sm text-muted-foreground">
-          Proprietário: {shop.ownerName || '—'}
+          Dono: {shop.ownerName || '—'}
           {shop.ownerEmail ? ` (${shop.ownerEmail})` : ''}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -360,7 +360,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
                         <p className="font-bold text-foreground">
                           {user.displayName || user.email || 'Usuário'}
                           <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            {user.role === 'owner' ? 'Proprietário' : 'Barbeiro'}
+                            {user.role === 'owner' ? 'Dono' : 'Barbeiro'}
                             {user.active ? '' : ' · inativo'}
                           </span>
                         </p>
@@ -489,7 +489,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
                     <p className="text-foreground">{note.body}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {note.authorEmail || 'Equipe'} ·{' '}
-                      {note.authorRole === 'super_admin' ? 'Super Admin' : 'Suporte'} ·{' '}
+                      {note.authorRole === 'super_admin' ? 'Administrador' : 'Suporte'} ·{' '}
                       {formatSupportDate(note.createdAt)}
                     </p>
                   </li>
@@ -548,9 +548,9 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
       <SectionTitle>Legenda — quem pode o quê</SectionTitle>
       <Surface className="mt-3 p-4">
         <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
-          <li><strong className="text-foreground">Super Admin</strong>: dono do sistema; vê o painel global com MRR e pagamentos e também usa esta área.</li>
+          <li><strong className="text-foreground">Administrador</strong>: dono do sistema; vê o painel global com MRR e pagamentos e também usa esta área.</li>
           <li><strong className="text-foreground">Suporte</strong>: consulta barbearias/usuários e a situação da assinatura, diagnostica acesso, reenvia convite, reativa cadastro inativo com motivo e registra observações. Não vê valores nem dados de clientes da barbearia.</li>
-          <li><strong className="text-foreground">Proprietário e barbeiro</strong>: só a própria barbearia/agenda no painel normal; esta área responde sem permissão para eles.</li>
+          <li><strong className="text-foreground">Dono e barbeiro</strong>: só a própria barbearia/agenda no painel normal; esta área responde sem permissão para eles.</li>
           <li><strong className="text-foreground">O suporte nunca</strong>: cobra ou reembolsa, troca plano, desbloqueia assinatura inadimplente (resolve pelo pagamento), apaga dados ou concede acesso de administrador. Liberar alguém da equipe é manual, pelo dono do sistema.</li>
           <li><strong className="text-foreground">Confirmação e histórico</strong>: reenvio e reativação pedem confirmação (e motivo, na reativação) e tudo fica registrado com quem fez e quando.</li>
         </ul>
