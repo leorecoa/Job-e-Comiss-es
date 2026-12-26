@@ -36,8 +36,8 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
           {formData.coverImageUrl
             ? <img src={formData.coverImageUrl} alt="" className="h-full w-full object-cover" />
             : <span className="text-xs font-medium">Capa da barbearia (1600 × 600 px)</span>}
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] inset-y-[18%] rounded-sm border border-dashed border-white/80" />
-          <span className="absolute bottom-1 right-1 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] inset-y-[18%] rounded-sm border border-dashed border-[var(--on-ink)] opacity-80" />
+          <span className="absolute bottom-1 right-1 rounded-sm bg-[var(--ink)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--on-ink)]">
             Zona segura da capa
           </span>
         </div>
