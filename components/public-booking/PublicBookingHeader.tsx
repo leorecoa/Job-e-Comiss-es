@@ -21,15 +21,15 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
     />
   )}
   <div className="space-y-4 p-4 sm:p-6">
-    <header className="flex items-center gap-3">
+    <header className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-md border border-border bg-white object-contain p-1.5" decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-white object-contain p-2 sm:h-20 sm:max-w-[220px]" decoding="async" />
       ) : (
-        <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-md border text-xl font-bold">
+        <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:h-20 sm:w-20">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
         </span>
       )}
-      <div className="min-w-0">
+      <div className="min-w-[10rem] flex-1">
         <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{landingContent.eyebrow}</p>
         <h1 className="font-display text-2xl font-bold break-words sm:text-3xl">{landingContent.headline}</h1>
       </div>

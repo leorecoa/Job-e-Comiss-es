@@ -26,7 +26,7 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
   const secondaryColor = isSafeHexColor(formData.secondaryColor) ? formData.secondaryColor : '#dce7e0';
 
   return (
-    <div className="ui-branding-preview rounded-md border p-4" style={{ borderColor: primaryColor }}>
+    <div className="ui-branding-preview min-w-0 self-start rounded-md border p-5 lg:sticky lg:top-24" style={{ borderColor: primaryColor }}>
       <div className="ui-branding-preview-heading mb-3 flex items-center gap-2">
         <Eye size={18} />
         <span className="text-xs font-bold uppercase tracking-widest">Prévia pública</span>
@@ -42,8 +42,8 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
           </span>
         </div>
         <div className="relative p-4">
-          <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border bg-white p-1.5">
-            {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-full object-contain" /> : <Globe2 size={26} />}
+          <div className="ui-branding-preview-logo mb-3 flex h-20 w-fit max-w-full items-center justify-center overflow-hidden rounded-md border bg-white p-2">
+            {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-auto max-w-[200px] object-contain" /> : <Globe2 size={26} />}
           </div>
           <h3 className="font-display text-xl font-bold text-foreground">{formData.name || 'Nome da barbearia'}</h3>
           <p className="mt-2 text-sm text-muted-foreground">{formData.description || 'Descrição curta da experiência pública.'}</p>
@@ -83,14 +83,14 @@ export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> =
   <label className="ui-branding-upload block rounded-md p-4">
     <span className="mb-3 flex items-center justify-between gap-3">
       <span>
-        <span className="block text-sm font-bold">{label}</span>
+        <span className="font-display block text-base font-bold">{label}</span>
         <span className="ui-branding-help block text-xs">{helpText}</span>
       </span>
       <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-md">
         <Upload size={17} />
       </span>
     </span>
-    <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'mx-auto aspect-square h-32 bg-white p-2' : 'aspect-[8/3] w-full'}`}>
+    <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'h-36 w-full bg-white p-2' : 'aspect-[8/3] w-full'}`}>
       {previewUrl
         ? <img src={previewUrl} alt="" className={`h-full w-full ${kind === 'logo' ? 'object-contain' : 'object-cover'}`} />
         : 'Sem imagem'}
