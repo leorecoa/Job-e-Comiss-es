@@ -153,3 +153,40 @@ describe('branded design system foundations', () => {
     expect(html).toContain('ui-auth-shell');
   });
 });
+
+describe('proteção contra regressão visual', () => {
+  const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+
+  it('mantém cartão, aviso, estado, selo e tabela na superfície clara', () => {
+    // Fundo bege nunca é fundo de cartão/aviso/estado: o token atenuado
+    // só existe como definição e apelidos históricos resolvem para a
+    // superfície clara.
+    expect(css).not.toMatch(/background(?:-color)?:\s*var\(--surface-muted\)/);
+    expect(css).not.toMatch(/background(?:-color)?:\s*var\(--color-surface-muted\)/);
+    expect(css).not.toMatch(/background(?:-color)?:\s*#ece8dc/i);
+    expect(css).toContain('.bg-surface-muted { background: var(--color-surface); }');
+    expect(css).toMatch(/\.ui-surface-muted \{\s*background: var\(--color-surface\);/);
+    expect(css).toMatch(/\.ui-card-muted \{\s*background: var\(--surface\);/);
+    expect(css).toContain('--surface: #fbfaf6;');
+  });
+
+  it('mantém faixa horizontal de cartões sem barra de rolagem visível', () => {
+    const strip = css.match(/\.ui-booking-date-strip \{([^}]*)\}/)?.[1] ?? '';
+    expect(strip).toContain('scrollbar-width: none;');
+    expect(strip).not.toContain('scrollbar-width: thin;');
+    expect(css).toMatch(/\.ui-booking-date-strip::-webkit-scrollbar \{\s*display: none;\s*\}/);
+    expect(css).not.toContain('.ui-booking-date-strip::-webkit-scrollbar-thumb');
+  });
+
+  it('não reintroduz cores antigas grafite, dourado, marrom ou âmbar', () => {
+    for (const antiga of ['#8a5a00', '--gold', '#d4af37', '#c9a227', '#b8860b', '#f59e0b', '#d97706']) {
+      expect(css.toLowerCase()).not.toContain(antiga);
+    }
+  });
+
+  it('mantém selos e rótulos na escala legível', () => {
+    expect(css).toMatch(/\.ui-badge \{[^}]*font-size: var\(--text-12\);/);
+    expect(css).not.toContain('font-size: 10px');
+    expect(css).not.toContain('font-size: 0.625rem');
+  });
+});
