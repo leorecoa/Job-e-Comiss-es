@@ -14,7 +14,7 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
     <img
       src={branding.coverImageUrl}
       alt={`Capa da ${branding.shopName}`}
-      className="h-40 w-full object-cover sm:h-52 md:h-64"
+      className="aspect-[8/3] max-h-64 w-full object-cover"
       decoding="async"
       fetchPriority="high"
       loading="eager"
@@ -23,7 +23,7 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   <div className="space-y-4 p-4 sm:p-6">
     <header className="flex items-center gap-3">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-md border border-border object-contain" decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-md border border-border bg-white object-contain p-1.5" decoding="async" />
       ) : (
         <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-md border text-xl font-bold">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}

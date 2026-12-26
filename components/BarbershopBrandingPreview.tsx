@@ -32,14 +32,18 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
         <span className="text-xs font-bold uppercase tracking-widest">Prévia pública</span>
       </div>
       <div className="ui-branding-preview-card overflow-hidden rounded-md border">
-        <div className="ui-branding-preview-cover relative flex h-20 items-center justify-center">
+        <div className="ui-branding-preview-cover relative flex aspect-[8/3] items-center justify-center overflow-hidden">
           {formData.coverImageUrl
             ? <img src={formData.coverImageUrl} alt="" className="h-full w-full object-cover" />
-            : <span className="text-xs font-medium">Capa da barbearia</span>}
+            : <span className="text-xs font-medium">Capa da barbearia (1600 × 600 px)</span>}
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] inset-y-[18%] rounded-sm border border-dashed border-white/80" />
+          <span className="absolute bottom-1 right-1 rounded-sm bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
+            Zona segura da capa
+          </span>
         </div>
         <div className="relative p-4">
-          <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border">
-            {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-full object-cover" /> : <Globe2 size={26} />}
+          <div className="ui-branding-preview-logo mb-3 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md border bg-white p-1.5">
+            {formData.logoUrl ? <img src={formData.logoUrl} alt="" className="h-full w-full object-contain" /> : <Globe2 size={26} />}
           </div>
           <h3 className="font-display text-xl font-bold text-foreground">{formData.name || 'Nome da barbearia'}</h3>
           <p className="mt-2 text-sm text-muted-foreground">{formData.description || 'Descrição curta da experiência pública.'}</p>
@@ -67,6 +71,7 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
 };
 
 type BrandingImageUploadFieldProps = {
+  kind?: 'logo' | 'cover';
   label: string;
   helpText: string;
   previewUrl: string;
@@ -74,7 +79,7 @@ type BrandingImageUploadFieldProps = {
   onChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
-export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> = ({ label, helpText, previewUrl, uploading, onChange }) => (
+export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> = ({ kind = 'cover', label, helpText, previewUrl, uploading, onChange }) => (
   <label className="ui-branding-upload block rounded-md p-4">
     <span className="mb-3 flex items-center justify-between gap-3">
       <span>
@@ -85,8 +90,10 @@ export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> =
         <Upload size={17} />
       </span>
     </span>
-    <span className="ui-branding-upload-preview mb-3 flex h-28 items-center justify-center overflow-hidden rounded-md border border-dashed text-xs">
-      {previewUrl ? <img src={previewUrl} alt="" className="h-full w-full object-cover" /> : 'Sem imagem'}
+    <span className={`ui-branding-upload-preview mb-3 flex items-center justify-center overflow-hidden rounded-md border border-dashed text-xs ${kind === 'logo' ? 'mx-auto aspect-square h-32 bg-white p-2' : 'aspect-[8/3] w-full'}`}>
+      {previewUrl
+        ? <img src={previewUrl} alt="" className={`h-full w-full ${kind === 'logo' ? 'object-contain' : 'object-cover'}`} />
+        : 'Sem imagem'}
     </span>
     <input
       type="file"

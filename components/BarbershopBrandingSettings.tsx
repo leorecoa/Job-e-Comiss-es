@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Globe2, Save } from 'lucide-react';
 import { BarbershopBrandingPreview, BrandingField, BrandingImageUploadField } from './BarbershopBrandingPreview';
+import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingImage';
 import { Barbershop, BarbershopBusinessDayKey, BarbershopBusinessHours } from '../types';
 import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
@@ -152,14 +153,15 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
     setUploadingType(type);
 
     try {
-      const publicUrl = await onUploadImage(file, type);
+      const preparedFile = await prepareBrandingImage(file, type);
+      const publicUrl = await onUploadImage(preparedFile, type);
       handleChange(getBarbershopBrandingImageField(type), publicUrl);
       setUploadSuccess(type === 'logo' ? 'Logo enviada. Salve a aparência para publicar.' : 'Capa enviada. Salve a aparência para publicar.');
     } catch (uploadFailure) {
       logOperationalError('owner:upload-branding-image', uploadFailure);
       const uploadMessage = uploadFailure instanceof Error ? uploadFailure.message : '';
       setUploadError(
-        /^Use uma imagem|deve ter no máximo/i.test(uploadMessage)
+        /^Use uma imagem|deve ter no máximo|precisa ter pelo menos/i.test(uploadMessage)
           ? uploadMessage
           : getOperationalErrorMessage(
             uploadFailure,
@@ -221,15 +223,17 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
         <form onSubmit={handleSubmit} className="ui-branding-form space-y-4">
           <div className="grid md:grid-cols-2 gap-4">
             <BrandingImageUploadField
+              kind="logo"
               label="Upload da logo"
-              helpText="PNG, JPG ou WEBP até 2MB"
+              helpText={getBrandingImageSpec('logo').helpText}
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
               onChange={(event) => handleImageUpload('logo', event)}
             />
             <BrandingImageUploadField
+              kind="cover"
               label="Upload da capa"
-              helpText="PNG, JPG ou WEBP até 5MB"
+              helpText={getBrandingImageSpec('cover').helpText}
               previewUrl={formData.coverImageUrl}
               uploading={uploadingType === 'cover'}
               onChange={(event) => handleImageUpload('cover', event)}
