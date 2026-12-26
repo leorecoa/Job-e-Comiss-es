@@ -298,14 +298,14 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
                         <span className="font-medium">{day.label}</span>
                       </label>
 
-                      <Field
+                      <BrandingField
                         label="Abre"
                         type="time"
                         value={dayConfig.open}
                         onChange={(value) => handleBusinessDayChange(day.key, 'open', value)}
                       />
 
-                      <Field
+                      <BrandingField
                         label="Fecha"
                         type="time"
                         value={dayConfig.close}
