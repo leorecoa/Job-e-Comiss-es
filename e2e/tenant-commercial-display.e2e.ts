@@ -15,7 +15,7 @@ test.beforeAll(async () => {
       if (id.includes('tenantCommercialRepository')) return '\0commercial-mock';
       if (id.includes('billingRepository')) return '\0billing-mock';
     },
-      load(id) { if (id === '\0commercial-mock') return 'export const getTenantCommercialState=()=>new Promise((resolve,reject)=>window.requests.push({resolve,reject})); export const getTenantSubscriptionState=async()=>({status:"unassigned",effectiveStatus:"unassigned",planCode:null,planName:null,priceCents:null,maxBarbers:null,trialEndsAt:null,currentPeriodEnd:null,graceUntil:null,paymentMethod:null,canCreateNewAppointments:true,evaluatedAt:new Date().toISOString()});';
+      load(id) { if (id === '\0commercial-mock') return 'export const getTenantCommercialState=()=>new Promise((resolve,reject)=>window.requests.push({resolve,reject})); export const getTenantSubscriptionState=async()=>({status:"trialing",effectiveStatus:"trial",planCode:"essencial",planName:"Essencial",priceCents:4990,maxBarbers:2,trialEndsAt:new Date(Date.now()+86400000).toISOString(),currentPeriodEnd:null,graceUntil:null,paymentMethod:null,canCreateNewAppointments:true,evaluatedAt:new Date().toISOString()});';
         if (id === '\0billing-mock') return 'export class BillingError extends Error { constructor(code,status,message){ super(message); this.code=code; this.httpStatus=status; } } export const postBillingAction=async()=>{ throw new BillingError("BILLING_UNAVAILABLE",503,"A cobrança ainda não está ativada nesta barbearia."); }; export const getBillingHealth=async()=>null; export const billingHealthAlert=()=>null; export const getBillingHistory=async()=>null;';
         if (id === '/commercial-integration.tsx') return `
         import React from 'react'; import {createRoot} from 'react-dom/client';
@@ -52,7 +52,7 @@ test.describe('commercial App slot and workspace integration', () => {
       await page.waitForFunction(() => (window as any).requests.length === 1);
       await page.getByRole('heading', { name: 'Plano da barbearia' }).waitFor();
       await page.waitForFunction(() => document.body.innerText.includes('R$ 49,90')
-        && document.body.innerText.includes('14 dias grátis para testar, sem cartão.'));
+        && document.body.innerText.includes('Assine agora e a primeira cobrança só vem no fim do teste.'));
       await page.evaluate(() => (window as any).requests[0].reject(new Error('private SQL')));
       await page.getByText('Estado comercial indisponível', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Operational action' }).click();
@@ -67,3 +67,4 @@ test.describe('commercial App slot and workspace integration', () => {
       expect(await page.locator('body').innerText()).not.toContain('Código do plano: old');
   });
 });
+

@@ -13,8 +13,8 @@ import type { TenantSubscriptionState } from '../../services/tenantCommercialRep
 
 const now = new Date('2027-01-10T12:00:00Z');
 const baseState: TenantSubscriptionState = {
-  status: 'unassigned', effectiveStatus: 'unassigned', planCode: null, planName: null,
-  priceCents: null, maxBarbers: null, trialEndsAt: null, currentPeriodEnd: null,
+  status: 'trialing', effectiveStatus: 'trial', planCode: 'essencial', planName: 'Essencial',
+  priceCents: 4990, maxBarbers: 2, trialEndsAt: '2027-01-24T12:00:00Z', currentPeriodEnd: null,
   graceUntil: null, paymentMethod: null, canCreateNewAppointments: true,
   evaluatedAt: now.toISOString()
 };
@@ -54,29 +54,44 @@ const render = (patch: Partial<OwnerBillingPanelViewProps> = {}) =>
   renderToStaticMarkup(<OwnerBillingPanelView {...viewProps(patch)} />);
 
 describe('tela de planos do dono (E3)', () => {
-  it('grandfather vê os dois planos, teste de 14 dias sem cartão e campo de CPF só no ato', () => {
+  it('teste do cadastro vê os dois planos e campo de CPF só no ato de assinar', () => {
     const html = render();
     expect(html).toContain('Plano da barbearia');
-    expect(html).toContain('Você ainda não tem assinatura');
+    expect(html).toContain('Teste grátis do plano Essencial');
     expect(html).toContain('Essencial');
     expect(html).toContain('R$ 49,90');
     expect(html).toContain('1 ou 2 barbeiros');
     expect(html).toContain('Equipe');
     expect(html).toContain('R$ 79,90');
     expect(html).toContain('3 a 5 barbeiros');
-    expect(html).toContain('14 dias grátis para testar, sem cartão');
-    expect(html).toContain('Assinar Essencial — começar 14 dias grátis');
+    expect(html).toContain('Assine agora e a primeira cobrança só vem no fim do teste');
+    expect(html).toContain('Assinar Essencial — cobrar só no fim do teste');
     expect(html).toContain('CPF ou CNPJ do responsável');
     expect(html).toContain('não fica gravado aqui no painel');
     expect(html).toContain('Pix');
     expect(html).toContain('Cartão de crédito');
   });
 
+  it('parceira fundadora vê uso gratuito sem fluxo de compra', () => {
+    const html = render({
+      state: state({
+        status: 'active', effectiveStatus: 'active', planCode: 'founding_partner',
+        planName: 'Parceiro Fundador', priceCents: null, maxBarbers: null
+      }),
+      charges: []
+    });
+    expect(html).toContain('Barbearia parceira fundadora');
+    expect(html).toContain('Uso gratuito do piloto, sem cobrança e sem limite de barbeiros');
+    expect(html).not.toContain('CPF ou CNPJ do responsável');
+    expect(html).not.toContain('Cancelar assinatura');
+    expect(html).toContain('nenhuma fatura é gerada');
+  });
+
   it('equipe maior que o plano desabilita o Essencial e recomenda o Equipe', () => {
     const html = render({ activeBarberCount: 4, selectedPlan: 'equipe' });
     expect(html).toContain('Sua equipe tem 4 barbeiros ativos — esse plano não comporta.');
     expect(html).toContain('Para sua equipe');
-    expect(html).toContain('Assinar Equipe — começar 14 dias grátis');
+    expect(html).toContain('Assinar Equipe — cobrar só no fim do teste');
   });
 
   it('trial mostra dias restantes; ativo mostra próxima cobrança; sem campo de CPF', () => {
@@ -131,7 +146,7 @@ describe('tela de planos do dono (E3)', () => {
     });
     expect(html).toContain('Assinatura cancelada');
     expect(html).toContain('>Assinar Essencial</button>');
-    expect(html).not.toContain('começar 14 dias grátis');
+    expect(html).not.toContain('cobrar só no fim do teste');
     expect(html).toContain('href="https://www.asaas.com/i/abc"');
     expect(html).toContain('Abrir fatura para pagar');
   });
@@ -289,3 +304,4 @@ describe('histórico de cobranças do dono (fase 2)', () => {
     expect(formatChargeDate('2027-02-05')).toBe('05/02/2027');
   });
 });
+

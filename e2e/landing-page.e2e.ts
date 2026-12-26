@@ -24,7 +24,7 @@ for (const [width, height] of sizes) {
     await expect(page.getByText('R$ 49,90')).toBeVisible();
     await expect(page.getByText('R$ 79,90')).toBeVisible();
     await expect(page.getByRole('heading', {
-      name: 'Grátis durante o piloto.'
+      name: '14 dias grátis para testar.'
     })).toBeVisible();
     await expect(page.getByText('Preciso instalar algo?')).toBeVisible();
     expect(await page.evaluate(
@@ -217,7 +217,7 @@ for (const [width, height] of [[1440, 900], [1280, 800]] as const) {
     expect(note && stage && note.y + note.height <= stage.y + stage.height)
       .toBe(true);
     await expect(page.locator('.landing-hero-note'))
-      .toContainText('Grátis durante o piloto.');
+      .toContainText('14 dias grátis no plano Essencial.');
 
     // Valores dos KPIs sem quebra nem corte.
     const kpiOverflow = await page.evaluate(() => Array.from(
@@ -271,3 +271,4 @@ test('hero composition at 390x844 without horizontal scroll', async ({ page }) =
     () => document.documentElement.scrollWidth <= innerWidth + 1
   )).toBe(true);
 });
+

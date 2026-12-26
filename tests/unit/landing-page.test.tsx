@@ -20,9 +20,10 @@ describe('public landing page', () => {
     expect(html).toContain('href="#planos"');
     expect(html).toContain('R$ 49,90');
     expect(html).toContain('R$ 79,90');
-    expect(html).toContain('PILOTO DE LANÇAMENTO');
-    expect(html).toContain('Grátis durante o piloto.');
-    expect(html).toContain('depois do piloto');
+    expect(html).toContain('PLANOS E TESTE GRÁTIS');
+    expect(html).toContain('14 dias grátis para testar.');
+    expect(html).not.toContain('depois do piloto');
+    expect(html).not.toContain('Grátis durante o piloto');
     expect(html).toContain('6+ barbeiros');
     expect(html).toContain('mailto:suporte@jobecomissoes.com.br');
     expect(html).toContain('Preciso instalar algo?');
@@ -33,13 +34,13 @@ describe('public landing page', () => {
     expect(html).toContain('href="/privacidade"');
     expect(html).toContain('href="/excluir-conta"');
     expect(html).not.toContain('leorecoa2@gmail.com');
-    expect(html).not.toContain('14 dias grátis');
+    expect(html).toContain('14 dias grátis');
   });
 
   it('presents an interactive hero with demo badge and owner panel tabs', () => {
     const html = renderToStaticMarkup(<LandingPage />);
 
-    expect(html).toContain('Grátis durante o piloto');
+    expect(html).toContain('14 dias grátis no plano Essencial');
     expect(html).not.toContain('DEMO · dados fictícios');
     expect(html).toContain('DEMO');
     expect(html).toContain('role="tablist"');
@@ -116,8 +117,8 @@ describe('public landing page', () => {
     expect(html).toContain('href="/"');
     expect(html).toContain('href="/cadastro"');
     expect(html).not.toContain('expirou');
-    expect(html).toContain('Grátis durante o piloto');
-    expect(html).not.toContain('14 dias grátis');
+    expect(html).toContain('14 dias grátis no plano Essencial');
+    expect(html).toContain('14 dias grátis');
   });
 
   it('renders the embedded demo card without page chrome', () => {
@@ -140,3 +141,4 @@ describe('public landing page', () => {
     expect(html).not.toContain('Escolha o profissional');
   });
 });
+

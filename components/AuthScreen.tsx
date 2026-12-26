@@ -156,7 +156,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   ) : mode === 'forgot' ? (
     <PageHeader title="Recuperar senha" description="Informe seu email e enviamos um link para você criar uma nova senha. Sem código: é só abrir o link." />
   ) : mode === 'signup' ? (
-    <PageHeader title="Criar acesso" description="Crie seu acesso para cuidar da agenda e das comissões." />
+    <PageHeader title="Criar acesso" description="Crie seu acesso e ganhe 14 dias grátis no plano Essencial ao criar a barbearia, sem cartão." />
   ) : (
     <PageHeader title="Entrar no painel" description="Entre para ver sua agenda e suas comissões." />
   );
@@ -396,3 +396,4 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   if (embedded) return content;
   return <AuthShell>{content}</AuthShell>;
 };
+

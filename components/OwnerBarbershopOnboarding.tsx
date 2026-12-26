@@ -187,7 +187,7 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
           <span className="ui-auth-mark"><Scissors size={22} aria-hidden="true" /></span>
           <Badge className="mt-4">Configuração inicial</Badge>
           <h1>Crie sua barbearia</h1>
-          <p>Configure a base da sua operação e receba um link público para os clientes agendarem.</p>
+          <p>Configure a base da sua operação e receba um link público para os clientes agendarem. Ao criar a barbearia, começa seu teste grátis de 14 dias no plano Essencial (até 2 barbeiros), sem cartão.</p>
           <div className="ui-onboarding-preview">
             <strong className="text-sm">Seu link vai ficar assim</strong>
             <code>{previewPath}</code>
@@ -289,3 +289,4 @@ const Field: React.FC<FieldProps> = ({ id, label, value, required = false, autoC
     />
   </div>
 );
+
