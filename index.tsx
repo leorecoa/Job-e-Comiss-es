@@ -36,8 +36,8 @@ if (currentPath === '/privacidade' || currentPath === '/excluir-conta') {
     const hadInvitationToken = Boolean(invitation?.token);
     if (invitation) invitation.token = null;
     invitation = null;
-    // Recarregar perderia o convite já retirado da URL; nesse caso o
-    // botão manual é a saída segura, sem tentativa automática.
+    // O convite fica guardado na sessão da aba: recarregar pelo botão
+    // manual retoma o fluxo sem reabrir o link. Sem tentativa automática.
     if (hadInvitationToken) {
       showLoadFallback('Não foi possível carregar a aplicação. Verifique sua conexão e tente novamente.');
       return;

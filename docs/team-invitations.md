@@ -9,9 +9,24 @@ as barber, confirms the email and explicitly accepts. `accept_team_invitation`
 validates the invitation and updates the canonical profile atomically. The UI
 reloads that profile before entering the barber dashboard.
 
-Issue, copy/share, reissue and revoke remain available. Tokens stay in memory;
-never log or persist invitation URLs/tokens. The database stores only token hashes.
-Direct authenticated profile mutations remain forbidden.
+Issue, copy/share, reissue and revoke remain available. The token leaves the
+URL on capture and stays in memory, with a copy in the tab session
+(sessionStorage, never localStorage or URL) so leaving, switching apps or
+reloading resumes the invitation without reopening the link; the copy expires
+with the invitation (48 hours) and is cleared on acceptance, on leaving the
+invitation flow, or when the preview confirms the invitation is no longer
+valid. Never log invitation URLs/tokens. The database stores only token
+hashes. Direct authenticated profile mutations remain forbidden.
+
+Migration 064 adds the invitation preview: before signing in or accepting,
+the recipient sees which barbershop invited them, for which professional and
+until when, through the narrow `preview_team_invitation` function. Only the
+holder of the 256-bit token receives those three fields, and only while the
+invitation is pending; invalid, expired, revoked or accepted tokens return
+the same empty result, without enumeration. Before the migration is applied,
+the screen simply shows no preview and the acceptance flow is unchanged.
+Login and acceptance errors name the next step (check the recipient email,
+retry, or ask the owner for a new invitation) without enumerating accounts.
 
 Formal email delivery (send/resend) does not change the acceptance
 flow: `POST /api/invitations/send-email` receives only the token and

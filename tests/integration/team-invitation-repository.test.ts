@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', () => ({
   supabase: { rpc: mocks.rpc, from: mocks.from }
 }));
 vi.mock('../../utils/observability', () => ({ reportUnexpectedError: mocks.report }));
-import { acceptTeamInvitation, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';
+import { acceptTeamInvitation, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, previewTeamInvitation, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const row = { invitation_id: id, token: 'a'.repeat(64), expires_at: '2030-10-01T10:00:00+00:00' };
@@ -49,7 +49,13 @@ describe('team invitation repository', () => {
     for (const operation of [() => issueTeamInvitation(id, 'barber@example.test'), () => revokeTeamInvitation(id)]) {
       const error = await operation().catch((error) => error);
       expect(error).toMatchObject({ message, publicCode: code });
-      expect(getTeamInvitationErrorMessage(error)).toBe(message);
+      expect(getTeamInvitationErrorMessage(error)).toBe(
+        code === 'AUTH_REQUIRED'
+          ? 'Entre com o e-mail destinatário do convite para continuar.'
+          : code === 'TEAM_INVITATION_UNAVAILABLE'
+            ? 'Não foi possível concluir o aceite. Confira se entrou com o e-mail destinatário e tente novamente; se o link tiver expirado, peça um novo convite ao responsável pela barbearia.'
+            : message
+      );
       expect(error).not.toHaveProperty('details');
       expect(error).not.toHaveProperty('hint');
       expect(JSON.stringify(error)).not.toContain(row.token);
@@ -151,12 +157,37 @@ describe('team invitation repository', () => {
     await expect(unlinkBarberProfile('bad')).rejects.toThrow('Confira');
   });
   it.each([
-    ['TEAM_INVITATION_EMAIL_MISMATCH', 'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar.'],
+    ['TEAM_INVITATION_EMAIL_MISMATCH', 'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar; se não tiver acesso a esse e-mail, peça um novo convite ao responsável pela barbearia.'],
     ['BILLING_WRITE_PAUSED', 'A assinatura está pausada. Regularize o plano em Gestão para convidar ou vincular profissionais.']
   ])('maps acceptance %s specifically', async (code, message) => {
     mocks.rpc.mockResolvedValue({ error: { message: code, details: row.token } });
     const error = await acceptTeamInvitation(row.token).catch((failure) => failure);
     expect(error).toMatchObject({ message, publicCode: code });
     expect(JSON.stringify(error)).not.toContain(row.token);
+  });
+
+  it('previews who invited with only validated fields', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      barbershop_name: 'Barbearia Norte', barber_name: 'Gabriel',
+      expires_at: row.expires_at, recipient_email: 'must not escape', token_hash: 'must not escape'
+    }], error: null });
+    await expect(previewTeamInvitation(row.token)).resolves.toEqual({
+      status: 'ok', barbershopName: 'Barbearia Norte', barberName: 'Gabriel', expiresAt: row.expires_at
+    });
+    expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('preview_team_invitation', { p_token: row.token });
+  });
+  it('preview of invalid, expired or used token is generic invalid', async () => {
+    mocks.rpc.mockResolvedValue({ data: [], error: null });
+    await expect(previewTeamInvitation(row.token)).resolves.toEqual({ status: 'invalid' });
+    await expect(previewTeamInvitation('bad')).resolves.toEqual({ status: 'invalid' });
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+  it('preview failure degrades as unavailable without leaking details', async () => {
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: 'function missing', details: row.token } });
+    await expect(previewTeamInvitation(row.token)).resolves.toEqual({ status: 'unavailable' });
+    mocks.rpc.mockRejectedValue(new Error(row.token));
+    await expect(previewTeamInvitation(row.token)).resolves.toEqual({ status: 'unavailable' });
+    mocks.rpc.mockResolvedValue({ data: [{ barbershop_name: '', barber_name: 'Gabriel', expires_at: row.expires_at }], error: null });
+    await expect(previewTeamInvitation(row.token)).resolves.toEqual({ status: 'unavailable' });
   });
 });

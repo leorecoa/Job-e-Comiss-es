@@ -29,6 +29,9 @@ async function mockInvitation(page: Page) {
       data = { id: userId, display_name: 'Recipient Fixture', role: state.role, active: true,
         barbershop_id: state.linked ? tenantId : null, barber_id: state.linked ? barberId : null };
       if (!request.headers().accept?.includes('application/vnd.pgrst.object+json')) data = [data];
+    } else if (url.pathname === '/rest/v1/rpc/preview_team_invitation') {
+      data = [{ barbershop_name: 'Fixture Shop', barber_name: 'Recipient Fixture',
+        expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() }];
     } else if (url.pathname === '/rest/v1/rpc/accept_team_invitation') {
       state.accepts.push(request.postDataJSON());
       if (state.release) await state.release;
@@ -56,13 +59,17 @@ test('invitation login explicit acceptance refreshes canonical profile; mobile t
   page.on('pageerror', (error) => logs.push(error.message));
   await page.goto(`/convite#token=${token}`);
   await expect(page).toHaveURL(/\/convite$/);
+  await expect(page.getByText(/convidado para a equipe da/)).toBeVisible();
+  await expect(page.getByText('Fixture Shop')).toBeVisible();
   await login(page);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeVisible();
   expect(state.accepts).toEqual([]);
   expect(await page.locator('body').innerHTML()).not.toContain(token);
-  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(token);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(token);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).toContain(token);
   await page.getByRole('button', { name: 'Aceitar convite' }).click();
   await expect(page).toHaveURL(/\/$/);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).not.toContain(token);
   await expect(page.getByRole('heading', { name: 'Vínculo pendente' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Agendar', exact: true })).toBeVisible();
   expect(state.accepts).toEqual([{ p_token: token }]);
@@ -72,7 +79,7 @@ test('invitation login explicit acceptance refreshes canonical profile; mobile t
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('invitation signup forces barber and pending confirmation requires original link', async ({ page }) => {
+test('invitation signup forces barber and pending confirmation resumes in the same tab', async ({ page }) => {
   const state = await mockInvitation(page);
   state.confirmed = false;
   await page.goto(`/convite?role=owner#token=${token}`);
@@ -82,16 +89,17 @@ test('invitation signup forces barber and pending confirmation requires original
   await page.getByLabel('Email', { exact: true }).fill('recipient@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('fixture-password');
   await page.getByRole('button', { name: 'Criar acesso', exact: true }).last().click();
-  await expect(page.getByText(/Confirme seu e-mail e depois reabra/)).toBeVisible();
+  await expect(page.getByText(/Confirme seu e-mail e volte a esta aba/)).toBeVisible();
   await expect(page.getByText(/A confirmação do e-mail não vincula sua conta/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toHaveCount(0);
   expect(state.signups).toHaveLength(1);
   expect(state.signups[0].data.role).toBe('barber');
   expect(new URL(state.requests.find((url) => url.includes('/auth/v1/signup'))!).searchParams.get('redirect_to')).toBe('http://127.0.0.1:4173/auth/callback');
   expect(state.accepts).toEqual([]);
-  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(token);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(token);
+  expect(await page.evaluate(() => JSON.stringify(sessionStorage))).toContain(token);
   await page.reload();
-  await expect(page.getByText('Link ausente ou inválido.', { exact: false })).toBeVisible();
+  await expect(page.getByText(/convidado para a equipe da/)).toBeVisible();
   // Auth confirmation is simulated; no real email, OTP or external Auth is used.
   state.confirmed = true;
   await page.goto('/entrar');
@@ -147,7 +155,7 @@ test('unavailable response is generic without token, recipient or automatic retr
   await page.goto(`/convite#token=${token}`);
   await login(page);
   await page.getByRole('button', { name: 'Aceitar convite' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Não foi possível concluir esta ação com o convite.');
+  await expect(page.getByRole('alert')).toHaveText('Não foi possível concluir o aceite. Confira se entrou com o e-mail destinatário e tente novamente; se o link tiver expirado, peça um novo convite ao responsável pela barbearia.');
   expect(await page.locator('body').innerHTML()).not.toContain(token);
   expect(state.accepts).toHaveLength(1);
   await expect(page.getByRole('button', { name: 'Sair e trocar de conta' })).toBeEnabled();
@@ -167,7 +175,7 @@ test('successful accept followed by refresh failure retries only the read', asyn
   expect(state.accepts).toHaveLength(1);
 });
 
-test('double click submits once; navigation invalidates a late response', async ({ page }) => {
+test('double click submits once; back navigation resumes and late response is ignored', async ({ page }) => {
   const state = await mockInvitation(page);
   let release!: () => void;
   state.release = new Promise<void>((resolve) => { release = resolve; });
@@ -177,22 +185,19 @@ test('double click submits once; navigation invalidates a late response', async 
   await expect.poll(() => state.accepts.length).toBe(1);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeDisabled();
   await page.evaluate(() => { history.pushState(null, '', '/convite'); dispatchEvent(new PopStateEvent('popstate')); });
-  await expect(page.getByText('Este fluxo foi encerrado.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeEnabled();
   release();
   await expect.poll(() => state.linked).toBe(true);
   await expect(page).toHaveURL(/\/convite$/);
-  await expect(page.getByText('Este fluxo foi encerrado.', { exact: false })).toBeVisible();
   expect(state.accepts).toHaveLength(1);
 });
 
-test('authenticated invitation works after reopening original link, clean reload loses token', async ({ page }) => {
+test('authenticated invitation resumes after clean reload without reopening the link', async ({ page }) => {
   const state = await mockInvitation(page);
   await page.goto(`/convite#token=${token}`);
   await login(page);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeVisible();
   await page.reload();
-  await expect(page.getByText('Link ausente ou inválido.', { exact: false })).toBeVisible();
-  await page.goto(`/convite#token=${token}`);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toBeVisible();
   await page.getByRole('button', { name: 'Aceitar convite' }).click();
   await expect(page).toHaveURL(/\/$/);

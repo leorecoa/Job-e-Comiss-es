@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { captureInvitation } from '../../utils/invitationBootstrap';
+import { captureInvitation, clearStoredInvitation } from '../../utils/invitationBootstrap';
 
 const token = 'a'.repeat(64);
 const browser = (hash: string, pathname = '/convite') => ({
@@ -7,7 +7,7 @@ const browser = (hash: string, pathname = '/convite') => ({
   history: { replaceState: vi.fn() },
   sessionStorage: { getItem: vi.fn(() => null), setItem: vi.fn(), removeItem: vi.fn() },
   addEventListener: vi.fn(),
-}) as unknown as Pick<Window, 'location' | 'history'>;
+}) as unknown as Pick<Window, 'location' | 'history' | 'sessionStorage'>;
 
 afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../bootstrap'); });
 describe('invitation bootstrap', () => {
@@ -25,6 +25,37 @@ describe('invitation bootstrap', () => {
     const window = browser(`#token=${token}`, path);
     expect(captureInvitation(window)).toBeNull();
     expect(window.history.replaceState).not.toHaveBeenCalled();
+  });
+  it('stores the token only in tab session and restores it without the link', () => {
+    const stored = new Map<string, string>();
+    const storage = {
+      getItem: vi.fn((key: string) => stored.get(key) ?? null),
+      setItem: vi.fn((key: string, value: string) => { stored.set(key, value); }),
+      removeItem: vi.fn((key: string) => { stored.delete(key); })
+    };
+    const first = browser(`#token=${token}`);
+    Object.assign(first, { sessionStorage: storage });
+    expect(captureInvitation(first)).toEqual({ token });
+    expect(storage.setItem).toHaveBeenCalledOnce();
+
+    // Sair, trocar de aplicativo ou recarregar: sem fragmento, retoma da sessão.
+    const back = browser('');
+    Object.assign(back, { sessionStorage: storage });
+    expect(captureInvitation(back)).toEqual({ token });
+
+    clearStoredInvitation(back);
+    expect(captureInvitation(back)).toEqual({ token: null });
+  });
+  it('discards stored token after the invitation lifetime', () => {
+    const storage = {
+      getItem: vi.fn(() => JSON.stringify({ token, storedAt: Date.now() - 49 * 60 * 60 * 1000 })),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
+    };
+    const window = browser('');
+    Object.assign(window, { sessionStorage: storage });
+    expect(captureInvitation(window)).toEqual({ token: null });
+    expect(storage.removeItem).toHaveBeenCalledOnce();
   });
   it('cleans before the application module and its initializers evaluate', async () => {
     const window = browser(`#token=${token}`);
