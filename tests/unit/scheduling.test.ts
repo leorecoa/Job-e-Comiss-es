@@ -1207,11 +1207,13 @@ describe('barbershop repository local fallback', () => {
     vi.doUnmock('../../lib/supabase');
   });
 
-  it('uploads a branding image to a stable Supabase Storage path', async () => {
+  it('uploads a branding image to a new versioned Supabase Storage path on every upload', async () => {
     vi.resetModules();
 
     const upload = vi.fn().mockResolvedValue({ error: null });
-    const getPublicUrl = vi.fn(() => ({ data: { publicUrl: 'https://cdn.example.com/barbershop-1/logo.png' } }));
+    const getPublicUrl = vi.fn((path: string) => ({
+      data: { publicUrl: `https://cdn.example.com/${path}` }
+    }));
     const storageFrom = vi.fn(() => ({ upload, getPublicUrl }));
 
     vi.doMock('../../lib/supabase', () => ({
@@ -1233,18 +1235,28 @@ describe('barbershop repository local fallback', () => {
       type: 'image/png'
     } as File;
 
-    await expect(uploadBarbershopBrandingImage({
+    const firstUrl = await uploadBarbershopBrandingImage({
       barbershopId: 'barbershop-1',
       file,
       type: 'logo'
-    })).resolves.toBe('https://cdn.example.com/barbershop-1/logo.png');
+    });
+    const secondUrl = await uploadBarbershopBrandingImage({
+      barbershopId: 'barbershop-1',
+      file,
+      type: 'logo'
+    });
 
     expect(storageFrom).toHaveBeenCalledWith('barbershop-branding');
-    expect(upload).toHaveBeenCalledWith('barbershop-1/logo.png', file, {
-      cacheControl: '3600',
-      upsert: true
-    });
-    expect(getPublicUrl).toHaveBeenCalledWith('barbershop-1/logo.png');
+    expect(firstUrl).toMatch(/^https:\/\/cdn\.example\.com\/barbershop-1\/logo-.+\.png$/);
+    expect(secondUrl).toMatch(/^https:\/\/cdn\.example\.com\/barbershop-1\/logo-.+\.png$/);
+    // Endereço novo a cada envio: a imagem substituída não fica em cache.
+    expect(secondUrl).not.toBe(firstUrl);
+    for (const call of upload.mock.calls) {
+      expect(call[0]).toMatch(/^barbershop-1\/logo-.+\.png$/);
+      expect(call[1]).toBe(file);
+      expect(call[2]).toEqual({ cacheControl: '3600', upsert: true });
+    }
+    expect(getPublicUrl).toHaveBeenCalledTimes(2);
 
     vi.doUnmock('../../lib/supabase');
   });
