@@ -9,7 +9,7 @@
     "test": "vitest run",
     "test:db": "node scripts/test-db.mjs",
     "typecheck": "tsc --noEmit",
-    "check": "npm run test && npm run typecheck && npm run build",
+    "check": "node scripts/check.mjs --sem-auditoria",
     "validate": "node scripts/check.mjs",
     "preview": "vite preview",
     "validate:ps1": "powershell -ExecutionPolicy Bypass -File scripts/check.ps1",

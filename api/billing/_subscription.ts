@@ -35,6 +35,13 @@ import {
  * - Barbearia parceira fundadora (plano founding_partner) usa sem cobrança
  *   por decisão comercial explícita: assinar, trocar de plano e cancelar
  *   são recusados aqui; conversão só por ato administrativo.
+ * - Assinar reserva a barbearia no banco antes de chamar o provedor
+ *   (billing_reserve_subscription, migração 057): clique duplo ou repetição
+ *   simultânea é recusado com BILLING_SUBSCRIPTION_IN_PROGRESS sem criar
+ *   uma segunda assinatura cobrando. A reserva é liberada em qualquer
+ *   falha e apagada na gravação da assinatura. Antes da migração 057 a
+ *   reserva não existe e assinar responde indisponível (falha fechada),
+ *   sem criar assinatura no provedor sem registro nosso.
  */
 
 const MAX_BODY_BYTES = 4_096;
@@ -111,7 +118,10 @@ const rpcFailure = (errorCode: string): Response => {
   if (errorCode === 'BILLING_PLAN_NOT_SELLABLE') {
     return jsonResponse({ code: errorCode }, 422);
   }
-  if (errorCode === 'BILLING_SUBSCRIPTION_NOT_FOUND') {
+  if (errorCode === 'BILLING_SUBSCRIPTION_NOT_FOUND'
+    || errorCode === 'BILLING_SUBSCRIPTION_EXISTS'
+    || errorCode === 'BILLING_SUBSCRIPTION_IN_PROGRESS'
+    || errorCode === 'BILLING_FOUNDING_PARTNER') {
     return jsonResponse({ code: errorCode }, 409);
   }
   return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
@@ -144,6 +154,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const client = createAsaasClient(config);
   const current = context.subscription;
+  let subscribeReserved = false;
+  const releaseReservation = async (): Promise<void> => {
+    if (!subscribeReserved) return;
+    subscribeReserved = false;
+    await callBillingRpc('billing_release_subscription_reservation', {
+      p_barbershop_id: context.barbershop_id
+    }).catch(() => undefined);
+  };
   if (current?.plan_code === 'founding_partner') {
     return jsonResponse({ code: 'BILLING_FOUNDING_PARTNER' }, 409);
   }
@@ -245,12 +263,32 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     let customerId = current?.asaas_customer_id || null;
+    const cpfCnpj = customerId ? null : normalizeCpfCnpj(payload.cpfCnpj);
+    if (!customerId && !cpfCnpj) {
+      return jsonResponse({ code: 'BILLING_CPF_CNPJ_INVALID' }, 422);
+    }
+
+    // Reserva atômica por barbearia antes de qualquer chamada ao provedor:
+    // a segunda tentativa simultânea é recusada aqui e não cria assinatura
+    // órfã cobrando. Sem a migração 057 a RPC não existe e a resposta é
+    // indisponível, sem tocar no provedor.
+    const reservation = await callBillingRpc<{ reserved: boolean }>(
+      'billing_reserve_subscription',
+      {
+        p_barbershop_id: context.barbershop_id,
+        p_plan_code: plan.code,
+        p_payment_method: paymentMethod
+      }
+    );
+    if (reservation.errorCode || !reservation.data?.reserved) {
+      return rpcFailure(reservation.errorCode || 'BILLING_UNAVAILABLE');
+    }
+    subscribeReserved = true;
+
     if (!customerId) {
-      const cpfCnpj = normalizeCpfCnpj(payload.cpfCnpj);
-      if (!cpfCnpj) return jsonResponse({ code: 'BILLING_CPF_CNPJ_INVALID' }, 422);
       const customer = await client.createCustomer({
         name: (context.owner_name || context.barbershop_name).slice(0, 120),
-        cpfCnpj,
+        cpfCnpj: cpfCnpj as string,
         email: user.email,
         externalReference: context.barbershop_id
       });
@@ -299,8 +337,11 @@ export async function POST(request: Request): Promise<Response> {
     if (saved.errorCode || !saved.data) {
       // Não deixa assinatura órfã cobrando no Asaas sem registro nosso.
       await client.cancelSubscription(subscription.id).catch(() => undefined);
+      await releaseReservation();
       return rpcFailure(saved.errorCode || 'BILLING_UNAVAILABLE');
     }
+    // A gravação apagou a reserva na mesma transação (migração 057).
+    subscribeReserved = false;
 
     const invoiceUrl = await client.firstInvoiceUrl(subscription.id);
     return jsonResponse({
@@ -313,6 +354,7 @@ export async function POST(request: Request): Promise<Response> {
       invoiceUrl
     }, 201);
   } catch (error) {
+    await releaseReservation();
     if (error instanceof AsaasError) {
       return jsonResponse({ code: 'BILLING_PROVIDER_ERROR' }, 502);
     }

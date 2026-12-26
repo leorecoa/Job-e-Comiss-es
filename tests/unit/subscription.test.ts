@@ -26,6 +26,12 @@ describe('planos aprovados', () => {
     expect(isWithinBarberLimit('equipe', 6)).toBe(false);
     expect(maxBarbersForPlan('founding_partner')).toBeNull();
     expect(isWithinBarberLimit('founding_partner', 99)).toBe(true);
+    // Sem assinatura ou plano desconhecido: teto do Essencial, nunca ilimitado.
+    expect(maxBarbersForPlan(null)).toBe(2);
+    expect(maxBarbersForPlan(undefined)).toBe(2);
+    expect(maxBarbersForPlan('plano_desconhecido')).toBe(2);
+    expect(isWithinBarberLimit(null, 2)).toBe(true);
+    expect(isWithinBarberLimit(null, 3)).toBe(false);
     expect(planForBarberCount(2)).toBe('essencial');
     expect(planForBarberCount(3)).toBe('equipe');
     expect(planForBarberCount(6)).toBeNull();
@@ -45,10 +51,17 @@ describe('estado efetivo da assinatura', () => {
     trialStartedAt: '2027-01-01T00:00:00Z', trialEndsAt: '2027-01-15T00:00:00Z'
   };
 
-  it('sem registro comercial é unassigned e não bloqueia a leitura do estado', () => {
+  it('sem registro comercial é unassigned e não é acesso livre', () => {
     const effective = resolveEffectiveSubscriptionStatus(base, at('2027-01-01T00:00:00Z'));
     expect(effective).toBe('unassigned');
-    expect(canCreateNewAppointments(effective)).toBe(true);
+    expect(canCreateNewAppointments(effective)).toBe(false);
+    expect(isSubscriptionBlocking(effective)).toBe(true);
+    const notice = getSubscriptionNotice(
+      { effectiveStatus: effective, trialEndsAt: null, graceUntil: null },
+      at('2027-01-01T00:00:00Z')
+    );
+    expect(notice?.title).toBe('Assinatura não encontrada');
+    expect(notice?.actionLabel).toBe('Ver planos');
   });
 
   it('teste: antes do início pending, dentro trial, no fim exato past_due', () => {
@@ -108,7 +121,6 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
   });
 
   it('fundadora ativa e teste com folga não mostram aviso', () => {
-    expect(getSubscriptionNotice({ effectiveStatus: 'unassigned', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
     expect(getSubscriptionNotice({ effectiveStatus: 'active', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
     expect(getSubscriptionNotice({ effectiveStatus: 'trial', trialEndsAt: '2027-01-20T12:00:00Z', graceUntil: null }, now)).toBeNull();
   });
@@ -133,7 +145,7 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
       expect(getSubscriptionNotice({ effectiveStatus, trialEndsAt: null, graceUntil: null }, now)?.message)
         .toMatch(/agendamento/i);
     }
-    expect(isSubscriptionBlocking('unassigned')).toBe(false);
+    expect(isSubscriptionBlocking('unassigned')).toBe(true);
     expect(isSubscriptionBlocking('trial')).toBe(false);
     expect(isSubscriptionBlocking('active')).toBe(false);
   });

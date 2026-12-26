@@ -2,7 +2,6 @@ import { timingSafeTokenEqual } from './_asaas.js';
 import { chargeFromWebhookPayment, recordCharge } from './_charges.js';
 import {
   callBillingRpc,
-  getSupabaseServerCredentials,
   jsonResponse,
   readJsonBody
 } from './_shared.js';
@@ -49,7 +48,10 @@ import {
  *   atraso) ativa normalmente. Payload sem valor mantém o comportamento
  *   anterior e gera alerta. Se a leitura do plano da assinatura estiver
  *   indisponível, vale o piso do menor plano vendável e o alerta registra
- *   a indisponibilidade, sem travar pagamento legítimo.
+ *   a indisponibilidade, sem travar pagamento legítimo. O preço vem da RPC
+ *   billing_subscription_plan_price (migração 057): a leitura direta da
+ *   tabela pelo servidor é negada por desenho, e sem a RPC a conferência
+ *   degrada para o piso, sem sucesso falso.
  */
 
 const MAX_BODY_BYTES = 65_536;
@@ -93,8 +95,6 @@ const ACTIVATING_EVENTS = new Set(['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED']);
 /** Planos vendáveis usados como piso quando o plano da assinatura não lê. */
 const SELLABLE_PLAN_CODES = ['essencial', 'equipe'] as const;
 
-const SUPABASE_TIMEOUT_MS = 8_000;
-
 /**
  * Valor bruto da cobrança em centavos. Com multa/juros o Asaas informa
  * originalValue (valor sem o acréscimo); sem acréscimo, vale o value.
@@ -116,49 +116,33 @@ type ExpectedPrice =
   | { kind: 'unavailable' };
 
 /**
- * Preço do plano da assinatura gravada, lido no servidor pelo id do
- * provedor. Assinatura ainda não gravada é 'not_found' (o evento segue
- * para a fila de pendentes da RPC); qualquer falha de leitura é
- * 'unavailable' e quem chama aplica o piso dos planos vendáveis.
+ * Preço do plano da assinatura gravada, lido pela RPC
+ * billing_subscription_plan_price (migração 057) pelo id do provedor.
+ * Assinatura ainda não gravada é 'not_found' (o evento segue para a fila
+ * de pendentes da RPC de transição); falha de leitura, incluindo a RPC
+ * ainda não aplicada, é 'unavailable' e quem chama aplica o piso dos
+ * planos vendáveis.
  */
 const expectedPriceForSubscription = async (
   asaasSubscriptionId: string
 ): Promise<ExpectedPrice> => {
-  const credentials = getSupabaseServerCredentials();
-  if (!credentials) return { kind: 'unavailable' };
-  try {
-    const query = new URLSearchParams({
-      select: 'plan_code,commercial_plans(price_cents)',
-      asaas_subscription_id: `eq.${asaasSubscriptionId}`,
-      limit: '1'
-    });
-    const response = await fetch(`${credentials.url}/rest/v1/tenant_subscriptions?${query}`, {
-      headers: {
-        apikey: credentials.key,
-        authorization: `Bearer ${credentials.key}`
-      },
-      signal: AbortSignal.timeout(SUPABASE_TIMEOUT_MS)
-    });
-    if (!response.ok) return { kind: 'unavailable' };
-    const rows: unknown = await response.json().catch(() => null);
-    if (!Array.isArray(rows)) return { kind: 'unavailable' };
-    if (!rows.length) return { kind: 'not_found' };
-    const row = rows[0] as Record<string, unknown>;
-    const plan = Array.isArray(row.commercial_plans)
-      ? row.commercial_plans[0] as Record<string, unknown> | undefined
-      : row.commercial_plans as Record<string, unknown> | null;
-    const priceCents = plan?.price_cents;
-    if (typeof priceCents !== 'number' || !Number.isInteger(priceCents) || priceCents <= 0) {
-      return { kind: 'unavailable' };
-    }
-    return {
-      kind: 'found',
-      planCode: typeof row.plan_code === 'string' ? row.plan_code : null,
-      priceCents
-    };
-  } catch {
+  const result = await callBillingRpc<{
+    plan_code: string | null;
+    price_cents: number | null;
+  }>('billing_subscription_plan_price', {
+    p_asaas_subscription_id: asaasSubscriptionId
+  });
+  if (result.errorCode) return { kind: 'unavailable' };
+  if (!result.data) return { kind: 'not_found' };
+  const priceCents = result.data.price_cents;
+  if (typeof priceCents !== 'number' || !Number.isInteger(priceCents) || priceCents <= 0) {
     return { kind: 'unavailable' };
   }
+  return {
+    kind: 'found',
+    planCode: typeof result.data.plan_code === 'string' ? result.data.plan_code : null,
+    priceCents
+  };
 };
 
 /** Menor preço entre os planos vendáveis, lido do banco (billing_get_plan). */

@@ -9,7 +9,7 @@ import type { SubscriptionPaymentMethod } from './tenantCommercialRepository';
  * só quando o dono assina, e nunca é gravado no cliente (sem storage/log).
  * Sem chaves Asaas no servidor o endpoint responde 503
  * BILLING_UNAVAILABLE e a tela mostra "ainda não ativada", sem quebrar
- * nada (grandfather continua funcionando).
+ * nada (a agenda continua visível).
  */
 
 export type BillingAction = 'subscribe' | 'change_plan' | 'cancel';
@@ -52,6 +52,7 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Sua equipe é maior do que esse plano permite. Escolha o plano Equipe ou desative barbeiros antes de trocar.',
   BILLING_CPF_CNPJ_INVALID: 'Confira o CPF ou CNPJ informado e tente de novo.',
   BILLING_SUBSCRIPTION_EXISTS: 'Esta barbearia já tem uma assinatura. Use a troca de plano ou cancele antes de assinar de novo.',
+  BILLING_SUBSCRIPTION_IN_PROGRESS: 'Já existe uma tentativa de assinatura em andamento para esta barbearia. Aguarde alguns minutos e confira o estado do plano antes de tentar de novo.',
   BILLING_SUBSCRIPTION_NOT_FOUND: 'Nenhuma assinatura encontrada para esta barbearia.',
   BILLING_FOUNDING_PARTNER: 'Esta barbearia é parceira fundadora e usa o sistema sem cobrança.',
   BILLING_PLAN_NOT_SELLABLE: 'Esse plano não está disponível para assinatura agora.',

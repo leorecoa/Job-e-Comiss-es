@@ -24,7 +24,7 @@ type Props = {
 
 /**
  * Aviso de cobrança no painel (E3): teste acabando, tolerância de 3 dias,
- * bloqueado, cancelado ou aguardando pagamento. Em dia/grandfather não
+ * bloqueado, cancelado, aguardando pagamento ou sem assinatura. Em dia não
  * renderiza nada.
  */
 export const SubscriptionNoticeBanner: React.FC<Props> = ({

@@ -233,9 +233,9 @@ describe('banner de avisos (E3)', () => {
       />
     );
 
-  it('em dia não mostra nada', () => {
-    expect(banner({})).toBe('');
+  it('em dia não mostra nada; sem assinatura avisa', () => {
     expect(banner({ effectiveStatus: 'active' })).toBe('');
+    expect(banner({})).toContain('Assinatura não encontrada');
   });
 
   it('trial acabando, tolerância e bloqueado avisam com botão para o dono', () => {

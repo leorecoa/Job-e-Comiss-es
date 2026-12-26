@@ -11,8 +11,8 @@ import { OperationalError } from '../../utils/operationalError';
 
 const unassigned = {
   status: 'unassigned', effective_status: 'unassigned', plan_code: null, plan_name: null,
-  price_cents: null, max_barbers: null, trial_ends_at: null, current_period_end: null,
-  grace_until: null, payment_method: null, can_create_new_appointments: true,
+  price_cents: null, max_barbers: 2, trial_ends_at: null, current_period_end: null,
+  grace_until: null, payment_method: null, can_create_new_appointments: false,
   evaluated_at: '2027-01-01T00:00:00Z'
 };
 const pastDue = {
@@ -30,13 +30,13 @@ describe('tenant subscription repository (E1)', () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it('lê unassigned (grandfather) sem seletores e sem expor IDs do Asaas', async () => {
+  it('lê unassigned sem acesso livre, com teto do Essencial e sem expor IDs do Asaas', async () => {
     mocks.rpc.mockResolvedValue({ data: [{ ...unassigned, asaas_subscription_id: 'sub_x' }], error: null });
     const state = await getTenantSubscriptionState();
     expect(state).toEqual({
       status: 'unassigned', effectiveStatus: 'unassigned', planCode: null, planName: null,
-      priceCents: null, maxBarbers: null, trialEndsAt: null, currentPeriodEnd: null,
-      graceUntil: null, paymentMethod: null, canCreateNewAppointments: true,
+      priceCents: null, maxBarbers: 2, trialEndsAt: null, currentPeriodEnd: null,
+      graceUntil: null, paymentMethod: null, canCreateNewAppointments: false,
       evaluatedAt: unassigned.evaluated_at
     });
     expect(state).not.toHaveProperty('asaasSubscriptionId');
@@ -57,7 +57,7 @@ describe('tenant subscription repository (E1)', () => {
     [{ ...pastDue, price_cents: 49.9 }],
     [{ ...pastDue, can_create_new_appointments: 'yes' }],
     [{ ...unassigned, plan_code: 'essencial' }],
-    [{ ...unassigned, can_create_new_appointments: false }]])(
+    [{ ...unassigned, max_barbers: 5 }]])(
     'rejeita resultado inválido %# em vez de inventar estado', async data => {
       mocks.rpc.mockResolvedValue({ data, error: null });
       await expect(getTenantSubscriptionState()).rejects.toBeInstanceOf(OperationalError);
@@ -107,10 +107,12 @@ describe('tenant subscription access (E3, dono e barbeiro)', () => {
     }], error: null });
     expect((await getTenantSubscriptionAccess()).canCreateNewAppointments).toBe(true);
     mocks.rpc.mockResolvedValue({ data: [{
-      effective_status: 'unassigned', can_create_new_appointments: true,
+      effective_status: 'unassigned', can_create_new_appointments: false,
       trial_ends_at: null, grace_until: null
     }], error: null });
-    expect((await getTenantSubscriptionAccess()).effectiveStatus).toBe('unassigned');
+    const access = await getTenantSubscriptionAccess();
+    expect(access.effectiveStatus).toBe('unassigned');
+    expect(access.canCreateNewAppointments).toBe(false);
   });
 
   it('rejeita resultado inválido em vez de inventar acesso', async () => {

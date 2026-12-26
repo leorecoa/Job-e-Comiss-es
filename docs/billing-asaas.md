@@ -22,7 +22,9 @@ barbearias parceiras fundadoras seguem sem cobrança por registro explícito.
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
 barbearia do perfil → preço/limite/teste vêm de `commercial_plans` no banco
-(Essencial R$ 49,90 até 2 barbeiros; Equipe R$ 79,90 até 5) → cria o cliente
+(Essencial R$ 49,90 até 2 barbeiros; Equipe R$ 79,90 até 5) → reserva a
+barbearia no banco (migração 057; tentativa simultânea é recusada sem criar
+segunda assinatura) → cria o cliente
 e a assinatura no Asaas com `externalReference` = id da barbearia → primeira
 cobrança só depois dos 14 dias de teste. No Pix, a cobrança chega para o
 dono pagar; no cartão, ele informa o cartão na fatura hospedada do Asaas
@@ -42,6 +44,8 @@ Webhook (token validado, cada evento aplicado uma única vez):
   leitura do plano da assinatura estiver indisponível, vale o piso do
   menor plano vendável com alerta
   `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`, sem travar pagamento legítimo.
+  O preço do plano é lido pela RPC `billing_subscription_plan_price`
+  (migração 057); antes dela, a leitura degrada para o piso acima.
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
 - `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
   → `canceled` + dados mantidos por 30 dias;

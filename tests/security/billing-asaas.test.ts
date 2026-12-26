@@ -62,7 +62,9 @@ const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
     const payload = JSON.parse(String(init?.body));
     return json({ status: payload.p_status, plan_code: payload.p_plan_code });
   },
-  'billing_cancel_subscription': () => json({ status: 'canceled', plan_code: 'essencial' })
+  'billing_cancel_subscription': () => json({ status: 'canceled', plan_code: 'essencial' }),
+  'billing_reserve_subscription': () => json({ reserved: true, plan_code: 'essencial' }),
+  'billing_release_subscription_reservation': () => json({ released: true })
 });
 
 const subscribeRequest = (body: unknown, headers: Record<string, string> = {}) => new Request(
@@ -546,6 +548,8 @@ describe('billing subscription endpoint', () => {
       'billing_owner_context': () => json(ownerContext(null)),
       'billing_get_plan': () => json(plan),
       'billing_upsert_subscription': () => json({ message: 'BILLING_BARBER_LIMIT_EXCEEDED' }, 400),
+      'billing_reserve_subscription': () => json({ reserved: true, plan_code: 'essencial' }),
+      'billing_release_subscription_reservation': () => json({ released: true }),
       'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
       'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
     });
@@ -557,6 +561,64 @@ describe('billing subscription endpoint', () => {
     const deleteCall = vi.mocked(fetch).mock.calls
       .find(([, init]) => init?.method === 'DELETE');
     expect(String(deleteCall?.[0])).toContain('/v3/subscriptions/sub_123');
+    // A reserva é liberada para a barbearia poder tentar de novo.
+    expect(vi.mocked(fetch).mock.calls
+      .some(([url]) => String(url).includes('billing_release_subscription_reservation')))
+      .toBe(true);
+  });
+
+  it('reserva vigente recusa a segunda tentativa sem chamar o Asaas', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      'billing_reserve_subscription': () => json(
+        { message: 'BILLING_SUBSCRIPTION_IN_PROGRESS' }, 400
+      )
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'BILLING_SUBSCRIPTION_IN_PROGRESS' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('sem a reserva no banco assinar falha fechado, sem tocar no provedor', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      // Antes da migração 057 a RPC não existe: 404 do PostgREST.
+      'billing_reserve_subscription': () => json({ message: 'function not found' }, 404)
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ code: 'BILLING_UNAVAILABLE' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('reserva acontece antes de criar cliente e assinatura no provedor', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({
+        data: [{ invoiceUrl: 'https://www.asaas.com/i/abc' }]
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    const reserveAt = urls.findIndex((url) => url.includes('billing_reserve_subscription'));
+    const customerAt = urls.findIndex((url) => url.includes('/v3/customers'));
+    expect(reserveAt).toBeGreaterThanOrEqual(0);
+    expect(reserveAt).toBeLessThan(customerAt);
   });
 });
 
@@ -599,9 +661,9 @@ describe('billing webhook endpoint', () => {
   /** Rotas do webhook: plano da assinatura e livro de cobranças respondem. */
   const webhookRoutes = (
     extra: Record<string, (init?: RequestInit) => Response>,
-    planRow: unknown = [{ plan_code: 'essencial', commercial_plans: { price_cents: 4990 } }]
+    planRow: unknown = { plan_code: 'essencial', price_cents: 4990 }
   ) => ({
-    'tenant_subscriptions': () => json(planRow),
+    'billing_subscription_plan_price': () => json(planRow),
     'billing_record_charge': () => json({ result: 'recorded' }),
     ...extra
   });
@@ -750,7 +812,7 @@ describe('billing webhook endpoint', () => {
       // Assinatura no Equipe (7990) paga com valor do Essencial (49,90).
       routeFetch(webhookRoutes({
         'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
-      }, [{ plan_code: 'equipe', commercial_plans: { price_cents: 7990 } }]));
+      }, { plan_code: 'equipe', price_cents: 7990 }));
       const response = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
       expect(response.status).toBe(200);
       expect(await response.json())
@@ -792,7 +854,8 @@ describe('billing webhook endpoint', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const routes = {
-        'tenant_subscriptions': () => json({ message: 'permission denied' }, 403),
+        // Antes da migração 057 a RPC de preço não existe: cai no piso.
+        'billing_subscription_plan_price': () => json({ message: 'function not found' }, 404),
         'billing_record_charge': () => json({ result: 'recorded' }),
         'billing_get_plan': (init?: RequestInit) => {
           const body = JSON.parse(String(init?.body));

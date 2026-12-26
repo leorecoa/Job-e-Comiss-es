@@ -54,7 +54,8 @@ export const getTenantCommercialState = async (): Promise<TenantCommercialState>
 /**
  * Cobrança (E1): estado da assinatura do dono já com o estado efetivo
  * calculado no banco (trial/tolerância/bloqueio). IDs do Asaas nunca vêm
- * para o navegador. Sem assinatura = unassigned (grandfather), não bloqueio.
+ * para o navegador. Sem assinatura = unassigned: anomalia após a migração
+ * 056, sem acesso livre e com teto do Essencial (migração 057).
  */
 const effectiveStatuses = ['unassigned', 'pending', 'trial', 'active', 'past_due', 'blocked', 'canceled'] as const;
 const paymentMethods = ['pix', 'credit_card'] as const;
@@ -105,10 +106,15 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
         || (typeof payment_method === 'string' && paymentMethods.includes(payment_method as SubscriptionPaymentMethod)))
       || typeof can_create_new_appointments !== 'boolean'
       || typeof evaluated_at !== 'string') throw new Error();
+    // Transição da migração 057: antes dela o banco devolve teto nulo e
+    // acesso liberado para unassigned; depois, teto do Essencial e acesso
+    // negado. Ambos são aceitos na leitura e a regra local
+    // (canCreateNewAppointments) pausa o agendamento nos dois casos.
     if (status === 'unassigned' && (effective_status !== 'unassigned' || plan_code !== null
-      || plan_name !== null || price_cents !== null || max_barbers !== null
+      || plan_name !== null || price_cents !== null
+      || !(max_barbers === null || max_barbers === 2)
       || trial_ends_at !== null || current_period_end !== null || grace_until !== null
-      || payment_method !== null || can_create_new_appointments !== true)) throw new Error();
+      || payment_method !== null)) throw new Error();
     return {
       status: status as TenantCommercialStatus,
       effectiveStatus: effective_status as EffectiveSubscriptionStatus,
@@ -135,7 +141,7 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
  * Cobrança (E3): leitura mínima de acesso para dono E barbeiro (banner e
  * bloqueio suave na agenda). Não expõe plano/preço/método ao barbeiro —
  * só o estado efetivo e se novos agendamentos estão liberados.
- * Sem assinatura = unassigned (grandfather), liberado.
+ * Sem assinatura = unassigned, sem acesso livre (migração 057).
  */
 export type TenantSubscriptionAccess = {
   effectiveStatus: EffectiveSubscriptionStatus;

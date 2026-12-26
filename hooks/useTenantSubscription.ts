@@ -11,7 +11,7 @@ import type { EffectiveSubscriptionStatus } from '../utils/subscription';
  * (E3). Dono lê o estado completo; barbeiro lê só o acesso mínimo.
  * Erro de leitura (ex.: migração ainda não aplicada) resulta em `access`
  * nulo: nenhum banner nem bloqueio de interface — quem manda é o servidor,
- * e o grandfather não quebra.
+ * e a tela não quebra.
  */
 export type SubscriptionAccess = {
   effectiveStatus: EffectiveSubscriptionStatus;

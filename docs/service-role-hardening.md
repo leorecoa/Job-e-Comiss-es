@@ -36,8 +36,8 @@ acidente.
 | `api/public-booking/slots.ts` | Via `callBookingRpc` | `get_public_appointment_slots_by_slug` | Somente leitura, sem dados de cliente |
 | `api/public-booking/barbershop.ts` | SELECT direto em `/rest/v1/barbershops` com projeção fixa de campos públicos e filtro por slug + `active` | Tabela `barbershops` | Não toca `appointments`; candidato a virar RPC/anon numa fase futura (ver plano) |
 | `api/billing/_shared.ts` | Lê as credenciais; `callBillingRpc` e `authenticateOwner` (`GET /auth/v1/user` com o JWT do dono) | RPCs de cobrança | Único ponto de leitura na cobrança |
-| `api/billing/subscription.ts` | Via `callBillingRpc` | `billing_owner_context`, `billing_get_plan`, `billing_upsert_subscription`, `billing_cancel_subscription` | Tenant derivado do perfil, nunca do corpo |
-| `api/billing/webhook.ts` | Via `callBillingRpc` | `billing_apply_webhook_event` | Token do webhook validado antes |
+| `api/billing/subscription.ts` | Via `callBillingRpc` | `billing_owner_context`, `billing_get_plan`, `billing_reserve_subscription`, `billing_release_subscription_reservation`, `billing_upsert_subscription`, `billing_cancel_subscription` | Tenant derivado do perfil, nunca do corpo; reserva atômica antes do provedor (057) |
+| `api/billing/webhook.ts` | Via `callBillingRpc` | `billing_subscription_plan_price`, `billing_apply_webhook_event`, `billing_record_charge` | Token do webhook validado antes; preço do plano por RPC (057) |
 | `services/appointmentRepository.ts` (frontend, chave anon + sessão) | Sem `service_role` | RPCs `get_internal_appointments`, `create_owner_appointment`, `create_barber_appointment`, `update_owner_appointment`, disponibilidades | INSERT direto de `authenticated` já revogado pela migration `20260809003100`; `anon` também não insere |
 | `scripts/test-public-booking-entitlement-concurrency.ps1` | SQL local com `set local role service_role` chamando a RPC | `create_public_appointment` | Script local de concorrência; não é INSERT direto |
 | `scripts/debug-booking-payload.ts` | Apenas observa requisições no navegador | — | Não usa a credencial |

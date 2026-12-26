@@ -42,7 +42,7 @@ em `utils/subscription.ts` para a interface. Fronteiras `[início, fim)`:
 | Situação | Efetivo | Novos agendamentos |
 | --- | --- | --- |
 | Parceira fundadora (`founding_partner`/`active` sem período) | `active` | Sim, sem cobrança nem limite |
-| Sem assinatura (`unassigned`) | `unassigned` | Anomalia: não é estado esperado após a migração 056 |
+| Sem assinatura (`unassigned`) | `unassigned` | Não — anomalia após a migração 056; teto de barbeiros do Essencial |
 | Teste dentro da janela | `trial` | Sim |
 | Ativo dentro do período | `active` | Sim |
 | Vencido (teste ou período) há até 3 dias | `past_due` (tolerância) | Sim |
@@ -65,6 +65,24 @@ As barbearias existentes até o corte da decisão comercial de 2026-12-26 são
 parceiras fundadoras explícitas (`founding_partner`/`active` sem período, sem
 limite e sem cobrança), nunca gratuidade por ausência de assinatura. Ausência
 de linha após a migração 056 é anomalia operacional, não acesso gratuito.
+
+## Reserva da assinatura e ausência sem acesso livre (migração 057)
+
+Assinar reserva a barbearia em `billing_subscribe_reservations` (uma linha
+por barbearia, expiração de 15 minutos) pela RPC
+`billing_reserve_subscription`, antes de qualquer chamada ao provedor:
+tentativa simultânea é recusada com `BILLING_SUBSCRIPTION_IN_PROGRESS` sem
+criar uma segunda assinatura cobrando. Falha libera a reserva
+(`billing_release_subscription_reservation`) e a gravação da assinatura a
+apaga na mesma transação. Antes da migração, assinar responde indisponível
+sem tocar no provedor.
+
+Sem linha de assinatura (`unassigned`), o resolvedor nega agendamento
+interno e público, os leitores negam `can_create_new_appointments` e o teto
+de barbeiros é o do Essencial. `billing_upsert_subscription` recusa gravar
+por cima de parceira fundadora. O webhook lê plano e preço pela RPC
+`billing_subscription_plan_price`, conferindo o valor pago contra o preço
+cheio do plano; sem a RPC, degrada para o piso do menor plano vendável.
 
 ## Leitura do dono
 
