@@ -176,12 +176,55 @@ describe('tela de planos do dono (E3)', () => {
     expect(render()).not.toContain('ainda não está ativada por completo');
   });
 
+  it('cancelamento e troca agendados mostram acesso até o fim do período', () => {
+    const scheduled = subscriptionStateSummary(state({
+      ...essencial, status: 'active', effectiveStatus: 'active',
+      currentPeriodEnd: '2027-02-01T12:00:00Z',
+      cancelAtPeriodEnd: true, cancellationEffectiveAt: '2027-02-01T12:00:00Z'
+    }), now);
+    expect(scheduled.detail).toContain('Cancelamento agendado');
+    expect(scheduled.detail).toContain('mantém o acesso até o fim do período já pago');
+    expect(scheduled.detail).toContain('3 dias de tolerância');
+
+    const downgrade = subscriptionStateSummary(state({
+      status: 'active', effectiveStatus: 'active', planCode: 'equipe',
+      planName: 'Equipe', priceCents: 7990, maxBarbers: 5, paymentMethod: 'pix',
+      currentPeriodEnd: '2027-02-01T12:00:00Z',
+      pendingPlanCode: 'essencial', pendingPlanKind: 'downgrade_renewal',
+      pendingPlanEffectiveAt: '2027-02-01T12:00:00Z'
+    }), now);
+    expect(downgrade.detail).toContain('Troca para o plano Essencial agendada');
+    expect(downgrade.detail).toContain('sem crédito');
+
+    const upgrade = subscriptionStateSummary(state({
+      ...essencial, status: 'active', effectiveStatus: 'active',
+      currentPeriodEnd: '2027-02-01T12:00:00Z',
+      pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_proration',
+      pendingPlanEffectiveAt: '2027-02-01T12:00:00Z',
+      prorationAmountCents: 1500,
+      prorationInvoiceUrl: 'https://www.asaas.com/i/diferenca'
+    }), now);
+    expect(upgrade.detail).toContain('diferença proporcional de R$ 15,00');
+    expect(upgrade.detail).toContain('libera assim que o pagamento for confirmado');
+
+    const html = render({
+      state: state({
+        ...essencial, status: 'active', effectiveStatus: 'active',
+        currentPeriodEnd: '2027-02-01T12:00:00Z',
+        cancelAtPeriodEnd: true, cancellationEffectiveAt: '2027-02-01T12:00:00Z'
+      }),
+      onUndoCancel: () => undefined
+    });
+    expect(html).toContain('Manter assinatura');
+  });
+
   it('confirmação de cancelamento explica o efeito antes de cancelar', () => {
     const html = render({
       state: state({ ...essencial, status: 'active', effectiveStatus: 'active' }),
       confirmingCancel: true
     });
     expect(html).toContain('Cancelar mesmo?');
+    expect(html).toContain('mantém o acesso até o fim do período já pago');
     expect(html).toContain('Sim, cancelar');
   });
 });

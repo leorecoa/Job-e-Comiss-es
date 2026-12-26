@@ -73,6 +73,15 @@ export type TenantSubscriptionState = {
   paymentMethod: SubscriptionPaymentMethod | null;
   canCreateNewAppointments: boolean;
   evaluatedAt: string;
+  /** Cancelamento agendado para o fim do teste/período pago (059). */
+  cancelAtPeriodEnd?: boolean;
+  cancellationEffectiveAt?: string | null;
+  /** Troca agendada: upgrade aguardando diferença ou downgrade na renovação. */
+  pendingPlanCode?: string | null;
+  pendingPlanKind?: 'upgrade_proration' | 'downgrade_renewal' | null;
+  pendingPlanEffectiveAt?: string | null;
+  prorationAmountCents?: number | null;
+  prorationInvoiceUrl?: string | null;
 };
 
 const SUBSCRIPTION_GENERIC_ERROR = 'Estado da assinatura indisponível. Tente novamente.';
@@ -93,8 +102,28 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
     const {
       status, effective_status, plan_code, plan_name, price_cents, max_barbers,
       trial_ends_at, current_period_end, grace_until, payment_method,
-      can_create_new_appointments, evaluated_at
+      can_create_new_appointments, evaluated_at,
+      cancel_at_period_end, cancellation_effective_at,
+      pending_plan_code, pending_plan_kind, pending_plan_effective_at,
+      proration_amount_cents, proration_invoice_url
     } = record;
+    // Campos da migração 059: antes dela o banco não os devolve e a
+    // leitura degrada para sem agendamento, sem sucesso falso.
+    const pendingKind = pending_plan_kind === 'upgrade_proration'
+      || pending_plan_kind === 'downgrade_renewal' ? pending_plan_kind : null;
+    if ((cancel_at_period_end !== undefined
+        && typeof cancel_at_period_end !== 'boolean')
+      || (cancellation_effective_at !== undefined
+        && !nullableString(cancellation_effective_at))
+      || (pending_plan_code !== undefined && !nullableString(pending_plan_code))
+      || (pending_plan_kind !== undefined && pending_plan_kind !== null
+        && pendingKind === null)
+      || (pending_plan_effective_at !== undefined
+        && !nullableString(pending_plan_effective_at))
+      || (proration_amount_cents !== undefined
+        && !nullableNonNegativeInt(proration_amount_cents))
+      || (proration_invoice_url !== undefined
+        && !nullableString(proration_invoice_url))) throw new Error();
     if (typeof status !== 'string' || !statuses.includes(status as TenantCommercialStatus)
       || typeof effective_status !== 'string'
       || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
@@ -127,7 +156,14 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       graceUntil: grace_until,
       paymentMethod: payment_method as SubscriptionPaymentMethod | null,
       canCreateNewAppointments: can_create_new_appointments,
-      evaluatedAt: evaluated_at
+      evaluatedAt: evaluated_at,
+      cancelAtPeriodEnd: cancel_at_period_end === true,
+      cancellationEffectiveAt: (cancellation_effective_at ?? null) as string | null,
+      pendingPlanCode: (pending_plan_code ?? null) as string | null,
+      pendingPlanKind: pendingKind,
+      pendingPlanEffectiveAt: (pending_plan_effective_at ?? null) as string | null,
+      prorationAmountCents: (proration_amount_cents ?? null) as number | null,
+      prorationInvoiceUrl: (proration_invoice_url ?? null) as string | null
     };
   } catch (error) {
     const forbidden = (error as { message?: unknown } | null)?.message === SUBSCRIPTION_FORBIDDEN;

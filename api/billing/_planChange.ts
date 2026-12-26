@@ -1,0 +1,262 @@
+import { callBillingRpc, jsonResponse } from './_shared.js';
+import {
+  billingRpcFailure as rpcFailure,
+  billingTypeFor,
+  isoDate,
+  TRIAL_PLAN_CODE,
+  type Plan,
+  type PlanChangeInput,
+  type ScheduledPlanChange
+} from './_billingTypes.js';
+
+/**
+ * Troca de plano em ciclo pago (migração 059): upgrade cobra a
+ * diferença proporcional e só vale após o pagamento; downgrade vale
+ * na renovação, sem crédito e sem perder o teto atual no ciclo pago.
+ */
+
+export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }): Promise<Response> => {
+  const { client, context, current, plan, paymentMethod: requestedMethod } = input;
+  if (!current || current.status === 'canceled' || !current.asaas_subscription_id
+    || !current.asaas_customer_id) {
+    return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
+  }
+  if (current.cancel_at_period_end
+    && current.cancellation_effective_at
+    && new Date(current.cancellation_effective_at) > new Date()) {
+    return jsonResponse({ code: 'BILLING_CANCELLATION_SCHEDULED' }, 409);
+  }
+  if (current.status === 'trialing' && plan.code !== TRIAL_PLAN_CODE) {
+    return jsonResponse({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' }, 422);
+  }
+  const paymentMethod = requestedMethod || current.payment_method || 'pix';
+  const value = (plan.price_cents as number) / 100;
+  const pendingKind = current.pending_plan_kind ?? null;
+  const pendingCode = current.pending_plan_code ?? null;
+
+  // Upgrade aguardando a diferença proporcional: repetir devolve a
+  // mesma fatura, sem segunda cobrança; voltar ao plano atual
+  // exclui a cobrança avulsa e desfaz a pendência.
+  if (pendingKind === 'upgrade_proration' && pendingCode) {
+    if (plan.code === pendingCode) {
+      return jsonResponse({
+        status: current.status,
+        planCode: current.plan_code,
+        paymentMethod,
+        priceCents: plan.price_cents,
+        pendingPlanCode: pendingCode,
+        pendingPlanKind: pendingKind,
+        pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null,
+        prorationAmountCents: current.proration_amount_cents ?? null,
+        invoiceUrl: current.proration_invoice_url ?? null
+      }, 200);
+    }
+    if (plan.code !== current.plan_code) {
+      return jsonResponse({ code: 'BILLING_PENDING_PLAN_CHANGE' }, 409);
+    }
+    if (current.proration_payment_id) {
+      await client.deletePayment(current.proration_payment_id);
+    }
+    const cleared = await callBillingRpc<ScheduledPlanChange>(
+      'billing_clear_pending_plan_change',
+      { p_barbershop_id: context.barbershop_id }
+    );
+    if (cleared.errorCode || !cleared.data) {
+      return rpcFailure(cleared.errorCode || 'BILLING_UNAVAILABLE');
+    }
+    return jsonResponse({
+      status: cleared.data.status,
+      planCode: cleared.data.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents,
+      pendingPlanCode: null,
+      pendingPlanKind: null
+    }, 200);
+  }
+
+  // Downgrade agendado para a renovação: repetir mantém o
+  // agendamento; escolher o plano atual desfaz e restaura o valor
+  // da renovação no provedor.
+  if (pendingKind === 'downgrade_renewal' && pendingCode) {
+    if (plan.code === pendingCode) {
+      await client.updateSubscription(current.asaas_subscription_id, {
+        billingType: billingTypeFor(paymentMethod),
+        value
+      });
+      return jsonResponse({
+        status: current.status,
+        planCode: current.plan_code,
+        paymentMethod,
+        priceCents: plan.price_cents,
+        pendingPlanCode: pendingCode,
+        pendingPlanKind: pendingKind,
+        pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null
+      }, 200);
+    }
+    if (plan.code !== current.plan_code) {
+      return jsonResponse({ code: 'BILLING_PENDING_PLAN_CHANGE' }, 409);
+    }
+    const cleared = await callBillingRpc<ScheduledPlanChange>(
+      'billing_clear_pending_plan_change',
+      { p_barbershop_id: context.barbershop_id }
+    );
+    if (cleared.errorCode || !cleared.data) {
+      return rpcFailure(cleared.errorCode || 'BILLING_UNAVAILABLE');
+    }
+    try {
+      await client.updateSubscription(current.asaas_subscription_id, {
+        billingType: billingTypeFor(paymentMethod),
+        value
+      });
+    } catch (error) {
+      // Restaura o agendamento para não cobrar o plano maior com o
+      // downgrade já desfeito no banco.
+      await callBillingRpc('billing_schedule_plan_change', {
+        p_barbershop_id: context.barbershop_id,
+        p_plan_code: pendingCode
+      }).catch(() => undefined);
+      throw error;
+    }
+    return jsonResponse({
+      status: cleared.data.status,
+      planCode: cleared.data.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents,
+      pendingPlanCode: null,
+      pendingPlanKind: null
+    }, 200);
+  }
+
+  if (plan.code === current.plan_code) {
+    // Só forma de pagamento: valor e período não mudam.
+    await client.updateSubscription(current.asaas_subscription_id, {
+      billingType: billingTypeFor(paymentMethod),
+      value
+    });
+    const updated = await callBillingRpc<{ status: string; plan_code: string }>(
+      'billing_upsert_subscription',
+      {
+        p_barbershop_id: context.barbershop_id,
+        p_plan_code: plan.code,
+        p_status: current.status,
+        p_trial_started_at: current.trial_started_at,
+        p_trial_ends_at: current.trial_ends_at,
+        p_current_period_started_at: current.current_period_started_at,
+        p_current_period_ends_at: current.current_period_ends_at,
+        p_payment_method: paymentMethod,
+        p_asaas_customer_id: current.asaas_customer_id,
+        p_asaas_subscription_id: current.asaas_subscription_id
+      }
+    );
+    if (updated.errorCode || !updated.data) {
+      return rpcFailure(updated.errorCode || 'BILLING_UNAVAILABLE');
+    }
+    return jsonResponse({
+      status: updated.data.status,
+      planCode: updated.data.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents
+    }, 200);
+  }
+
+  // Upgrade/downgrade em ciclo pago vigente: o banco agenda e, no
+  // upgrade, calcula a diferença proporcional. Sem a migração 059 a
+  // RPC não existe e nada é tocado no provedor.
+  const scheduled = await callBillingRpc<ScheduledPlanChange>(
+    'billing_schedule_plan_change',
+    { p_barbershop_id: context.barbershop_id, p_plan_code: plan.code }
+  );
+  if (scheduled.errorCode || !scheduled.data) {
+    return rpcFailure(scheduled.errorCode || 'BILLING_UNAVAILABLE');
+  }
+  const change = scheduled.data;
+
+  if (change.pending_plan_kind === 'downgrade_renewal') {
+    try {
+      await client.updateSubscription(current.asaas_subscription_id, {
+        billingType: billingTypeFor(paymentMethod),
+        value
+      });
+    } catch (error) {
+      await callBillingRpc('billing_clear_pending_plan_change', {
+        p_barbershop_id: context.barbershop_id
+      }).catch(() => undefined);
+      throw error;
+    }
+    return jsonResponse({
+      status: change.status,
+      planCode: change.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents,
+      pendingPlanCode: change.pending_plan_code,
+      pendingPlanKind: change.pending_plan_kind,
+      pendingPlanEffectiveAt: change.pending_plan_effective_at
+    }, 200);
+  }
+
+  // Upgrade: cobra a diferença proporcional em cobrança avulsa com
+  // vencimento no fim do ciclo. O plano maior só vale depois da
+  // confirmação do pagamento no webhook.
+  if (change.proration_payment_id) {
+    return jsonResponse({
+      status: change.status,
+      planCode: change.plan_code,
+      paymentMethod,
+      priceCents: plan.price_cents,
+      pendingPlanCode: change.pending_plan_code,
+      pendingPlanKind: change.pending_plan_kind,
+      pendingPlanEffectiveAt: change.pending_plan_effective_at,
+      prorationAmountCents: change.proration_amount_cents,
+      invoiceUrl: change.proration_invoice_url
+    }, 200);
+  }
+  if (!change.proration_amount_cents || change.proration_amount_cents <= 0
+    || !change.pending_plan_effective_at) {
+    await callBillingRpc('billing_clear_pending_plan_change', {
+      p_barbershop_id: context.barbershop_id
+    }).catch(() => undefined);
+    return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
+  }
+  let payment: { id: string; invoiceUrl: string | null };
+  try {
+    payment = await client.createPayment({
+      customerId: current.asaas_customer_id,
+      billingType: billingTypeFor(paymentMethod),
+      value: change.proration_amount_cents / 100,
+      dueDate: isoDate(new Date(change.pending_plan_effective_at)),
+      description: `Job e Comissões — diferença proporcional para o plano ${plan.name} (${context.barbershop_name})`,
+      externalReference: context.barbershop_id
+    });
+  } catch (error) {
+    await callBillingRpc('billing_clear_pending_plan_change', {
+      p_barbershop_id: context.barbershop_id
+    }).catch(() => undefined);
+    throw error;
+  }
+  const attached = await callBillingRpc<ScheduledPlanChange>(
+    'billing_attach_proration_payment',
+    {
+      p_barbershop_id: context.barbershop_id,
+      p_payment_id: payment.id,
+      p_invoice_url: payment.invoiceUrl
+    }
+  );
+  if (attached.errorCode || !attached.data) {
+    await client.deletePayment(payment.id).catch(() => undefined);
+    await callBillingRpc('billing_clear_pending_plan_change', {
+      p_barbershop_id: context.barbershop_id
+    }).catch(() => undefined);
+    return rpcFailure(attached.errorCode || 'BILLING_UNAVAILABLE');
+  }
+  return jsonResponse({
+    status: attached.data.status,
+    planCode: attached.data.plan_code,
+    paymentMethod,
+    priceCents: plan.price_cents,
+    pendingPlanCode: attached.data.pending_plan_code,
+    pendingPlanKind: attached.data.pending_plan_kind,
+    pendingPlanEffectiveAt: attached.data.pending_plan_effective_at,
+    prorationAmountCents: attached.data.proration_amount_cents,
+    invoiceUrl: attached.data.proration_invoice_url
+  }, 200);
+};

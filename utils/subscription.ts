@@ -10,7 +10,11 @@
  * R$ 79,90/mês (3–5 barbeiros), teste grátis de 14 dias sem cartão,
  * tolerância de 3 dias após o vencimento e bloqueio suave depois disso
  * (leitura liberada; novos agendamentos e escrita operacional pausados
- * no banco até regularizar, migração 058).
+ * no banco até regularizar, migração 058). Upgrade em ciclo pago cobra a
+ * diferença proporcional ao tempo restante e só vale após o pagamento;
+ * downgrade vale na renovação; cancelamento mantém o acesso até o fim
+ * do teste/período pago e só depois entram tolerância e bloqueio
+ * (migração 059).
  */
 
 export const TRIAL_DAYS = 14;
@@ -78,6 +82,65 @@ export type SubscriptionDates = {
   trialEndsAt: string | null;
   currentPeriodEnd: string | null;
   graceUntil: string | null;
+  /** Cancelamento agendado para o fim do teste/período pago (059). */
+  cancelAtPeriodEnd?: boolean;
+  cancellationEffectiveAt?: string | null;
+};
+
+export type PendingPlanKind = 'upgrade_proration' | 'downgrade_renewal';
+
+/**
+ * Diferença proporcional do upgrade em centavos: diferença de preço
+ * multiplicada pelo tempo restante do ciclo pago e dividida pela
+ * duração do ciclo, arredondada ao centavo (mínimo de 1 centavo com
+ * tempo restante). Espelha o cálculo do banco na migração 059, que é a
+ * autoridade do valor cobrado. Sem ciclo vigente ou sem diferença,
+ * retorna null.
+ */
+export const prorationAmountCents = (input: {
+  currentPriceCents: number;
+  targetPriceCents: number;
+  periodStartedAt: string | null;
+  periodEndsAt: string | null;
+  now: Date;
+}): number | null => {
+  const difference = input.targetPriceCents - input.currentPriceCents;
+  const periodEnd = input.periodEndsAt === null ? null : Date.parse(input.periodEndsAt);
+  if (difference <= 0 || periodEnd === null || !Number.isFinite(periodEnd)) return null;
+  const periodStart = input.periodStartedAt === null
+    ? null
+    : Date.parse(input.periodStartedAt);
+  const cycleStart = periodStart !== null && Number.isFinite(periodStart)
+    ? periodStart
+    : (() => {
+      const end = new Date(periodEnd);
+      end.setUTCMonth(end.getUTCMonth() - 1);
+      return end.getTime();
+    })();
+  const cycleMs = periodEnd - cycleStart;
+  const remainingMs = periodEnd - input.now.getTime();
+  if (cycleMs <= 0 || remainingMs <= 0) return null;
+  return Math.max(1, Math.round(difference * Math.min(remainingMs, cycleMs) / cycleMs));
+};
+
+/**
+ * Plano vigente no instante: downgrade agendado só vale da renovação em
+ * diante; upgrade pendente não vale antes do pagamento da diferença.
+ */
+export const effectivePlanCode = (input: {
+  planCode: string | null;
+  pendingPlanCode: string | null;
+  pendingPlanKind: PendingPlanKind | null;
+  pendingPlanEffectiveAt: string | null;
+  now: Date;
+}): string | null => {
+  if (input.pendingPlanKind === 'downgrade_renewal'
+    && input.pendingPlanCode !== null
+    && input.pendingPlanEffectiveAt !== null
+    && input.now.getTime() >= Date.parse(input.pendingPlanEffectiveAt)) {
+    return input.pendingPlanCode;
+  }
+  return input.planCode;
 };
 
 const toTime = (value: string | null): number | null => {
@@ -113,6 +176,16 @@ export const resolveEffectiveSubscriptionStatus = (
   if (status === 'blocked' || status === 'paused') return 'blocked';
 
   const at = now.getTime();
+  // Cancelamento agendado: acesso normal até a data efetiva (fim do
+  // teste/período pago); daí em diante, tolerância de 3 dias e bloqueio.
+  if (subscription.cancelAtPeriodEnd) {
+    const effectiveAt = toTime(subscription.cancellationEffectiveAt ?? null);
+    if (effectiveAt !== null && at >= effectiveAt) {
+      const grace = toTime(subscription.graceUntil)
+        ?? effectiveAt + GRACE_DAYS * DAY_MS;
+      return at < grace ? 'past_due' : 'blocked';
+    }
+  }
   let due: number | null;
   if (status === 'trialing') {
     const started = toTime(subscription.trialStartedAt);

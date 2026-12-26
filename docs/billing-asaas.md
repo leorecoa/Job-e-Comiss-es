@@ -18,6 +18,7 @@ barbearias parceiras fundadoras seguem sem cobrança por registro explícito.
 | Testes com mocks | `tests/security/billing-asaas.test.ts`, `tests/security/billing-health.test.ts`, `supabase/tests/billing_asaas_integration_test.sql` |
 | Tela de planos do dono + avisos | `components/OwnerBillingPanel.tsx`, `components/SubscriptionNoticeBanner.tsx` |
 | Bloqueio suave interno + limite de barbeiros | `supabase/migrations/20260809004500_billing_soft_block_owner_screens.sql` |
+| Troca proporcional/agendada + cancelamento no fim do período | `supabase/migrations/20260809005900_billing_plan_change_and_scheduled_cancellation.sql` |
 | Robustez do webhook (fase 2): pendente reprocessável + ordem | `supabase/migrations/20260809004600_billing_webhook_robustness.sql` (**aplicada em produção em 2026-12-18**) |
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
@@ -48,7 +49,11 @@ Webhook (token validado, cada evento aplicado uma única vez):
   (migração 057); antes dela, a leitura degrada para o piso acima.
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
 - `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
-  → `canceled` + dados mantidos por 30 dias;
+  → `canceled` + dados mantidos por 30 dias; com cancelamento agendado
+  (migração 059), não antecipa o fim do teste/período pago.
+- Cobrança avulsa da diferença proporcional do upgrade (sem assinatura
+  vinculada) → libera o plano maior no banco e atualiza o valor da
+  recorrência; abaixo do valor calculado não libera.
 - `PAYMENT_DELETED` → registrado sem efeito (fase 2): excluir uma cobrança
   não cancela a assinatura nem pausa a agenda.
 - Qualquer outro evento autenticado (ex.: `PAYMENT_CHECKOUT_VIEWED`) →
@@ -236,6 +241,10 @@ exclusão de conta) não pausa. Parceira fundadora (ativa sem período),
 teste válido e tolerância escrevem normalmente. A tela mostra mensagem
 específica de assinatura pausada e o fechamento mensal recusado não
 degrada para gravação só no aparelho.
+
+Troca de plano e cancelamento (migração 059): em ciclo pago vigente, subir do Essencial para o Equipe agenda a troca no banco e gera cobrança avulsa da diferença proporcional ao tempo restante do ciclo (diferença de preço × tempo restante ÷ duração do ciclo, arredondada ao centavo, com vencimento no fim do ciclo). O plano maior e o teto de 5 barbeiros só valem depois da confirmação do pagamento dessa cobrança no webhook, identificada pela cobrança gravada; valor abaixo do calculado não libera, repetir a troca devolve a mesma fatura sem segunda cobrança, e voltar ao plano atual exclui a cobrança avulsa e desfaz a pendência. Confirmado o pagamento, o valor da recorrência passa ao plano maior para a renovação seguinte. Descer do Equipe para o Essencial fica agendado para a renovação: o plano atual e o teto de 5 valem até o fim do ciclo já pago, a renovação cobra R$ 49,90, nenhum crédito é gerado e agendar exige equipe com até 2 barbeiros ativos; escolher o Equipe de novo desfaz o agendamento e restaura o valor da renovação. Troca fora de ciclo pago vigente (teste, aguardando pagamento, tolerância ou bloqueio) é recusada; no teste continua valendo só o Essencial.
+
+Cancelar em teste ou com período pago agenda o cancelamento no banco para o fim do teste/período e só depois encerra a recorrência no provedor, para o evento `SUBSCRIPTION_DELETED` não antecipar o fim do acesso já pago. O acesso segue normal até a data efetiva; depois há tolerância de 3 dias e então o bloqueio suave de agendamento e escrita (migração 058), com os dados guardados por 30 dias após a data efetiva. Sem período restante (aguardando pagamento, bloqueada ou pausada), o cancelamento é imediato. Desfazer o cancelamento antes da data efetiva recria a recorrência com a próxima cobrança nessa data (no teste sem provedor, só limpa o agendamento); depois da data efetiva, assinar de novo segue o fluxo normal sem novo teste. Antes da migração 059, trocar de plano ou cancelar responde indisponível sem tocar no provedor, em vez de aplicar a regra antiga.
 
 Limite de barbeiros por plano: a tela de catálogo mostra a contagem
 (ex.: "2 de 2 barbeiros ativos no plano Essencial"), desabilita adicionar/

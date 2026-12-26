@@ -63,6 +63,47 @@ const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
     return json({ status: payload.p_status, plan_code: payload.p_plan_code });
   },
   'billing_cancel_subscription': () => json({ status: 'canceled', plan_code: 'essencial' }),
+  'billing_schedule_cancellation': () => json({
+    status: 'active', plan_code: 'essencial', cancel_at_period_end: true,
+    cancellation_effective_at: '2027-02-01T00:00:00.000Z'
+  }),
+  'billing_unschedule_cancellation': () => json({
+    status: 'trialing', plan_code: 'essencial', cancel_at_period_end: false,
+    cancellation_effective_at: null
+  }),
+  'billing_schedule_plan_change': (init?: RequestInit) => {
+    const payload = JSON.parse(String(init?.body));
+    return payload.p_plan_code === 'equipe'
+      ? json({
+        status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
+        pending_plan_kind: 'upgrade_proration',
+        pending_plan_effective_at: '2027-02-01T00:00:00.000Z',
+        proration_amount_cents: 1500, proration_payment_id: null,
+        proration_invoice_url: null, already_scheduled: false
+      })
+      : json({
+        status: 'active', plan_code: 'equipe', pending_plan_code: 'essencial',
+        pending_plan_kind: 'downgrade_renewal',
+        pending_plan_effective_at: '2027-02-01T00:00:00.000Z',
+        proration_amount_cents: null, proration_payment_id: null,
+        proration_invoice_url: null, already_scheduled: false
+      });
+  },
+  'billing_attach_proration_payment': (init?: RequestInit) => {
+    const payload = JSON.parse(String(init?.body));
+    return json({
+      status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
+      pending_plan_kind: 'upgrade_proration',
+      pending_plan_effective_at: '2027-02-01T00:00:00.000Z',
+      proration_amount_cents: 1500,
+      proration_payment_id: payload.p_payment_id,
+      proration_invoice_url: payload.p_invoice_url
+    });
+  },
+  'billing_clear_pending_plan_change': () => json({
+    status: 'active', plan_code: 'equipe',
+    pending_plan_code: null, pending_plan_kind: null
+  }),
   'billing_reserve_subscription': () => json({ reserved: true, plan_code: 'essencial' }),
   'billing_release_subscription_reservation': () => json({ released: true })
 });
@@ -428,38 +469,91 @@ describe('billing subscription endpoint', () => {
     }
   });
 
-  it('troca de plano atualiza valor no Asaas e mantém o estado ativo', async () => {
+  it('upgrade agenda no banco e cobra só a diferença proporcional avulsa', async () => {
+    const periodEnd = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
     routeFetch({
-      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'active' }), {
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_started_at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: periodEnd
+      }), {
         code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
       }),
-      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
+      'api-sandbox.asaas.com/v3/payments': () => json({
+        id: 'pay_proration', invoiceUrl: 'https://www.asaas.com/i/diferenca'
+      })
     });
     const response = await subscriptionHandler(subscribeRequest({
       action: 'change_plan', planCode: 'equipe'
     }));
     expect(response.status).toBe(200);
+    // Plano atual continua Essencial até o pagamento confirmar.
     expect(await response.json()).toMatchObject({
-      status: 'active', planCode: 'equipe', priceCents: 7990
+      status: 'active', planCode: 'essencial', priceCents: 7990,
+      pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_proration',
+      prorationAmountCents: 1500,
+      invoiceUrl: 'https://www.asaas.com/i/diferenca'
+    });
+    const paymentCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/payments'));
+    expect(paymentCall?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(paymentCall?.[1]?.body))).toMatchObject({
+      customer: 'cus_123', billingType: 'PIX', value: 15,
+      externalReference: SHOP_ID
+    });
+    // Recorrência não muda de valor antes do pagamento da diferença.
+    expect(vi.mocked(fetch).mock.calls.some(([url, init]) =>
+      String(url).endsWith('/v3/subscriptions/sub_123') && init?.method === 'PUT'
+    )).toBe(false);
+  });
+
+  it('downgrade agenda para a renovação e baixa o valor da recorrência', async () => {
+    const periodEnd = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active', plan_code: 'equipe',
+        current_period_started_at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: periodEnd
+      }), plan),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'essencial'
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'active', planCode: 'equipe', priceCents: 4990,
+      pendingPlanCode: 'essencial', pendingPlanKind: 'downgrade_renewal'
     });
     const updateCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
     expect(updateCall?.[1]?.method).toBe('PUT');
     expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({
-      billingType: 'PIX', value: 79.9, cycle: 'MONTHLY'
+      billingType: 'PIX', value: 49.9, cycle: 'MONTHLY'
     });
   });
 
-  it('cancelar remove no Asaas e grava canceled; repetir é idempotente', async () => {
+  it('cancelar agenda no banco antes de encerrar a recorrência; repetir é idempotente', async () => {
+    const periodEnd = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
     routeFetch({
-      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'active' })),
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_ends_at: periodEnd
+      })),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ deleted: true })
     });
     const response = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ status: 'canceled', planCode: 'essencial' });
-    const deleteCall = vi.mocked(fetch).mock.calls
-      .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
+    expect(await response.json()).toMatchObject({
+      status: 'active', planCode: 'essencial', cancelAtPeriodEnd: true,
+      cancellationEffectiveAt: '2027-02-01T00:00:00.000Z'
+    });
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    const scheduleAt = urls.findIndex((url) => url.includes('billing_schedule_cancellation'));
+    const deleteAt = urls.findIndex((url) => url.endsWith('/v3/subscriptions/sub_123'));
+    expect(scheduleAt).toBeGreaterThanOrEqual(0);
+    expect(scheduleAt).toBeLessThan(deleteAt);
+    const deleteCall = vi.mocked(fetch).mock.calls[deleteAt];
     expect(deleteCall?.[1]?.method).toBe('DELETE');
 
     vi.mocked(fetch).mockClear();
@@ -468,6 +562,25 @@ describe('billing subscription endpoint', () => {
     });
     const again = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
     expect(again.status).toBe(200);
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('desfazer cancelamento no teste sem provedor limpa o agendamento', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription,
+        payment_method: null, asaas_customer_id: null, asaas_subscription_id: null,
+        trial_ends_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString(),
+        cancel_at_period_end: true,
+        cancellation_effective_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString()
+      }))
+    });
+    const response = await subscriptionHandler(subscribeRequest({ action: 'undo_cancel' }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'trialing', planCode: 'essencial', cancelAtPeriodEnd: false
+    });
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
       .toBe(false);
   });
@@ -537,7 +650,7 @@ describe('billing subscription endpoint', () => {
     const response = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
     expect(response.status).toBe(200);
     const cancelCall = vi.mocked(fetch).mock.calls
-      .find(([url]) => String(url).includes('billing_cancel_subscription'));
+      .find(([url]) => String(url).includes('billing_schedule_cancellation'));
     expect(JSON.parse(String(cancelCall?.[1]?.body)))
       .toEqual({ p_barbershop_id: SHOP_ID });
   });
@@ -663,6 +776,7 @@ describe('billing webhook endpoint', () => {
     extra: Record<string, (init?: RequestInit) => Response>,
     planRow: unknown = { plan_code: 'essencial', price_cents: 4990 }
   ) => ({
+    'billing_subscription_expected_price': () => json(planRow),
     'billing_subscription_plan_price': () => json(planRow),
     'billing_record_charge': () => json({ result: 'recorded' }),
     ...extra
@@ -855,6 +969,7 @@ describe('billing webhook endpoint', () => {
     try {
       const routes = {
         // Antes da migração 057 a RPC de preço não existe: cai no piso.
+        'billing_subscription_expected_price': () => json({ message: 'function not found' }, 404),
         'billing_subscription_plan_price': () => json({ message: 'function not found' }, 404),
         'billing_record_charge': () => json({ result: 'recorded' }),
         'billing_get_plan': (init?: RequestInit) => {
@@ -909,5 +1024,44 @@ describe('billing webhook endpoint', () => {
       warn.mockRestore();
     }
   });
-});
 
+  it('diferença proporcional paga libera o plano maior e atualiza a recorrência', async () => {
+    process.env.ASAAS_API_KEY = 'sandbox-key';
+    process.env.ASAAS_ENV = 'sandbox';
+    try {
+      routeFetch({
+        'billing_apply_proration_payment': () => json({
+          result: 'processed', status: 'active', plan_code: 'equipe',
+          price_cents: 7990, payment_method: 'pix',
+          asaas_subscription_id: 'sub_123', attempts: 1
+        }),
+        'billing_record_charge': () => json({ result: 'recorded' }),
+        'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
+      });
+      const response = await webhookHandler(webhookRequest({
+        id: 'evt_proration',
+        event: 'PAYMENT_CONFIRMED',
+        payment: {
+          id: 'pay_proration', externalReference: SHOP_ID,
+          dueDate: '2027-02-01', status: 'CONFIRMED', value: 15,
+          netValue: 14.01, billingType: 'PIX'
+        }
+      }));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ received: true, result: 'processed' });
+      const applyCall = vi.mocked(fetch).mock.calls
+        .find(([url]) => String(url).includes('billing_apply_proration_payment'));
+      expect(JSON.parse(String(applyCall?.[1]?.body))).toMatchObject({
+        p_event_id: 'evt_proration', p_payment_id: 'pay_proration',
+        p_amount_cents: 1500
+      });
+      const updateCall = vi.mocked(fetch).mock.calls
+        .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
+      expect(updateCall?.[1]?.method).toBe('PUT');
+      expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({ value: 79.9 });
+    } finally {
+      delete process.env.ASAAS_API_KEY;
+      delete process.env.ASAAS_ENV;
+    }
+  });
+});

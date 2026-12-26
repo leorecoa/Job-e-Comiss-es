@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   barberLimitMessage, canCreateNewAppointments, canWriteOperationalData,
-  dataRetentionUntil, daysRemainingUntil, formatPlanPrice, getSubscriptionNotice,
+  dataRetentionUntil, daysRemainingUntil, effectivePlanCode, formatPlanPrice,
+  getSubscriptionNotice, prorationAmountCents,
   graceUntil, isSubscriptionBlocking, isSubscriptionWritePausedError,
   isWithinBarberLimit, maxBarbersForPlan, planForBarberCount,
   resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS,
@@ -178,3 +179,66 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
   });
 });
 
+
+describe('troca de plano proporcional e cancelamento agendado (059)', () => {
+  const period = {
+    currentPriceCents: 4990, targetPriceCents: 7990,
+    periodStartedAt: '2027-01-01T00:00:00Z',
+    periodEndsAt: '2027-02-01T00:00:00Z'
+  };
+
+  it('upgrade cobra a diferença proporcional ao tempo restante do ciclo', () => {
+    // Ciclo de 31 dias, diferença de R$ 30,00.
+    expect(prorationAmountCents({ ...period, now: at('2027-01-01T00:00:00Z') })).toBe(3000);
+    expect(prorationAmountCents({ ...period, now: at('2027-01-16T12:00:00Z') })).toBe(1500);
+    expect(prorationAmountCents({ ...period, now: at('2027-01-31T00:00:00Z') })).toBe(97);
+    expect(prorationAmountCents({ ...period, now: at('2027-02-01T00:00:00Z') })).toBeNull();
+    expect(prorationAmountCents({
+      ...period, currentPriceCents: 7990, targetPriceCents: 4990,
+      now: at('2027-01-16T00:00:00Z')
+    })).toBeNull();
+    // Sem início gravado, o ciclo é o mês anterior ao vencimento.
+    expect(prorationAmountCents({
+      ...period, periodStartedAt: null, now: at('2027-01-16T12:00:00Z')
+    })).toBe(1500);
+  });
+
+  it('downgrade só vale na renovação e upgrade pendente não libera teto maior', () => {
+    const downgrade = {
+      planCode: 'equipe', pendingPlanCode: 'essencial',
+      pendingPlanKind: 'downgrade_renewal' as const,
+      pendingPlanEffectiveAt: '2027-02-01T00:00:00Z'
+    };
+    expect(effectivePlanCode({ ...downgrade, now: at('2027-01-31T23:59:59Z') })).toBe('equipe');
+    expect(effectivePlanCode({ ...downgrade, now: at('2027-02-01T00:00:00Z') })).toBe('essencial');
+    expect(effectivePlanCode({
+      planCode: 'essencial', pendingPlanCode: 'equipe',
+      pendingPlanKind: 'upgrade_proration',
+      pendingPlanEffectiveAt: '2027-02-01T00:00:00Z',
+      now: at('2027-01-20T00:00:00Z')
+    })).toBe('essencial');
+  });
+
+  it('cancelamento mantém acesso até o fim do período, depois tolerância e bloqueio', () => {
+    const canceledActive: SubscriptionDates = {
+      ...base, status: 'active', currentPeriodEnd: '2027-02-01T00:00:00Z',
+      cancelAtPeriodEnd: true, cancellationEffectiveAt: '2027-02-01T00:00:00Z',
+      graceUntil: '2027-02-04T00:00:00Z'
+    };
+    expect(resolveEffectiveSubscriptionStatus(canceledActive, at('2027-01-31T00:00:00Z'))).toBe('active');
+    expect(canWriteOperationalData(
+      resolveEffectiveSubscriptionStatus(canceledActive, at('2027-01-31T00:00:00Z')))).toBe(true);
+    expect(resolveEffectiveSubscriptionStatus(canceledActive, at('2027-02-01T00:00:00Z'))).toBe('past_due');
+    expect(resolveEffectiveSubscriptionStatus(canceledActive, at('2027-02-03T23:59:59Z'))).toBe('past_due');
+    expect(resolveEffectiveSubscriptionStatus(canceledActive, at('2027-02-04T00:00:00Z'))).toBe('blocked');
+
+    const canceledTrial: SubscriptionDates = {
+      ...base, status: 'trialing',
+      trialStartedAt: '2027-01-01T00:00:00Z', trialEndsAt: '2027-01-15T00:00:00Z',
+      cancelAtPeriodEnd: true, cancellationEffectiveAt: '2027-01-15T00:00:00Z'
+    };
+    expect(resolveEffectiveSubscriptionStatus(canceledTrial, at('2027-01-14T00:00:00Z'))).toBe('trial');
+    expect(resolveEffectiveSubscriptionStatus(canceledTrial, at('2027-01-15T00:00:00Z'))).toBe('past_due');
+    expect(resolveEffectiveSubscriptionStatus(canceledTrial, at('2027-01-18T00:00:00Z'))).toBe('blocked');
+  });
+});

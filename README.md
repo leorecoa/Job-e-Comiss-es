@@ -23,6 +23,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Pagamento conferido pelo valor** — a confirmação automática só ativa ou renova a assinatura quando o valor bruto pago alcança o preço do plano; pagamento abaixo do preço fica registrado com alerta para reconciliação, sem liberar o plano.
 - **Assinatura sem duplicidade** — assinar reserva a barbearia no banco antes de falar com o provedor de pagamento: clique duplo ou repetição simultânea é recusado sem criar uma segunda assinatura cobrando.
 - **Cobrança que não sequestra a agenda** — assinatura com período de teste, tolerância após o vencimento e bloqueio suave no banco: novos agendamentos e registros pausam, mas agenda, financeiro e cadastros continuam visíveis para consulta.
+- **Troca de plano e cancelamento sem perder o já pago** — subir de plano em ciclo pago cobra só a diferença proporcional ao tempo restante e libera o plano maior após o pagamento; descer vale na renovação, sem crédito e sem perder o limite atual no ciclo pago; cancelar mantém o acesso até o fim do teste ou do período pago, com tolerância de 3 dias depois.
 
 ![Agendamento público com dados de demonstração](./docs/assets/agendamento-publico.svg)
 
