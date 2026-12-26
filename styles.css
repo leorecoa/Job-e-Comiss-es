@@ -10,27 +10,27 @@
 
 :root {
   /* Tokens visuais — fonte única de verdade.
-     Identidade editorial de recibo: papel quente, tinta preta,
+     Identidade editorial de recibo: fundo claro neutro, tinta preta,
      verde garrafa apenas em ação primária e estado selecionado,
      sage em linhas selecionadas e bordas hairline. Sem sombra,
      sem brilho, sem gradiente e sem modo escuro. */
   color-scheme: light;
-  --bg: #f3f1eb;
-  --surface: #fbfaf6;
-  --surface-muted: #ece8dc;
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-muted: #eeeeea;
   --ink: #14150f;
   --ink-strong: #14150f;
   --muted: #5c5f55;
-  --line: #d7d3c7;
-  --line-strong: #a8a294;
+  --line: #dcdcd8;
+  --line-strong: #a8a8a2;
   --accent: #1f4a38;
   --accent-soft: #dce7e0;
   --accent-hover: #173a2c;
   --success: #1f4a38;
   --danger: #b3261e;
   --warning: #5c5f55;
-  --disabled: #e4e0d3;
-  --on-ink: #f3f1eb;
+  --disabled: #e4e4e0;
+  --on-ink: #f7f7f5;
 
   /* Escala tipográfica: 12 / 14 / 16 / 20 / 24 / 32 / 44 / 56. */
   --text-12: 0.75rem;

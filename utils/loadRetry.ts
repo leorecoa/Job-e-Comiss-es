@@ -45,7 +45,7 @@ export function showLoadFallback(message: string): void {
   root.textContent = '';
   const box = document.createElement('div');
   box.setAttribute('role', 'alert');
-  box.style.cssText = 'min-height:100dvh;display:grid;place-content:center;gap:1rem;padding:1.5rem;text-align:center;font-family:system-ui,sans-serif;color:#14150f;background:#f3f1eb';
+  box.style.cssText = 'min-height:100dvh;display:grid;place-content:center;gap:1rem;padding:1.5rem;text-align:center;font-family:system-ui,sans-serif;color:#14150f;background:#f7f7f5';
   const text = document.createElement('p');
   text.textContent = message;
   text.style.cssText = 'margin:0;font-size:1rem;line-height:1.5';

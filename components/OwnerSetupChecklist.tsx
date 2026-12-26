@@ -268,7 +268,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={checklist.progressPercent}
-          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-border,#d7d3c7)]"
+          className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--color-border,#dcdcd8)]"
         >
           <div
             className="h-full rounded-full bg-[var(--color-accent,#1f4a38)]"

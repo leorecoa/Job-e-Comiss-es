@@ -109,7 +109,7 @@ export const buildInvitationEmail = (
     'Se você não esperava este convite, ignore esta mensagem.'
   ].join('\n');
   const html = [
-    '<div style="background:#f3f1eb;color:#14150f;font-family:Arial,sans-serif;padding:32px;border:1px solid #d7d3c7;border-radius:6px;max-width:560px;margin:0 auto">',
+    '<div style="background:#f7f7f5;color:#14150f;font-family:Arial,sans-serif;padding:32px;border:1px solid #dcdcd8;border-radius:6px;max-width:560px;margin:0 auto">',
     `<p style="color:#1f4a38;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px">Job e Comissões</p>`,
     `<h1 style="font-size:24px;margin:12px 0">Convite para a equipe da ${escapeHtml(context.barbershopName)}</h1>`,
     `<p>Olá, ${escapeHtml(context.barberName)}! Você foi convidado para acessar a agenda da ${escapeHtml(context.barbershopName)}.</p>`,
