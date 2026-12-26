@@ -1697,6 +1697,20 @@ textarea {
   color: var(--color-foreground);
 }
 
+/* O seletor de arquivo fica oculto: quem abre é o botão Escolher logo/capa.
+   Precisa vencer a regra de largura dos campos de arquivo da Gestão. */
+.ui-branding-upload {
+  position: relative;
+}
+
+.ui-branding-upload input[type="file"].ui-branding-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
 .ui-branding-file::file-selector-button {
   margin-right: 0.75rem;
   border: 1px solid var(--color-border);
