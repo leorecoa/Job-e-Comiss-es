@@ -1771,9 +1771,22 @@ test.describe('owner operational dashboard e2e', () => {
       await page.setViewportSize(viewport);
       const dimensions = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,
-        scrollWidth: document.documentElement.scrollWidth
+        scrollWidth: document.documentElement.scrollWidth,
+        offenders: Array.from(document.querySelectorAll<HTMLElement>('body *'))
+          .map((element) => ({
+            tag: element.tagName.toLowerCase(),
+            className: typeof element.className === 'string' ? element.className.slice(0, 120) : '',
+            right: Math.round(element.getBoundingClientRect().right),
+            width: Math.round(element.getBoundingClientRect().width)
+          }))
+          .filter((item) => item.right > document.documentElement.clientWidth + 1)
+          .sort((a, b) => b.right - a.right)
+          .slice(0, 8)
       }));
-      expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+      expect(
+        dimensions.scrollWidth,
+        `elementos fora da largura: ${JSON.stringify(dimensions.offenders)}`
+      ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
       await expect(page.getByRole('link', { name: 'Presença pública' })).toBeVisible();
       await expect(page.getByRole('button', { name: /Salvar aparência/i })).toBeVisible();
 
