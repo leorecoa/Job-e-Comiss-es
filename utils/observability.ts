@@ -119,6 +119,18 @@ const sanitizeComponentNames = (value: unknown): string[] => {
   return names;
 };
 
+// A primeira entrada da pilha costuma ser genérica (Lazy, Suspense ou uma
+// tag HTML) e não localiza a tela. A tag de componente usa o primeiro nome
+// significativo; a pilha completa validada segue no extra do evento.
+const GENERIC_COMPONENT_NAMES = new Set([
+  'Lazy', 'Suspense', 'Fragment', 'StrictMode', 'Profiler', 'div', 'span',
+  'main', 'section', 'article', 'header', 'footer', 'nav', 'form', 'button',
+  'input', 'label', 'ul', 'ol', 'li', 'p', 'a', 'img'
+]);
+
+const pickComponentTag = (names: string[]): string | undefined =>
+  names.find((name) => !GENERIC_COMPONENT_NAMES.has(name)) || names[0];
+
 export const extractComponentStackNames = (componentStack: string | null | undefined): string[] => {
   if (!componentStack) return [];
   const names = componentStack.split('\n').flatMap((line) => {
@@ -161,7 +173,7 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
   // do padrão de identificador nunca chegam ao monitoramento.
   const componentNames = sanitizeComponentNames(event.extra?.component_stack);
   const tagComponent = sanitizeComponentNames(tags.component)[0];
-  if (componentNames.length > 0) tags.component = componentNames[0];
+  if (componentNames.length > 0) tags.component = pickComponentTag(componentNames);
   else if (tagComponent) tags.component = tagComponent;
   else delete tags.component;
   const correlationId = typeof event.extra?.correlation_id === 'string'
@@ -207,8 +219,20 @@ const isInAppBrowserNoise = (event: ErrorEvent): boolean => {
   return frames.slice(firstNoiseIndex).every(isNoiseFrame);
 };
 
+// Tradução automática e extensões do navegador reescrevem nós de texto do
+// DOM. Na reconciliação seguinte o React tenta remover ou inserir um nó que
+// já não é filho do pai e o navegador lança NotFoundError, sem defeito do
+// produto. Só esse padrão exato (tipo e operação de DOM) é descartado;
+// qualquer outro NotFoundError segue para o monitoramento.
+const DOM_MUTATION_NOISE_PATTERN = /removeChild|insertBefore|not a child of this node/i;
+
+const isDomMutationNoise = (event: ErrorEvent): boolean =>
+  (event.exception?.values || []).some((value) =>
+    value.type === 'NotFoundError' && DOM_MUTATION_NOISE_PATTERN.test(value.value || ''));
+
 export const beforeSendSentryEvent = (event: ErrorEvent, hint?: EventHint): ErrorEvent | null => {
   if (isInAppBrowserNoise(event)) return null;
+  if (isDomMutationNoise(event)) return null;
   return sanitizeSentryEvent(event, hint);
 };
 
@@ -336,7 +360,7 @@ export const reportUnexpectedError = (
       scope.setExtra('correlation_id', correlationId);
       const componentNames = sanitizeComponentNames(options?.componentNames);
       if (componentNames.length > 0) {
-        scope.setTag('component', componentNames[0]);
+        scope.setTag('component', pickComponentTag(componentNames) || componentNames[0]);
         scope.setExtra('component_stack', componentNames);
       }
       // Captura o erro original para preservar tipo e pilha reais; a
