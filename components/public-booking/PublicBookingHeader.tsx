@@ -25,7 +25,7 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
       {branding.logoUrl ? (
         <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-14 w-14 shrink-0 rounded-md border border-border object-contain" decoding="async" />
       ) : (
-        <span aria-hidden="true" className="font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-xl font-bold text-foreground">
+        <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-14 w-14 shrink-0 items-center justify-center rounded-md border text-xl font-bold">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
         </span>
       )}

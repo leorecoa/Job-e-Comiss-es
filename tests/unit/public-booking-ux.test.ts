@@ -13,6 +13,7 @@ import {
   PUBLIC_BOOKING_WIZARD_STEPS
 } from '../../components/PublicBookingPage';
 import { formatBrazilianWhatsApp } from '../../utils/brazilianPhone';
+import { getReadableTextColor, getShopThemeStyle } from '../../utils/publicBookingBranding';
 import { BarbershopBusinessHours, Service } from '../../types';
 
 // 2026-06-08 é segunda, 2026-06-13 é sábado e 2026-06-14 é domingo
@@ -310,3 +311,29 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
   });
 });
 
+
+describe('booking público: cor da barbearia com contraste', () => {
+  it('texto sobre a cor primária é legível em cor escura e clara', () => {
+    expect(getReadableTextColor('#1f4a38')).toBe('#f3f1eb');
+    expect(getReadableTextColor('#000000')).toBe('#f3f1eb');
+    expect(getReadableTextColor('#f5c518')).toBe('#14150f');
+    expect(getReadableTextColor('#ffffff')).toBe('#14150f');
+    expect(getReadableTextColor('invalida')).toBe('#f3f1eb');
+  });
+
+  it('tema expõe variáveis da identidade para os estilos escopados', () => {
+    const theme = getShopThemeStyle('#7c2d12', '#fed7aa');
+    expect(theme['--shop-primary']).toBe('#7c2d12');
+    expect(theme['--shop-secondary']).toBe('#fed7aa');
+    expect(theme['--shop-on-primary']).toBe('#f3f1eb');
+    expect(theme['--shop-primary-soft']).toBe('#7c2d121f');
+  });
+
+  it('botões principais não fixam texto preto sobre a cor da barbearia', () => {
+    const footer = readFileSync('components/public-booking/PublicBookingFooter.tsx', 'utf8');
+    expect(footer).not.toContain('text-black');
+    const css = readFileSync('styles.css', 'utf8');
+    expect(css).toContain('var(--shop-primary, var(--accent))');
+    expect(css).toContain('var(--shop-on-primary, var(--on-ink))');
+  });
+});

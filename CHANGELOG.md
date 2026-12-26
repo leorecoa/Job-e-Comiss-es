@@ -34,7 +34,6 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
-- Erros de tela capturados pela fronteira de erro do React passam a registrar somente nomes de componentes validados (com teto de quantidade e tamanho, sem props nem dados da tela), para localizar a superfície que falhou sem ampliar a coleta. Nome de profissional nulo ou vazio vindo do banco é normalizado para "Profissional" nos mapeamentos de profissionais e agendamentos, evitando propagar valor nulo para a interface.
 - Monitoramento de erros em produção passa a classificar erros de objeto simples do provedor de dados com código técnico e categoria (permissão, tempo limite do banco, rede, sessão expirada), sem enviar mensagem original nem dado pessoal. Sessão expirada durante a carga do painel é tratada como ciclo de vida esperado da autenticação, com mensagem de novo acesso na interface, e deixa de gerar alerta; token inválido sem expiração e falhas de servidor continuam reportados.
 
 ### Added
@@ -43,6 +42,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Cor da barbearia aplicada de verdade na página pública de agendamento: primária e secundária tingem cabeçalho, barra de progresso, seleções, horários, destaques e telas de sucesso/link indisponível, com texto sobre a cor primária calculado por luminância para manter contraste em qualquer cor escolhida (antes o botão principal tinha texto preto fixo, ilegível sobre cores escuras). Sem cor configurada, a página mantém os tokens editoriais da plataforma.
 - Onboarding pede a identidade da página pública logo depois de criar a barbearia: passo opcional de logo, capa e cores com a mesma prévia ao vivo das configurações, sem travar quem pular; a tela de sucesso passa a mostrar QR code do link para imprimir, além de copiar, WhatsApp e compartilhamento nativo. Prévia e campos de identidade extraídos para componente compartilhado entre painel e onboarding.
 - Prévia de compartilhamento da página pública de cada barbearia gerada no servidor por slug: quem recebe o link `/book/:slug` no WhatsApp ou em redes sociais vê título, descrição e imagem (capa, logo ou imagem padrão) da própria barbearia, com canonical e cor de tema dela; página institucional e rotas do sistema mantêm a prévia da plataforma, e slug inexistente continua caindo no estado de link expirado. Documentação de personalização atualizada para o estado real (upload de logo/capa existente, cores da identidade editorial, sem roteiro de SQL manual).
 - Página pública refinada sem mudar hero, painel do dono nem rodapé: seção de operação com três cartões compactos e recortes pequenos de agenda, comissões e horários; oferta única de piloto de lançamento gratuito, com preços Essencial e Equipe apresentados como valores depois do piloto, cartão para equipes com 6+ barbeiros com contato por e-mail e nota de preço de lançamento; perguntas frequentes abaixo dos planos; cartão de compartilhamento redesenhado com a manchete da página e painel de demonstração.

@@ -89,11 +89,11 @@ export const PublicBookingFooter: React.FC<{ booking: PublicBookingState }> = ({
       </button>
     )}
     {bookingStep < 3 ? (
-      <button type="button" disabled={!canContinueStep} onClick={() => goToBookingStep(bookingStep + 1)} style={primaryActionStyle} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-5 py-3 font-bold text-black disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1 lg:justify-center">
+      <button type="button" disabled={!canContinueStep} onClick={() => goToBookingStep(bookingStep + 1)} style={primaryActionStyle} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-md px-5 py-3 font-bold disabled:cursor-not-allowed disabled:opacity-50 lg:flex-1 lg:justify-center">
         Continuar <ArrowRight size={16} aria-hidden="true" />
       </button>
     ) : (
-      <button type="submit" disabled={isSubmitDisabled} aria-busy={isSubmitting} style={primaryActionStyle} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-5 py-3 font-bold text-black transition-opacity duration-[180ms] disabled:cursor-not-allowed disabled:opacity-50">
+      <button type="submit" disabled={isSubmitDisabled} aria-busy={isSubmitting} style={primaryActionStyle} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md px-5 py-3 font-bold transition-opacity duration-[180ms] disabled:cursor-not-allowed disabled:opacity-50">
         {isSubmitting && <span aria-hidden="true" className="ui-booking-spinner" />}
         {isSubmitting ? 'Confirmando…' : 'Confirmar agendamento'}
       </button>
