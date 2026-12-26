@@ -3,6 +3,7 @@
 // auditoria de dependências. Substitui a dependência de PowerShell do
 // `npm run validate`; o scripts/check.ps1 continua disponível como opcional.
 import { spawnSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
 
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 
@@ -35,6 +36,9 @@ for (const [label, args] of steps) {
     // precisar abrir o log completo da execução.
     if (process.env.GITHUB_ACTIONS) {
       console.log(`::error file=package.json,line=1,title=Etapa que falhou::${label}`);
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Etapa que falhou: ${label}\n`);
+      }
     }
     process.exit(result.status ?? 1);
   }
