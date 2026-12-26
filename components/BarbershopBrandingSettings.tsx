@@ -7,6 +7,7 @@ import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
 import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../scheduling';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
+import { formatBrazilianWhatsApp, getBrazilianWhatsAppError, normalizeBrazilianWhatsAppForSave } from '../utils/brazilianPhone';
 
 export type BarbershopBrandingFormData = {
   name: string;
@@ -50,9 +51,9 @@ export const canManageBarbershopBranding = (role?: AppRole | null): boolean => r
 
 export const getBarbershopBrandingFormData = (barbershop: Barbershop | null): BarbershopBrandingFormData => ({
   name: barbershop?.name || '',
-  phone: barbershop?.phone || '',
+  phone: formatBrazilianWhatsApp(barbershop?.phone || ''),
   address: barbershop?.address || '',
-  whatsapp: barbershop?.whatsapp || '',
+  whatsapp: formatBrazilianWhatsApp(barbershop?.whatsapp || ''),
   instagramUrl: barbershop?.instagramUrl || '',
   description: barbershop?.description || '',
   logoUrl: barbershop?.logoUrl || '',
@@ -65,9 +66,9 @@ export const getBarbershopBrandingFormData = (barbershop: Barbershop | null): Ba
 
 export const getBarbershopBrandingSaveInput = (formData: BarbershopBrandingFormData): BarbershopBrandingInput => ({
   name: formData.name,
-  phone: formData.phone,
+  phone: normalizeBrazilianWhatsAppForSave(formData.phone),
   address: formData.address,
-  whatsapp: formData.whatsapp,
+  whatsapp: normalizeBrazilianWhatsAppForSave(formData.whatsapp),
   instagramUrl: formData.instagramUrl,
   description: formData.description,
   logoUrl: formData.logoUrl,
@@ -216,6 +217,13 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       return;
     }
 
+    const whatsappError = getBrazilianWhatsAppError(formData.whatsapp)
+      || getBrazilianWhatsAppError(formData.phone);
+    if (whatsappError) {
+      setOperationalError(whatsappError);
+      return;
+    }
+
     setOperationalError(null);
     await onSave(getBarbershopBrandingSaveInput(formData));
   };
@@ -302,9 +310,9 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             </div>
           <div className="grid gap-4 md:grid-cols-2">
             <BrandingField label="Nome da barbearia" value={formData.name} onChange={(value) => handleChange('name', value)} required />
-            <BrandingField label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', value)} />
+            <BrandingField label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', formatBrazilianWhatsApp(value))} />
             <BrandingField label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
-            <BrandingField label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', value)} />
+            <BrandingField label="WhatsApp" value={formData.whatsapp} onChange={(value) => handleChange('whatsapp', formatBrazilianWhatsApp(value))} />
             <BrandingField label="Instagram" value={formData.instagramUrl} onChange={(value) => handleChange('instagramUrl', value)} />
             <BrandingField label="Cor principal" type="color" value={formData.primaryColor} onChange={(value) => handleChange('primaryColor', value)} />
             <BrandingField label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />

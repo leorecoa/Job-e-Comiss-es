@@ -1,4 +1,5 @@
 import { AppSettings, BarberOption, Barbershop } from '../types';
+import { getBrazilianWhatsAppUrl } from './brazilianPhone';
 
 /**
  * Identidade pública da barbearia no agendamento: opções de barbeiro,
@@ -172,11 +173,9 @@ const getExternalHref = (value: string): string => {
   return `https://${value}`;
 };
 
-const getWhatsAppHref = (value: string): string => {
-  const digits = value.replace(/\D/g, '');
-  if (digits.length >= 10) return `https://wa.me/${digits}`;
-  return getExternalHref(value);
-};
+const getWhatsAppHref = (value: string): string => (
+  getBrazilianWhatsAppUrl(value) ?? getExternalHref(value)
+);
 
 export const getTimeValueInMinutes = (timeInput: string): number => {
   const [hours, minutes] = timeInput.split(':').map(Number);

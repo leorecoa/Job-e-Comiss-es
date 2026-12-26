@@ -44,3 +44,29 @@ export const normalizeBrazilianWhatsApp = (value: string): string => {
   const digits = getBrazilianLocalDigits(value);
   return digits ? `55${digits}` : '';
 };
+
+/**
+ * Link wa.me a partir de qualquer formato salvo: nacional de 10/11 dígitos
+ * ganha o código do Brasil (55) na leitura, número já internacional não
+ * duplica o código e valor vazio ou inválido não gera link.
+ */
+export const getBrazilianWhatsAppUrl = (
+  value: string | null | undefined,
+  text?: string
+): string | null => {
+  if (!value || getBrazilianWhatsAppError(value)) return null;
+  const digits = normalizeBrazilianWhatsApp(value);
+  if (!digits) return null;
+  return text
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/${digits}`;
+};
+
+/**
+ * Normalização para gravação sem travar telas que não editam o número:
+ * válido grava com o código do Brasil (55); legado inválido é preservado
+ * para a tela de presença pedir a correção, sem bloquear outro salvamento.
+ */
+export const normalizeBrazilianWhatsAppForSave = (value: string): string => (
+  getBrazilianWhatsAppError(value) ? value.trim() : normalizeBrazilianWhatsApp(value)
+);
