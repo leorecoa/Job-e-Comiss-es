@@ -105,6 +105,10 @@ const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
     pending_plan_code: null, pending_plan_kind: null
   }),
   'billing_reserve_subscription': () => json({ reserved: true, plan_code: 'essencial' }),
+  'billing_reserve_provider_operation': (init?: RequestInit) => {
+    const payload = JSON.parse(String(init?.body));
+    return json({ reserved: true, operation: payload.p_operation });
+  },
   'billing_release_subscription_reservation': () => json({ released: true })
 });
 
@@ -583,6 +587,82 @@ describe('billing subscription endpoint', () => {
     });
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
       .toBe(false);
+  });
+
+  it('desfazer cancelamento com provedor reserva antes de recriar a recorrência', async () => {
+    const effectiveAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_started_at: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: effectiveAt,
+        cancel_at_period_end: true, cancellation_effective_at: effectiveAt
+      })),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_789' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({ action: 'undo_cancel' }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'active', planCode: 'essencial', cancelAtPeriodEnd: false
+    });
+    const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    const reserveAt = urls.findIndex((url) => url.includes('billing_reserve_provider_operation'));
+    const createAt = urls.findIndex((url) => url.endsWith('/v3/subscriptions'));
+    expect(reserveAt).toBeGreaterThanOrEqual(0);
+    expect(reserveAt).toBeLessThan(createAt);
+    const reserveCall = vi.mocked(fetch).mock.calls[reserveAt];
+    expect(JSON.parse(String(reserveCall?.[1]?.body))).toMatchObject({
+      p_barbershop_id: SHOP_ID, p_operation: 'undo_cancel'
+    });
+    const createCall = vi.mocked(fetch).mock.calls[createAt];
+    expect(JSON.parse(String(createCall?.[1]?.body))).toMatchObject({
+      customer: 'cus_123', value: 49.9, nextDueDate: effectiveAt.slice(0, 10)
+    });
+  });
+
+  it('desfazer simultâneo é recusado pela reserva sem recriar recorrência', async () => {
+    const effectiveAt = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_ends_at: effectiveAt,
+        cancel_at_period_end: true, cancellation_effective_at: effectiveAt
+      })),
+      'billing_reserve_provider_operation': () => json(
+        { message: 'BILLING_SUBSCRIPTION_IN_PROGRESS' }, 400
+      )
+    });
+    const response = await subscriptionHandler(subscribeRequest({ action: 'undo_cancel' }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'BILLING_SUBSCRIPTION_IN_PROGRESS' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('upgrade simultâneo é recusado pela reserva sem segunda cobrança da diferença', async () => {
+    const periodEnd = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_started_at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: periodEnd
+      }), {
+        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+      }),
+      'billing_reserve_provider_operation': () => json(
+        { message: 'BILLING_SUBSCRIPTION_IN_PROGRESS' }, 400
+      )
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'equipe'
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'BILLING_SUBSCRIPTION_IN_PROGRESS' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+    // A pendência não é desfeita pela tentativa recusada.
+    expect(vi.mocked(fetch).mock.calls.some(([url]) =>
+      String(url).includes('billing_clear_pending_plan_change'))).toBe(false);
   });
 
   it('assina no cartão: CREDIT_CARD no Asaas e cartão só na fatura hospedada', async () => {

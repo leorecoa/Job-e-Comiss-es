@@ -3,6 +3,8 @@ import {
   billingRpcFailure as rpcFailure,
   billingTypeFor,
   isoDate,
+  releaseProviderOperation,
+  reserveProviderOperation,
   type Plan,
   type PlanChangeInput,
   type ScheduledCancellation
@@ -76,14 +78,27 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
   if (!priceCents || priceCents <= 0) {
     return jsonResponse({ code: 'BILLING_PLAN_NOT_SELLABLE' }, 422);
   }
-  const recreated = await client.createSubscription({
-    customerId: current.asaas_customer_id,
-    billingType: billingTypeFor(paymentMethod),
-    value: priceCents / 100,
-    nextDueDate: isoDate(new Date(current.cancellation_effective_at)),
-    description: `Job e Comissões — plano ${currentPlan.data?.name || current.plan_code} (${context.barbershop_name})`,
-    externalReference: context.barbershop_id
-  });
+  // Reserva atômica antes de recriar a recorrência (migração 061):
+  // desfazer simultâneo é recusado sem criar uma segunda recorrência
+  // cobrando sem registro. A gravação apaga a reserva; falha libera.
+  const reserveError = await reserveProviderOperation(
+    context.barbershop_id, 'undo_cancel', current.plan_code, paymentMethod
+  );
+  if (reserveError) return rpcFailure(reserveError);
+  let recreated: { id: string };
+  try {
+    recreated = await client.createSubscription({
+      customerId: current.asaas_customer_id,
+      billingType: billingTypeFor(paymentMethod),
+      value: priceCents / 100,
+      nextDueDate: isoDate(new Date(current.cancellation_effective_at)),
+      description: `Job e Comissões — plano ${currentPlan.data?.name || current.plan_code} (${context.barbershop_name})`,
+      externalReference: context.barbershop_id
+    });
+  } catch (error) {
+    await releaseProviderOperation(context.barbershop_id);
+    throw error;
+  }
   const saved = await callBillingRpc<{ status: string; plan_code: string }>(
     'billing_upsert_subscription',
     {
@@ -101,6 +116,7 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
   );
   if (saved.errorCode || !saved.data) {
     await client.cancelSubscription(recreated.id).catch(() => undefined);
+    await releaseProviderOperation(context.barbershop_id);
     return rpcFailure(saved.errorCode || 'BILLING_UNAVAILABLE');
   }
   return jsonResponse({
