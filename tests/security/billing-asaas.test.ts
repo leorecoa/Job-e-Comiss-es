@@ -812,7 +812,7 @@ describe('billing webhook endpoint', () => {
       // Assinatura no Equipe (7990) paga com valor do Essencial (49,90).
       routeFetch(webhookRoutes({
         'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
-      }, { plan_code: 'equipe', price_cents: 7990 });
+      }, { plan_code: 'equipe', price_cents: 7990 }));
       const response = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
       expect(response.status).toBe(200);
       expect(await response.json())
