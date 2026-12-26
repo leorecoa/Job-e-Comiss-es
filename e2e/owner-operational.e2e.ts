@@ -1222,6 +1222,8 @@ test.describe('owner operational dashboard e2e', () => {
       expect(network.onboardingRequests).toHaveLength(0);
       await page.getByLabel('Nome da barbearia').fill('Operational Shop');
       await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Deixe a página com a sua cara' })).toBeVisible();
+      await page.getByRole('button', { name: 'Pular por agora' }).click();
       await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Copiar link', exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Mandar no WhatsApp', exact: true })).toBeVisible();
@@ -1283,6 +1285,8 @@ test.describe('owner operational dashboard e2e', () => {
       await page.getByLabel('Nome da barbearia').fill('Timezone Shop');
       const financialLoaded = page.waitForResponse(response => response.url().includes('/rest/v1/financial_records'));
       await page.getByRole('button', { name: 'Criar barbearia', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Deixe a página com a sua cara' })).toBeVisible();
+      await page.getByRole('button', { name: 'Pular por agora' }).click();
       await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
       expect(network.onboardingRequests[0].body).toHaveProperty('p_financial_timezone', 'America/New_York');
       await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
@@ -1425,6 +1429,8 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByLabel('WhatsApp')).toHaveValue('(81) 99999-9999');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
+    await expect(page.getByRole('heading', { name: 'Deixe a página com a sua cara' })).toBeVisible();
+    await page.getByRole('button', { name: 'Pular por agora' }).click();
     await expect(page.getByRole('heading', { name: 'Barbearia criada' })).toBeVisible();
     await expect(page.locator('code', { hasText: '/book/barbearia-atomic' })).toBeVisible();
     await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
