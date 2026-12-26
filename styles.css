@@ -688,11 +688,28 @@ textarea {
   color: var(--color-muted);
 }
 
-/* Saída discreta na paleta: contorno e texto verde-garrafa sobre superfície clara. */
+/* Saída discreta na paleta: formato padrão do sistema, contorno e texto
+   verde-garrafa sobre superfície clara, ícone alinhado ao rótulo. */
 .ui-logout-button {
+  display: inline-flex;
+  min-height: var(--touch-min);
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radius-control);
+  padding: 0.625rem 1rem;
   border-color: var(--accent) !important;
   background: var(--color-surface) !important;
   color: var(--accent) !important;
+}
+
+.ui-logout-button > svg {
+  flex: none;
+}
+
+.ui-logout-button-icon-only {
+  width: var(--touch-min);
+  padding: 0;
 }
 
 .ui-logout-button:hover {
