@@ -128,7 +128,7 @@ const ShopRow: React.FC<{ shop: AdminBarbershop }> = ({ shop }) => {
             {' '}· limite de {subscription.maxBarbers ?? '—'} barbeiros
             {' '}· {paymentMethodLabel(subscription.paymentMethod)}
             {' '}· próxima cobrança {formatAdminDate(subscription.currentPeriodEndsAt || subscription.trialEndsAt)}</>
-          : 'Sem assinatura (grandfather): funciona como antes, sem cobrança.'}
+          : 'Sem assinatura registrada: anomalia operacional, novos agendamentos pausados.'}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">
         {shop.activeBarbers} de {shop.totalBarbers} barbeiros ativos · {shop.activeUsers} usuários ativos
@@ -391,7 +391,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
               <li><strong className="text-foreground">MRR contratado</strong>: soma mensal dos planos com assinatura ativa, pelo preço atual do plano. É valor contratado, não receita recebida nem lucro. Receita, taxas e estornos vêm do livro de cobranças do provedor, na seção acima; despesas da plataforma ainda não entram, então lucro efetivo não é calculado aqui. Quem está em teste grátis ainda não paga (é o “potencial”); quem venceu e está na tolerância ou bloqueado é o “em risco”.</li>
               <li><strong className="text-foreground">Ativa</strong>: assinatura dentro do período vigente; o estado não confirma, sozinho, o recebimento do valor. <strong className="text-foreground">Em teste grátis</strong>: nos 14 dias iniciais, sem cobrança. <strong className="text-foreground">Aguardando pagamento</strong>: assinatura criada, primeira confirmação ainda não chegou.</li>
               <li><strong className="text-foreground">Inadimplente (tolerância)</strong>: venceu há até 3 dias; a agenda do cliente continua funcionando. <strong className="text-foreground">Bloqueada</strong>: tolerância vencida; novos agendamentos pausados até pagar, dados preservados.</li>
-              <li><strong className="text-foreground">Cancelada</strong>: assinatura encerrada; os dados ficam guardados por 30 dias. <strong className="text-foreground">Sem assinatura</strong>: barbearia antiga no grandfather, funcionando sem cobrança até assinar um plano.</li>
+              <li><strong className="text-foreground">Cancelada</strong>: assinatura encerrada; os dados ficam guardados por 30 dias. <strong className="text-foreground">Sem assinatura</strong>: anomalia operacional; novos agendamentos pausados até assinar um plano (parceira fundadora é estado próprio, sem cobrança).</li>
               <li><strong className="text-foreground">Clientes atendidos</strong>: telefones distintos já agendados em cada barbearia, somados. <strong className="text-foreground">Cancelamento/retenção</strong>: calculados sobre o estado atual das assinaturas já criadas.</li>
               <li><strong className="text-foreground">Ações desta tela</strong>: buscar (filtra a lista), atualizar (relê os dados) e voltar ao painel. Nenhuma ação aqui cobra, bloqueia ou apaga nada de um cliente — e cada abertura fica na auditoria acima.</li>
             </ul>

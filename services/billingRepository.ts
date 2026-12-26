@@ -9,7 +9,7 @@ import type { SubscriptionPaymentMethod } from './tenantCommercialRepository';
  * só quando o dono assina, e nunca é gravado no cliente (sem storage/log).
  * Sem chaves Asaas no servidor o endpoint responde 503
  * BILLING_UNAVAILABLE e a tela mostra "ainda não ativada", sem quebrar
- * nada (grandfather continua funcionando).
+ * nada (a agenda continua visível).
  */
 
 export type BillingAction = 'subscribe' | 'change_plan' | 'cancel';
