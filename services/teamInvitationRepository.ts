@@ -24,7 +24,7 @@ const messages = {
   TEAM_INVITATION_RATE_LIMITED:
     'Muitos convites gerados em pouco tempo. Aguarde alguns minutos e tente novamente.',
   TEAM_INVITATION_EMAIL_MISMATCH:
-    'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar.',
+    'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar; se não tiver acesso a esse e-mail, peça um novo convite ao responsável pela barbearia.',
   BILLING_WRITE_PAUSED:
     'A assinatura está pausada. Regularize o plano em Gestão para convidar ou vincular profissionais.'
 } as const;
@@ -36,6 +36,14 @@ const safeError = (error: unknown): OperationalError => {
   return new OperationalError(code ? messages[code] : GENERIC_ERROR, { publicCode: code });
 };
 
+// Mensagens do aceite com saída clara, sem enumerar convite ou conta para
+// terceiros: o erro específico de e-mail só chega a quem tem token válido.
+const ACCEPTANCE_MESSAGES: Partial<Record<keyof typeof messages, string>> = {
+  AUTH_REQUIRED: 'Entre com o e-mail destinatário do convite para continuar.',
+  TEAM_INVITATION_UNAVAILABLE:
+    'Não foi possível concluir o aceite. Confira se entrou com o e-mail destinatário e tente novamente; se o link tiver expirado, peça um novo convite ao responsável pela barbearia.'
+};
+
 export const getTeamInvitationErrorMessage = (error: unknown): string => {
   if (error instanceof OperationalError) {
     if (error.publicCode === 'TEAM_INVITATION_ONLINE_REQUIRED') return INVITATIONS_ONLINE_ONLY;
@@ -44,6 +52,14 @@ export const getTeamInvitationErrorMessage = (error: unknown): string => {
     }
   }
   return GENERIC_ERROR;
+};
+
+export const getTeamInvitationAcceptanceErrorMessage = (error: unknown): string => {
+  if (error instanceof OperationalError && error.publicCode
+    && Object.hasOwn(ACCEPTANCE_MESSAGES, error.publicCode)) {
+    return ACCEPTANCE_MESSAGES[error.publicCode as keyof typeof messages] as string;
+  }
+  return getTeamInvitationErrorMessage(error);
 };
 
 const client = () => {
@@ -229,5 +245,47 @@ export const acceptTeamInvitation = async (token: string): Promise<void> => {
         || code === 'TEAM_INVITATION_EMAIL_MISMATCH' || code === 'BILLING_WRITE_PAUSED'
         ? error : null
     );
+  }
+};
+
+export type TeamInvitationPreview =
+  | { status: 'ok'; barbershopName: string; barberName: string; expiresAt: string }
+  | { status: 'invalid' }
+  | { status: 'unavailable' };
+
+/**
+ * Prévia de quem convidou, antes de entrar ou aceitar. Só quem apresenta o
+ * token recebe nome da barbearia, profissional e validade. Token inválido,
+ * expirado, revogado ou aceito volta como 'invalid' genérico, sem
+ * enumeração; falha de rede ou função ainda não aplicada volta como
+ * 'unavailable' e a tela segue o fluxo atual sem prévia.
+ */
+export const previewTeamInvitation = async (token: string): Promise<TeamInvitationPreview> => {
+  if (!isInvitationTokenShape(token)) return { status: 'invalid' };
+  let remote;
+  try {
+    remote = client();
+  } catch {
+    return { status: 'unavailable' };
+  }
+  try {
+    const { data, error } = await remote.rpc('preview_team_invitation', { p_token: token });
+    if (error) return { status: 'unavailable' };
+    if (!Array.isArray(data)) return { status: 'unavailable' };
+    if (data.length === 0) return { status: 'invalid' };
+    const row = data.length === 1 ? data[0] : null;
+    if (!row || typeof row.barbershop_name !== 'string' || !row.barbershop_name.trim()
+      || typeof row.barber_name !== 'string' || !row.barber_name.trim()
+      || !validExpiry(row.expires_at)) {
+      return { status: 'unavailable' };
+    }
+    return {
+      status: 'ok',
+      barbershopName: row.barbershop_name,
+      barberName: row.barber_name,
+      expiresAt: row.expires_at
+    };
+  } catch {
+    return { status: 'unavailable' };
   }
 };

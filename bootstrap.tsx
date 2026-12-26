@@ -5,7 +5,7 @@ import App from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { TeamInvitationScreen } from './components/TeamInvitationScreen';
 import { initializeObservability } from './utils/observability';
-import type { InvitationMemory } from './utils/invitationBootstrap';
+import { clearStoredInvitation, type InvitationMemory } from './utils/invitationBootstrap';
 import type { AuthSession } from './services/authRepository';
 
 function ApplicationEntry({ invitation }: { invitation: InvitationMemory | null }) {
@@ -14,6 +14,7 @@ function ApplicationEntry({ invitation }: { invitation: InvitationMemory | null 
   if (invitation && !completed) {
     return <TeamInvitationScreen invitation={invitation} onComplete={(canonical) => {
       invitation.token = null;
+      clearStoredInvitation(window);
       window.history.replaceState(null, '', '/');
       setSession(canonical);
       setCompleted(true);

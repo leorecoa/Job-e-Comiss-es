@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AuthLayout, Button, InlineNotice, Surface } from './ui';
 import { getCurrentAuthSession, requestPasswordReset, signInWithPassword, signOut, signUpWithPassword, type AuthSession } from '../services/authRepository';
-import { acceptTeamInvitation, getTeamInvitationErrorMessage, INVITATIONS_ONLINE_ONLY } from '../services/teamInvitationRepository';
+import { acceptTeamInvitation, getTeamInvitationAcceptanceErrorMessage, INVITATIONS_ONLINE_ONLY, previewTeamInvitation, type TeamInvitationPreview } from '../services/teamInvitationRepository';
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
-import { captureInvitation, type InvitationMemory } from '../utils/invitationBootstrap';
+import { captureInvitation, clearStoredInvitation, type InvitationMemory } from '../utils/invitationBootstrap';
 
 const AuthScreen = React.lazy(() => import('./AuthScreen').then((module) => ({ default: module.AuthScreen })));
 
@@ -19,6 +19,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
   const [pendingConfirmation, setPendingConfirmation] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [invalidated, setInvalidated] = useState(false);
+  const [preview, setPreview] = useState<TeamInvitationPreview | 'loading' | null>(null);
   const epoch = useRef(0);
   const locked = useRef(false);
   const identity = useRef<string | null>(null);
@@ -66,7 +67,8 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
     };
     window.addEventListener('popstate', navigate);
     window.addEventListener('hashchange', navigate);
-    window.addEventListener('pagehide', abandon);
+    // Sem pagehide matando o fluxo: sair, trocar de aplicativo ou
+    // recarregar mantém o convite na sessão da aba para voltar e concluir.
     const subscription = online ? supabase!.auth.onAuthStateChange((_event, next) => {
       if (identity.current && next?.user.id !== identity.current) abandon();
     }).data.subscription : null;
@@ -76,11 +78,24 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
       subscription?.unsubscribe();
       window.removeEventListener('popstate', navigate);
       window.removeEventListener('hashchange', navigate);
-      window.removeEventListener('pagehide', abandon);
       // StrictMode immediately reconnects this effect; real unmount discards the secret.
       queueMicrotask(() => { if (epoch.current === disposed) invitation.token = null; });
     };
   }, [invitation, online]);
+
+  // Prévia de quem convidou, antes de entrar ou aceitar. Sem a função no
+  // banco ou com falha de rede, a tela segue como antes, sem prévia.
+  useEffect(() => {
+    if (!online || !invitation.token || accepted) return;
+    let cancelled = false;
+    setPreview('loading');
+    void previewTeamInvitation(invitation.token).then((result) => {
+      if (cancelled) return;
+      setPreview(result);
+      if (result.status === 'invalid') clearStoredInvitation(window);
+    });
+    return () => { cancelled = true; };
+  }, [online, invitation.token, accepted]);
 
   const run = async (action: (generation: number) => Promise<void>) => {
     if (locked.current || invalidated) return;
@@ -105,11 +120,16 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
       identity.current = current?.userId ?? null;
       setSession(current);
       if (!current) {
-        invitation.token = null;
+        // Convite guardado na sessão da aba: confirmar o e-mail e voltar
+        // aqui continua o aceite sem reabrir o link nesta aba.
         setPendingConfirmation(true);
       }
     } catch {
-      if (epoch.current === generation) setError('Não foi possível autenticar. Confira seus dados e a confirmação do e-mail.');
+      if (epoch.current === generation) {
+        setError(name === undefined
+          ? 'Não foi possível entrar. Confira se o e-mail é o destinatário do convite e se a senha está correta; se acabou de se cadastrar, confirme o e-mail antes de entrar. Tente novamente ou peça um novo convite ao responsável pela barbearia.'
+          : 'Não foi possível criar a conta. Confira se o e-mail é o destinatário do convite; se já tiver uma conta com esse e-mail, entre com ela para aceitar. Tente novamente ou peça um novo convite ao responsável pela barbearia.');
+      }
     }
   });
 
@@ -129,11 +149,12 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
     try {
       await acceptTeamInvitation(invitation.token);
     } catch (failure) {
-      if (epoch.current === generation) setError(getTeamInvitationErrorMessage(failure));
+      if (epoch.current === generation) setError(getTeamInvitationAcceptanceErrorMessage(failure));
       return;
     }
     if (epoch.current !== generation) return;
     invitation.token = null;
+    clearStoredInvitation(window);
     setAccepted(true);
     await refresh(generation, session.userId);
   });
@@ -156,12 +177,29 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
   return <AuthLayout>
     <Surface className="space-y-4 p-6">
       <h1 className="font-display text-2xl">Convite para a equipe</h1>
+      {online && preview === 'loading' && !missing && !accepted && (
+        <p role="status" className="text-sm">Confirmando quem convidou você...</p>
+      )}
+      {online && preview !== null && preview !== 'loading' && preview.status === 'ok' && !accepted && (
+        <InlineNotice>
+          Você foi convidado para a equipe da <strong>{preview.barbershopName}</strong> como{' '}
+          <strong>{preview.barberName}</strong>. O convite vale até{' '}
+          {new Date(preview.expiresAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}.
+          Entre ou crie a conta com o e-mail destinatário para aceitar.
+        </InlineNotice>
+      )}
+      {online && preview !== null && preview !== 'loading' && preview.status === 'invalid' && !accepted && !pendingConfirmation && (
+        <InlineNotice tone="error">
+          Este convite não está mais válido. Ele pode ter expirado, sido revogado ou já aceito.
+          Peça um novo convite ao responsável pela barbearia.
+        </InlineNotice>
+      )}
       {!online ? <InlineNotice>{INVITATIONS_ONLINE_ONLY}</InlineNotice>
-        : invalidated ? <InlineNotice>Este fluxo foi encerrado. Reabra o link original do convite.</InlineNotice>
+        : invalidated ? <InlineNotice>Este fluxo foi encerrado. Recarregue esta página para retomar o convite guardado nesta aba ou reabra o link original.</InlineNotice>
         : pendingConfirmation ? <InlineNotice>
-          <p>Cadastro criado. Confirme seu e-mail e depois reabra o link original do convite enviado pelo responsável pela barbearia.</p>
-          <p>A confirmação do e-mail não vincula sua conta à equipe. No convite original, entre com o e-mail destinatário, se solicitado, e clique em Aceitar convite.</p>
-          <p>Se aparecer Vínculo pendente após confirmar ou entrar, reabra esse mesmo link. Sem o link original, solicite um novo convite ao responsável.</p>
+          <p>Cadastro criado. Confirme seu e-mail e volte a esta aba: o convite fica guardado aqui para você concluir o aceite sem reabrir o link.</p>
+          <p>A confirmação do e-mail não vincula sua conta à equipe. Depois de confirmar, entre com o e-mail destinatário, se solicitado, e clique em Aceitar convite.</p>
+          <p>Se confirmar em outro aparelho ou navegador, reabra o link original do convite. Sem o link, solicite um novo convite ao responsável.</p>
         </InlineNotice>
         : missing ? <InlineNotice>Link ausente ou inválido. Reabra o convite original recebido.</InlineNotice>
         : loading ? <p role="status">Validando sessão...</p>
@@ -177,10 +215,11 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
       <Button variant="ghost" onClick={() => {
         ++epoch.current;
         invitation.token = null;
+        clearStoredInvitation(window);
         window.location.assign('/entrar');
       }}>Sair do convite</Button>
     </Surface>
-    {online && !loading && !session && !missing && !invalidated && !pendingConfirmation && <React.Suspense fallback={<p role="status">Carregando acesso...</p>}><AuthScreen embedded signupRole="barber" loading={busy}
+    {online && !loading && !session && !missing && !invalidated && !pendingConfirmation && !(preview !== null && preview !== 'loading' && preview.status === 'invalid') && <React.Suspense fallback={<p role="status">Carregando acesso...</p>}><AuthScreen embedded signupRole="barber" loading={busy}
       onSignIn={(email, password) => authenticate(email, password)}
       onSignUp={(email, password, name) => authenticate(email, password, name)}
       onRequestPasswordReset={async (email) => { try { await requestPasswordReset(email); } catch { /* mensagem neutra na tela */ } }} /></React.Suspense>}
