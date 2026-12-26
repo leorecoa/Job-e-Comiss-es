@@ -21,6 +21,7 @@ In Vercel project settings, open **Environment Variables** and enable **Automati
 - Session Replay, tracing and profiling are not enabled.
 - Request bodies, headers, cookies, query strings, users, breadcrumbs and arbitrary contexts are discarded.
 - Raw exception messages are replaced before transmission; stack structure is retained for diagnosis.
+- React Error Boundary failures include only component names validated as identifiers, capped in count and length, as the `component` tag (first name) and `component_stack` extra. Props, paths and free text from the raw component stack are discarded, and sanitization revalidates the names before transmission.
 - No Supabase payload, localStorage or sessionStorage content is reported.
 - Correlation IDs are random per error and are not tied to user identity.
 - Expected public booking outcomes are not reported as exceptions.

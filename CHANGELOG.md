@@ -34,6 +34,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Erros de tela capturados pela fronteira de erro do React passam a registrar somente nomes de componentes validados (com teto de quantidade e tamanho, sem props nem dados da tela), para localizar a superfície que falhou sem ampliar a coleta. Nome de profissional nulo ou vazio vindo do banco é normalizado para "Profissional" nos mapeamentos de profissionais e agendamentos, evitando propagar valor nulo para a interface.
 - Monitoramento de erros em produção passa a classificar erros de objeto simples do provedor de dados com código técnico e categoria (permissão, tempo limite do banco, rede, sessão expirada), sem enviar mensagem original nem dado pessoal. Sessão expirada durante a carga do painel é tratada como ciclo de vida esperado da autenticação, com mensagem de novo acesso na interface, e deixa de gerar alerta; token inválido sem expiração e falhas de servidor continuam reportados.
 
 ### Added

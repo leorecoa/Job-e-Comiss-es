@@ -1,5 +1,5 @@
 import React from 'react';
-import { reportUnexpectedError } from '../utils/observability';
+import { extractComponentStackNames, reportUnexpectedError } from '../utils/observability';
 
 type State = { hasError: boolean };
 
@@ -10,8 +10,10 @@ export class AppErrorBoundary extends React.Component<React.PropsWithChildren, S
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error): void {
-    reportUnexpectedError('react:error-boundary', error);
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    reportUnexpectedError('react:error-boundary', error, {
+      componentNames: extractComponentStackNames(info.componentStack)
+    });
   }
 
   render(): React.ReactNode {

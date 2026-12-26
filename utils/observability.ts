@@ -95,6 +95,39 @@ const classifyErrorKind = (type: string | undefined, value: string | undefined):
   return ERROR_KIND_PATTERNS.find(([, pattern]) => pattern.test(searchable))?.[0] || 'unclassified';
 };
 
+// A pilha de componentes do React ajuda a localizar a tela que falhou, mas
+// o texto bruto pode trazer caminhos e trechos fora do nosso controle. Só
+// nomes validados como identificadores são mantidos, com teto de
+// quantidade e de tamanho, sem props nem qualquer dado da tela.
+const COMPONENT_NAME_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*(\.[A-Za-z_$][A-Za-z0-9_$]*)?$/;
+const MAX_COMPONENT_NAMES = 20;
+const MAX_COMPONENT_NAME_LENGTH = 64;
+const MAX_COMPONENT_STACK_LENGTH = 512;
+
+const sanitizeComponentNames = (value: unknown): string[] => {
+  const candidates = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
+  const names: string[] = [];
+  let totalLength = 0;
+  for (const candidate of candidates) {
+    if (typeof candidate !== 'string') continue;
+    const name = candidate.trim();
+    if (!COMPONENT_NAME_PATTERN.test(name) || name.length > MAX_COMPONENT_NAME_LENGTH) continue;
+    if (names.length >= MAX_COMPONENT_NAMES || totalLength + name.length > MAX_COMPONENT_STACK_LENGTH) break;
+    names.push(name);
+    totalLength += name.length;
+  }
+  return names;
+};
+
+export const extractComponentStackNames = (componentStack: string | null | undefined): string[] => {
+  if (!componentStack) return [];
+  const names = componentStack.split('\n').flatMap((line) => {
+    const match = line.match(/^\s*(?:at|in)\s+([A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)?)(?=[\s(]|$)/);
+    return match ? [match[1]] : [];
+  });
+  return sanitizeComponentNames(names);
+};
+
 export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): ErrorEvent => {
   const firstValue = event.exception?.values?.[0];
   const errorKind = classifyErrorKind(firstValue?.type, firstValue?.value);
@@ -114,7 +147,7 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
         }
       : undefined
   }));
-  const allowedTagNames = new Set(['operation', 'public_code', 'provider_code', 'http_status', 'route', 'error_kind']);
+  const allowedTagNames = new Set(['operation', 'public_code', 'provider_code', 'http_status', 'route', 'error_kind', 'component']);
   const tags = Object.fromEntries(
     Object.entries(event.tags || {})
       .filter(([key]) => allowedTagNames.has(key))
@@ -124,6 +157,13 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
   // classificados na captura e chegam aqui com error_kind no escopo; a
   // classificação pelo evento genérico não pode apagar essa categoria.
   tags.error_kind = errorKind !== 'unclassified' || !tags.error_kind ? errorKind : tags.error_kind;
+  // Nomes de componentes são revalidados na sanitização: tag ou extra fora
+  // do padrão de identificador nunca chegam ao monitoramento.
+  const componentNames = sanitizeComponentNames(event.extra?.component_stack);
+  const tagComponent = sanitizeComponentNames(tags.component)[0];
+  if (componentNames.length > 0) tags.component = componentNames[0];
+  else if (tagComponent) tags.component = tagComponent;
+  else delete tags.component;
   const correlationId = typeof event.extra?.correlation_id === 'string'
     ? event.extra.correlation_id
     : createCorrelationId();
@@ -138,7 +178,10 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
     release: event.release || FALLBACK_RELEASE,
     exception: exception ? { values: exception } : undefined,
     tags,
-    extra: { correlation_id: correlationId }
+    extra: {
+      correlation_id: correlationId,
+      ...(componentNames.length > 0 ? { component_stack: componentNames } : {})
+    }
   };
 };
 
@@ -261,7 +304,11 @@ const createCorrelationId = (): string => {
   }
 };
 
-export const reportUnexpectedError = (operation: string, error: unknown): string | undefined => {
+export const reportUnexpectedError = (
+  operation: string,
+  error: unknown,
+  options?: { componentNames?: readonly string[] }
+): string | undefined => {
   if (!initialized || isExpectedOperationalError(error)) return undefined;
 
   const correlationId = createCorrelationId();
@@ -287,6 +334,11 @@ export const reportUnexpectedError = (operation: string, error: unknown): string
       ));
       if (status) scope.setTag('http_status', status);
       scope.setExtra('correlation_id', correlationId);
+      const componentNames = sanitizeComponentNames(options?.componentNames);
+      if (componentNames.length > 0) {
+        scope.setTag('component', componentNames[0]);
+        scope.setExtra('component_stack', componentNames);
+      }
       // Captura o erro original para preservar tipo e pilha reais; a
       // sanitização no beforeSend remove a mensagem e qualquer dado pessoal.
       Sentry.captureException(
