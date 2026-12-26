@@ -3,7 +3,7 @@
 Assinatura recorrente via Asaas (Pix ou cartão), ligada à fundação da E1
 (`docs/billing-foundation.md`). **Sem as chaves configuradas, nada muda:**
 os endpoints respondem "indisponível", nenhuma barbearia é cobrada e quem
-já usa continua no grandfather (`unassigned`).
+barbearias parceiras fundadoras seguem sem cobrança por registro explícito.
 
 ## O que foi ligado
 
@@ -183,15 +183,14 @@ Em **Gestão → Plano**, o dono vê o estado atual (teste grátis com dias
 restantes, ativo com próxima cobrança, tolerância com data limite,
 bloqueado, cancelado ou aguardando pagamento) e os dois planos:
 **Essencial R$ 49,90/mês (1–2 barbeiros)** e **Equipe R$ 79,90/mês
-(3–5 barbeiros)**, com **14 dias grátis sem cartão** na primeira
-assinatura. Assinar, trocar de plano/forma de pagamento e cancelar chamam
+(3–5 barbeiros)**. O **teste de 14 dias grátis sem cartão** nasce na criação da barbearia, no plano Essencial; assinar durante o teste mantém a mesma janela, sem segundo teste. Assinar, trocar de plano/forma de pagamento e cancelar chamam
 `POST /api/billing/subscription`; Pix ou cartão são escolhidos na tela, o
 cartão é digitado só na fatura hospedada do Asaas (link exibido quando o
 servidor retorna `invoiceUrl`) e o **CPF/CNPJ é pedido só no ato de
 assinar**, enviado só ao endpoint e apagado da tela em seguida — nunca
 gravado no cliente. Sem as chaves configuradas, a tentativa responde
 `503 BILLING_UNAVAILABLE` e a tela avisa que a cobrança ainda não está
-ativada, sem cobrar nada e sem bloquear quem já usa (grandfather).
+ativada, sem cobrar nada; o teste nascido no cadastro continua valendo pelas datas gravadas.
 
 Avisos no painel (dono e barbeiro): teste acabando (faltam até 3 dias),
 pagamento pendente na tolerância de 3 dias com a data limite, e novos
@@ -211,9 +210,7 @@ Limite de barbeiros por plano: a tela de catálogo mostra a contagem
 (ex.: "2 de 2 barbeiros ativos no plano Essencial"), desabilita adicionar/
 reativar no limite com mensagem de upgrade para o Equipe, e o banco
 recusa cadastrar/reativar acima do limite com
-`BILLING_BARBER_LIMIT_EXCEEDED`. Barbearia sem assinatura (grandfather) e
-plano legado sem limite não têm trava, e editar barbeiro já ativo nunca
-trava.
+`BILLING_BARBER_LIMIT_EXCEEDED`. Parceira fundadora e plano legado sem limite não têm trava, e editar barbeiro já ativo nunca trava.
 
 ## Diagnóstico: saúde da cobrança e webhook (etapa 4)
 
@@ -289,3 +286,4 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
 ## Livro de cobranças e reconciliação
 
 A migração 054, aplicada em produção em 2026-12-21 com backup prévio, cria `billing_charges`: uma linha por cobrança do provedor, com valor bruto, líquido e taxa somente quando o Asaas informa (`value`/`netValue`), status, vencimento, data de pagamento e estorno. A barbearia é derivada da assinatura gravada; o corpo do webhook nunca escolhe o tenant. A gravação é idempotente por cobrança e por evento, evento fora de ordem não regride o estado (recebida não volta a pendente; estorno após o recebimento é aceito) e a leitura do histórico na API do provedor reconcilia o livro. Escrita somente do servidor (`service_role`); leitura direta do cliente é negada e o resumo é restrito ao Super Admin. Cobranças anteriores entram pela reconciliação com o histórico do provedor. O resumo separa recebido, confirmado, pendente, vencido, taxas e estornos; lucro efetivo continua dependendo das despesas da plataforma, que não vivem neste livro.
+

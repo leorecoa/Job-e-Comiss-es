@@ -23,10 +23,15 @@ import {
  * - CPF/CNPJ é exigido pelo Asaas para criar o cliente: vai só para o Asaas,
  *   nunca é gravado no nosso banco nem logado.
  * - Sem ASAAS_API_KEY: 503 BILLING_UNAVAILABLE, sem tocar em nada.
- * - Teste de 14 dias: primeira cobrança (nextDueDate) só no fim do teste.
- *   O teste é uma vez por barbearia: quem já teve assinatura (mesmo
- *   cancelada) assina com primeira cobrança imediata e status pending
+ * - Teste de 14 dias: nasce na criação da barbearia (migração 056), sem
+ *   cartão e sem assinatura no provedor. Assinar durante o teste converte
+ *   a mesma janela: primeira cobrança (nextDueDate) só no fim do teste,
+ *   sem segundo teste. Quem já teve assinatura (mesmo cancelada) ou deixou
+ *   o teste vencer assina com primeira cobrança imediata e status pending
  *   até o webhook confirmar o pagamento.
+ * - Barbearia parceira fundadora (plano founding_partner) usa sem cobrança
+ *   por decisão comercial explícita: assinar, trocar de plano e cancelar
+ *   são recusados aqui; conversão só por ato administrativo.
  */
 
 const MAX_BODY_BYTES = 4_096;
@@ -133,6 +138,9 @@ export async function POST(request: Request): Promise<Response> {
 
   const client = createAsaasClient(config);
   const current = context.subscription;
+  if (current?.plan_code === 'founding_partner') {
+    return jsonResponse({ code: 'BILLING_FOUNDING_PARTNER' }, 409);
+  }
 
   try {
     if (payload.action === 'cancel') {
@@ -206,7 +214,11 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     // subscribe
-    if (current && current.status !== 'canceled') {
+    // Conversão do teste nascido no cadastro: linha trialing sem assinatura
+    // no provedor pode assinar preservando a janela original do teste.
+    const convertingTrial = current?.status === 'trialing'
+      && !current.asaas_subscription_id;
+    if (current && current.status !== 'canceled' && !convertingTrial) {
       return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
     }
     const paymentMethod = payload.paymentMethod as PaymentMethod;
@@ -225,11 +237,19 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const now = new Date();
+    // Sem linha prévia (antes da migração 056) o teste começa na assinatura,
+    // como antes. Na conversão, a janela é a do cadastro, nunca renovada.
     const trialDays = current ? 0 : (plan.trial_days ?? 0);
-    const trialEndsAt = trialDays > 0
-      ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1_000)
-      : null;
-    const nextDueDate = isoDate(trialEndsAt || now);
+    const trialStartedAt = convertingTrial && current.trial_started_at
+      ? new Date(current.trial_started_at)
+      : (trialDays > 0 ? now : null);
+    const trialEndsAt = convertingTrial && current.trial_ends_at
+      ? new Date(current.trial_ends_at)
+      : (trialDays > 0
+        ? new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1_000)
+        : null);
+    const trialStillRunning = trialEndsAt !== null && trialEndsAt > now;
+    const nextDueDate = isoDate(trialStillRunning && trialEndsAt ? trialEndsAt : now);
 
     const subscription = await client.createSubscription({
       customerId,
@@ -245,8 +265,8 @@ export async function POST(request: Request): Promise<Response> {
       {
         p_barbershop_id: context.barbershop_id,
         p_plan_code: plan.code,
-        p_status: trialEndsAt ? 'trialing' : 'pending',
-        p_trial_started_at: trialEndsAt ? now.toISOString() : null,
+        p_status: trialStillRunning ? 'trialing' : 'pending',
+        p_trial_started_at: trialStartedAt ? trialStartedAt.toISOString() : null,
         p_trial_ends_at: trialEndsAt ? trialEndsAt.toISOString() : null,
         p_current_period_started_at: null,
         p_current_period_ends_at: null,
@@ -267,7 +287,7 @@ export async function POST(request: Request): Promise<Response> {
       planCode: saved.data.plan_code,
       paymentMethod,
       priceCents: plan.price_cents,
-      trialEndsAt: trialEndsAt ? trialEndsAt.toISOString() : null,
+      trialEndsAt: trialStillRunning && trialEndsAt ? trialEndsAt.toISOString() : null,
       nextDueDate,
       invoiceUrl
     }, 201);
@@ -278,3 +298,4 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
   }
 }
+

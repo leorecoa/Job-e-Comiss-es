@@ -53,6 +53,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   BILLING_CPF_CNPJ_INVALID: 'Confira o CPF ou CNPJ informado e tente de novo.',
   BILLING_SUBSCRIPTION_EXISTS: 'Esta barbearia já tem uma assinatura. Use a troca de plano ou cancele antes de assinar de novo.',
   BILLING_SUBSCRIPTION_NOT_FOUND: 'Nenhuma assinatura encontrada para esta barbearia.',
+  BILLING_FOUNDING_PARTNER: 'Esta barbearia é parceira fundadora e usa o sistema sem cobrança.',
   BILLING_PLAN_NOT_SELLABLE: 'Esse plano não está disponível para assinatura agora.',
   BILLING_PROVIDER_ERROR: 'O provedor de pagamento não respondeu. Tente novamente em alguns minutos.',
   BILLING_UNAUTHORIZED: 'Sua sessão expirou. Entre novamente para gerenciar a assinatura.',
@@ -273,3 +274,4 @@ export const getBillingHistory = async (
     return null;
   }
 };
+

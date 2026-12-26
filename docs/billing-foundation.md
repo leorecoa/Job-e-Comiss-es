@@ -41,7 +41,8 @@ em `utils/subscription.ts` para a interface. Fronteiras `[início, fim)`:
 
 | Situação | Efetivo | Novos agendamentos |
 | --- | --- | --- |
-| Sem assinatura (`unassigned`) | `unassigned` | Sim (grandfather) |
+| Parceira fundadora (`founding_partner`/`active` sem período) | `active` | Sim, sem cobrança nem limite |
+| Sem assinatura (`unassigned`) | `unassigned` | Anomalia: não é estado esperado após a migração 056 |
 | Teste dentro da janela | `trial` | Sim |
 | Ativo dentro do período | `active` | Sim |
 | Vencido (teste ou período) há até 3 dias | `past_due` (tolerância) | Sim |
@@ -53,14 +54,17 @@ Pagou = status volta a `active` com novo `current_period_ends_at` e libera na
 hora, sem transição gravada por relógio. `grace_until` gravado manda sobre o
 cálculo padrão (vencimento + 72h).
 
-## Barbearias existentes: grandfather (decisão da E1)
+## Teste no cadastro e parceiras fundadoras (migração 056)
 
-**Sem backfill.** Barbearia sem linha de assinatura continua `unassigned` e
-funcionando como hoje; aplicar a migração não bloqueia ninguém nem inicia
-teste de 14 dias para quem já usa. O teste só começa quando a assinatura for
-criada explicitamente — na E2 (cadastro/checkout) ou por atribuição
-administrativa. É a opção menos disruptiva e mantém a política das migrações
-035–042 ("ausência não é negação").
+Barbearia nova nasce em teste de 14 dias no plano Essencial, criado na mesma
+transação da barbearia, sem cartão e sem assinatura no provedor; o limite de
+2 barbeiros vale desde o cadastro. Assinar durante o teste converte a mesma
+janela, sem segundo teste; teste vencido assina com cobrança imediata.
+
+As barbearias existentes até o corte da decisão comercial de 2026-12-26 são
+parceiras fundadoras explícitas (`founding_partner`/`active` sem período, sem
+limite e sem cobrança), nunca gratuidade por ausência de assinatura. Ausência
+de linha após a migração 056 é anomalia operacional, não acesso gratuito.
 
 ## Leitura do dono
 
@@ -98,3 +102,4 @@ Documentadas em `.env.example`, sem valores e **somente no servidor**
 - pgTAP manual em banco local descartável (001–043):
   `supabase/tests/billing_foundation_test.sql`, mais os contratos comerciais
   035/037/038/039/040/041/042 atualizados para a tolerância.
+
