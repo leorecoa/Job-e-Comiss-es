@@ -831,6 +831,24 @@ test.describe('public booking /book/:slug', () => {
       slotsScroll: true,
       slotsOverflowY: 'auto'
     });
+    // Faixa de datas: rótulo relativo cabe no cartão e, rolando até o
+    // fim, o último dia aparece inteiro dentro da faixa.
+    const dateStripState = await page.evaluate(() => {
+      const strip = document.querySelector('.ui-booking-date-strip') as HTMLElement;
+      const cards = Array.from(strip.querySelectorAll('button'));
+      const labelsFit = cards.every((card) => {
+        const status = card.querySelector('.ui-booking-date-status') as HTMLElement;
+        return status.scrollWidth <= status.clientWidth;
+      });
+      strip.scrollLeft = strip.scrollWidth;
+      const stripRect = strip.getBoundingClientRect();
+      const lastRect = cards[cards.length - 1].getBoundingClientRect();
+      return {
+        labelsFit,
+        lastCardWhole: lastRect.right <= stripRect.right && lastRect.left >= stripRect.left
+      };
+    });
+    expect(dateStripState).toEqual({ labelsFit: true, lastCardWhole: true });
     const continueBox = (await page.getByRole('button', { name: /Continuar/i }).boundingBox())!;
     expect(continueBox.y + continueBox.height).toBeLessThanOrEqual(844);
 

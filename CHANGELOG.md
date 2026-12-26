@@ -22,6 +22,7 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Changed
 
+- Faixa de datas do agendamento público com rolagem evidente: barra fina na cor da linha, respiro no fim para o último dia aparecer inteiro ao rolar e cartão mais largo para os rótulos Hoje, Amanhã e Fechado caberem sem estourar, no computador e no celular.
 - Demonstração do hero em etapas dentro do celular: serviço, profissional, data e hora e confirmação, com botão de avançar em cada etapa e confirmação somente na última, cada etapa cabendo inteira na moldura sem rolagem interna, no desktop e no celular; nota do piloto do hero com tipografia de texto legível, sem fonte de números em peso não carregado.
 - Ajustes visuais do hero a partir da conferência em produção: botão de confirmação inteiro dentro da moldura do celular, painel sem barra de rolagem horizontal com a coluna de valor fora da área do aparelho, nota do piloto legível e composição em coluna única abaixo de 1280px para nenhum dado ficar coberto.
 - Interação do hero da página pública sem portão: a demonstração fictícia do agendamento público renderiza na carga em todos os tamanhos, com toda a informação na primeira tela do celular (serviço, dia, horário e confirmação clicáveis de uma vez, sem rolagem dentro da moldura); o botão secundário passa a "Ver planos" e as abas do painel trocam com crossfade de opacidade, sem avanço automático.

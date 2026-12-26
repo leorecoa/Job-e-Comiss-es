@@ -72,7 +72,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
   <SectionTitle step="03" title="Escolha o dia e um horário livre" description="Toque em um dia da faixa ou escolha outra data no calendário." />
   <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
   <div className="ui-booking-date-strip-wrap relative min-w-0 max-w-full">
-    <div className="ui-booking-date-strip -mx-1 flex max-w-full snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Próximos 14 dias">
+    <div className="ui-booking-date-strip flex max-w-full snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto pb-2 pl-1 pr-6" role="group" aria-label="Próximos 14 dias">
       {dateStrip.map((option) => {
         const selected = date === option.date;
         const isToday = option.relativeLabel === 'Hoje';
@@ -85,12 +85,12 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
             aria-pressed={selected}
             aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
             onClick={() => { setDate(option.date); setSelectedSlot(null); }}
-            className={`ui-booking-choice-card min-h-11 w-16 shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
+            className={`ui-booking-choice-card min-h-11 w-[4.75rem] shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
           >
             <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.weekdayLabel}</span>
             <span className="font-display block text-xl font-semibold leading-tight tabular-nums">{option.dayLabel}</span>
             <span className="block text-[11px] font-semibold text-muted-foreground">{option.monthLabel}</span>
-            <span className={`ui-booking-date-status block text-xs font-bold ${isToday && !option.closed ? 'is-today' : ''}`}>
+            <span className={`ui-booking-date-status block whitespace-nowrap text-[11px] font-bold leading-tight ${isToday && !option.closed ? 'is-today' : ''}`}>
               {option.closed ? 'Fechado' : option.relativeLabel || '\u00a0'}
             </span>
           </button>
