@@ -60,5 +60,10 @@ describe('identidade: tamanho e proporção de logo e capa', () => {
     expect(header).toContain('sm:max-w-[220px]');
     expect(preview).toContain('h-20');
     expect(preview).toContain('max-w-[200px]');
+    expect(settings).toContain('ui-branding-block');
+    expect(settings).toContain('aria-label="Logo e capa"');
+    expect(settings).toContain('aria-label="Dias e horários de funcionamento"');
+    expect(settings).toContain('ui-branding-save');
+    expect(settings).toContain('minmax(0,1.2fr)');
   });
 });

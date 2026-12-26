@@ -1545,12 +1545,33 @@ textarea {
   table-layout: fixed;
 }
 
-/* Camada de compatibilidade dos painéis do dono no workspace claro. */
+/* Presença pública: quadros editoriais separados (identidade, dados,
+   horários e salvar), papel quente, hairline e raio único de 6px. */
 .ui-branding-settings {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-surface);
-  background: var(--color-surface);
+  background: var(--bg);
   color: var(--color-foreground);
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ui-branding-block {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  box-shadow: none;
+  min-width: 0;
+}
+
+.ui-branding-block-eyebrow {
+  margin-bottom: 0.25rem;
+  color: var(--color-accent);
+  font-family: var(--font-number);
+  font-size: var(--text-12);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .ui-branding-eyebrow {
@@ -1563,13 +1584,18 @@ textarea {
 }
 
 .ui-branding-readonly,
-.ui-branding-hours,
 .ui-branding-day,
-.ui-branding-day-toggle,
-.ui-branding-upload,
-.ui-branding-upload-preview {
+.ui-branding-day-toggle {
   border: 1px solid var(--color-border);
   background: var(--color-surface-muted);
+}
+
+.ui-branding-upload {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  box-shadow: none;
+  min-width: 0;
 }
 
 .ui-branding-readonly span,
@@ -1582,14 +1608,21 @@ textarea {
   background: var(--color-surface);
 }
 
-.ui-branding-day-toggle,
-.ui-branding-upload-preview {
+.ui-branding-day-toggle {
   background: var(--color-surface);
   color: var(--color-muted);
 }
 
+.ui-branding-upload-preview {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--color-muted);
+}
+
 .ui-branding-upload-icon {
-  background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  border: 1px solid var(--color-border);
+  background: var(--accent-soft);
   color: var(--color-accent);
 }
 

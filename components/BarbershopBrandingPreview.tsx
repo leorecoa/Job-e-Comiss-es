@@ -26,7 +26,7 @@ export const BarbershopBrandingPreview: React.FC<{ formData: BrandingPreviewData
   const secondaryColor = isSafeHexColor(formData.secondaryColor) ? formData.secondaryColor : '#dce7e0';
 
   return (
-    <div className="ui-branding-preview rounded-md border p-4" style={{ borderColor: primaryColor }}>
+    <div className="ui-branding-preview min-w-0 self-start rounded-md border p-5 lg:sticky lg:top-24" style={{ borderColor: primaryColor }}>
       <div className="ui-branding-preview-heading mb-3 flex items-center gap-2">
         <Eye size={18} />
         <span className="text-xs font-bold uppercase tracking-widest">Prévia pública</span>
@@ -83,7 +83,7 @@ export const BrandingImageUploadField: React.FC<BrandingImageUploadFieldProps> =
   <label className="ui-branding-upload block rounded-md p-4">
     <span className="mb-3 flex items-center justify-between gap-3">
       <span>
-        <span className="block text-sm font-bold">{label}</span>
+        <span className="font-display block text-base font-bold">{label}</span>
         <span className="ui-branding-help block text-xs">{helpText}</span>
       </span>
       <span className="ui-branding-upload-icon inline-flex h-9 w-9 items-center justify-center rounded-md">

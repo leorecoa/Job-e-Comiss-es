@@ -195,7 +195,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
   };
 
   return (
-    <section id="owner-barbershop-settings" className="ui-branding-settings p-5 md:p-6 mb-6 scroll-mt-24">
+    <section id="owner-barbershop-settings" className="ui-branding-settings mb-6 scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6 md:px-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between mb-5">
         <div>
           <div className="ui-branding-eyebrow flex items-center gap-2 mb-2">
@@ -219,9 +219,15 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       {uploadSuccess && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">{uploadSuccess}</p>}
       {operationalError && <p className="ui-owner-status-error mb-4 rounded-md p-3 text-sm">{operationalError}</p>}
 
-      <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
-        <form onSubmit={handleSubmit} className="ui-branding-form space-y-4">
-          <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <form onSubmit={handleSubmit} className="ui-branding-form min-w-0 space-y-5">
+          <section className="ui-branding-block rounded-md p-5 sm:p-6" aria-label="Logo e capa">
+            <div className="mb-4">
+              <p className="ui-branding-block-eyebrow">01 · Identidade</p>
+              <h3 className="font-display text-lg font-bold">Logo e capa</h3>
+              <p className="ui-branding-help mt-1 text-sm">Cada imagem no seu quadro, no tamanho guiado para caber certinho na página pública.</p>
+            </div>
+          <div className="grid gap-4 md:grid-cols-2">
             <BrandingImageUploadField
               kind="logo"
               label="Upload da logo"
@@ -239,8 +245,14 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
               onChange={(event) => handleImageUpload('cover', event)}
             />
           </div>
+          </section>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          <section className="ui-branding-block rounded-md p-5 sm:p-6" aria-label="Dados da página">
+            <div className="mb-4">
+              <p className="ui-branding-block-eyebrow">02 · Página pública</p>
+              <h3 className="font-display text-lg font-bold">Dados da página</h3>
+            </div>
+          <div className="grid gap-4 md:grid-cols-2">
             <BrandingField label="Nome da barbearia" value={formData.name} onChange={(value) => handleChange('name', value)} required />
             <BrandingField label="Telefone" value={formData.phone} onChange={(value) => handleChange('phone', value)} />
             <BrandingField label="Endereço" value={formData.address} onChange={(value) => handleChange('address', value)} />
@@ -252,7 +264,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             <BrandingField label="Cor secundária" type="color" value={formData.secondaryColor} onChange={(value) => handleChange('secondaryColor', value)} />
           </div>
 
-          <label className="block">
+          <label className="mt-4 block">
             <span className="ui-branding-label block text-sm font-medium mb-1.5">Descrição curta</span>
             <textarea
               value={formData.description}
@@ -261,10 +273,12 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
               className="ui-textarea"
             />
           </label>
+          </section>
 
-          <div className="ui-branding-hours rounded-md p-4">
+          <section className="ui-branding-block ui-branding-hours rounded-md p-5 sm:p-6" aria-label="Dias e horários de funcionamento">
             <div className="mb-4">
-              <h3 className="text-base font-bold">Dias e horários de funcionamento</h3>
+              <p className="ui-branding-block-eyebrow">03 · Funcionamento</p>
+              <h3 className="font-display text-lg font-bold">Dias e horários de funcionamento</h3>
               <p className="ui-branding-help mt-1 text-sm">Cada dia pode ficar aberto ou fechado. O booking público da sua barbearia usa somente esta configuração.</p>
             </div>
 
@@ -320,12 +334,15 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          <button type="submit" disabled={saving || loading} className="ui-button ui-button-primary">
-            <Save size={18} />
-            {saving ? 'Salvando...' : 'Salvar aparência'}
-          </button>
+          <div className="ui-branding-block ui-branding-save flex flex-col gap-3 rounded-md p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <p className="ui-branding-help text-sm">Confira a prévia ao lado e salve para publicar na página da barbearia.</p>
+            <button type="submit" disabled={saving || loading} className="ui-button ui-button-primary min-h-11 shrink-0">
+              <Save size={18} />
+              {saving ? 'Salvando...' : 'Salvar aparência'}
+            </button>
+          </div>
         </form>
 
         <BarbershopBrandingPreview formData={formData} />
