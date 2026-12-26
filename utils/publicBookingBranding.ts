@@ -1,5 +1,6 @@
 import { AppSettings, BarberOption, Barbershop } from '../types';
 import { getBrazilianWhatsAppUrl } from './brazilianPhone';
+import { normalizeInstagramUrl } from './instagramHandle';
 
 /**
  * Identidade pública da barbearia no agendamento: opções de barbeiro,
@@ -164,7 +165,9 @@ export const getPublicBookingLandingContent = (branding: ReturnType<typeof getPu
 
 export const getPublicBookingContactLinks = (branding: ReturnType<typeof getPublicBookingBranding>) => ({
   whatsapp: branding.whatsapp ? getWhatsAppHref(branding.whatsapp) : null,
-  instagram: branding.instagramUrl ? getExternalHref(branding.instagramUrl) : null,
+  // Valor antigo em qualquer formato aceito vira link válido; formato
+  // inválido não mostra botão quebrado na página pública.
+  instagram: branding.instagramUrl ? normalizeInstagramUrl(branding.instagramUrl) || null : null,
   address: branding.address || null
 });
 

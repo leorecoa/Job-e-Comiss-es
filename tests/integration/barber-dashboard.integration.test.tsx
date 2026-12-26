@@ -989,7 +989,7 @@ describe('Public Booking Page Logic', () => {
     }, DEFAULT_SETTINGS, 'barbearia-premium'));
 
     expect(withLinks.whatsapp).toBe('https://wa.me/5585999999999');
-    expect(withLinks.instagram).toBe('https://instagram.com/barbearia');
+    expect(withLinks.instagram).toBe('https://www.instagram.com/barbearia');
     expect(withLinks.address).toBe('Rua Central, 100');
 
     const withoutLinks = getPublicBookingContactLinks(getPublicBookingBranding({
@@ -1060,7 +1060,9 @@ describe('Public Booking Page Logic', () => {
 
   it('owner can see white label barbershop settings', () => {
     expect(canManageBarbershopBranding('owner')).toBe(true);
-    expect(canManageBarbershopBranding(null)).toBe(true);
+    // Fail-closed: papel desconhecido não mostra controles de edição.
+    expect(canManageBarbershopBranding(null)).toBe(false);
+    expect(canManageBarbershopBranding(undefined)).toBe(false);
   });
 
   it('barber cannot see white label barbershop settings', () => {

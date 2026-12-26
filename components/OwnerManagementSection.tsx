@@ -105,7 +105,7 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
         <>
         <BarbershopBrandingSettings
           barbershop={ownerBarbershop}
-          role={authSession?.role || 'owner'}
+          role={shouldUseLocalFallback ? 'owner' : authSession?.role ?? null}
           loading={isOwnerBarbershopLoading}
           saving={isSavingOwnerBarbershop}
           error={ownerBarbershopError}
