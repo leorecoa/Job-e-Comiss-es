@@ -3,13 +3,30 @@ import { isUuid } from '../utils';
 import { OperationalError } from '../utils/operationalError';
 
 export type TeamInvitation = { invitationId: string; token: string; expiresAt: string };
+export type PendingTeamInvitation = {
+  invitationId: string;
+  barberId: string;
+  barberName: string;
+  recipientEmail: string;
+  createdAt: string;
+  expiresAt: string;
+  expired: boolean;
+};
 export const INVITATIONS_ONLINE_ONLY = 'Convites disponíveis apenas no ambiente online.';
-const GENERIC_ERROR = 'Não foi possível concluir está ação com o convite.';
+const GENERIC_ERROR = 'Não foi possível concluir esta ação com o convite.';
 const messages = {
   AUTH_REQUIRED: 'Entre novamente para continuar.',
   TEAM_INVITATION_FORBIDDEN: 'Você não pode gerenciar convites nesta sessão.',
   TEAM_INVITATION_INPUT_INVALID: 'Confira o profissional e o e-mail informado.',
-  TEAM_INVITATION_UNAVAILABLE: GENERIC_ERROR
+  TEAM_INVITATION_UNAVAILABLE: GENERIC_ERROR,
+  TEAM_INVITATION_RECIPIENT_INCOMPATIBLE:
+    'Este e-mail já pertence a uma conta de dono ou a um barbeiro vinculado a uma barbearia. Confira o e-mail do profissional.',
+  TEAM_INVITATION_RATE_LIMITED:
+    'Muitos convites gerados em pouco tempo. Aguarde alguns minutos e tente novamente.',
+  TEAM_INVITATION_EMAIL_MISMATCH:
+    'Este convite foi enviado para outro e-mail. Saia e entre com a conta destinatária para aceitar.',
+  BILLING_WRITE_PAUSED:
+    'A assinatura está pausada. Regularize o plano em Gestão para convidar ou vincular profissionais.'
 } as const;
 
 const safeError = (error: unknown): OperationalError => {
@@ -69,6 +86,8 @@ export type InvitationEmailResult = { recipientEmail: string; expiresAt: string 
 const EMAIL_MESSAGES: Record<string, string> = {
   INVITATION_EMAIL_UNAUTHORIZED: 'Entre novamente para enviar o convite por e-mail.',
   INVITATION_EMAIL_NOT_FOUND: 'Este convite não está mais válido. Gere um novo convite.',
+  INVITATION_EMAIL_RATE_LIMITED:
+    'Muitos envios em pouco tempo. Aguarde alguns minutos para reenviar ou compartilhe o link manualmente.',
   INVITATION_EMAIL_UNAVAILABLE:
     'O envio por e-mail ainda não está ativado. Compartilhe o link do convite manualmente.'
 };
@@ -140,6 +159,63 @@ export const revokeTeamInvitation = async (invitationId: string): Promise<void> 
   }
 };
 
+export const listPendingTeamInvitations = async (): Promise<PendingTeamInvitation[]> => {
+  const remote = client();
+  try {
+    const { data, error } = await remote.rpc('list_team_invitations');
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error();
+    return data.map((row) => {
+      if (!row || typeof row !== 'object'
+        || typeof row.invitation_id !== 'string' || !isUuid(row.invitation_id)
+        || typeof row.barber_id !== 'string' || !isUuid(row.barber_id)
+        || typeof row.barber_name !== 'string' || !row.barber_name
+        || typeof row.recipient_email !== 'string' || !row.recipient_email
+        || !validExpiry(row.created_at) || !validExpiry(row.expires_at)
+        || typeof row.expired !== 'boolean') {
+        throw new Error();
+      }
+      return {
+        invitationId: row.invitation_id,
+        barberId: row.barber_id,
+        barberName: row.barber_name,
+        recipientEmail: row.recipient_email,
+        createdAt: row.created_at,
+        expiresAt: row.expires_at,
+        expired: row.expired
+      };
+    });
+  } catch (error) {
+    throw safeError(error);
+  }
+};
+
+export const listLinkedBarberIds = async (): Promise<string[]> => {
+  const remote = client();
+  try {
+    const { data, error } = await remote.rpc('list_linked_barber_profiles');
+    if (error) throw error;
+    if (!Array.isArray(data)) throw new Error();
+    return data.map((row) => {
+      if (!row || typeof row.barber_id !== 'string' || !isUuid(row.barber_id)) throw new Error();
+      return row.barber_id;
+    });
+  } catch (error) {
+    throw safeError(error);
+  }
+};
+
+export const unlinkBarberProfile = async (barberId: string): Promise<void> => {
+  const remote = client();
+  if (!isUuid(barberId)) throw safeError({ message: 'TEAM_INVITATION_INPUT_INVALID' });
+  try {
+    const { error } = await remote.rpc('unlink_barber_profile', { p_barber_id: barberId });
+    if (error) throw error;
+  } catch (error) {
+    throw safeError(error);
+  }
+};
+
 export const acceptTeamInvitation = async (token: string): Promise<void> => {
   const remote = client();
   if (typeof token !== 'string' || token.length !== 64 || !/^[0-9a-f]{64}$/.test(token)) throw safeError({ message: 'TEAM_INVITATION_UNAVAILABLE' });
@@ -148,6 +224,10 @@ export const acceptTeamInvitation = async (token: string): Promise<void> => {
     if (error) throw error;
   } catch (error) {
     const code = (error as { message?: unknown } | null)?.message;
-    throw safeError(code === 'AUTH_REQUIRED' || code === 'TEAM_INVITATION_UNAVAILABLE' ? error : null);
+    throw safeError(
+      code === 'AUTH_REQUIRED' || code === 'TEAM_INVITATION_UNAVAILABLE'
+        || code === 'TEAM_INVITATION_EMAIL_MISMATCH' || code === 'BILLING_WRITE_PAUSED'
+        ? error : null
+    );
   }
 };

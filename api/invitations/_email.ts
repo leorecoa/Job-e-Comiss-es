@@ -1,18 +1,19 @@
 /**
- * E-mail formal do convite de equipe (fase 5) — lógica pura do servidor.
+ * E-mail formal do convite de equipe — lógica pura do servidor.
  *
  * O Supabase Auth já cobre confirmação de cadastro e recuperação de
  * senha, mas o convite de equipe tem aceite explícito próprio (token de
  * 48h, hash no banco): usar o convite do Auth criaria a conta por fora
  * desse fluxo. Por isso o envio aqui é transacional e opcional, via
- * Resend (plano gratuito) configurado só por variáveis de servidor:
+ * Resend configurado só por variáveis de servidor:
  * RESEND_API_KEY e INVITATION_EMAIL_FROM. Sem elas, nada é enviado e o
  * link manual atual continua valendo — nenhum serviço pago é exigido.
  *
  * O destinatário nunca vem do navegador: ele é lido do banco pela RPC
- * invitation_email_context (migração 049), que confere proprietário,
- * barbearia e validade do convite. Este arquivo só monta a mensagem e
- * chama o provedor; token e e-mail nunca são registrados em log.
+ * claim_invitation_email_send (migração 062), que confere proprietário,
+ * barbearia, validade do convite e limite de envio. Este arquivo só
+ * monta a mensagem e chama o provedor; token e e-mail nunca são
+ * registrados em log.
  */
 
 export type InvitationEmailContext = {
@@ -88,7 +89,7 @@ export type InvitationEmailMessage = {
   html: string;
 };
 
-/** Mensagem em pt-BR, identidade grafite/dourado, link de aceite único. */
+/** Mensagem em pt-BR, identidade editorial, link de aceite único. */
 export const buildInvitationEmail = (
   context: InvitationEmailContext,
   inviteUrl: string
@@ -100,7 +101,7 @@ export const buildInvitationEmail = (
   const text = [
     `Olá, ${context.barberName}!`,
     '',
-    `Você foi convidado para acessar a agenda da ${context.barbershopName} no Job e Comissões.`,
+    `Você foi convidado para acessar a agenda da ${context.barbershopName} no Job & Comissões.`,
     '',
     `Aceite o convite pelo link (válido até ${expires}):`,
     inviteUrl,
@@ -110,7 +111,7 @@ export const buildInvitationEmail = (
   ].join('\n');
   const html = [
     '<div style="background:#f7f7f5;color:#14150f;font-family:Arial,sans-serif;padding:32px;border:1px solid #dcdcd8;border-radius:6px;max-width:560px;margin:0 auto">',
-    `<p style="color:#1f4a38;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px">Job e Comissões</p>`,
+    '<p style="color:#1f4a38;font-weight:bold;letter-spacing:2px;text-transform:uppercase;font-size:12px">Job &amp; Comissões</p>',
     `<h1 style="font-size:24px;margin:12px 0">Convite para a equipe da ${escapeHtml(context.barbershopName)}</h1>`,
     `<p>Olá, ${escapeHtml(context.barberName)}! Você foi convidado para acessar a agenda da ${escapeHtml(context.barbershopName)}.</p>`,
     `<p><a href="${escapeHtml(inviteUrl)}" style="display:inline-block;background:#1f4a38;color:#f7f5ee;font-weight:bold;padding:12px 20px;border-radius:6px;text-decoration:none">Aceitar convite</a></p>`,
