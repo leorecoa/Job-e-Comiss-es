@@ -158,12 +158,17 @@ describe('fase 7 — webhook, logs e segredos', () => {
     expect(webhook).toContain('BILLING_WEBHOOK_UNAVAILABLE');
     expect(webhook).toContain('timingSafeTokenEqual');
     expect(webhook).toContain('BILLING_WEBHOOK_UNAUTHORIZED');
-    // Logs permitidos: metadados do evento não casado e da falha ao
-    // gravar a cobrança no livro. Nenhum loga payload/token/dado pessoal.
+    // Logs permitidos: alertas estruturados da conferência de valor
+    // (ausente, leitura indisponível e divergência), metadados do evento
+    // não casado e da falha ao gravar a cobrança no livro. Nenhum loga
+    // payload/token/dado pessoal.
     const logs = webhook.match(/console\.\w+\([\s\S]*?\);/g) ?? [];
-    expect(logs).toHaveLength(2);
-    expect(logs[0]).toContain('BILLING_WEBHOOK_UNMATCHED');
-    expect(logs[1]).toContain('BILLING_CHARGE_RECORD_FAILED');
+    expect(logs).toHaveLength(5);
+    expect(logs[0]).toContain('BILLING_WEBHOOK_VALUE_MISSING');
+    expect(logs[1]).toContain('BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE');
+    expect(logs[2]).toContain('BILLING_WEBHOOK_VALUE_MISMATCH');
+    expect(logs[3]).toContain('BILLING_WEBHOOK_UNMATCHED');
+    expect(logs[4]).toContain('BILLING_CHARGE_RECORD_FAILED');
     for (const log of logs) {
       for (const forbidden of ['payload', 'token', 'cpf', 'email', 'body']) {
         expect(log.toLowerCase()).not.toContain(forbidden);
