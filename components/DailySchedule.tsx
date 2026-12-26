@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle, Clock, Edit3, MessageCircle, UserCheck, UserX, XCircle } from 'lucide-react';
 import { Appointment, AppointmentStatus, BarberOption } from '../types';
-import { buildWhatsAppLink } from '../scheduling';
+import { buildWhatsAppLink } from '../utils/scheduling';
 import { formatCurrency } from '../utils';
 import { operationalTime } from '../utils/operationalTime';
 import { Badge, Button, ConfirmDialog, EmptyState, Input, Label, Select, Surface } from './ui';

@@ -1,0 +1,62 @@
+# Detalhes do produto
+
+Detalhe de comportamento que não cabe na vitrine do [README](../README.md): o que cada fluxo faz, quais limites valem e onde conferir o desenho técnico completo.
+
+## Agendamento público e presença da barbearia
+
+- Disponibilidade por funções dedicadas, sem leitura direta da tabela de agendamentos, com proteção anti-robô fail-closed: sem a chave de verificação no servidor, o agendamento público pausa com mensagem clara em vez de aceitar envio sem verificação. Respostas de horários e catálogo são validadas antes de qualquer cache público; erro e resposta malformada nunca são cacheados.
+- Cada barbearia tem página própria com nome, logo, capa e cores; a prévia do link compartilhado mostra a identidade dela, não a da plataforma, inclusive com símbolos como `$` no nome.
+- O cadastro pede logo, capa e cores em passo opcional com prévia ao vivo e entrega o link com QR code. As cores tingem a página pública inteira com contraste de texto garantido.
+- Logo quadrada (512 × 512 px) ou larga (até 1024 × 512 px) aparece inteira e legível no cabeçalho, sem corte; capa em 8:3 (1600 × 600 px) tem zona segura na prévia e recorte guiado no upload.
+- Na Gestão, cada imagem tem botão e estado próprios (Publicada ou Falta salvar), o salvar fica junto aos quadros de logo e capa e imagem substituída ganha endereço novo, aparecendo na hora na prévia e na página pública.
+- O WhatsApp da barbearia é gravado com o código do Brasil (55); o botão de contato corrige na leitura número antigo salvo sem o código, sem duplicar em número já internacional.
+- O Instagram aceita `@usuario`, `usuario` ou o link e é gravado normalizado, com erro claro para formato inválido. Valor antigo fora do formato não trava salvar outro dado nem é apagado em silêncio.
+- Recarregar os dados da presença pública não apaga edição não salva (com aviso na tela) e os controles de edição só aparecem para o dono confirmado.
+- No celular, as opções do agendamento (serviços, profissionais, dias e horários) rolam dentro da própria área, com resumo e botões sempre visíveis e sem deslocamento lateral da página.
+
+Desenho técnico: [public-booking-branding.md](public-booking-branding.md), [public-booking-vercel-proxy.md](public-booking-vercel-proxy.md) e [public-booking-abuse-protection.md](public-booking-abuse-protection.md).
+
+## Comissão, vale e fechamento
+
+- Comissão calculada por profissional a partir dos atendimentos registrados, com percentual por serviço.
+- Vale registrado, vinculado ao profissional e abatido do saldo, com estorno auditado.
+- Fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico.
+- O teto do pagamento é recalculado no servidor a partir dos registros oficiais; valor manipulado no navegador não autoriza pagamento acima do saldo real.
+
+## Assinatura e cobrança
+
+- Período de teste de 14 dias no plano Essencial, sem cartão; durante o teste, assinar ou trocar para o Equipe é recusado e a troca fica para depois da ativação.
+- Ao fim do teste há 3 dias de tolerância; depois, novos agendamentos e registros pausam até assinar, com agenda, financeiro e cadastros sempre visíveis para consulta.
+- A confirmação automática só ativa ou renova a assinatura quando o valor bruto pago alcança o preço do plano; pagamento abaixo do preço ou sem valor fica registrado com pendência de reconciliação, sem liberar o plano. Estorno e chargeback voltam a assinatura a inadimplente com tolerância e pendência registrada.
+- Assinar, desfazer o cancelamento e gerar a diferença proporcional do upgrade reservam a barbearia no banco antes de falar com o provedor de pagamento: clique duplo ou repetição simultânea é recusado sem criar segunda assinatura ou cobrança.
+- Subir de plano em ciclo pago cobra só a diferença proporcional ao tempo restante e libera o plano maior após o pagamento; descer vale na renovação, sem crédito e sem perder o limite atual no ciclo pago; cancelar mantém o acesso até o fim do teste ou do período pago, com tolerância de 3 dias depois.
+- As barbearias parceiras fundadoras do piloto seguem sem cobrança por decisão comercial explícita.
+
+Desenho técnico: [billing-asaas.md](billing-asaas.md) e [commercial-access-policy.md](commercial-access-policy.md).
+
+## Convite de equipe
+
+- Quem recebe o link vê nome da barbearia, profissional e validade antes de entrar ou aceitar; token inválido, expirado, revogado ou já aceito mostra o mesmo aviso genérico, sem revelar dado de outra barbearia.
+- Sair, trocar de aplicativo ou recarregar a aba retoma o convite guardado na sessão da aba, sem reabrir o link e sem guardar token em armazenamento persistente ou na URL.
+- Erro de entrada, cadastro ou aceite diz o próximo passo: conferir o e-mail destinatário, tentar de novo ou pedir um novo convite.
+
+Desenho técnico: [team-invitations.md](team-invitations.md).
+
+## Mensagens assistidas
+
+Confirmações, lembretes, cancelamentos e recuperação de clientes inativos aparecem em fila com texto pronto para o dono conferir e enviar com um toque no próprio WhatsApp, sem envio automático. A fila só aparece depois de carregar o que já foi enviado e quem pediu para não receber; agendamento sem barbearia nunca entra na fila de outra; marcar "não quer receber" tem desfazer e modelo de texto vazio volta ao texto padrão.
+
+## Página pública, aplicativo e conta
+
+- Visitante sem sessão conhece produto e planos na raiz e testa a demonstração fictícia do agendamento no hero e em `/book` (dados fictícios, sem reserva real; o link de cada barbearia segue em `/book/:slug`). Quem já tem sessão segue para o painel e o aplicativo Android abre direto no acesso da equipe.
+- Aplicativo instalável com ícones na identidade editorial, abertura em tela cheia e vínculo de domínio do Android (`assetlinks.json` em `/.well-known/`, pacote `br.com.jobecomissoes.app`).
+- Na sessão aberta pelo aplicativo Android, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.
+- Exclusão da própria conta dentro do sistema, com confirmação por senha com freio de tentativas e cancelamento da recorrência no provedor antes de apagar; página pública de pedido de exclusão em `/excluir-conta` e política de privacidade em `/privacidade`, apagando ou anonimizando dados pessoais e retendo valores financeiros sem identificação.
+- Senha nova com mínimo de 8 caracteres no cadastro e na troca; quem já tem senha menor continua entrando normalmente.
+
+## Segurança e operação
+
+- Cada barbearia isolada no banco por Row Level Security; dono opera a própria barbearia, barbeiro opera só o próprio escopo.
+- Tabela, sequência ou função nova no schema público nasce sem concessão ampla para visitante ou usuário autenticado; cada migração concede explicitamente só o necessário.
+- O build do cliente lê somente variáveis públicas com prefixo `VITE_`; chave de servidor nunca é embutida no pacote entregue ao navegador.
+- Painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [docs/README.md](README.md).

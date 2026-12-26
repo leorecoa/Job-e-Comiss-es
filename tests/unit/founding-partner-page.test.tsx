@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { FoundingPartnerPage } from '../../components/FoundingPartnerPage';
 
-afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../commercialBootstrap'); vi.doUnmock('../../bootstrap'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../src/app/commercialBootstrap'); vi.doUnmock('../../src/app/bootstrap'); });
 
 describe('founding partner public page', () => {
   it('renders the institutional journey without a tenant, session or fake commercial destination', () => {
@@ -35,8 +35,8 @@ describe('founding partner public page', () => {
     const mount = vi.fn();
     const operationalImport = vi.fn(() => { throw new Error('Operational bootstrap must not load'); });
     vi.stubGlobal('window', { location: { pathname } });
-    vi.doMock('../../commercialBootstrap', () => ({ mountCommercialPage: mount }));
-    vi.doMock('../../bootstrap', operationalImport);
+    vi.doMock('../../src/app/commercialBootstrap', () => ({ mountCommercialPage: mount }));
+    vi.doMock('../../src/app/bootstrap', operationalImport);
     await import('../../index');
     await vi.waitFor(() => expect(mount).toHaveBeenCalledOnce());
     expect(operationalImport).not.toHaveBeenCalled();

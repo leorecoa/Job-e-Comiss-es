@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from '../../clientEditing';
+import { canDeleteClientHistory, getClientHistoryEditLabel, resolveClientEditTarget } from '../../utils/clientEditing';
 import { Appointment, Client, ClientType, ServiceType } from '../../types';
 
 const appointment: Appointment = {

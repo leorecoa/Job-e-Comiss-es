@@ -5,6 +5,7 @@
 ## Produto e operação
 
 - [product.md](product.md) — definição do produto.
+- [detalhes-do-produto.md](detalhes-do-produto.md) — detalhe de comportamento de agendamento, presença pública, cobrança, convite, aplicativo e segurança, fora da vitrine do README.
 - [ROADMAP.md](ROADMAP.md) — entregas recentes e próximos passos.
 - [owner-barber-operational-flow.md](owner-barber-operational-flow.md) — fluxo operacional de dono e barbeiro.
 - [owner-barbershop-onboarding.md](owner-barbershop-onboarding.md) — onboarding da barbearia do dono.

@@ -1,5 +1,5 @@
 import { AppSettings, Appointment, Barbershop, Client, ClientType, DEFAULT_SETTINGS, Service, UserProfile, Vale } from '../types';
-import { APPOINTMENT_STORAGE_KEY } from '../scheduling';
+import { APPOINTMENT_STORAGE_KEY } from './scheduling';
 import { logOperationalError } from './errorHandling';
 import { PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE } from '../lib/supabase';
 import { AuthSession, canAccessInternalPanel } from '../services/authRepository';

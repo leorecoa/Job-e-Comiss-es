@@ -24,7 +24,7 @@ import {
   APPOINTMENT_STORAGE_KEY,
   getAvailableTimeSlots,
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE
-} from '../../scheduling';
+} from '../../utils/scheduling';
 
 const makeAppointment = (overrides: Partial<Appointment> = {}): Appointment => ({
   id: 'appointment-1',

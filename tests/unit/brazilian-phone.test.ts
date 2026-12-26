@@ -9,7 +9,7 @@ import {
   getBarbershopBrandingFormData,
   getBarbershopBrandingSaveInput
 } from '../../components/BarbershopBrandingSettings';
-import { buildWhatsAppLink } from '../../scheduling';
+import { buildWhatsAppLink } from '../../utils/scheduling';
 import type { Appointment, Barbershop } from '../../types';
 
 describe('WhatsApp público com código do Brasil', () => {

@@ -6,9 +6,9 @@ import { AccountDeletionPage } from '../../components/AccountDeletionPage';
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.resetModules();
-  vi.doUnmock('../../publicInfoBootstrap');
-  vi.doUnmock('../../bootstrap');
-  vi.doUnmock('../../commercialBootstrap');
+  vi.doUnmock('../../src/app/publicInfoBootstrap');
+  vi.doUnmock('../../src/app/bootstrap');
+  vi.doUnmock('../../src/app/commercialBootstrap');
 });
 
 describe('páginas públicas de privacidade e exclusão', () => {
@@ -71,11 +71,11 @@ describe('páginas públicas de privacidade e exclusão', () => {
         throw new Error('Operational bootstrap must not load');
       });
       vi.stubGlobal('window', { location: { pathname } });
-      vi.doMock('../../publicInfoBootstrap', () => ({
+      vi.doMock('../../src/app/publicInfoBootstrap', () => ({
         mountPublicInfoPage: mount
       }));
-      vi.doMock('../../bootstrap', operationalImport);
-      vi.doMock('../../commercialBootstrap', operationalImport);
+      vi.doMock('../../src/app/bootstrap', operationalImport);
+      vi.doMock('../../src/app/commercialBootstrap', operationalImport);
       await import('../../index');
       await vi.waitFor(() => expect(mount).toHaveBeenCalledOnce());
       expect(mount).toHaveBeenCalledWith(pathname);

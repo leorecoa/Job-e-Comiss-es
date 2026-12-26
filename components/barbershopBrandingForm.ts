@@ -1,7 +1,7 @@
 import { Barbershop, BarbershopBusinessDayKey, BarbershopBusinessHours } from '../types';
 import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../scheduling';
+import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../utils/scheduling';
 import { formatBrazilianWhatsApp, normalizeBrazilianWhatsAppForSave } from '../utils/brazilianPhone';
 import { normalizeInstagramUrl } from '../utils/instagramHandle';
 

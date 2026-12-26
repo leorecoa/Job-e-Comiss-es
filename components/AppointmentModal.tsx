@@ -9,7 +9,7 @@ import {
   buildLocalDateTimeIso,
   toLocalDateInputValue,
   toLocalTimeInputValue
-} from '../scheduling';
+} from '../utils/scheduling';
 
 interface AppointmentModalProps {
   isOpen: boolean;

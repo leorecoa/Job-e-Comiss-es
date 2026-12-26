@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { generateId } from '../utils';
 import { logOperationalError } from '../utils/errorHandling';
-import { APPOINTMENT_STORAGE_KEY } from '../scheduling';
+import { APPOINTMENT_STORAGE_KEY } from '../utils/scheduling';
 
 interface SettingsModalProps {
   isOpen: boolean;

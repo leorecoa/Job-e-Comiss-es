@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { OwnerSetupChecklist, getChecklistWhatsAppShareHref, getOwnerSetupChecklistState } from '../../components/OwnerSetupChecklist';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../scheduling';
+import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../utils/scheduling';
 import { AuthSession } from '../../services/authRepository';
 import { BarberOption, Barbershop, Service } from '../../types';
 
