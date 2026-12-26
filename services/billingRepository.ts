@@ -55,6 +55,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   BILLING_SUBSCRIPTION_NOT_FOUND: 'Nenhuma assinatura encontrada para esta barbearia.',
   BILLING_FOUNDING_PARTNER: 'Esta barbearia é parceira fundadora e usa o sistema sem cobrança.',
   BILLING_PLAN_NOT_SELLABLE: 'Esse plano não está disponível para assinatura agora.',
+  BILLING_TRIAL_ESSENCIAL_ONLY:
+    'No período de teste gratuito vale o plano Essencial. Assine o Essencial agora e troque para o Equipe depois que o teste terminar.',
   BILLING_PROVIDER_ERROR: 'O provedor de pagamento não respondeu. Tente novamente em alguns minutos.',
   BILLING_UNAUTHORIZED: 'Sua sessão expirou. Entre novamente para gerenciar a assinatura.',
   BILLING_FORBIDDEN: 'Só o dono da barbearia pode gerenciar a assinatura.',

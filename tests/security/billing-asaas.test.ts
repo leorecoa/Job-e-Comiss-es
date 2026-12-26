@@ -328,6 +328,78 @@ describe('billing subscription endpoint', () => {
     expect(body.nextDueDate).toBe(new Date().toISOString().slice(0, 10));
   });
 
+  it('teste em andamento só converte no Essencial: Equipe é recusado sem chamar o Asaas', async () => {
+    const trialEndsAt = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription,
+        payment_method: null,
+        asaas_customer_id: null,
+        asaas_subscription_id: null,
+        trial_started_at: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString(),
+        trial_ends_at: trialEndsAt
+      }), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('sem assinatura prévia, teste novo também só nasce no Essencial', async () => {
+    routeFetch({ ...supabaseRoutes(ownerContext(null), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }) });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
+  it('teste vencido assina o Equipe com cobrança imediata, sem janela grátis', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription,
+        payment_method: null,
+        asaas_customer_id: null,
+        asaas_subscription_id: null,
+        trial_started_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+        trial_ends_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+      }), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      status: 'pending', planCode: 'equipe', priceCents: 7990, trialEndsAt: null
+    });
+    const subscriptionCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions'));
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({ value: 79.9 });
+  });
+
+  it('trocar para o Equipe durante o teste é recusado sem chamar o Asaas', async () => {
+    routeFetch({ ...supabaseRoutes(ownerContext(existingSubscription), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }) });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'equipe'
+    }));
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' });
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
+      .toBe(false);
+  });
+
   it('parceira fundadora não assina, não troca de plano e não cancela', async () => {
     const founder = {
       ...existingSubscription,
@@ -354,9 +426,9 @@ describe('billing subscription endpoint', () => {
     }
   });
 
-  it('troca de plano atualiza valor no Asaas e mantém o teste', async () => {
+  it('troca de plano atualiza valor no Asaas e mantém o estado ativo', async () => {
     routeFetch({
-      ...supabaseRoutes(ownerContext(existingSubscription), {
+      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'active' }), {
         code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
       }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
@@ -366,7 +438,7 @@ describe('billing subscription endpoint', () => {
     }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      status: 'trialing', planCode: 'equipe', priceCents: 7990
+      status: 'active', planCode: 'equipe', priceCents: 7990
     });
     const updateCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));

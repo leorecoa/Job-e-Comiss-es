@@ -37,6 +37,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Teste gratuito vale somente no plano Essencial: assinar ou trocar para o Equipe durante o teste é recusado no servidor com mensagem clara, fechando o caminho de usar o plano maior grátis até o fim da janela. Teste já vencido continua assinando qualquer plano com cobrança imediata.
+
 - Build do cliente não carrega mais todas as variáveis do servidor nem embute chave de API no pacote do navegador: a configuração do Vite lê somente variáveis públicas com prefixo `VITE_` e o teste de contrato barra o retorno do padrão antigo.
 
 - Monitoramento de erros descarta o ruído de mutação de DOM causado por tradução automática e extensões do navegador (NotFoundError de removeChild/insertBefore), mantendo qualquer outro NotFoundError reportado; a tag de componente do alerta passa a nomear o primeiro componente significativo da pilha, em vez de invólucros genéricos como Lazy ou div.
