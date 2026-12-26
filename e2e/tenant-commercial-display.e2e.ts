@@ -52,7 +52,7 @@ test.describe('commercial App slot and workspace integration', () => {
       await page.waitForFunction(() => (window as any).requests.length === 1);
       await page.getByRole('heading', { name: 'Plano da barbearia' }).waitFor();
       await page.waitForFunction(() => document.body.innerText.includes('R$ 49,90')
-        && document.body.innerText.includes('14 dias grátis para testar, sem cartão.'));
+        && document.body.innerText.includes('Assine agora e a primeira cobrança só vem no fim do teste.'));
       await page.evaluate(() => (window as any).requests[0].reject(new Error('private SQL')));
       await page.getByText('Estado comercial indisponível', { exact: true }).waitFor();
       await page.getByRole('button', { name: 'Operational action' }).click();
