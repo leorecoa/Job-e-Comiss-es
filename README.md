@@ -54,6 +54,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Aplicativo Android sem condução a pagamento** — na sessão aberta pelo aplicativo, plano e histórico são apenas para consulta; assinatura e pagamento não são conduzidos dentro do aplicativo.
 - **Exclusão de conta e privacidade** — exclusão da própria conta dentro do sistema com confirmação por senha, página pública de pedido de exclusão em [`/excluir-conta`](https://www.jobecomissoes.com.br/excluir-conta) e política de privacidade em [`/privacidade`](https://www.jobecomissoes.com.br/privacidade), apagando ou anonimizando dados pessoais e retendo valores financeiros sem identificação.
 - **Senha nova com mínimo de 8 caracteres** — vale no cadastro e na troca de senha; quem já tem senha menor continua entrando normalmente.
+- **Objeto novo do banco fechado por padrão** — tabela, sequência ou função nova no schema público nasce sem concessão ampla para visitante ou usuário autenticado; cada migração concede explicitamente só o necessário, sem alterar os objetos existentes.
 - **Segredo fora do navegador** — o build do cliente lê somente variáveis públicas com prefixo `VITE_`; chave de servidor nunca é embutida no pacote entregue ao navegador, com teste de contrato barrando o retorno do padrão antigo.
 - **Operação da plataforma** — painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [`docs/`](./docs/README.md).
 
