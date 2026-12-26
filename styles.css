@@ -221,14 +221,14 @@ textarea {
   }
 }
 
-/* Booking público: faixa horizontal de 14 dias com rolagem evidente
-   (barra fina na cor da linha) e respiro no fim para o último cartão
-   aparecer inteiro; barra de progresso respeitando movimento reduzido. */
+/* Booking público: faixa horizontal de 14 dias sem barra de rolagem
+   visível; o encaixe por cartão e o respiro no fim fazem o último
+   cartão aparecer inteiro ao rolar até o fim. Barra de progresso
+   respeitando movimento reduzido. */
 .ui-booking-date-strip {
   max-width: 100%;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -262,16 +262,7 @@ textarea {
 }
 
 .ui-booking-date-strip::-webkit-scrollbar {
-  height: 4px;
-}
-
-.ui-booking-date-strip::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: var(--line-strong);
-}
-
-.ui-booking-date-strip::-webkit-scrollbar-track {
-  background: transparent;
+  display: none;
 }
 
 .ui-booking-progress-bar {
@@ -1612,7 +1603,7 @@ textarea {
 .ui-branding-settings {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-surface);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--color-foreground);
   box-sizing: border-box;
   min-width: 0;
@@ -1678,7 +1669,7 @@ textarea {
 .ui-branding-upload-preview {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-control);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--color-muted);
 }
 
@@ -1787,7 +1778,7 @@ textarea {
 
 .ui-branding-preview-cover {
   border-bottom: 1px solid var(--color-border);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--color-muted);
 }
 
@@ -1907,7 +1898,7 @@ textarea {
 .ui-owner-metric-icon { border: 1px solid var(--color-border); background: var(--accent-soft); color: var(--color-accent); }
 .ui-chart-tooltip { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-primary-foreground); }
 .ui-chart-bar, .ui-chart-legend-mark, .ui-chart-segment { background: var(--color-accent); }
-.ui-chart-track { border: 1px solid var(--color-border); background: var(--bg); }
+.ui-chart-track { border: 1px solid var(--color-border); background: var(--surface); }
 .ui-owner-table-head { border-bottom: 1px solid var(--color-border); background: transparent; color: var(--color-muted); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .ui-owner-table-row { border-bottom: 1px solid var(--color-border); color: var(--color-foreground); }
 .ui-owner-table-row:hover { background: var(--bg); }
@@ -2315,7 +2306,7 @@ textarea {
   gap: 0.75rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface);
   padding: 0.625rem 0.75rem;
   font-size: var(--text-14);
 }
@@ -2910,7 +2901,7 @@ textarea {
 }
 @media (max-width: 30rem) {
   .ui-schedule-week { gap: 0.25rem; }
-  .ui-schedule-week-day { min-width: 0; overflow: hidden; padding-right: 0; padding-left: 0; font-size: 0.625rem; }
+  .ui-schedule-week-day { min-width: 0; overflow: hidden; padding-right: 0; padding-left: 0; font-size: 0.6875rem; }
   .ui-schedule-week-day span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 

@@ -72,7 +72,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
   <SectionTitle step="03" title="Escolha o dia e um horário livre" description="Toque em um dia da faixa ou escolha outra data no calendário." />
   <p className="text-xs text-muted-foreground">{workdayLabel} · {workdayDescription}</p>
   <div className="ui-booking-date-strip-wrap relative min-w-0 max-w-full">
-    <div className="ui-booking-date-strip flex max-w-full snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto pb-2 pl-1 pr-6" role="group" aria-label="Próximos 14 dias">
+    <div className="ui-booking-date-strip flex max-w-full snap-x snap-mandatory scroll-px-1 gap-2 overflow-x-auto pb-1 pl-1 pr-6" role="group" aria-label="Próximos 14 dias">
       {dateStrip.map((option) => {
         const selected = date === option.date;
         const isToday = option.relativeLabel === 'Hoje';
