@@ -7,7 +7,7 @@ vi.mock('../../lib/supabase', () => ({
   supabase: { rpc: mocks.rpc, from: mocks.from }
 }));
 vi.mock('../../utils/observability', () => ({ reportUnexpectedError: mocks.report }));
-import { acceptTeamInvitation, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, previewTeamInvitation, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';
+import { acceptTeamInvitation, getTeamInvitationAcceptanceErrorMessage, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, previewTeamInvitation, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';
 
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
 const row = { invitation_id: id, token: 'a'.repeat(64), expires_at: '2030-10-01T10:00:00+00:00' };
@@ -49,7 +49,8 @@ describe('team invitation repository', () => {
     for (const operation of [() => issueTeamInvitation(id, 'barber@example.test'), () => revokeTeamInvitation(id)]) {
       const error = await operation().catch((error) => error);
       expect(error).toMatchObject({ message, publicCode: code });
-      expect(getTeamInvitationErrorMessage(error)).toBe(
+      expect(getTeamInvitationErrorMessage(error)).toBe(message);
+      expect(getTeamInvitationAcceptanceErrorMessage(error)).toBe(
         code === 'AUTH_REQUIRED'
           ? 'Entre com o e-mail destinatário do convite para continuar.'
           : code === 'TEAM_INVITATION_UNAVAILABLE'

@@ -46,15 +46,20 @@ const ACCEPTANCE_MESSAGES: Partial<Record<keyof typeof messages, string>> = {
 
 export const getTeamInvitationErrorMessage = (error: unknown): string => {
   if (error instanceof OperationalError) {
-    if (error.publicCode && Object.hasOwn(ACCEPTANCE_MESSAGES, error.publicCode)) {
-      return ACCEPTANCE_MESSAGES[error.publicCode as keyof typeof messages] as string;
-    }
     if (error.publicCode === 'TEAM_INVITATION_ONLINE_REQUIRED') return INVITATIONS_ONLINE_ONLY;
     if (error.publicCode && Object.hasOwn(messages, error.publicCode)) {
       return messages[error.publicCode as keyof typeof messages];
     }
   }
   return GENERIC_ERROR;
+};
+
+export const getTeamInvitationAcceptanceErrorMessage = (error: unknown): string => {
+  if (error instanceof OperationalError && error.publicCode
+    && Object.hasOwn(ACCEPTANCE_MESSAGES, error.publicCode)) {
+    return ACCEPTANCE_MESSAGES[error.publicCode as keyof typeof messages] as string;
+  }
+  return getTeamInvitationErrorMessage(error);
 };
 
 const client = () => {

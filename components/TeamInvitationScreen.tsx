@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AuthLayout, Button, InlineNotice, Surface } from './ui';
 import { getCurrentAuthSession, requestPasswordReset, signInWithPassword, signOut, signUpWithPassword, type AuthSession } from '../services/authRepository';
-import { acceptTeamInvitation, getTeamInvitationErrorMessage, INVITATIONS_ONLINE_ONLY, previewTeamInvitation, type TeamInvitationPreview } from '../services/teamInvitationRepository';
+import { acceptTeamInvitation, getTeamInvitationAcceptanceErrorMessage, INVITATIONS_ONLINE_ONLY, previewTeamInvitation, type TeamInvitationPreview } from '../services/teamInvitationRepository';
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { captureInvitation, clearStoredInvitation, type InvitationMemory } from '../utils/invitationBootstrap';
 
@@ -149,7 +149,7 @@ export function TeamInvitationScreen({ invitation, onComplete }: {
     try {
       await acceptTeamInvitation(invitation.token);
     } catch (failure) {
-      if (epoch.current === generation) setError(getTeamInvitationErrorMessage(failure));
+      if (epoch.current === generation) setError(getTeamInvitationAcceptanceErrorMessage(failure));
       return;
     }
     if (epoch.current !== generation) return;
