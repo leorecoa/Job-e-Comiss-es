@@ -70,8 +70,10 @@ limit, advisory locking, time validation, and slot conflict handling.
 ## Cloudflare Turnstile (Camada 2 anti-robô)
 
 O booking público tem uma segunda camada anti-robô: o Cloudflare Turnstile
-(CAPTCHA invisível na maioria dos casos). Ela fica **desligada até as chaves
-serem configuradas** — sem chave, o formulário e a API funcionam como hoje.
+(CAPTCHA invisível na maioria dos casos). A verificação é **fail-closed**:
+sem `TURNSTILE_SECRET_KEY` no servidor, a criação pública responde
+indisponível (503, sem cache, com mensagem clara para tentar de novo ou
+falar com a barbearia) em vez de deixar o envio passar sem verificação.
 Com as chaves, o cliente resolve a verificação no formulário e o servidor
 confirma o token antes de criar o agendamento; sem token válido, recusa.
 
@@ -101,5 +103,6 @@ Depois faça um novo deploy (variável `VITE_` só entra em build novo).
    do botão "Reservar horário".
 2. Faça um agendamento de teste: deve concluir normalmente.
 3. Tente enviar sem resolver a verificação: o formulário pede a confirmação.
-4. Rollback rápido: remover `TURNSTILE_SECRET_KEY` (e redeploy) desliga a
-   exigência no servidor na hora, sem mexer no código.
+4. Rollback: remover `TURNSTILE_SECRET_KEY` **pausa** o agendamento
+   público (fail-closed); para voltar ao comportamento anterior é preciso
+   reverter o deploy. Restaurar a secret e redeployar retoma o fluxo.

@@ -71,6 +71,18 @@ describe('prévia de compartilhamento por barbearia', () => {
     expect(html).toContain('&quot;X&quot;');
   });
 
+  it('nome e descrição com cifrão entram literais, sem expandir substituição', () => {
+    const html = injectShareMeta(
+      INDEX_HTML,
+      { ...shop, name: "Barbearia $& $' $$ $1", description: "Corte $& e barba $' por $$" },
+      'https://www.jobecomissoes.com.br'
+    );
+    expect(html).toContain("<title>Barbearia $&amp; $' $$ $1 | Agendamento online</title>");
+    expect(html).toContain('property="og:site_name" content="Barbearia $&amp; $' $$ $1"');
+    expect(html).toContain('property="og:description" content="Corte $&amp; e barba $' por $$"');
+    expect(html).not.toContain('Descrição da plataforma | Agendamento');
+  });
+
   describe('handler', () => {
     beforeEach(() => {
       process.env.SUPABASE_URL = 'https://project.supabase.co';

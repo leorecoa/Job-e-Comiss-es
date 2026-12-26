@@ -64,8 +64,10 @@ export const buildShareMeta = (shop: ShareBarbershop, origin: string) => {
   };
 };
 
+// Substituição por função: nome/descrição com "$&", "$'" ou "$$" entram
+// literais na prévia, sem expandir padrões de substituição do replace.
 const replaceMeta = (html: string, pattern: RegExp, replacement: string): string => (
-  pattern.test(html) ? html.replace(pattern, replacement) : html
+  pattern.test(html) ? html.replace(pattern, () => replacement) : html
 );
 
 /** Troca as meta tags de compartilhamento do index.html pelas da barbearia. */
