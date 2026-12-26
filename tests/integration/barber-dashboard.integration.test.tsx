@@ -29,8 +29,8 @@ import {
   createPublicAppointment, 
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE,
   validatePublicBookingInput 
-} from '../../scheduling';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../scheduling';
+} from '../../utils/scheduling';
+import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../utils/scheduling';
 
 // Mock all external services
 vi.mock('../../services/authRepository', async (importOriginal) => {
