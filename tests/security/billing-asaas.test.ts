@@ -591,9 +591,20 @@ describe('billing webhook endpoint', () => {
     event: 'PAYMENT_CONFIRMED',
     payment: {
       id: 'pay_123', subscription: 'sub_123',
-      externalReference: SHOP_ID, dueDate: '2026-12-31', status: 'CONFIRMED'
+      externalReference: SHOP_ID, dueDate: '2026-12-31', status: 'CONFIRMED',
+      value: 49.9, netValue: 48.91, billingType: 'PIX'
     }
   };
+
+  /** Rotas do webhook: plano da assinatura e livro de cobranças respondem. */
+  const webhookRoutes = (
+    extra: Record<string, (init?: RequestInit) => Response>,
+    planRow: unknown = [{ plan_code: 'essencial', commercial_plans: { price_cents: 4990 } }]
+  ) => ({
+    'tenant_subscriptions': () => json(planRow),
+    'billing_record_charge': () => json({ result: 'recorded' }),
+    ...extra
+  });
 
   it('sem token configurado falha fechado; token errado é 401 sem processar', async () => {
     delete process.env.ASAAS_WEBHOOK_TOKEN;
@@ -606,13 +617,15 @@ describe('billing webhook endpoint', () => {
   });
 
   it('evento pago chama a RPC idempotente com assinatura, tenant e vencimento', async () => {
-    routeFetch({
+    routeFetch(webhookRoutes({
       'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
-    });
+    }));
     const response = await webhookHandler(webhookRequest(paidEvent));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ received: true, result: 'processed' });
-    const rpcBody = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    const applyCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).includes('billing_apply_webhook_event'));
+    const rpcBody = JSON.parse(String(applyCall?.[1]?.body));
     expect(rpcBody).toEqual({
       p_event_id: 'evt_123',
       p_event_type: 'PAYMENT_CONFIRMED',
@@ -623,25 +636,27 @@ describe('billing webhook endpoint', () => {
   });
 
   it('evento repetido/desconhecido responde 200; falha nossa responde 503 p/ reenvio', async () => {
-    routeFetch({
+    routeFetch(webhookRoutes({
       'billing_apply_webhook_event': () => json({ result: 'duplicate', status: null })
-    });
+    }));
     const duplicate = await webhookHandler(webhookRequest(paidEvent));
     expect(duplicate.status).toBe(200);
     expect(await duplicate.json()).toEqual({ received: true, result: 'duplicate' });
 
-    routeFetch({ 'billing_apply_webhook_event': () => json({ message: 'db down' }, 500) });
+    routeFetch(webhookRoutes({
+      'billing_apply_webhook_event': () => json({ message: 'db down' }, 500)
+    }));
     expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(503);
   });
 
   it('evento pendente/divergente gera alerta estruturado sem segredo; processado não', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      routeFetch({
+      routeFetch(webhookRoutes({
         'billing_apply_webhook_event': () => json({
           result: 'pending_unknown_subscription', status: null, attempts: 2
         })
-      });
+      }));
       const pending = await webhookHandler(webhookRequest(paidEvent));
       expect(pending.status).toBe(200);
       expect(await pending.json())
@@ -659,9 +674,9 @@ describe('billing webhook endpoint', () => {
       expect(String(warn.mock.calls[0][0])).not.toContain(SHOP_ID);
 
       warn.mockClear();
-      routeFetch({
+      routeFetch(webhookRoutes({
         'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
-      });
+      }));
       expect((await webhookHandler(webhookRequest(paidEvent))).status).toBe(200);
       expect(warn).not.toHaveBeenCalled();
     } finally {
@@ -704,6 +719,132 @@ describe('billing webhook endpoint', () => {
 
     expect((await webhookHandler(webhookRequest({ event: 'PAYMENT_CONFIRMED' }))).status)
       .toBe(400);
+  });
+
+  const asaasPaidPayload = (value: number, extra: Record<string, unknown> = {}) => ({
+    id: 'evt_05b708f961d739ea7eba7e4db318f621&368604921',
+    event: 'PAYMENT_CONFIRMED',
+    dateCreated: '2026-12-26 10:00:00',
+    payment: {
+      object: 'payment',
+      id: 'pay_123',
+      dateCreated: '2026-12-20',
+      customer: 'cus_123',
+      subscription: 'sub_123',
+      value,
+      netValue: Math.round((value - 0.99) * 100) / 100,
+      billingType: 'PIX',
+      status: 'CONFIRMED',
+      dueDate: '2026-12-31',
+      paymentDate: '2026-12-26',
+      externalReference: SHOP_ID,
+      invoiceUrl: 'https://www.asaas.com/i/abc',
+      deleted: false,
+      ...extra
+    }
+  });
+
+  it('valor abaixo do preço do plano não ativa: alerta, livro e sem transição', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      // Assinatura no Equipe (7990) paga com valor do Essencial (49,90).
+      routeFetch(webhookRoutes({
+        'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+      }, [{ plan_code: 'equipe', commercial_plans: { price_cents: 7990 } }]));
+      const response = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
+      expect(response.status).toBe(200);
+      expect(await response.json())
+        .toEqual({ received: true, result: 'ignored_value_mismatch' });
+      const urls = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+      expect(urls.some((url) => url.includes('billing_apply_webhook_event'))).toBe(false);
+      expect(urls.some((url) => url.includes('billing_record_charge'))).toBe(true);
+      const alert = JSON.parse(String(warn.mock.calls[0][0]));
+      expect(alert).toMatchObject({
+        code: 'BILLING_WEBHOOK_VALUE_MISMATCH',
+        planCode: 'equipe',
+        expectedCents: 7990,
+        receivedCents: 4990
+      });
+      expect(String(warn.mock.calls[0][0])).not.toContain(WEBHOOK_TOKEN);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('valor do plano ativa; multa/juros sobre o preço também ativa', async () => {
+    routeFetch(webhookRoutes({
+      'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+    }));
+    const exact = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
+    expect(await exact.json()).toEqual({ received: true, result: 'processed' });
+
+    vi.mocked(fetch).mockClear();
+    routeFetch(webhookRoutes({
+      'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+    }));
+    const late = await webhookHandler(webhookRequest(asaasPaidPayload(51.39, {
+      originalValue: 49.9, interestValue: 0.5, fineValue: 0.99
+    })));
+    expect(await late.json()).toEqual({ received: true, result: 'processed' });
+  });
+
+  it('leitura do plano indisponível: piso do menor plano barra valor ínfimo', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const routes = {
+        'tenant_subscriptions': () => json({ message: 'permission denied' }, 403),
+        'billing_record_charge': () => json({ result: 'recorded' }),
+        'billing_get_plan': (init?: RequestInit) => {
+          const body = JSON.parse(String(init?.body));
+          return json(body.p_plan_code === 'equipe'
+            ? { code: 'equipe', price_cents: 7990 }
+            : { code: 'essencial', price_cents: 4990 });
+        },
+        'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+      };
+      routeFetch(routes);
+      const tiny = await webhookHandler(webhookRequest(asaasPaidPayload(1)));
+      expect(await tiny.json())
+        .toEqual({ received: true, result: 'ignored_value_mismatch' });
+      expect(vi.mocked(fetch).mock.calls
+        .some(([url]) => String(url).includes('billing_apply_webhook_event'))).toBe(false);
+
+      vi.mocked(fetch).mockClear();
+      routeFetch(routes);
+      const legit = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
+      expect(await legit.json()).toEqual({ received: true, result: 'processed' });
+      const codes = warn.mock.calls.map((call) => JSON.parse(String(call[0])).code);
+      expect(codes).toContain('BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE');
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it('payload sem valor mantém o comportamento e alerta; vencimento não confere valor', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      routeFetch(webhookRoutes({
+        'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
+      }));
+      const noValue = asaasPaidPayload(49.9);
+      delete (noValue.payment as Record<string, unknown>).value;
+      const response = await webhookHandler(webhookRequest(noValue));
+      expect(await response.json()).toEqual({ received: true, result: 'processed' });
+      expect(JSON.parse(String(warn.mock.calls[0][0])).code)
+        .toBe('BILLING_WEBHOOK_VALUE_MISSING');
+
+      warn.mockClear();
+      vi.mocked(fetch).mockClear();
+      routeFetch(webhookRoutes({
+        'billing_apply_webhook_event': () => json({ result: 'processed', status: 'past_due' })
+      }));
+      const overdue = { ...asaasPaidPayload(1), event: 'PAYMENT_OVERDUE' };
+      const overdueResponse = await webhookHandler(webhookRequest(overdue));
+      expect(await overdueResponse.json()).toEqual({ received: true, result: 'processed' });
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });
 

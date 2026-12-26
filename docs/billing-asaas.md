@@ -30,7 +30,18 @@ dono pagar; no cartão, ele informa o cartão na fatura hospedada do Asaas
 
 Webhook (token validado, cada evento aplicado uma única vez):
 
-- `PAYMENT_CONFIRMED` / `PAYMENT_RECEIVED` → `active` + novo período mensal;
+- `PAYMENT_CONFIRMED` / `PAYMENT_RECEIVED` → `active` + novo período mensal,
+  somente depois de conferir o valor: o valor bruto da cobrança
+  (`originalValue` quando há multa/juros, senão `value`; nunca o líquido
+  `netValue`) precisa alcançar o preço do plano da assinatura. Abaixo do
+  preço, o evento não ativa nem renova: responde `200` com
+  `ignored_value_mismatch`, a cobrança entra no livro e o alerta
+  `BILLING_WEBHOOK_VALUE_MISMATCH` (plano, esperado e recebido, sem dado
+  pessoal) pede reconciliação manual. Payload sem valor mantém o
+  comportamento anterior com alerta `BILLING_WEBHOOK_VALUE_MISSING`; se a
+  leitura do plano da assinatura estiver indisponível, vale o piso do
+  menor plano vendável com alerta
+  `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`, sem travar pagamento legítimo.
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
 - `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
   → `canceled` + dados mantidos por 30 dias;
