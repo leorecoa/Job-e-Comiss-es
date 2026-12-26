@@ -31,12 +31,12 @@ export const PublicBookingLoading: React.FC = () => {
 };
 
 export const PublicBookingUnavailable: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
-  const { barbershopError, contactLinks } = booking;
+  const { barbershopError, contactLinks, shopThemeStyle } = booking;
   // Resgate do link: o botão de falar com a barbearia só aparece quando há
   // um número público já no contexto; sem barbearia resolvida, nenhum
   // contato é inventado — só tentar de novo e conferir o link recebido.
   return (
-    <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
+    <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans" style={shopThemeStyle}>
       <div className="ui-surface w-full max-w-lg rounded-md p-7 text-center">
         <div className="ui-booking-state-icon mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-md">
           <Scissors size={30} strokeWidth={1.5} aria-hidden="true" />
@@ -65,7 +65,7 @@ export const PublicBookingUnavailable: React.FC<{ booking: PublicBookingState }>
 };
 
 export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
-  const { createdAppointment, contactLinks, branding, barbershop, handleNewBooking } = booking;
+  const { createdAppointment, contactLinks, branding, barbershop, handleNewBooking, shopThemeStyle } = booking;
   if (!createdAppointment) return null;
   const whatsappLink = contactLinks.whatsapp;
   const whenLabel = formatPublicBookingLongDateTimeLabel(createdAppointment.startAt, shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone);
@@ -82,7 +82,7 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
   );
 
   return (
-    <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans">
+    <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans" style={shopThemeStyle}>
       <div className="ui-surface w-full max-w-lg rounded-md p-7 text-center animate-slide-in">
         <div className="ui-booking-success-check mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full">
           <Check size={42} strokeWidth={2.5} aria-hidden="true" />

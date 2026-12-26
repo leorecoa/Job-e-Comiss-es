@@ -20,6 +20,8 @@ import {
   getPublicBookingBranding,
   getPublicBookingContactLinks,
   getPublicBookingLandingContent,
+  getReadableTextColor,
+  getShopThemeStyle,
   getTimeValueInMinutes,
   getTodayString,
   isSafeHexColor,
@@ -103,8 +105,10 @@ export const usePublicBooking = ({
   const primaryColor = isSafeHexColor(branding.primaryColor) ? branding.primaryColor : '#1f4a38';
   const secondaryColor = isSafeHexColor(branding.secondaryColor) ? branding.secondaryColor : '#dce7e0';
   const primaryActionStyle = {
-    backgroundColor: primaryColor
+    backgroundColor: primaryColor,
+    color: getReadableTextColor(primaryColor)
   };
+  const shopThemeStyle = getShopThemeStyle(primaryColor, secondaryColor) as React.CSSProperties;
   const selectedCardStyle = {
     borderColor: primaryColor
   };
@@ -534,6 +538,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     primaryActionStyle,
     selectedCardStyle,
     subtleAccentStyle,
+    shopThemeStyle,
     barberOptions,
     services,
     bookingReadiness,

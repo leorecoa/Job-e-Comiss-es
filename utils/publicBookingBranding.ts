@@ -186,3 +186,36 @@ export const getTimeValueInMinutes = (timeInput: string): number => {
 export const isSafeHexColor = (value: string | null): value is string => {
   return Boolean(value && /^#[0-9a-f]{6}$/i.test(value));
 };
+
+/**
+ * Cor de texto legível sobre a cor escolhida pela barbearia: escolhe
+ * entre tinta editorial e papel quente pela luminância relativa
+ * (WCAG), para o botão principal nunca ficar ilegível — antes o texto
+ * era sempre preto, invisível sobre cores escuras.
+ */
+export const getReadableTextColor = (hexColor: string): string => {
+  if (!isSafeHexColor(hexColor)) return '#f3f1eb';
+  const channel = (offset: number): number => {
+    const value = parseInt(hexColor.slice(offset, offset + 2), 16) / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return luminance > 0.32 ? '#14150f' : '#f3f1eb';
+};
+
+/**
+ * Variáveis CSS da identidade da barbearia para a página pública.
+ * Os estilos escopados em `.ui-public-shell` consomem estas variáveis
+ * com os tokens editoriais como fallback, então barbearia sem cor
+ * configurada mantém exatamente o visual padrão da plataforma.
+ */
+export const getShopThemeStyle = (
+  primaryColor: string,
+  secondaryColor: string
+): Record<string, string> => ({
+  '--shop-primary': primaryColor,
+  '--shop-secondary': secondaryColor,
+  '--shop-on-primary': getReadableTextColor(primaryColor),
+  '--shop-primary-soft': `${primaryColor}1f`,
+  '--shop-secondary-soft': `${secondaryColor}66`
+});

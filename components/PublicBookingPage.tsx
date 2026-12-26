@@ -80,7 +80,8 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
     barberOptions,
     bookingStep,
     errors,
-    handleSubmit
+    handleSubmit,
+    shopThemeStyle
   } = booking;
 
   if (loadingBarbershop) {
@@ -96,7 +97,7 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
   }
 
   return (
-    <div className="ui-public-shell ui-public-booking-page min-h-screen p-4 md:p-8 font-sans">
+    <div className="ui-public-shell ui-public-booking-page min-h-screen p-4 md:p-8 font-sans" style={shopThemeStyle}>
       <div className="mx-auto w-full min-w-0 max-w-5xl">
         <PublicBookingHeader booking={booking} />
 

@@ -397,6 +397,70 @@ textarea {
   }
 }
 
+/* Identidade da barbearia na página pública: as variáveis --shop-*
+   vêm das cores configuradas pelo dono (hooks/usePublicBooking) e
+   tingem cabeçalho, progresso, seleções e destaques. Sem cor
+   configurada, os fallbacks são os tokens editoriais da plataforma.
+   Texto sobre a cor primária usa --shop-on-primary, calculado por
+   luminância para manter contraste em qualquer cor escolhida. */
+.ui-public-shell .ui-booking-progress-bar {
+  background: var(--shop-primary, var(--accent));
+}
+
+.ui-public-shell .ui-booking-shop-initial {
+  border-color: var(--shop-primary, var(--color-border));
+  background: var(--shop-primary-soft, var(--surface-muted));
+  color: var(--shop-primary, var(--color-foreground));
+}
+
+.ui-public-booking-page .ui-booking-choice-card.is-selected {
+  border-color: var(--shop-primary, var(--accent));
+  background: var(--shop-primary-soft, var(--accent-soft));
+}
+
+.ui-public-shell .ui-booking-check-circle {
+  background: var(--shop-primary, var(--accent));
+  color: var(--shop-on-primary, var(--on-ink));
+}
+
+.ui-public-shell .ui-booking-selected-label {
+  color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-shell .ui-booking-barber-avatar {
+  background: var(--shop-primary-soft, var(--accent-soft));
+  outline-color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-shell .ui-booking-barber-initial {
+  color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-booking-page .ui-booking-choice-card.is-today:not(.is-selected) {
+  border-bottom-color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-shell .ui-booking-date-status.is-today {
+  color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-booking-page .ui-booking-slot-chip.is-selected {
+  border-color: var(--shop-primary, var(--ink));
+  background: var(--shop-primary, var(--ink));
+  color: var(--shop-on-primary, var(--on-ink));
+}
+
+.ui-public-shell .ui-booking-accent-text {
+  color: var(--shop-primary, var(--accent));
+}
+
+.ui-public-shell .ui-booking-state-icon,
+.ui-public-shell .ui-booking-success-check {
+  border-color: var(--shop-primary, var(--accent));
+  background: var(--shop-primary-soft, var(--accent-soft));
+  color: var(--shop-primary, var(--accent));
+}
+
 .ui-public-hero {
   border: 1px solid var(--line);
   background: var(--surface);
