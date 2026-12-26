@@ -28,13 +28,13 @@ import { Badge, Button, InlineNotice, Surface } from './ui';
 
 /**
  * Tela de planos do dono (E3), em linguagem de barbearia.
- * Essencial R$ 49,90 (1–2 barbeiros) e Equipe R$ 79,90 (3–5), teste grátis
- * de 14 dias sem cartão na primeira assinatura. Assinar/trocar/cancelar
- * chama POST /api/billing/subscription (E2); preço/limite são validados no
+ * Essencial R$ 49,90 (1–2 barbeiros) e Equipe R$ 79,90 (3–5). O teste
+ * grátis de 14 dias nasce na criação da barbearia, sem cartão; assinar
+ * durante o teste converte a mesma janela. Assinar/trocar/cancelar chama
+ * POST /api/billing/subscription (E2); preço/limite são validados no
  * servidor. CPF/CNPJ é pedido só no ato de assinar, enviado só ao endpoint
- * e apagado da tela em seguida — nunca gravado no cliente. Sem chaves
- * Asaas o servidor responde 503 e a tela mostra indisponível com
- * elegância, sem bloquear quem já usa (grandfather).
+ * e apagado da tela em seguida — nunca gravado no cliente. Parceira
+ * fundadora usa sem cobrança e não vê fluxo de compra.
  */
 
 export type BillingFeedback = { tone: 'info' | 'success' | 'error'; message: string };
@@ -56,13 +56,17 @@ export const subscriptionStateSummary = (
 ): { title: string; detail: string } => {
   const planName = state.planName || getSubscriptionPlan(state.planCode)?.name || 'Plano';
   const method = state.paymentMethod ? ` · ${PAYMENT_LABEL[state.paymentMethod]}` : '';
+  if (state.planCode === 'founding_partner') {
+    return {
+      title: 'Barbearia parceira fundadora',
+      detail: 'Uso gratuito do piloto, sem cobrança e sem limite de barbeiros.'
+    };
+  }
   switch (state.effectiveStatus) {
     case 'unassigned':
       return {
-        title: 'Você ainda não tem assinatura',
-        detail: hidePurchaseFlow
-          ? 'A barbearia segue funcionando como hoje.'
-          : 'A barbearia segue funcionando como hoje. Quando assinar, os primeiros 14 dias são grátis e sem cartão.'
+        title: 'Assinatura em preparação',
+        detail: 'A agenda segue funcionando. Se este estado persistir, fale com o suporte.'
       };
     case 'trial': {
       const days = daysRemainingUntil(state.trialEndsAt, now);
@@ -71,7 +75,9 @@ export const subscriptionStateSummary = (
         title: `Teste grátis do plano ${planName} — ${days <= 1 ? 'falta 1 dia' : `faltam ${days} dias`}`,
         detail: hidePurchaseFlow
           ? ends ? `O teste termina em ${ends}.` : 'Período de teste em andamento.'
-          : `${ends ? `O teste termina em ${ends}. ` : ''}A primeira cobrança só acontece depois do teste${method}.`
+          : state.paymentMethod
+            ? `${ends ? `O teste termina em ${ends}. ` : ''}A primeira cobrança só acontece depois do teste${method}.`
+            : `${ends ? `O teste termina em ${ends}. ` : ''}Depois há 3 dias de tolerância e então novos agendamentos pausam. Assine para não pausar; sem assinar, nada é cobrado.`
       };
     }
     case 'active': {
@@ -86,7 +92,7 @@ export const subscriptionStateSummary = (
     case 'past_due': {
       const grace = formatBillingDate(state.graceUntil);
       return {
-        title: `Plano ${planName} — pagamento pendente, em tolerância`,
+        title: `Plano ${planName} — em tolerância de 3 dias`,
         detail: hidePurchaseFlow
           ? `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando.`
           : `Você está na tolerância de 3 dias${grace ? `, até ${grace}` : ''}. A agenda continua funcionando; regularize para não pausar os novos agendamentos.`
@@ -97,7 +103,7 @@ export const subscriptionStateSummary = (
         title: `Plano ${planName} — novos agendamentos pausados`,
         detail: hidePurchaseFlow
           ? 'A agenda continua visível para consulta.'
-          : 'A agenda continua visível. Pague a fatura em aberto para liberar novos agendamentos na hora.'
+          : 'A agenda continua visível. Assine um plano ou regularize o pagamento para liberar novos agendamentos na hora.'
       };
     case 'canceled':
       return {
@@ -177,15 +183,19 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
     cpfCnpj, busyAction, confirmingCancel, feedback, invoiceUrl, now
   } = props;
   const effective = state?.effectiveStatus ?? 'unassigned';
+  const isFoundingPartner = state?.planCode === 'founding_partner';
   const hasSubscription = Boolean(state && state.effectiveStatus !== 'unassigned'
     && state.effectiveStatus !== 'canceled');
-  const needsSubscribe = !hasSubscription;
+  // Teste nascido no cadastro ainda não tem assinatura no provedor:
+  // assinar converte a janela. Com forma de pagamento gravada, já converteu.
+  const needsSubscribe = !hasSubscription
+    || (effective === 'trial' && !state?.paymentMethod);
   const currentPlan = getSubscriptionPlan(state?.planCode)?.code ?? null;
   const recommended = planForBarberCount(Math.max(1, activeBarberCount));
   const selected = SUBSCRIPTION_PLANS[selectedPlan];
   const selectedTooSmall = activeBarberCount > selected.maxBarbers;
   const busy = busyAction !== null;
-  const hidePurchaseFlow = props.hidePurchaseFlow ?? isPlayStoreAppSession();
+  const hidePurchaseFlow = isFoundingPartner || (props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
 
   return (
@@ -257,8 +267,8 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                 </span>
                 <span className="mt-1 block text-sm text-muted-foreground">{PLAN_TEAM_LABEL[code]}</span>
                 <span className="mt-1 block text-sm text-muted-foreground">
-                  {effective === 'unassigned'
-                    ? '14 dias grátis para testar, sem cartão.'
+                  {effective === 'trial' && !state?.paymentMethod
+                    ? 'Assine agora e a primeira cobrança só vem no fim do teste.'
                     : 'Sem fidelidade: cancele quando quiser.'}
                 </span>
                 {tooSmall && (
@@ -341,8 +351,8 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
               disabled={busy || selectedTooSmall}
               onClick={props.onSubscribe}
             >
-              {effective === 'unassigned'
-                ? `Assinar ${selected.name} — começar 14 dias grátis`
+              {effective === 'trial' && !state?.paymentMethod
+                ? `Assinar ${selected.name} — cobrar só no fim do teste`
                 : `Assinar ${selected.name}`}
             </Button>
           ) : (
@@ -400,8 +410,10 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
               ? 'Quando houver registros, eles aparecem aqui para consulta.'
               : effective === 'trial'
               ? 'Durante o teste grátis de 14 dias nada é cobrado; a primeira fatura aparece aqui depois do teste.'
-              : effective === 'unassigned'
-                ? 'Ao assinar, você começa com 14 dias grátis e as faturas passam a aparecer aqui.'
+              : isFoundingPartner
+                ? 'Barbearia parceira fundadora: nenhuma fatura é gerada.'
+                : effective === 'unassigned'
+                  ? 'Quando uma fatura for gerada, ela aparece aqui.'
                 : 'Quando uma fatura for gerada, ela aparece aqui com valor, vencimento e link para pagar.'}
           </p>
         </div>
@@ -538,7 +550,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
         tone: 'success',
         message: action === 'subscribe'
           ? result.trialEndsAt
-            ? 'Assinatura criada! Seu teste grátis de 14 dias começou e nenhuma cobrança foi feita agora.'
+            ? 'Assinatura criada! Nenhuma cobrança foi feita agora; a primeira só vem no fim do teste.'
             : 'Assinatura criada! Pague a fatura para liberar os novos agendamentos.'
           : action === 'change_plan'
             ? 'Plano atualizado. O novo valor vale para as próximas cobranças.'
@@ -599,3 +611,4 @@ export function OwnerBillingPanel({ active, userId, barbershopId, activeBarberCo
     />
   );
 }
+

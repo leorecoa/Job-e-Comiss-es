@@ -86,7 +86,7 @@ export const OwnerBarbershopOnboardingSuccess: React.FC<OwnerBarbershopOnboardin
         <CheckCircle2 className="ui-success-mark mx-auto" size={34} aria-hidden="true" />
         <h1 className="ui-state-title mt-4 text-3xl">Barbearia criada</h1>
         <p className="mt-2 text-sm text-[var(--color-muted)]">
-          Guarde o link abaixo e compartilhe com seus clientes. Quando quiser, é só ir pro painel.
+          Guarde o link abaixo e compartilhe com seus clientes. Seu teste grátis de 14 dias no plano Essencial já começou; acompanhe o prazo em Gestão, na tela de plano.
         </p>
         <InlineNotice tone="success" className="mt-5 text-left">
           <strong>Seu link de agendamento</strong>
@@ -135,4 +135,5 @@ export const OwnerBarbershopOnboardingSuccess: React.FC<OwnerBarbershopOnboardin
     </AuthLayout>
   );
 };
+
 

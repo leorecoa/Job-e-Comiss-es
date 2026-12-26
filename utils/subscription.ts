@@ -57,7 +57,7 @@ export const planForBarberCount = (barberCount: number): PlanCode | null => {
 export type PersistedSubscriptionStatus =
   | 'pending' | 'trialing' | 'active' | 'past_due' | 'blocked' | 'paused' | 'canceled';
 
-/** Estado efetivo calculado a partir das datas. `unassigned` = sem assinatura (grandfather). */
+/** Estado efetivo calculado a partir das datas. `unassigned` = sem registro comercial (anomalia após a migração 056; fundadora é `active`). */
 export type EffectiveSubscriptionStatus =
   | 'unassigned' | 'pending' | 'trial' | 'active' | 'past_due' | 'blocked' | 'canceled';
 
@@ -130,7 +130,7 @@ export const canCreateNewAppointments = (effective: EffectiveSubscriptionStatus)
 /** Mensagem humana única do bloqueio suave (dono e barbeiro). */
 export const SUBSCRIPTION_BLOCKED_MESSAGE =
   'Novos agendamentos estão pausados porque a assinatura da barbearia não está em dia. '
-  + 'A agenda continua visível; regularize o pagamento para voltar a agendar.';
+  + 'A agenda continua visível; assine um plano ou regularize o pagamento para voltar a agendar.';
 
 /** Mesma pausa, sem condução a pagamento, para o aplicativo Android. */
 export const SUBSCRIPTION_BLOCKED_MESSAGE_APP =
@@ -173,7 +173,7 @@ export type SubscriptionNoticeInput = {
 
 /**
  * Aviso do painel para o estado atual, ou null quando está tudo em dia
- * (grandfather, teste com folga ou ativo). Teste acabando = faltam até
+ * (fundadora, teste com folga ou ativo). Teste acabando = faltam até
  * 3 dias. Tolerância (past_due) agenda normalmente, mas avisa a data limite.
  */
 export const getSubscriptionNotice = (
@@ -195,8 +195,8 @@ export const getSubscriptionNotice = (
             ? 'Falta 1 dia de teste grátis.'
             : `Faltam ${days} dias de teste grátis.`
           : days <= 1
-            ? 'Falta 1 dia de teste grátis. Assine para a agenda não pausar quando ele terminar.'
-            : `Faltam ${days} dias de teste grátis. Assine para a agenda não pausar quando ele terminar.`,
+            ? 'Falta 1 dia de teste grátis. Depois há 3 dias de tolerância; assine para a agenda não pausar.'
+            : `Faltam ${days} dias de teste grátis. Depois há 3 dias de tolerância; assine para a agenda não pausar.`,
         actionLabel: hidePurchaseFlow ? '' : 'Assinar agora',
         until: input.trialEndsAt,
         daysRemaining: days
@@ -206,10 +206,10 @@ export const getSubscriptionNotice = (
       return {
         kind: 'past-due',
         tone: 'warning',
-        title: 'Pagamento pendente — você está na tolerância',
+        title: 'Você está na tolerância de 3 dias',
         message: hidePurchaseFlow
           ? 'A agenda continua funcionando durante a tolerância de 3 dias.'
-          : 'A agenda continua funcionando por enquanto. Regularize dentro da tolerância de 3 dias para não pausar os novos agendamentos.',
+          : 'A agenda continua funcionando por enquanto. Assine ou regularize dentro da tolerância para não pausar os novos agendamentos.',
         actionLabel: hidePurchaseFlow ? '' : 'Regularizar agora',
         until: input.graceUntil,
         daysRemaining: daysRemainingUntil(input.graceUntil, now)
@@ -261,3 +261,4 @@ export const barberLimitMessage = (
 ): string =>
   `Seu plano ${planName || 'atual'} permite até ${maxBarbers} barbeiros ativos.`
   + (hidePurchaseFlow ? '' : ' Para cadastrar mais um, troque para o plano Equipe na tela de planos.');
+

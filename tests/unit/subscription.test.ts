@@ -45,7 +45,7 @@ describe('estado efetivo da assinatura', () => {
     trialStartedAt: '2027-01-01T00:00:00Z', trialEndsAt: '2027-01-15T00:00:00Z'
   };
 
-  it('sem assinatura é unassigned (grandfather) e pode agendar', () => {
+  it('sem registro comercial é unassigned e não bloqueia a leitura do estado', () => {
     const effective = resolveEffectiveSubscriptionStatus(base, at('2027-01-01T00:00:00Z'));
     expect(effective).toBe('unassigned');
     expect(canCreateNewAppointments(effective)).toBe(true);
@@ -107,7 +107,7 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
     expect(daysRemainingUntil('invalida', now)).toBe(0);
   });
 
-  it('grandfather, ativo e teste com folga não mostram aviso', () => {
+  it('fundadora ativa e teste com folga não mostram aviso', () => {
     expect(getSubscriptionNotice({ effectiveStatus: 'unassigned', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
     expect(getSubscriptionNotice({ effectiveStatus: 'active', trialEndsAt: null, graceUntil: null }, now)).toBeNull();
     expect(getSubscriptionNotice({ effectiveStatus: 'trial', trialEndsAt: '2027-01-20T12:00:00Z', graceUntil: null }, now)).toBeNull();
@@ -143,3 +143,4 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
     expect(barberLimitMessage('Essencial', 2)).toContain('plano Equipe');
   });
 });
+

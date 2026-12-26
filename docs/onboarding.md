@@ -13,12 +13,12 @@ contratar serviço pago e sem quebrar o link manual.
 |---|---|---|---|
 | 1 | Cadastro da barbearia | Conta do proprietário → tela "Crie sua barbearia" (nome, slug do link, WhatsApp, endereço, descrição; fuso detectado do navegador) | Já existia |
 | 2 | Seleção do plano | Gestão → Plano: Essencial R$ 49,90 (1–2 barbeiros) ou Equipe R$ 79,90 (3–5), com recomendação pelo tamanho da equipe | Já existia |
-| 3 | Ativação do teste de 14 dias | Assinar na tela de plano: teste grátis sem cartão na primeira assinatura; CPF/CNPJ só no ato, nunca gravado no painel | Já existia (Asaas em sandbox até o teste completo) |
+| 3 | Ativação do teste de 14 dias | Teste grátis de 14 dias no plano Essencial nasce na criação da barbearia, sem cartão; assinar na tela de plano converte a mesma janela, com CPF/CNPJ só no ato e nunca gravado no painel | Já existia (Asaas em sandbox até o teste completo) |
 | 4 | Profissionais | Catálogo operacional → Barbeiros (estado vazio orienta o primeiro cadastro; limite do plano aparece na tela) | Já existia |
 | 5 | Serviços | Catálogo operacional → Serviços (nome, valor, duração, comissão; estado vazio orienta) | Já existia |
 | 6 | Horários | Configurações da barbearia: dias/horários de funcionamento e intervalo da agenda | Já existia |
 | 7 | Publicação do link de agendamento | Tela de sucesso do cadastro (copiar/WhatsApp) e checklist de prontidão: progresso X de Y etapas, ação direta em cada pendência, copiar link, abrir link e **Publicar no WhatsApp** quando está pronto | Completado na fase 5 |
-| 8 | Acompanhamento da assinatura | Gestão → Plano: estado (teste, ativa, tolerância, bloqueada, cancelada, sem assinatura), próxima cobrança, forma de pagamento, trocar de plano, cancelar e histórico de cobranças — inclusive o estado vazio "nenhuma cobrança ainda" durante o teste | Completado na fase 5 |
+| 8 | Acompanhamento da assinatura | Gestão → Plano: estado (teste, ativa, tolerância, bloqueada, cancelada, parceira fundadora), próxima cobrança, forma de pagamento, trocar de plano, cancelar e histórico de cobranças — inclusive o estado vazio "nenhuma cobrança ainda" durante o teste | Completado na fase 5 |
 
 O checklist de prontidão é calculado só com dados da barbearia do
 proprietário autenticado (sem fallback global): barbearia carregada e
@@ -108,3 +108,4 @@ Enquanto o passo 3 não for feito, o convite segue pelo link manual
   barbeiros de verdade.
 - Métricas de ativação (quantas barbearias concluem cada etapa) não
   entraram: hoje o progresso é por barbearia, na tela do proprietário.
+
