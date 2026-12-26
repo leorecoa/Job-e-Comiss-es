@@ -583,22 +583,7 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   return errors;
 };
 
-export const buildWhatsAppLink = (appointment: Appointment): string | null => {
-  const digits = normalizePhoneDigits(appointment.clientPhone);
-
-  if (!digits) return null;
-
-  const localDate = new Date(appointment.startAt);
-  const date = localDate.toLocaleDateString('pt-BR');
-  const time = localDate.toLocaleTimeString('pt-BR', {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-
-  const message = `Olá, ${appointment.clientName}. Seu horário com ${appointment.barberName} está agendado para ${date} às ${time}. Serviço: ${appointment.serviceType}.`;
-
-  return `https://wa.me/55${digits}?text=${encodeURIComponent(message)}`;
-};
+export { buildWhatsAppLink } from './utils/appointmentWhatsApp';
 
 export const serviceNameToServiceType = (serviceName: string): ServiceType => {
   const service = Object.values(ServiceType).find((value) => value === serviceName);
