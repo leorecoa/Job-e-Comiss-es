@@ -30,6 +30,7 @@
 - [ARCHITECTURE.md](ARCHITECTURE.md) — camadas, rotas, persistência, cobrança e limites atuais.
 - [security-model.md](security-model.md) — modelo de segurança e isolamento por tenant.
 - [deployment.md](deployment.md) — deploy na Vercel, variáveis e sequência de migrações 001–055.
+- [rollback-e-revogacao.md](rollback-e-revogacao.md) — voltar deploy, trocar variáveis e revogar chaves (Asaas, webhook, Supabase, Stripe fora do lugar e Turnstile) sem registrar valor de segredo.
 - [decisions.md](decisions.md) — decisões registradas.
 - [dependency-audit.md](dependency-audit.md) — auditoria de dependências.
 - [performance-notes.md](performance-notes.md) — notas de performance.

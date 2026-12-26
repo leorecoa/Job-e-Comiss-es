@@ -274,7 +274,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
             error={passwordError}
             autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
             required
-            minLength={PASSWORD_MIN_LENGTH}
+            minLength={mode === 'signup' ? PASSWORD_MIN_LENGTH : undefined}
             ariaInvalid={Boolean(displayError)}
             describedBy={displayError ? 'auth-form-error' : undefined}
             labelAction={mode === 'signin' && onRequestPasswordReset ? (

@@ -37,6 +37,8 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ### Fixed
 
+- Senha nova exige no mínimo 8 caracteres no cadastro e na troca, no cliente e na configuração de autenticação do repositório; quem já tem senha menor continua entrando normalmente. Novo runbook de rollback e revogação documenta voltar deploy, trocar variáveis e revogar chaves do Asaas, do webhook, do Supabase, do Stripe fora do lugar e do Turnstile, sem registrar valor de segredo.
+
 - Webhook de cobrança confere o valor antes de ativar: pagamento confirmado abaixo do preço do plano da assinatura não ativa nem renova, é registrado no livro de cobranças e gera alerta para reconciliação manual. Multa e juros de atraso sobre o preço ativam normalmente; payload sem valor mantém o comportamento anterior com alerta.
 
 - Teste gratuito vale somente no plano Essencial: assinar ou trocar para o Equipe durante o teste é recusado no servidor com mensagem clara, fechando o caminho de usar o plano maior grátis até o fim da janela. Teste já vencido continua assinando qualquer plano com cobrança imediata.
