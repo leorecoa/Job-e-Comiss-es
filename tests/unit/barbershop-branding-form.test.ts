@@ -88,7 +88,8 @@ describe('instagram com formato guiado', () => {
     'https://example.com/barbearia',
     'instagram.com/',
     'instagram.com/barbearia/fotos',
-    '@barbearia/fotos'
+    '@barbearia/fotos',
+    'leo-do-leo'
   ])('recusa %s com erro claro', (input) => {
     expect(normalizeInstagramUrl(input)).toBeNull();
     expect(getInstagramError(input)).toContain('@usuario');

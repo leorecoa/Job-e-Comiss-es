@@ -198,7 +198,11 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
       return;
     }
 
-    const instagramError = getInstagramError(formData.instagramUrl);
+    // Instagram antigo fora do formato não trava salvar logo, capa ou
+    // outro dado: só valida quando o dono altera o campo.
+    const instagramError = formData.instagramUrl !== baselineRef.current.data.instagramUrl
+      ? getInstagramError(formData.instagramUrl)
+      : null;
     if (instagramError) {
       setOperationalError(instagramError);
       return;
