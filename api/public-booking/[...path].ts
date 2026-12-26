@@ -5,6 +5,7 @@ import { GET as availabilityGET } from './_availability.js';
 import { GET as barbershopGET } from './_barbershop.js';
 import { GET as catalogGET } from './_catalog.js';
 import { POST as createPOST } from './_create.js';
+import { GET as shareGET } from './_share.js';
 import { GET as slotsGET } from './_slots.js';
 
 type Handler = (request: Request) => Promise<Response>;
@@ -13,6 +14,7 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   barbershop: { GET: barbershopGET },
   catalog: { GET: catalogGET },
   create: { POST: createPOST },
+  share: { GET: shareGET },
   slots: { GET: slotsGET },
 };
 

@@ -1,106 +1,49 @@
-# White Label Barbershop Settings
+# Personalização da página pública da barbearia
 
-## Objective
+## O que existe hoje
 
-Allow each owner to configure the public identity of their own barbershop from the internal dashboard.
-
-This makes the public booking route `/book/:slug` behave like a real white-label page for each tenant.
-
-## Fields
-
-The owner-facing form manages:
+Cada barbearia tem identidade própria na página pública de agendamento
+(`/book/:slug`), configurada pelo dono no painel interno
+(`BarbershopBrandingSettings`, somente papel `owner`):
 
 ```txt
-name
-phone
-address
-description
-whatsapp
-instagram_url
-logo_url
-cover_image_url
-primary_color
-secondary_color
+name, phone, address, description, whatsapp, instagram_url,
+logo_url, cover_image_url, primary_color, secondary_color
 ```
 
-The public booking page consumes these app fields:
+- Nome, logo, foto de capa, descrição, endereço, WhatsApp e Instagram
+  próprios, com fallbacks quando o campo está vazio (inicial do nome,
+  descrição padrão, cores da identidade editorial).
+- Cores primária e secundária validadas como hexadecimal de 6 dígitos,
+  aplicadas por estilos controlados na página pública — nunca classes
+  dinâmicas. Cor ausente ou inválida cai para o verde garrafa `#1f4a38`
+  e o sage `#dce7e0` da identidade editorial.
+- O slug é gerado no cadastro e define o endereço público; ele é
+  somente leitura nas configurações para não quebrar links já
+  compartilhados.
+- A prévia de compartilhamento do link (`/book/:slug` no WhatsApp e
+  redes sociais) é gerada no servidor por barbearia: título, descrição
+  e imagem (capa, ou logo, ou imagem padrão da plataforma) da própria
+  barbearia. Ver `api/public-booking/_share.ts`.
+- Mensagens de WhatsApp de confirmação, lembrete, cancelamento e
+  retorno são editáveis pelo dono com marcadores (`{barbearia}`,
+  `{nome}`, `{servico}` etc.), sem marca da plataforma.
 
-```txt
-logoUrl
-coverImageUrl
-description
-instagramUrl
-whatsapp
-primaryColor
-secondaryColor
-```
+Isto é personalização da página pública, não white label completo: o
+painel interno, o aplicativo Android e a página institucional mantêm a
+marca Job & Comissões para todas as barbearias, de propósito.
 
-The slug remains read-only in this phase to avoid breaking public booking links.
+## Banco de dados
 
-## Required SQL
+As colunas de identidade já existem em `public.barbershops` em produção
+(migrações aplicadas; não reaplicar SQL manual a partir deste documento).
+Mudanças de schema seguem o processo de migração do repositório, com
+backup e aprovação explícita antes de produção.
 
-Apply manually in Supabase when the environment is ready:
+## Limites atuais
 
-```sql
-alter table public.barbershops
-add column if not exists logo_url text,
-add column if not exists cover_image_url text,
-add column if not exists description text,
-add column if not exists instagram_url text,
-add column if not exists whatsapp text,
-add column if not exists primary_color text,
-add column if not exists secondary_color text;
-
-notify pgrst, 'reload schema';
-```
-
-Do not apply this SQL automatically from the repository.
-
-## Scope Of This Phase
-
-Included:
-
-- owner can edit public barbershop identity
-- barber does not see the white-label settings area
-- image fields are manual URLs
-- public booking uses branding when fields exist
-- public booking keeps graceful fallbacks when fields are null
-- colors are applied through controlled inline styles, not dynamic Tailwind classes
-
-Not included:
-
-- Supabase Storage
-- file upload
-- image resizing
-- slug editing
-- RLS or policy changes
-- appointment, schedule, commission, PDF, CSV, or dashboard business-rule changes
-
-## Limitations
-
-Image URLs can still be pasted manually as fallback, but the next phase adds Supabase Storage upload.
-
-Colors should be valid hex values such as:
-
-```txt
-#1f4a38
-#dce7e0
-```
-
-If colors are missing or invalid, the public page falls back to the app's default gold/blue accents.
-
-## Next Phase
-
-The next white-label phase is documented in:
-
-```txt
-docs/white-label-storage-upload.md
-```
-
-It adds Supabase Storage upload support:
-
-1. Create a controlled storage bucket for barbershop brand assets.
-2. Add upload UI for logo and cover image.
-3. Validate file type and size before upload.
-4. Store public asset URLs back into `public.barbershops`.
-5. Document storage policies separately from this UI phase.
+- Slug não pode ser trocado pelo dono.
+- Modelos de mensagem ficam no aparelho (localStorage), sem sincronizar
+  entre dispositivos ou equipe.
+- O relatório em PDF traz o nome da barbearia, mas ainda usa ícone e
+  cores da plataforma.

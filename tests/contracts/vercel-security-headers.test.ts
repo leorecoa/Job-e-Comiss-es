@@ -26,9 +26,12 @@ const parseCsp = (value: string): Map<string, string[]> => {
 };
 
 describe('Vercel defensive security headers', () => {
-  it('keeps valid JSON and the existing SPA rewrite', () => {
+  it('keeps valid JSON, the share-preview rewrite and the SPA rewrite', () => {
     expect(() => JSON.parse(configText)).not.toThrow();
-    expect(config.rewrites).toEqual([{ source: '/((?!api/|.well-known/).*)', destination: '/index.html' }]);
+    expect(config.rewrites).toEqual([
+      { source: '/book/:slug', destination: '/api/public-booking/share?slug=:slug' },
+      { source: '/((?!api/|.well-known/).*)', destination: '/index.html' }
+    ]);
   });
 
   it('applies the required defensive headers to every route', () => {

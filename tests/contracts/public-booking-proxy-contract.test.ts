@@ -49,7 +49,10 @@ describe('public booking proxy contract', () => {
     expect(existsSync(resolve(process.cwd(), 'api/public-booking/_create.ts'))).toBe(true);
     expect(existsSync(resolve(process.cwd(), 'api/public-booking/_slots.ts'))).toBe(true);
     expect(existsSync(resolve(process.cwd(), 'api/public-booking/_catalog.ts'))).toBe(true);
-    expect(vercelConfig.rewrites).toEqual([{ source: '/((?!api/|.well-known/).*)', destination: '/index.html' }]);
+    expect(vercelConfig.rewrites).toEqual([
+      { source: '/book/:slug', destination: '/api/public-booking/share?slug=:slug' },
+      { source: '/((?!api/|.well-known/).*)', destination: '/index.html' }
+    ]);
     expect(createEndpoint).toContain("request.method !== 'POST'");
     expect(slotsEndpoint).toContain("request.method !== 'GET'");
     expect(catalogEndpoint).toContain("request.method !== 'GET'");
