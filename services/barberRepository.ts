@@ -1,6 +1,7 @@
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { BarberOption } from '../types';
 import { generateId, isUuid } from '../utils';
+import { normalizeProfessionalName } from '../utils/professionalName';
 import { countAppointmentsForBarber } from './appointmentRepository';
 import { BARBER_PHOTO_BUCKET, isBarberPhotoPath, validateBarberPhoto } from './barberPhoto';
 
@@ -9,7 +10,7 @@ const SETTINGS_STORAGE_KEY = 'barbearia_settings';
 
 type DatabaseBarberRow = {
   id: string;
-  name: string;
+  name: string | null;
   barbershop_id: string | null;
   active: boolean; // Assuming active is always present in DB
   photo_path: string | null;
@@ -104,7 +105,7 @@ export const listBarbers = async (barbershopId?: string, options?: ListBarbersOp
   if (error) throw error;
   return (data || []).map(row => ({
     id: row.id,
-    name: row.name,
+    name: normalizeProfessionalName(row.name),
     photoPath: row.photo_path,
     barbershopId: row.barbershop_id || undefined,
     active: row.active
@@ -153,7 +154,7 @@ export const createBarber = async ({ name, barbershopId, active = true }: Create
   if (error) throw error;
   return {
     id: data.id,
-    name: data.name,
+    name: normalizeProfessionalName(data.name),
     photoPath: data.photo_path,
     barbershopId: data.barbershop_id || undefined,
     active: data.active
@@ -217,7 +218,7 @@ export const updateBarber = async (
 
   return {
     id: data.id,
-    name: data.name,
+    name: normalizeProfessionalName(data.name),
     photoPath: data.photo_path,
     barbershopId: data.barbershop_id || undefined,
     active: data.active
@@ -254,7 +255,7 @@ export const uploadBarberPhoto = async (barberId: string, barbershopId: string, 
     const saved = await update.select('id,name,barbershop_id,active,photo_path').single<DatabaseBarberRow>();
     if (saved.error || !saved.data) throw new Error('Photo update failed');
     if (oldPath) await cleanup(oldPath);
-    return { id: saved.data.id, name: saved.data.name, active: saved.data.active,
+    return { id: saved.data.id, name: normalizeProfessionalName(saved.data.name), active: saved.data.active,
       barbershopId: saved.data.barbershop_id || undefined, photoPath: saved.data.photo_path };
   } catch {
     await cleanup(path);

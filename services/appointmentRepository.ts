@@ -1,7 +1,7 @@
-
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { Appointment } from '../types';
 import { logOperationalError } from '../utils/errorHandling';
+import { normalizeProfessionalName } from '../utils/professionalName';
 import {
   APPOINTMENT_STORAGE_KEY,
   createAppointmentConflictError,
@@ -19,7 +19,7 @@ export type DatabaseAppointmentRow = {
   client_name: string;
   client_phone: string;
   barber_id: string | null;
-  barber_name: string;
+  barber_name: string | null;
   service_id: string | null;
   service_type: string;
   service_value: number | string;
@@ -40,7 +40,7 @@ type DatabaseAppointmentInsert = Omit<
 
 type DatabasePublicAppointmentSlotRow = {
   barber_id: string | null;
-  barber_name: string;
+  barber_name: string | null;
   start_at: string;
   end_at: string;
   status: Appointment['status'];
@@ -132,7 +132,7 @@ export const mapAppointmentFromDb = (row: DatabaseAppointmentRow): Appointment =
   commissionRate: row.commission_rate == null ? undefined : Number(row.commission_rate),
   clientName: row.client_name,
   clientPhone: row.client_phone,
-  barberName: row.barber_name,
+  barberName: normalizeProfessionalName(row.barber_name),
   serviceType: row.service_type,
   serviceValue: Number(row.service_value) || 0,
   startAt: row.start_at,
@@ -161,7 +161,7 @@ export const mapBarberAppointmentFromDb = (row: DatabaseInternalAppointmentRow):
     barberId: row.barber_id || undefined,
     serviceId: row.service_id || undefined,
     clientName: row.client_name,
-    barberName: row.barber_name,
+    barberName: normalizeProfessionalName(row.barber_name),
     serviceType: row.service_type,
     startAt: row.start_at,
     endAt: row.end_at,
@@ -347,12 +347,12 @@ export const listPublicAppointmentSlots = async (barbershopSlug: string, barbers
   );
 
   return (slots || []).map((row, index) => ({
-    id: `slot-${row.barber_id || row.barber_name}-${row.start_at}-${index}`,
+    id: `slot-${row.barber_id || normalizeProfessionalName(row.barber_name)}-${row.start_at}-${index}`,
     barberId: row.barber_id || undefined,
     barbershopId,
     clientName: 'Horário ocupado',
     clientPhone: '',
-    barberName: row.barber_name,
+    barberName: normalizeProfessionalName(row.barber_name),
     serviceType: 'Ocupado',
     serviceValue: 0,
     startAt: row.start_at,
@@ -466,7 +466,7 @@ export const createBarberAppointment = async (
     id: row.id,
     barbershopId: row.barbershop_id,
     barberId: row.barber_id || undefined,
-    barberName: row.barber_name,
+    barberName: normalizeProfessionalName(row.barber_name),
     serviceId: row.service_id || undefined,
     serviceType: row.service_type,
     serviceValue: 0,
