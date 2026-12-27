@@ -400,67 +400,81 @@ textarea {
 }
 
 /* Identidade da barbearia na página pública: as variáveis --shop-*
-   vêm das cores configuradas pelo dono (hooks/usePublicBooking) e
-   tingem cabeçalho, progresso, seleções e destaques. Sem cor
-   configurada, os fallbacks são os tokens editoriais da plataforma.
-   Texto sobre a cor primária usa --shop-on-primary, calculado por
-   luminância para manter contraste em qualquer cor escolhida. */
+   vêm das cores configuradas pelo dono (hooks/usePublicBooking).
+   A cor crua (--shop-primary) é só decorativa; texto, borda, selo e
+   botão primário usam --shop-accent, tom da mesma cor ajustado para
+   contraste AA sobre a superfície clara e sobre o sage — cor clara
+   crua pintando texto apagava data e preço do resumo confirmado.
+   Seleção é sempre sage da Gestão com borda e selo no destaque, em
+   serviço, profissional, data e horário, para o escolhido nunca
+   ficar neutro demais nem depender da cor que a loja escolheu. */
 .ui-public-shell .ui-booking-progress-bar {
-  background: var(--shop-primary, var(--accent));
+  background: var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-shop-initial {
-  border-color: var(--shop-primary, var(--color-border));
-  background: var(--shop-primary-soft, var(--accent-soft));
-  color: var(--shop-primary, var(--color-foreground));
+  border-color: var(--shop-accent, var(--color-border));
+  background: var(--accent-soft);
+  color: var(--shop-accent, var(--color-foreground));
+}
+
+.ui-public-shell .ui-button-primary {
+  background: var(--shop-accent, var(--accent)) !important;
+  color: var(--shop-on-accent, var(--on-ink));
+}
+
+.ui-public-shell .ui-button-primary:hover {
+  background: var(--shop-accent-hover, var(--accent-hover)) !important;
 }
 
 .ui-public-booking-page .ui-booking-choice-card.is-selected {
-  border-color: var(--shop-primary, var(--accent));
-  background: var(--shop-primary-soft, var(--accent-soft));
+  border-color: var(--shop-accent, var(--accent));
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-check-circle {
-  background: var(--shop-primary, var(--accent));
-  color: var(--shop-on-primary, var(--on-ink));
+  background: var(--shop-accent, var(--accent));
+  color: var(--shop-on-accent, var(--on-ink));
 }
 
 .ui-public-shell .ui-booking-selected-label {
-  color: var(--shop-primary, var(--accent));
+  color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-barber-avatar {
-  background: var(--shop-primary-soft, var(--accent-soft));
-  outline-color: var(--shop-primary, var(--accent));
+  background: var(--accent-soft);
+  outline-color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-barber-initial {
-  color: var(--shop-primary, var(--accent));
+  color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-booking-page .ui-booking-choice-card.is-today:not(.is-selected) {
-  border-bottom-color: var(--shop-primary, var(--accent));
+  border-bottom-color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-date-status.is-today {
-  color: var(--shop-primary, var(--accent));
+  color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-booking-page .ui-booking-slot-chip.is-selected {
-  border-color: var(--shop-primary, var(--ink));
-  background: var(--shop-primary, var(--ink));
-  color: var(--shop-on-primary, var(--on-ink));
+  border-color: var(--shop-accent, var(--accent));
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--shop-accent, var(--accent));
+  color: var(--ink);
 }
 
 .ui-public-shell .ui-booking-accent-text {
-  color: var(--shop-primary, var(--accent));
+  color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-shell .ui-booking-state-icon,
 .ui-public-shell .ui-booking-success-check {
-  border-color: var(--shop-primary, var(--accent));
-  background: var(--shop-primary-soft, var(--accent-soft));
-  color: var(--shop-primary, var(--accent));
+  border-color: var(--shop-accent, var(--accent));
+  background: var(--accent-soft);
+  color: var(--shop-accent, var(--accent));
 }
 
 .ui-public-hero {

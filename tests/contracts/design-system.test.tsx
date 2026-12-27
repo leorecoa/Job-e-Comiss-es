@@ -199,6 +199,28 @@ describe('proteção contra regressão visual', () => {
     expect(css).not.toContain('font-size: 0.625rem');
   });
 
+  it('mantém seleção do agendamento público em sage com destaque legível', () => {
+    // Padrão corrigido: fundo na cor da loja a 12% (neutro demais) e
+    // texto na cor crua da loja (âmbar claro apagava data e preço do
+    // resumo). Seleção volta a ser sage com borda/selo no tom ajustado.
+    const cartao = css.match(/\.ui-public-booking-page \.ui-booking-choice-card\.is-selected \{([^}]*)\}/g) ?? [];
+    const selecionado = cartao[cartao.length - 1] ?? '';
+    expect(selecionado).toContain('background: var(--accent-soft);');
+    expect(selecionado).toContain('border-color: var(--shop-accent, var(--accent));');
+    expect(selecionado).not.toContain('--shop-primary-soft');
+    const horario = css.match(/\.ui-public-booking-page \.ui-booking-slot-chip\.is-selected \{([^}]*)\}/g) ?? [];
+    const chip = horario[horario.length - 1] ?? '';
+    expect(chip).toContain('background: var(--accent-soft);');
+    expect(chip).toContain('border-color: var(--shop-accent, var(--accent));');
+    expect(chip).not.toContain('background: var(--shop-primary');
+    const destaque = css.match(/\.ui-public-shell \.ui-booking-accent-text \{([^}]*)\}/)?.[1] ?? '';
+    expect(destaque).toContain('color: var(--shop-accent, var(--accent));');
+    expect(destaque).not.toContain('color: var(--shop-primary');
+    const selo = css.match(/\.ui-public-shell \.ui-booking-check-circle \{([^}]*)\}/)?.[1] ?? '';
+    expect(selo).toContain('background: var(--shop-accent, var(--accent));');
+    expect(selo).toContain('color: var(--shop-on-accent, var(--on-ink));');
+  });
+
   it('mantém o botão de saída com ícone limpo e formato padrão', () => {
     const shell = readFileSync(new URL('../../components/DashboardShell.tsx', import.meta.url), 'utf8');
     const barber = readFileSync(new URL('../../components/BarberDashboard.tsx', import.meta.url), 'utf8');
