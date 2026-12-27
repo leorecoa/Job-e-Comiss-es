@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, ChevronRight, Clock, MessageCircle } from 'lucide-react';
+import { Check, ChevronRight, Clock, Megaphone, MessageCircle } from 'lucide-react';
 import { Service } from '../../types';
 import { formatCurrency } from '../../utils';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
@@ -30,6 +30,13 @@ export const PublicBookingServiceStep: React.FC<{ booking: PublicBookingState }>
 {bookingStep === 0 && (
 <div className="space-y-3">
   <SectionTitle step="01" title="Escolha um serviço" description="Valor e duração aparecem em cada opção." />
+  <p className="ui-inline-notice flex items-start gap-2">
+    <Megaphone size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+    <span>
+      Ao agendar e informar seu e-mail, você recebe a confirmação do horário
+      e pode receber avisos de retorno e fidelidade da barbearia.
+    </span>
+  </p>
   {services.length === 0 ? (
     <EmptyState
       title="Esta barbearia ainda não cadastrou serviços"

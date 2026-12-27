@@ -58,7 +58,8 @@ export const buildBookingConfirmationEmail = (context: BookingConfirmationContex
     ...(context.whatsapp ? [`WhatsApp da barbearia: ${context.whatsapp}`] : []),
     '',
     'Precisa remarcar ou cancelar? Fale com a barbearia pelo WhatsApp.',
-    'Se você não fez este agendamento, ignore esta mensagem.'
+    '',
+    'Você recebeu este e-mail porque informou seu endereço ao agendar. A barbearia pode usar este canal para avisos de retorno e fidelidade relacionados ao seu atendimento. Se você não fez este agendamento, ignore esta mensagem.'
   ];
   const rows = [
     ['Serviço', context.serviceName],
@@ -73,7 +74,8 @@ export const buildBookingConfirmationEmail = (context: BookingConfirmationContex
     `<h1 style="font-size:24px;margin:12px 0">Horário confirmado na ${escapeHtml(context.barbershopName)}</h1>`,
     `<p>Olá, ${escapeHtml(context.clientName)}! Seu horário está confirmado.</p>`,
     rows,
-    '<p style="color:#5c5f55;font-size:14px">Precisa remarcar ou cancelar? Fale com a barbearia pelo WhatsApp. Se você não fez este agendamento, ignore esta mensagem.</p>',
+    '<p style="color:#5c5f55;font-size:14px">Precisa remarcar ou cancelar? Fale com a barbearia pelo WhatsApp.</p>',
+    '<p style="color:#5c5f55;font-size:13px;border-top:1px solid #dcdcd8;padding-top:12px;margin-top:16px">Você recebeu este e-mail porque informou seu endereço ao agendar. A barbearia pode usar este canal para avisos de retorno e fidelidade relacionados ao seu atendimento. Se você não fez este agendamento, ignore esta mensagem.</p>',
     '</div>'
   ].join('');
   return { subject, text: lines.join('\n'), html };

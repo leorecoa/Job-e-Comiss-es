@@ -318,8 +318,10 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
       {clientEmailError}
     </p>
   ) : (
-    <p id="public-booking-client-email-hint" className="mt-1.5 text-xs text-muted-foreground">
-      Se preencher, enviamos a confirmação do horário para este e-mail.
+    <p id="public-booking-client-email-hint" className="ui-inline-notice mt-2">
+      <strong>Comunicação da barbearia:</strong> ao informar seu e-mail, você
+      recebe a confirmação deste horário e pode receber avisos de retorno e
+      fidelidade da barbearia. Sem spam: é só sobre o seu atendimento.
     </p>
   )}
 </div>

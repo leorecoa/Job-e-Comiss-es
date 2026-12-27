@@ -68,4 +68,5 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - O envio acontece no servidor (`api/public-booking/_confirmation-email.ts`) depois que a RPC confirma a reserva, reutilizando `RESEND_API_KEY` e o remetente verificado (`INVITATION_EMAIL_FROM` quando definido, senão `nao-responda@jobecomissoes.com.br`). Sem a chave, o envio é pulado em silêncio.
 - Barbearia, profissional e serviço são lidos do banco com filtro de tenant; o navegador não escolhe nomes nem destinatário de outra barbearia. Dados são escapados no HTML e o e-mail do cliente não é persistido.
 - A resposta da criação informa `emailConfirmation` (`sent`, `failed` ou `skipped`); falha de envio nunca desfaz a reserva.
+- Aviso visível já na primeira página do agendamento, junto ao campo de e-mail e no rodapé da confirmação: o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia; o texto não promete lembrete programado.
 - Lembrete antes do horário: próximo passo, depende de fila/cron de envio programado, ainda não configurado.
