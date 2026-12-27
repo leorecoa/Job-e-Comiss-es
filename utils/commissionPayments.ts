@@ -20,6 +20,7 @@ export const COMMISSION_PAYMENT_METHOD_LABELS: Record<CommissionPaymentMethod, s
 export interface CommissionPaymentSummary {
   /** Chave da linha de comissões: `id:<barberId>`. */
   rowId: string;
+  professional: string;
   paid: number;
   pending: number;
   overpaid: number;
@@ -28,6 +29,22 @@ export interface CommissionPaymentSummary {
 }
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
+
+const normalizeName = (name: string): string => name.trim().toLocaleLowerCase('pt-BR');
+
+/**
+ * Valor digitado em formato brasileiro: "1.234,56", "1234,56", "1234.56"
+ * e "R$ 1.234,56" valem o mesmo número. Texto inválido devolve NaN.
+ */
+export const parseBrazilianAmount = (value: string): number => {
+  const text = value.replace(/R\$/gi, '').replace(/\s/g, '');
+  if (!text) return NaN;
+  const normalized = text.includes(',')
+    ? text.replace(/\./g, '').replace(',', '.')
+    : text;
+  if (!/^-?\d+(\.\d+)?$/.test(normalized)) return NaN;
+  return Number(normalized);
+};
 
 export const summarizeCommissionPayments = (
   rows: CommissionRow[],
@@ -43,17 +60,45 @@ export const summarizeCommissionPayments = (
     });
 
   const summaries = new Map<string, CommissionPaymentSummary>();
+  const matchedBarberIds = new Set<string>();
   rows.forEach((row) => {
     const barberId = row.id.startsWith('id:') ? row.id.slice(3) : null;
-    const own = barberId ? activeByBarber.get(barberId) ?? [] : [];
+    // Atendimento antigo sem barber_id entra pela chave de nome: o
+    // pagamento do profissional com o mesmo nome conta nessa linha.
+    const own = barberId
+      ? activeByBarber.get(barberId) ?? []
+      : payments.filter((payment) => (
+        payment.status === 'paid'
+        && !matchedBarberIds.has(payment.barberId)
+        && normalizeName(payment.barberName) === normalizeName(row.professional)
+      ));
+    own.forEach((payment) => matchedBarberIds.add(payment.barberId));
     const paid = round2(own.reduce((sum, payment) => sum + payment.amountPaid, 0));
     const balance = round2(row.balance);
     summaries.set(row.id, {
       rowId: row.id,
+      professional: row.professional,
       paid,
       pending: round2(Math.max(balance - paid, 0)),
       overpaid: round2(Math.max(paid - balance, 0)),
-      status: paid <= 0 ? 'unpaid' : paid >= balance && balance > 0 ? 'paid' : 'partial',
+      status: paid <= 0 ? 'unpaid' : paid >= balance ? 'paid' : 'partial',
+      payments: own
+    });
+  });
+
+  // Pagamento sem linha de comissão no período (profissional sem
+  // atendimento/vale no mês) entra nos totais de pago/pendente, no CSV
+  // e no fechamento, em vez de sumir da conferência.
+  activeByBarber.forEach((own, barberId) => {
+    if (matchedBarberIds.has(barberId)) return;
+    const paid = round2(own.reduce((sum, payment) => sum + payment.amountPaid, 0));
+    summaries.set(`id:${barberId}`, {
+      rowId: `id:${barberId}`,
+      professional: own[0]?.barberName || 'Desconhecido',
+      paid,
+      pending: 0,
+      overpaid: paid,
+      status: paid > 0 ? 'paid' : 'unpaid',
       payments: own
     });
   });

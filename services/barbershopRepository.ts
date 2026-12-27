@@ -374,7 +374,7 @@ export const updateBarbershopFinancialTimezone = async (barbershopId: string, ti
     .select(INTERNAL_BRANDING_SELECT)
     .single<DatabaseBarbershopBrandingRow>();
   if (error) throw new Error(error.message?.includes('INVALID_FINANCIAL_TIMEZONE')
-    ? FINANCIAL_TIMEZONE_ERROR : 'Não foi possível salvar a timezone financeira. Tente novamente.');
+    ? FINANCIAL_TIMEZONE_ERROR : 'Não foi possível salvar o fuso horário financeiro. Tente novamente.');
   return mapBarbershopRow(data);
 };
 
@@ -388,7 +388,7 @@ export const updateBarbershopOperationalTimezone = async (barbershopId: string, 
     .select(INTERNAL_BRANDING_SELECT)
     .single<DatabaseBarbershopBrandingRow>();
   if (error) throw new Error(error.message?.includes('INVALID_OPERATIONAL_TIMEZONE')
-    ? OPERATIONAL_TIMEZONE_ERROR : 'Não foi possível salvar a timezone operacional. Tente novamente.');
+    ? OPERATIONAL_TIMEZONE_ERROR : 'Não foi possível salvar o fuso horário operacional. Tente novamente.');
   return mapBarbershopRow(data);
 };
 

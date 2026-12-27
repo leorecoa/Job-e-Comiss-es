@@ -138,81 +138,86 @@ const escapeCsvCell = (value: unknown, neutralizeFormula = true): string => {
 };
 
 export const buildCsvContent = (
-  clients: any[], 
+  clients: any[],
   vales: any[],
-  financialTimezone?: string
+  financialTimezone?: string,
+  options: { valesAvailable?: boolean } = {}
 ): string => {
-  // Cabeçalho do CSV
   const headers = ["Data", "Hora", "Tipo Movimento", "Cliente", "Detalhe/Produto", "Profissional", "Serviço", "Valor (R$)"];
-  
   const rows: string[] = [];
-  rows.push(headers.map((value) => escapeCsvCell(value)).join(";")); // Usando ponto e vírgula para Excel em PT-BR
+  if (options.valesAvailable === false) {
+    rows.push([
+      escapeCsvCell("Observação"),
+      escapeCsvCell("Vales ainda não ativados neste ambiente: adiantamentos não entram neste relatório nem são descontados dos saldos.")
+    ].join(";"));
+  }
+  rows.push(headers.map((value) => escapeCsvCell(value)).join(";"));
 
-  // Adicionar Clientes (Entradas)
-  clients.forEach(c => {
-    const dateStr = formatFinancialDate(c.timestamp, financialTimezone);
-    const timeStr = formatFinancialTime(c.timestamp, financialTimezone);
-    const valueStr = c.totalValue.toFixed(2).replace('.', ','); // Formato Excel PT-BR
-    
-    // Improved description logic for CSV
-    let detail = '';
-    
-    // Check for products array first
-    if (c.products && c.products.length > 0) {
-        detail = c.products.map((p: any) => p.name).join(' + ');
-        if (c.description && c.description !== detail) {
-             detail += ` (${c.description})`;
-        }
-    } else if (c.description) {
+  // Receitas e vales intercalados por data/hora do lançamento.
+  const movements = [
+    ...clients.map((client) => ({ kind: 'client' as const, timestamp: client.timestamp, client })),
+    ...vales.map((vale) => ({ kind: 'vale' as const, timestamp: vale.timestamp, vale }))
+  ].sort((a, b) => a.timestamp - b.timestamp);
+
+  movements.forEach((movement) => {
+    if (movement.kind === 'client') {
+      const c = movement.client;
+      const dateStr = formatFinancialDate(c.timestamp, financialTimezone);
+      const timeStr = formatFinancialTime(c.timestamp, financialTimezone);
+      const valueStr = c.totalValue.toFixed(2).replace('.', ',');
+      let detail = '';
+      if (c.products && c.products.length > 0) {
+        detail = c.products.map((product: any) => product.name).join(' + ');
+        if (c.description && c.description !== detail) detail += ` (${c.description})`;
+      } else if (c.description) {
         detail = c.description;
-    } else if (c.extraValue > 0) {
+      } else if (c.extraValue > 0) {
         detail = `+ Adicional R$${c.extraValue}`;
+      }
+      const textCells = [
+        dateStr, timeStr, "RECEITA", c.name, detail, c.barberName, c.serviceType
+      ].map((value) => escapeCsvCell(value));
+      rows.push([...textCells, escapeCsvCell(valueStr, false)].join(";"));
+      return;
     }
-
-    const textCells = [
-      dateStr,
-      timeStr,
-      "RECEITA",
-      c.name,
-      detail,
-      c.barberName,
-      c.serviceType
-    ].map((value) => escapeCsvCell(value));
-    rows.push([...textCells, escapeCsvCell(valueStr, false)].join(";"));
-  });
-
-  // Adicionar Vales (Saídas)
-  vales.forEach(v => {
+    const v = movement.vale;
     const dateStr = formatFinancialDate(v.timestamp, financialTimezone);
     const timeStr = formatFinancialTime(v.timestamp, financialTimezone);
-    const valueStr = `-${v.value.toFixed(2).replace('.', ',')}`; // Valor negativo
-
+    const valueStr = `-${v.value.toFixed(2).replace('.', ',')}`;
     const textCells = [
-      dateStr,
-      timeStr,
-      "DESPESA",
-      "Vale/Retirada",
-      v.description,
-      v.barberName,
-      "Vale"
+      dateStr, timeStr, "DESPESA", "Vale/Retirada", v.description, v.barberName, "Vale"
     ].map((value) => escapeCsvCell(value));
     rows.push([...textCells, escapeCsvCell(valueStr, false)].join(";"));
   });
 
-  // Criar o conteudo com BOM para suportar acentos no Excel
-  return "\uFEFF" + rows.join("\n");
+  const totalReceitas = clients.reduce((sum, client) => sum + client.totalValue, 0);
+  const totalVales = vales.reduce((sum, vale) => sum + vale.value, 0);
+  const money = (value: number) => value.toFixed(2).replace('.', ',');
+  rows.push([
+    escapeCsvCell("Total de receitas"), '', '', '', '', '', '',
+    escapeCsvCell(money(totalReceitas), false)
+  ].join(";"));
+  rows.push([
+    escapeCsvCell("Total de vales"), '', '', '', '', '', '',
+    escapeCsvCell(money(-totalVales), false)
+  ].join(";"));
+  rows.push([
+    escapeCsvCell("Saldo (receitas menos vales)"), '', '', '', '', '', '',
+    escapeCsvCell(money(totalReceitas - totalVales), false)
+  ].join(";"));
+
+  return "\uFEFF" + rows.join("\n") + "\n";
 };
 
 export const generateAndDownloadCSV = (
-  filename: string, 
-  clients: any[], 
+  filename: string,
+  clients: any[],
   vales: any[],
-  financialTimezone?: string
+  financialTimezone?: string,
+  options: { valesAvailable?: boolean } = {}
 ) => {
-  const csvContent = buildCsvContent(clients, vales, financialTimezone);
+  const csvContent = buildCsvContent(clients, vales, financialTimezone, options);
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  
-  // Link de Download
   const link = document.createElement("a");
   const url = URL.createObjectURL(blob);
   link.setAttribute("href", url);
@@ -220,6 +225,7 @@ export const generateAndDownloadCSV = (
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 export const getBarberNameById = (

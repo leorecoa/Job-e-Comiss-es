@@ -26,12 +26,11 @@ describe('financial calendar', () => {
     expect(addCalendarDays('2026-12-31', 1)).toBe('2027-01-01');
     expect(addCalendarDays('2024-02-28', 1)).toBe('2024-02-29');
   });
-  it.each([null, undefined, 'Not/AZone'])('explicitly retains browser fallback for %s', zone => {
+  it.each([null, undefined, 'Not/AZone'])('uses America/Sao_Paulo default for %s', zone => {
     const timestamp = Date.parse('2026-10-01T02:30:00Z');
-    const date = new Date(timestamp);
-    const expected = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    expect(resolveFinancialTimezone(zone)).toBeUndefined();
-    expect(financialDateKey(timestamp, zone)).toBe(expected);
+    expect(resolveFinancialTimezone(zone)).toBe('America/Sao_Paulo');
+    expect(financialDateKey(timestamp, zone)).toBe('2026-09-30');
+    expect(financialMonthKey(timestamp, zone)).toBe('2026-09');
   });
   it('rejects invalid calendar inputs and excludes invalid instants', () => {
     expect(() => addCalendarDays('2026-02-30', 1)).toThrow();
@@ -44,7 +43,7 @@ describe('financial timezone confirmation', () => {
     expect(isValidFinancialTimezone(value)).toBe(true);
   });
   it.each(['', 'Not/AZone', '+03:00', 'UTC-3', ' America/Recife', 'posix/America/Recife'])('rejects %s', value => {
-    expect(() => requireFinancialTimezone(value)).toThrow('Informe uma timezone IANA válida.');
+    expect(() => requireFinancialTimezone(value)).toThrow('Informe um fuso horário IANA válido.');
   });
   it('detects the timezone automatically on onboarding, without asking', () => {
     const form = { name: 'Shop', slug: 'shop', address: '', whatsapp: '', description: '' };
@@ -59,7 +58,7 @@ describe('financial timezone confirmation', () => {
     const html = renderToStaticMarkup(<FinancialTimezoneSettings
       barbershop={{ id: 'shop-1', name: 'Shop', slug: 'shop', active: true, financialTimezone }} onSave={onSave} />);
     expect(onSave).not.toHaveBeenCalled();
-    expect(html).toContain(financialTimezone ? 'Timezone atual: America/New_York' : 'Timezone financeira não configurada');
+    expect(html).toContain(financialTimezone ? 'Fuso horário atual: America/New_York' : 'Fuso horário financeiro não configurado: usando America/Sao_Paulo.');
     if (financialTimezone) expect(html).toContain('value="America/New_York"');
   });
 });

@@ -25,7 +25,7 @@ describe('operational timezone confirmation', () => {
     const html = renderToStaticMarkup(<OperationalTimezoneSettings
       barbershop={{ id: 'shop-1', name: 'Shop', slug: 'shop', active: true, operationalTimezone, financialTimezone: 'America/Recife' }} onSave={onSave} />);
     expect(onSave).not.toHaveBeenCalled();
-    expect(html).toContain(operationalTimezone ? 'Timezone operacional atual: America/New_York' : 'Não configurado');
+    expect(html).toContain(operationalTimezone ? 'Fuso horário operacional atual: America/New_York' : 'Não configurado');
     if (operationalTimezone) expect(html).toContain('value="America/New_York"');
     expect(html).toContain('não altera booking, agenda ou períodos financeiros');
   });

@@ -1,16 +1,18 @@
 import React, { useState } from 'react';
 import { Clock, Trash2 } from 'lucide-react';
 import type { Vale } from '../types';
-import { formatCurrency, formatTime } from '../utils';
+import { formatCurrency } from '../utils';
+import { formatFinancialTime } from '../utils/financialTimezone';
 import { Button, ConfirmDialog, EmptyState, Table } from './ui';
 
 interface OwnerValesListProps {
   vales: Vale[];
   selectedBarberFilter: string;
   selectedBarberLabel: string | undefined;
-  onDeleteVale: (id: string) => void;
+  onDeleteVale: (id: string) => Promise<void> | void;
   valesAvailable?: boolean;
   reverseMode?: boolean;
+  financialTimezone?: string;
 }
 
 // Lista de vales do painel do dono (estado vazio, cards no mobile e tabela
@@ -22,10 +24,12 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
   selectedBarberLabel,
   onDeleteVale: handleDeleteVale,
   valesAvailable = false,
-  reverseMode = false
+  reverseMode = false,
+  financialTimezone
 }) => {
   const removeLabel = reverseMode ? 'Estornar vale' : 'Remover vale';
   const [pendingDelete, setPendingDelete] = useState<Vale | null>(null);
+  const [reversing, setReversing] = useState(false);
   return (
     <>
        {filteredVales.length === 0 ? (
@@ -44,7 +48,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                             <div className="flex justify-between items-start mb-2">
                                  <div className="flex items-center gap-2">
                                     <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
-                                        <Clock size={12}/> {formatTime(v.timestamp)}
+                                        <Clock size={12}/> {formatFinancialTime(v.timestamp, financialTimezone)}
                                     </span>
                                     <span className="text-xs font-bold px-2 py-1 rounded-md bg-[#b3261e]/10 text-[#b3261e]">
                                         VALE
@@ -81,7 +85,7 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
                         <tbody>
                             {filteredVales.map(v => (
                                 <tr key={v.id} className="ui-owner-table-row">
-                                    <td className="p-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{formatTime(v.timestamp)}</td>
+                                    <td className="p-4 font-mono text-xs whitespace-nowrap text-muted-foreground">{formatFinancialTime(v.timestamp, financialTimezone)}</td>
                                     <td className="min-w-[120px] p-4 text-foreground">{v.description} <span className="text-xs text-muted-foreground">({v.barberName})</span></td>
                                     <td className="p-4 text-right font-bold text-[#b3261e] whitespace-nowrap">-{formatCurrency(v.value)}</td>
                                     <td className="p-4 text-right">
@@ -100,10 +104,19 @@ export const OwnerValesList: React.FC<OwnerValesListProps> = ({
          description={pendingDelete ? `${pendingDelete.description} · ${pendingDelete.barberName} · ${formatCurrency(pendingDelete.value)}.${reverseMode ? ' O registro fica preservado no histórico e sai do saldo.' : ''}` : undefined}
          confirmLabel={removeLabel}
          destructive
-         onCancel={() => setPendingDelete(null)}
+         busy={reversing}
+         busyLabel={reverseMode ? 'Estornando…' : 'Removendo…'}
+         onCancel={() => { if (!reversing) setPendingDelete(null); }}
          onConfirm={() => {
-           if (pendingDelete) handleDeleteVale(pendingDelete.id);
-           setPendingDelete(null);
+           if (!pendingDelete || reversing) return;
+           // A confirmação só fecha depois que o estorno conclui; o
+           // aviso de sucesso vem do resultado, não do clique.
+           setReversing(true);
+           void Promise.resolve(handleDeleteVale(pendingDelete.id))
+             .finally(() => {
+               setReversing(false);
+               setPendingDelete(null);
+             });
          }}
        />
     </>

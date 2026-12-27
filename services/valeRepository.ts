@@ -77,6 +77,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   BARBER_ADVANCE_BARBER_NOT_FOUND: 'Profissional não encontrado ou inativo nesta barbearia.',
   BARBER_ADVANCE_MONTH_CLOSED: 'Este mês já foi fechado para conferência. Reabra o mês antes de lançar ou estornar vales nele.',
   BARBER_ADVANCE_NOT_FOUND: 'Vale não encontrado nesta barbearia.',
+  BARBER_ADVANCE_IDEMPOTENCY_CONFLICT: 'Esta tentativa já foi usada com outros valores. Confira os vales do período antes de lançar um novo vale.',
   BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 

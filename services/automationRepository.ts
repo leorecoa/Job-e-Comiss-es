@@ -2,10 +2,6 @@ import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/s
 import { fetchAllPages } from './paginatedRead';
 import type { MessageKind, MessageTemplates } from '../utils/messageQueue';
 import { resolveMessageTemplates } from '../utils/messageQueue';
-import {
-  isSubscriptionWritePausedError,
-  SUBSCRIPTION_WRITE_PAUSED_MESSAGE
-} from '../utils/subscription';
 
 /**
  * Persistência da fase 6 (fila de mensagens + fechamento mensal).
@@ -25,12 +21,6 @@ export interface MessageMarkings {
   source: AutomationSource;
 }
 
-export interface MonthClosing {
-  periodMonth: string;
-  totals: Record<string, unknown>;
-  closedAt: string;
-  reopenedAt: string | null;
-}
 
 const localKey = (barbershopId: string, part: string) => `job-automacao:${barbershopId}:${part}`;
 
@@ -157,88 +147,12 @@ export const saveMessageTemplates = (barbershopId: string, templates: MessageTem
   writeLocal(barbershopId, 'modelos', resolveMessageTemplates(templates));
 };
 
-export const listMonthClosings = async (
-  barbershopId: string
-): Promise<{ closings: MonthClosing[]; source: AutomationSource }> => {
-  if (canUseRemote(barbershopId)) {
-    const { data, error } = await fetchAllPages<{
-      period_month: string; totals: Record<string, unknown> | null;
-      closed_at: string; reopened_at: string | null;
-    }>((from, to) => (
-      supabase
-        .from('financial_month_closings')
-        .select('period_month,totals,closed_at,reopened_at')
-        .eq('barbershop_id', barbershopId)
-        .order('period_month', { ascending: false })
-        .range(from, to)
-    ));
-    if (!error) {
-      return {
-        closings: (data ?? []).map((row) => ({
-          periodMonth: row.period_month as string,
-          totals: (row.totals ?? {}) as Record<string, unknown>,
-          closedAt: row.closed_at as string,
-          reopenedAt: (row.reopened_at as string | null) ?? null
-        })),
-        source: 'remote'
-      };
-    }
-  }
-  return {
-    closings: readLocal<MonthClosing[]>(barbershopId, 'fechamentos', []),
-    source: 'local'
-  };
-};
-
-export const closeMonth = async (
-  barbershopId: string,
-  periodMonth: string,
-  totals: Record<string, unknown>
-): Promise<{ closing: MonthClosing; source: AutomationSource }> => {
-  const closing: MonthClosing = {
-    periodMonth,
-    totals,
-    closedAt: new Date().toISOString(),
-    reopenedAt: null
-  };
-  if (canUseRemote(barbershopId)) {
-    const { error } = await supabase.from('financial_month_closings').upsert({
-      barbershop_id: barbershopId,
-      period_month: periodMonth,
-      totals,
-      closed_at: closing.closedAt,
-      reopened_at: null,
-      reopened_by: null
-    }, { onConflict: 'barbershop_id,period_month' });
-    if (!error) return { closing, source: 'remote' };
-    // Assinatura pausada (058): recusa do banco, nunca sucesso local.
-    if (isSubscriptionWritePausedError(error)) {
-      throw new Error(SUBSCRIPTION_WRITE_PAUSED_MESSAGE);
-    }
-  }
-  const closings = readLocal<MonthClosing[]>(barbershopId, 'fechamentos', [])
-    .filter((entry) => entry.periodMonth !== periodMonth);
-  writeLocal(barbershopId, 'fechamentos', [closing, ...closings]);
-  return { closing, source: 'local' };
-};
-
-export const reopenMonth = async (
-  barbershopId: string,
-  periodMonth: string
-): Promise<AutomationSource> => {
-  const reopenedAt = new Date().toISOString();
-  if (canUseRemote(barbershopId)) {
-    const { error } = await supabase.from('financial_month_closings')
-      .update({ reopened_at: reopenedAt })
-      .eq('barbershop_id', barbershopId)
-      .eq('period_month', periodMonth);
-    if (!error) return 'remote';
-    if (isSubscriptionWritePausedError(error)) {
-      throw new Error(SUBSCRIPTION_WRITE_PAUSED_MESSAGE);
-    }
-  }
-  const closings = readLocal<MonthClosing[]>(barbershopId, 'fechamentos', [])
-    .map((entry) => (entry.periodMonth === periodMonth ? { ...entry, reopenedAt } : entry));
-  writeLocal(barbershopId, 'fechamentos', closings);
-  return 'local';
-};
+// Fechamento mensal vive em services/monthClosingRepository.ts; estes
+// nomes seguem exportados daqui para compatibilidade de importação.
+export {
+  closeMonth,
+  listMonthClosings,
+  reopenMonth,
+  type MonthClosing,
+  type MonthClosingSource
+} from './monthClosingRepository';

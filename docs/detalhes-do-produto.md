@@ -21,7 +21,8 @@ Desenho técnico: [public-booking-branding.md](public-booking-branding.md), [pub
 
 - Comissão calculada por profissional a partir dos atendimentos registrados, com percentual por serviço.
 - Vale registrado, vinculado ao profissional e abatido do saldo, com estorno auditado.
-- Fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico.
+- Fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico. Mês fechado exibe e exporta o retrato gravado no fechamento, mesmo que os dados mudem depois; concluir atendimento, lançar ou estornar vale em mês fechado exige reabrir o mês antes, com a reabertura registrada. Mês futuro e mês sem movimento não são fecháveis.
+- Sem fuso horário financeiro configurado, vale America/Sao_Paulo na tela e no banco, para o dia/mês de cada lançamento não depender do aparelho. Relatórios em carregamento ou com erro de carga bloqueiam fechar e exportar: valor zerado de carga nunca vira fechamento nem arquivo.
 - O teto do pagamento é recalculado no servidor a partir dos registros oficiais; valor manipulado no navegador não autoriza pagamento acima do saldo real.
 
 ## Assinatura e cobrança

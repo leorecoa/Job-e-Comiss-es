@@ -98,3 +98,23 @@ a equipe, e para a auditoria existir, e foi aplicada em produção em
 no SQL Editor, depois das migrações 046–049), o app degrada:
 enviado/opt-out/fechamento ficam no aparelho (localStorage escopado por
 barbearia) e a tela avisa isso. Nenhuma tela quebra sem a migração.
+
+## Migração 065: integridade do fechamento
+
+`supabase/migrations/20260809006500_financial_closing_integrity.sql`
+fecha o retrato do fechamento: fechar e reabrir passam por funções do
+banco que derivam barbearia e autor da sessão, gravam
+`closed_by`/`closed_at` e `reopened_by`/`reopened_at` no servidor,
+recusam mês futuro, mês vazio e retrato divergente dos registros
+oficiais do mês, e tratam reabertura sem fechamento vigente como erro.
+A escrita direta do cliente em `financial_month_closings` é revogada
+(inclusive exclusão) e a auditoria passa a registrar também exclusão.
+Vale, pagamento de comissão, fechamento/reabertura e conclusão de
+atendimento serializam pela mesma trava consultiva do mês financeiro;
+concluir atendimento em mês fechado é recusado no banco até a
+reabertura registrada. Barbearia sem fuso financeiro configurado
+recebe `America/Sao_Paulo`, o padrão que tela e banco já usavam.
+Erro remoto de fechamento nunca vira sucesso salvo só no aparelho; o
+modo local sem banco continua identificado como local. Antes da
+migração, o aplicativo publicado fecha e reabre pelo caminho direto
+anterior, com aviso, sem sucesso falso.

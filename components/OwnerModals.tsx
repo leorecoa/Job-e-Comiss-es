@@ -10,6 +10,7 @@ import {
 import { generateId } from '../utils';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import { normalizeSettings } from '../utils/appBootstrap';
+import { useFinancialDataStatus } from '../utils/financialDataStatus';
 import type { AppSettings, Barbershop, Client, UserProfile } from '../types';
 import type { useAppointments } from '../hooks/useAppointments';
 import type { useAppDataState } from '../hooks/useAppDataState';
@@ -63,7 +64,9 @@ export const OwnerModals: React.FC<OwnerModalsProps> = ({
   settings, userProfile, clients, ownerBarbershop, selectedScheduleBarber,
   handleDownloadRange, financialDate, financialTimezone,
   tourSteps, handleTourComplete, isTourOpen, isReportModalOpen, setReportModalOpen
-}) => (
+}) => {
+  const { vales: valesStatus } = useFinancialDataStatus();
+  return (
   <>
     {isTourOpen && (
       <React.Suspense fallback={null}>
@@ -72,7 +75,7 @@ export const OwnerModals: React.FC<OwnerModalsProps> = ({
     )}
     {isReportModalOpen && (
       <React.Suspense fallback={null}>
-        <ReportModal isOpen={isReportModalOpen} onClose={() => setReportModalOpen(false)} onDownload={handleDownloadRange} initialDate={financialDate} financialTimezone={financialTimezone} />
+        <ReportModal isOpen={isReportModalOpen} onClose={() => setReportModalOpen(false)} onDownload={handleDownloadRange} initialDate={financialDate} financialTimezone={financialTimezone} valesAvailable={valesAvailable} valesLoading={valesStatus === 'loading'} />
       </React.Suspense>
     )}
 <React.Suspense fallback={null}>
@@ -119,3 +122,4 @@ export const OwnerModals: React.FC<OwnerModalsProps> = ({
 </React.Suspense>
 </>
 );
+};

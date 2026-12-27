@@ -17,7 +17,8 @@ export const generateReportPDF = (
   },
   clients: Client[],
   vales: Vale[],
-  financialTimezone?: string
+  financialTimezone?: string,
+  options: { valesAvailable?: boolean; scopeLabel?: string } = {}
 ) => {
   const doc = new jsPDF();
   
@@ -52,6 +53,11 @@ export const generateReportPDF = (
   doc.setFontSize(10);
   doc.setFont("helvetica", "normal");
   doc.text("RELATÓRIO DE GESTÃO", 40, 27);
+  if (options.scopeLabel) {
+    doc.setFontSize(9);
+    doc.setTextColor(200, 200, 200);
+    doc.text(`Escopo: ${options.scopeLabel}`, 40, 34);
+  }
 
   // Date/Range Display
   doc.setFontSize(10);
@@ -116,6 +122,10 @@ export const generateReportPDF = (
   doc.setTextColor(colorGray);
   doc.setFont("helvetica", "normal");
   doc.text("Comissões são valores calculados com base nos atendimentos registrados; pago e pendente constam no registro de pagamento de comissão.", 14, currentY);
+  if (options.valesAvailable === false) {
+    currentY += 6;
+    doc.text("Vales ainda não ativados neste ambiente: adiantamentos não entram neste relatório nem são descontados dos saldos.", 14, currentY);
+  }
 
   currentY += 8;
 
@@ -225,7 +235,12 @@ export const generateReportPDF = (
   } else {
     doc.setFontSize(10);
     doc.setTextColor(colorGray);
-    doc.text("Nenhum vale registrado no período.", 14, currentY + 5);
+    doc.text(
+      options.valesAvailable === false
+        ? "Vales ainda não ativados neste ambiente: nenhum adiantamento foi descontado."
+        : "Nenhum vale registrado no período.",
+      14, currentY + 5
+    );
   }
 
   // --- FOOTER (Page Numbers) ---

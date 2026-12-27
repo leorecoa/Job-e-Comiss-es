@@ -8,20 +8,27 @@ import {
   buildMonthClosingSnapshot,
   downloadMonthClosingCsv,
   findMonthClosing,
-  isMonthClosed
+  isMonthClosed,
+  parseStoredMonthClosingSnapshot
 } from '../utils/monthlyClosing';
 import {
   closeMonth,
   listMonthClosings,
   reopenMonth,
-  type AutomationSource,
-  type MonthClosing
-} from '../services/automationRepository';
+  type MonthClosing,
+  type MonthClosingSource
+} from '../services/monthClosingRepository';
 import { Badge, Button, InlineNotice, Surface } from './ui';
 import {
-  isSubscriptionWritePausedError,
-  SUBSCRIPTION_WRITE_PAUSED_MESSAGE
-} from '../utils/subscription';
+  financialMonthKey,
+  formatFinancialDate,
+  formatFinancialDateTime
+} from '../utils/financialTimezone';
+import {
+  useFinancialDataStatus,
+  type FinancialClientsStatus,
+  type FinancialValesStatus
+} from '../utils/financialDataStatus';
 import { OwnerCommissionPayments } from './OwnerCommissionPayments';
 import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
 import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
@@ -38,6 +45,8 @@ interface OwnerMonthClosingProps {
   financialTimezone?: string;
   payments?: CommissionPayment[];
   paymentsStatus?: CommissionPaymentsStatus;
+  clientsStatus?: FinancialClientsStatus;
+  valesStatus?: FinancialValesStatus;
   onRegisterPayment?: (
     input: Omit<CreateCommissionPaymentInput, 'idempotencyKey'>
   ) => Promise<CommissionPayment>;
@@ -45,16 +54,15 @@ interface OwnerMonthClosingProps {
   onSelectMonth?: (month: string) => void;
 }
 
-const formatDateTime = (iso: string): string => new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short', timeStyle: 'short'
-}).format(new Date(iso));
-
 /**
  * Fechamento mensal: grava o retrato dos valores por profissional para
- * conferência e exporta em CSV. Fechar o mês não registra pagamento de
- * comissão; o pagamento efetivo é registrado no painel próprio, abaixo,
- * separado da conferência. Reabrir é possível e fica registrado (no
- * banco, na auditoria).
+ * conferência e exporta em CSV. Mês fechado exibe e exporta o retrato
+ * gravado, mesmo que os dados mudem depois. Fechar o mês não registra
+ * pagamento de comissão; o pagamento efetivo é registrado no painel
+ * próprio, abaixo, separado da conferência. Reabrir é possível e fica
+ * registrado (no banco, na auditoria). Carregando ou erro de clientes,
+ * vales, pagamentos ou fechamentos bloqueia fechar e exportar: zero
+ * de carga nunca vira retrato.
  */
 export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   barbershopId,
@@ -68,36 +76,53 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   financialTimezone,
   payments = [],
   paymentsStatus = 'unavailable',
+  clientsStatus: clientsStatusProp,
+  valesStatus: valesStatusProp,
   onRegisterPayment,
   onReversePayment,
   onSelectMonth
 }) => {
+  const dataStatus = useFinancialDataStatus();
+  const clientsStatus = clientsStatusProp ?? dataStatus.clients;
+  const valesStatus = valesStatusProp ?? dataStatus.vales;
   const [closings, setClosings] = useState<MonthClosing[]>([]);
-  const [source, setSource] = useState<AutomationSource>('local');
+  const [source, setSource] = useState<MonthClosingSource | null>(null);
+  const [closingsError, setClosingsError] = useState<string | null>(null);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Trocar de período cancela uma confirmação pendente e limpa avisos do
-  // mês anterior, para o botão nunca fechar um mês diferente do exibido.
+  // Trocar de período ou de barbearia cancela confirmação pendente e
+  // limpa avisos, para o botão nunca fechar um mês diferente do exibido
+  // nem aviso de sucesso de outro mês/barbearia ficar na tela.
   useEffect(() => {
     setConfirmingClose(false);
     setNotice(null);
     setErrorNotice(null);
-  }, [selectedMonth]);
+  }, [selectedMonth, barbershopId]);
 
   useEffect(() => {
     let cancelled = false;
-    void listMonthClosings(barbershopId).then((result) => {
-      if (cancelled) return;
-      setClosings(result.closings);
-      setSource(result.source);
-    });
+    setClosings([]);
+    setSource(null);
+    setClosingsError(null);
+    void listMonthClosings(barbershopId)
+      .then((result) => {
+        if (cancelled) return;
+        setClosings(result.closings);
+        setSource(result.source);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setClosingsError(error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar os fechamentos mensais.');
+      });
     return () => { cancelled = true; };
   }, [barbershopId]);
 
-  const snapshot = useMemo(
+  const liveSnapshot = useMemo(
     () => buildMonthClosingSnapshot(summary, vales, selectedMonth, financialTimezone, payments),
     [summary, vales, selectedMonth, financialTimezone, payments]
   );
@@ -107,12 +132,54 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   );
   const closing = findMonthClosing(closings, selectedMonth);
   const closed = isMonthClosed(closings, selectedMonth);
+  const storedSnapshot = closed && closing
+    ? parseStoredMonthClosingSnapshot(closing.totals, selectedMonth)
+    : null;
+  const snapshot = closed && storedSnapshot ? storedSnapshot : liveSnapshot;
+
+  const futureMonth = selectedMonth > financialMonthKey(Date.now(), financialTimezone);
+  const emptyMonth = summary.rows.length === 0
+    && payments.length === 0
+    && liveSnapshot.valesHistory.length === 0;
+  const closingsLoading = source === null && !closingsError;
+  const remoteMode = source === 'remote';
+  const dataBlock = clientsStatus === 'loading'
+    ? 'Carregando atendimentos do período… fechar e exportar liberam quando a carga terminar.'
+    : clientsStatus === 'error'
+      ? 'Não foi possível carregar os atendimentos. Fechar e exportar ficam bloqueados para não gravar valores incompletos; atualize a página.'
+      : valesStatus === 'loading'
+        ? 'Carregando vales do período… fechar e exportar liberam quando a carga terminar.'
+        : paymentsStatus === 'loading'
+          ? 'Carregando pagamentos de comissão do período… fechar e exportar liberam quando a carga terminar.'
+          : closingsLoading
+            ? 'Carregando fechamentos mensais…'
+            : closingsError
+              ? `${closingsError} Fechar e exportar ficam bloqueados até carregar.`
+              : source === 'unavailable'
+                ? 'O fechamento mensal não está disponível neste ambiente.'
+                : null;
+  const paymentsUnavailableBlock = remoteMode && paymentsStatus === 'unavailable'
+    ? 'O registro de pagamento de comissão não foi carregado neste ambiente: fechar ou exportar agora gravaria pago e pendente como zero. Atualize a página.'
+    : null;
+  const valesUnavailableBlock = remoteMode && !valesAvailable && valesStatus === 'unavailable'
+    ? 'Os vales não foram carregados neste ambiente: fechar agora gravaria o retrato sem desconto de adiantamentos.'
+    : null;
+  const closeBlock = dataBlock ?? paymentsUnavailableBlock ?? valesUnavailableBlock
+    ?? (futureMonth
+      ? 'Mês futuro não pode ser fechado. Feche quando o mês estiver em curso ou terminado.'
+      : emptyMonth && !closed
+        ? 'Sem atendimentos, vales nem pagamentos neste mês: mês vazio não é fechável.'
+        : null);
+  const exportBlock = dataBlock ?? paymentsUnavailableBlock
+    ?? (closed && !storedSnapshot
+      ? 'O retrato gravado deste fechamento não pôde ser lido. Reabra e feche o mês de novo para exportar valores conferidos.'
+      : null);
 
   const handleClose = () => {
-    if (saving) return;
+    if (saving || closeBlock) return;
     setSaving(true);
     setErrorNotice(null);
-    void closeMonth(barbershopId, selectedMonth, { ...snapshot })
+    void closeMonth(barbershopId, selectedMonth, { ...liveSnapshot }, financialTimezone)
       .then((result) => {
         setSource(result.source);
         setClosings((current) => [
@@ -120,11 +187,12 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           ...current.filter((entry) => entry.periodMonth !== selectedMonth)
         ]);
         setConfirmingClose(false);
-        setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(snapshot.totals.balance)}.`);
+        const stored = parseStoredMonthClosingSnapshot(result.closing.totals, selectedMonth);
+        setNotice(`Mês de ${periodLabel} fechado com saldo de ${formatCurrency(stored?.totals.balance ?? liveSnapshot.totals.balance)}.`);
       })
       .catch((error: unknown) => {
-        setErrorNotice(isSubscriptionWritePausedError(error)
-          ? SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+        setErrorNotice(error instanceof Error
+          ? error.message
           : 'Não foi possível fechar o mês agora. Confira a conexão e tente de novo.');
       })
       .finally(() => setSaving(false));
@@ -135,18 +203,16 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
     setSaving(true);
     setErrorNotice(null);
     void reopenMonth(barbershopId, selectedMonth)
-      .then((savedSource) => {
-        setSource(savedSource);
+      .then((result) => {
+        setSource(result.source);
         setClosings((current) => current.map((entry) => (
-          entry.periodMonth === selectedMonth
-            ? { ...entry, reopenedAt: new Date().toISOString() }
-            : entry
+          entry.periodMonth === selectedMonth ? result.closing : entry
         )));
         setNotice(`Mês de ${periodLabel} reaberto. A reabertura fica registrada.`);
       })
       .catch((error: unknown) => {
-        setErrorNotice(isSubscriptionWritePausedError(error)
-          ? SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+        setErrorNotice(error instanceof Error
+          ? error.message
           : 'Não foi possível reabrir o mês agora. Confira a conexão e tente de novo.');
       })
       .finally(() => setSaving(false));
@@ -164,42 +230,39 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         Saldo do mês: <strong className="text-foreground">{formatCurrency(snapshot.totals.balance)}</strong>
         {' '}(comissão de {formatCurrency(snapshot.totals.commission)} menos vales de {formatCurrency(snapshot.totals.vales)}).
         {closed && closing
-          ? ` Fechado em ${formatDateTime(closing.closedAt)} com o retrato dos valores.`
+          ? ` Fechado em ${formatFinancialDateTime(Date.parse(closing.closedAt), financialTimezone)} com o retrato dos valores: pago de ${formatCurrency(snapshot.totals.paid)} e pendente de ${formatCurrency(snapshot.totals.pending)} no fechamento.`
           : ' Fechar grava o retrato dos valores por profissional para conferência.'}
       </p>
       <p className="text-sm text-muted-foreground">
-        {valesAvailable
-          ? 'Os vales registrados no mês são descontados deste saldo. '
-          : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente, portanto este saldo não os desconta. '}
+        {valesStatus === 'loading'
+          ? 'Carregando vales do período…'
+          : valesAvailable
+            ? 'Os vales registrados no mês são descontados deste saldo. '
+            : 'Saldo sem desconto de vales: adiantamentos ainda não foram ativados neste ambiente, portanto este saldo não os desconta. '}
         Fechar o mês registra a conferência dos valores; o pagamento
         efetivo é registrado separadamente, no painel de pagamento abaixo.
       </p>
 
       {source === 'local' && (
         <InlineNotice tone="info">
-          O fechamento está salvo só neste aparelho e ainda não foi confirmado no servidor.
-          Ele não vale para o restante da equipe até ser gravado no banco.
+          O fechamento está salvo só neste aparelho, no modo local sem banco.
+          Ele não vale para o restante da equipe.
         </InlineNotice>
       )}
+      {closeBlock && !closed && <InlineNotice tone="info">{closeBlock}</InlineNotice>}
+      {closed && exportBlock && <InlineNotice tone="info">{exportBlock}</InlineNotice>}
       {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
       {errorNotice && <InlineNotice tone="error">{errorNotice}</InlineNotice>}
-      {!closed && summary.rows.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Sem comissões neste mês: fechar grava o retrato zerado do período,
-          sem registrar pagamento. Meses anteriores em aberto podem ser
-          fechados pelo histórico abaixo.
-        </p>
-      )}
 
       <div className="flex flex-wrap gap-2">
         {!closed && !confirmingClose && (
-          <Button type="button" onClick={() => setConfirmingClose(true)} disabled={saving}>
+          <Button type="button" onClick={() => setConfirmingClose(true)} disabled={saving || Boolean(closeBlock)}>
             <Lock size={16} aria-hidden="true" /> Fechar mês
           </Button>
         )}
         {!closed && confirmingClose && (
           <>
-            <Button type="button" onClick={handleClose} disabled={saving}>
+            <Button type="button" onClick={handleClose} disabled={saving || Boolean(closeBlock)}>
               <Lock size={16} aria-hidden="true" /> {saving ? 'Fechando…' : 'Confirmar fechamento'}
             </Button>
             <Button variant="ghost" type="button" onClick={() => setConfirmingClose(false)} disabled={saving}>
@@ -208,18 +271,37 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           </>
         )}
         {closed && (
-          <Button variant="secondary" type="button" onClick={handleReopen} disabled={saving}>
+          <Button variant="secondary" type="button" onClick={handleReopen} disabled={saving || closingsLoading}>
             <LockOpen size={16} aria-hidden="true" /> {saving ? 'Reabrindo…' : 'Reabrir mês'}
           </Button>
         )}
         <Button
           variant="secondary"
           type="button"
-          onClick={() => downloadMonthClosingCsv(snapshot, periodLabel, { valesAvailable })}
+          disabled={Boolean(exportBlock)}
+          onClick={() => downloadMonthClosingCsv(snapshot, periodLabel, {
+            valesAvailable,
+            financialTimezone
+          })}
         >
           <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
         </Button>
       </div>
+
+      {closed && storedSnapshot && storedSnapshot.rows.length > 0 && (
+        <div>
+          <h4 className="text-sm font-bold text-foreground">Retrato gravado no fechamento</h4>
+          <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
+            {storedSnapshot.rows.map((row, index) => (
+              <li key={`${row.professional}-${index}`}>
+                {row.professional} · saldo {formatCurrency(row.balance)}
+                {' · '}pago {formatCurrency(row.paid)}
+                {' · '}pendente {formatCurrency(row.pending)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {onRegisterPayment && onReversePayment && (
         <OwnerCommissionPayments
@@ -228,6 +310,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           status={paymentsStatus}
           periodMonth={selectedMonth}
           periodLabel={periodLabel}
+          financialTimezone={financialTimezone}
           onRegister={onRegisterPayment}
           onReverse={onReversePayment}
         />
@@ -239,7 +322,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
             {snapshot.valesHistory.map((vale, index) => (
               <li key={`${vale.timestamp}-${index}`}>
-                {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(vale.timestamp))}
+                {formatFinancialDate(vale.timestamp, financialTimezone)}
                 {' · '}{vale.barberName}{' · '}{formatCurrency(vale.value)}
                 {vale.description ? ` · ${vale.description}` : ''}
               </li>

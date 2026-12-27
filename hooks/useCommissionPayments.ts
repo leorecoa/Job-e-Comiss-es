@@ -66,6 +66,9 @@ export const useCommissionPayments = (
       setStatus('unavailable');
       return;
     }
+    // Trocar de mês/barbearia limpa a lista anterior: pago/pendente do
+    // período anterior nunca aparece nem exporta no período novo.
+    setPayments([]);
     setStatus('loading');
     void listCommissionPayments(barbershopId, periodMonth).then((result) => {
       if (cancelled) return;

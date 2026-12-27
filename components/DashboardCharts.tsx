@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { formatCurrency } from '../utils';
-import { Client, ServiceType } from '../types';
+import { Client } from '../types';
 import { addCalendarDays, calendarDaySequence, financialDateKey, financialToday } from '../utils/financialTimezone';
 
 interface DashboardChartsProps {
@@ -35,14 +35,17 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
 
   const barData = getChartData();
   const maxBarValue = Math.max(...barData.map(d => d.value), 100);
+  const peakBarValue = Math.max(...barData.map(d => d.value), 0);
 
   // 2. Pie Chart Data (Service Types)
   const getServiceDistribution = () => {
     const counts: Record<string, number> = {};
     const periodKeys = new Set(barData.map(day => day.key));
-    const periodClients = financialTimezone
-      ? clients.filter(c => periodKeys.has(financialDateKey(c.timestamp, financialTimezone)))
-      : clients;
+    // Mix sempre do período exibido (7 dias ou mês), no fuso financeiro
+    // (padrão America/Sao_Paulo sem configuração), nunca de todo o histórico.
+    const periodClients = clients.filter(
+      c => periodKeys.has(financialDateKey(c.timestamp, financialTimezone))
+    );
     periodClients.forEach(c => {
         const type = c.serviceType;
         counts[type] = (counts[type] || 0) + 1;
@@ -79,7 +82,7 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                         </div>
                         {/* Bar */}
                         <div 
-                            className={`ui-chart-bar w-full ${period === 'monthly' ? 'max-w-[8px] rounded-sm' : 'max-w-[24px] rounded-t-sm'} transition-opacity opacity-90 hover:opacity-100`}
+                            className={`ui-chart-bar ${d.value > 0 && d.value === peakBarValue ? 'ui-chart-bar-peak' : ''} w-full ${period === 'monthly' ? 'max-w-[8px] rounded-sm' : 'max-w-[24px] rounded-t-sm'} transition-opacity hover:opacity-80`}
                             style={{ height: `${(d.value / maxBarValue) * 100}%`, minHeight: d.value > 0 ? '4px' : '0' }}
                         ></div>
                     </div>
@@ -105,28 +108,18 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
                 <p className="py-4 text-center text-sm text-muted-foreground">Sem dados no período.</p>
               </>
             ) : (
-                pieData.map((d) => (
+                pieData.map((d, index) => (
                     <div key={d.name} className="group">
                         <div className="mb-1.5 flex justify-between text-xs font-medium text-foreground">
                             <span className="flex items-center gap-2">
-                                <span className={`w-2 h-2 rounded-sm ${
-                                    d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
-                                    d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[var(--ink)]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-[var(--muted)]' : 'ui-chart-legend-mark'
-                                }`}></span>
+                                <span className={`ui-chart-segment-${(index % 5) + 1} h-2.5 w-2.5 shrink-0 rounded-sm`}></span>
                                 {d.name}
                             </span>
                             <span>{Math.round(d.percent)}%</span>
                         </div>
                         <div className="ui-chart-track h-2.5 w-full overflow-hidden rounded-md">
                             <div 
-                                className={`h-full rounded-md transition-all duration-1000 ease-out ${
-                                    d.name === ServiceType.CUT ? 'bg-[#14150f]' : 
-                                    d.name === ServiceType.BEARD ? 'bg-[#1f4a38]' : 
-                                    d.name === ServiceType.COMBO ? 'bg-[var(--ink)]' : 
-                                    d.name === ServiceType.PRODUCT ? 'bg-[var(--muted)]' : 'ui-chart-segment'
-                                }`}
+                                className={`ui-chart-segment-${(index % 5) + 1} h-full rounded-md transition-all duration-1000 ease-out`}
                                 style={{ width: `${d.percent}%` }}
                             ></div>
                         </div>

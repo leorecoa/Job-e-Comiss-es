@@ -28,6 +28,7 @@ const FINANCIAL_COMPLETION_ERRORS: Record<string, string> = {
   FINANCIAL_COMPLETION_FORBIDDEN: 'Você não tem permissão para concluir este agendamento.',
   FINANCIAL_COMPLETION_APPOINTMENT_NOT_FOUND: 'Agendamento não encontrado ou indisponível para este usuário.',
   FINANCIAL_COMPLETION_INVALID_STATUS: 'Agendamentos cancelados ou marcados como falta não podem ser concluídos.',
+  FINANCIAL_MONTH_CLOSED: 'Este mês já foi fechado para conferência. Reabra o mês antes de concluir atendimentos nele.',
   BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 
