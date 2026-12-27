@@ -4,7 +4,7 @@ import type { Appointment } from '../types';
  * Regras de status da agenda: atendimento futuro não pode ser concluído
  * nem marcado como falta, porque isso liberaria o horário para outra
  * reserva e lançaria financeiro antes da hora. O banco repete a trava
- * (migração 065); aqui a tela bloqueia antes e explica o motivo.
+ * (migração 066); aqui a tela bloqueia antes e explica o motivo.
  */
 
 export const FUTURE_APPOINTMENT_STATUS_MESSAGE =

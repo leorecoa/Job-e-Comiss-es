@@ -8,7 +8,7 @@ import {
 } from '../../utils/publicBookingBranding';
 import { formatPublicBookingLongDateTimeLabel } from '../../utils/publicBookingFlow';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
-import { SummaryRow } from './PublicBookingUi';
+import { PublicBookingCover, SummaryRow } from './PublicBookingUi';
 
 /** Telas inteiras do agendamento público: carregando, link indisponível e sucesso. */
 
@@ -90,24 +90,17 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
         {/* Máscara da barbearia no topo da confirmação: capa e logo da
             loja em destaque para o cliente entender que agendou com a
             barbearia. Sem capa/logo, inicial e nome na cor da loja. */}
-        {branding.coverImageUrl && (
-          <img
-            src={branding.coverImageUrl}
-            alt={`Capa da ${branding.shopName}`}
-            className="aspect-[8/3] max-h-48 w-full object-cover"
-            decoding="async"
-          />
-        )}
+        <PublicBookingCover coverImageUrl={branding.coverImageUrl} shopName={branding.shopName} variant="success" />
         <div className="p-7 pt-0">
           {branding.logoUrl ? (
             <img
               src={branding.logoUrl}
               alt={`Logo da ${branding.shopName}`}
-              className={`relative z-10 mx-auto h-20 w-auto max-w-[220px] rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 ${branding.coverImageUrl ? '-mt-10' : 'mt-7'}`}
+              className="ui-booking-logo-frame relative z-10 mx-auto -mt-10 h-20 w-auto max-w-[220px] rounded-md bg-[var(--color-surface)] object-contain p-2"
               decoding="async"
             />
           ) : (
-            <span aria-hidden="true" className={`ui-booking-shop-initial font-display relative z-10 mx-auto flex h-20 w-20 items-center justify-center rounded-md border text-3xl font-bold ${branding.coverImageUrl ? '-mt-10' : 'mt-7'}`}>
+            <span aria-hidden="true" className="ui-booking-shop-initial ui-booking-logo-frame font-display relative z-10 mx-auto -mt-10 flex h-20 w-20 items-center justify-center rounded-md border text-3xl font-bold">
               {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
             </span>
           )}

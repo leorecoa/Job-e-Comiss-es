@@ -6,7 +6,7 @@ Detalhe de comportamento que não cabe na vitrine do [README](../README.md): o q
 
 - Disponibilidade por funções dedicadas, sem leitura direta da tabela de agendamentos, com proteção anti-robô fail-closed: sem a chave de verificação no servidor, o agendamento público pausa com mensagem clara em vez de aceitar envio sem verificação. Respostas de horários e catálogo são validadas antes de qualquer cache público; erro e resposta malformada nunca são cacheados.
 - Cada barbearia tem página própria com nome, logo, capa e cores; a prévia do link compartilhado mostra a identidade dela, não a da plataforma, inclusive com símbolos como `$` no nome.
-- O cadastro pede logo, capa e cores em passo opcional com prévia ao vivo e entrega o link com QR code. A primeira página abre com a capa como cabeçalho e a logo sobreposta; a tela final de confirmação repete capa, logo e nome da barbearia no topo, com a plataforma citada só em rodapé discreto. Sem capa ou logo, inicial e nome da loja sustentam a identidade.
+- O cadastro pede logo, capa e cores em passo opcional com prévia ao vivo e entrega o link com QR code. A primeira página abre com a capa como cabeçalho e a logo sobreposta; a tela final de confirmação repete capa, logo e nome da barbearia no topo, com a plataforma citada só em rodapé discreto. A capa recebe véu escuro verde em degradê sutil com moldura fina, no modelo das artes da marca, e a logo sobreposta tem fundo claro próprio para ler sobre qualquer foto; cartões do fluxo têm moldura fina em tom sage sobre a superfície clara plana, sem tema escuro nem brilho decorativo. Sem capa, faixa editorial verde-garrafa com o mesmo véu sustenta a identidade; sem logo, inicial e nome da loja na cor ajustada.
 - A cor da barbearia tinge destaques, seleções e botões primários do fluxo público em tom ajustado para contraste AA (4,5:1) sobre a superfície clara e sobre o sage da seleção; cor clara demais escurece preservando o matiz e cor quase branca cai para o verde-garrafa. A cor crua nunca pinta texto. Serviço, profissional, data e horário selecionados usam o mesmo padrão: fundo sage, borda no tom ajustado e selo de check legível. No resumo confirmado, data/hora e preço seguem legíveis em qualquer cor de loja e preço inexistente omite a linha.
 - Logo quadrada (512 × 512 px) ou larga (até 1024 × 512 px) aparece inteira e legível no cabeçalho, sem corte; capa em 8:3 (1600 × 600 px) tem zona segura na prévia e recorte guiado no upload.
 - Na Gestão, cada imagem tem botão e estado próprios (Publicada ou Falta salvar), o salvar fica junto aos quadros de logo e capa e imagem substituída ganha endereço novo, aparecendo na hora na prévia e na página pública.
@@ -21,7 +21,8 @@ Desenho técnico: [public-booking-branding.md](public-booking-branding.md), [pub
 
 - Comissão calculada por profissional a partir dos atendimentos registrados, com percentual por serviço.
 - Vale registrado, vinculado ao profissional e abatido do saldo, com estorno auditado.
-- Fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico.
+- Fechar o mês é a conferência dos valores; o pagamento efetivo é registrado à parte, com valor, data, forma, responsável, pagamento parcial e estorno que preserva o histórico. Mês fechado exibe e exporta o retrato gravado no fechamento, mesmo que os dados mudem depois; concluir atendimento, lançar ou estornar vale em mês fechado exige reabrir o mês antes, com a reabertura registrada. Mês futuro e mês sem movimento não são fecháveis.
+- Sem fuso horário financeiro configurado, vale America/Sao_Paulo na tela e no banco, para o dia/mês de cada lançamento não depender do aparelho. Relatórios em carregamento ou com erro de carga bloqueiam fechar e exportar: valor zerado de carga nunca vira fechamento nem arquivo.
 - O teto do pagamento é recalculado no servidor a partir dos registros oficiais; valor manipulado no navegador não autoriza pagamento acima do saldo real.
 
 ## Assinatura e cobrança
@@ -73,7 +74,7 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - Aviso visível já na primeira página do agendamento, junto ao campo de e-mail e no rodapé da confirmação: o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia; o texto não promete lembrete programado.
 - Lembrete antes do horário: próximo passo, depende de fila/cron de envio programado, ainda não configurado.
 
-## Agenda, clientes e catálogo (migração 065)
+## Agenda, clientes e catálogo (migração 066)
 
 - Concluir ou marcar falta só a partir do horário agendado (`start_at <= agora`), na tela e no banco; atendimento futuro não libera o horário nem gera financeiro cedo.
 - Editar agendamento mantendo o horário corrige cliente, telefone, barbeiro e serviço sem forçar remarcação, inclusive em agendamento passado ou cancelado; remarcar é ação explícita. Cancelar com barbeiro/serviço inativo continua possível; reativar cancelado valida disponibilidade quando o horário é futuro e explica o motivo quando não é seguro.

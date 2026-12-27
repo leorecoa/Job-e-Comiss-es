@@ -144,7 +144,7 @@ export const listServices = async (barbershopId?: string, options?: ListServices
   if (shouldUseLocalFallback) return listLocalServices(barbershopId, options);
   assertOperationalSupabase();
 
-  // RPC interna (migração 065): tenant vem da sessão e commission_rate
+  // RPC interna (migração 066): tenant vem da sessão e commission_rate
   // só volta para o dono; barbeiro recebe a taxa nula. Antes da
   // migração, a leitura direta mantém o comportamento anterior.
   const rpcResult = await fetchAllPages<DatabaseServiceRow>((from, to) => (

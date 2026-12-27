@@ -23,6 +23,7 @@ import { Button, InlineNotice, Skeleton } from './ui';
 import { DashboardCharts, DailySchedule, SectionFallback } from './lazyViews';
 import { formatCurrency } from '../utils';
 import { shouldUseLocalFallback } from '../lib/supabase';
+import { useFinancialDataStatus } from '../utils/financialDataStatus';
 import { SUBSCRIPTION_BLOCKED_MESSAGE } from '../utils/subscription';
 import type { AuthSession } from '../services/authRepository';
 import type { AppSettings, Barbershop, Client, UserProfile } from '../types';
@@ -90,6 +91,8 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
     selectedDate, setSelectedDate, financialDate, setFinancialDate, financialTimezone,
     changeDate, setValeModalOpen, setSettingsModalOpen, setReportModalOpen
   } = props;
+  const { vales: valesStatus } = useFinancialDataStatus();
+  const valesLoading = valesStatus === 'loading';
   return (
 <div className="animate-slide-in">
    <div className="ui-owner-toolbar flex flex-col md:flex-row justify-between items-center gap-4 mb-6">
@@ -102,7 +105,11 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
           <button
             onClick={() => setValeModalOpen(true)}
             disabled={!valesAvailable}
-            title={!valesAvailable ? 'Vales ainda não foram ativados neste ambiente.' : undefined}
+            title={valesLoading
+              ? 'Carregando vales…'
+              : !valesAvailable
+                ? 'Vales ainda não foram ativados neste ambiente.'
+                : undefined}
             className="ui-button ui-button-secondary flex-1 md:flex-none"
           >
               <MinusCircle size={18} /> Vale
@@ -268,6 +275,10 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
                 onEditClient={handleEditClient}
                 onDeleteClient={handleDeleteClient}
               />
+          ) : activeTab === 'vales' && valesLoading ? (
+              <InlineNotice tone="info" title="Carregando vales">
+                Buscando os vales registrados no servidor…
+              </InlineNotice>
           ) : activeTab === 'vales' && !valesAvailable ? (
               <InlineNotice tone="info" title="Vales indisponíveis no ambiente online">
                 A persistência de vales ainda não foi ativada neste ambiente. Nenhum vale será incluído nos totais ou relatórios até a ativação.
@@ -280,6 +291,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
                 onDeleteVale={handleDeleteVale}
                 valesAvailable={valesAvailable}
                 reverseMode={!shouldUseLocalFallback}
+                financialTimezone={financialTimezone}
               />
           )}
       </div>

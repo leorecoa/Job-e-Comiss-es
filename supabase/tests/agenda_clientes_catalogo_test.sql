@@ -1,4 +1,4 @@
--- Migração 065: agenda, clientes e catálogo. Fixtures transacionais.
+-- Migração 066: agenda, clientes e catálogo. Fixtures transacionais.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(12);
