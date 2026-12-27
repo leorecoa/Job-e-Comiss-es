@@ -81,52 +81,84 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
     `Agendei ${createdAppointment.serviceType} na ${branding.shopName} para ${whenLabel}, com ${createdAppointment.barberName}.`
   );
 
+  const hasPrice = Number.isFinite(createdAppointment.serviceValue) && createdAppointment.serviceValue > 0;
+  const hasWhen = !Number.isNaN(new Date(createdAppointment.startAt).getTime());
+
   return (
     <div className="ui-public-shell min-h-screen flex items-center justify-center p-4 font-sans" style={shopThemeStyle}>
-      <div className="ui-surface w-full max-w-lg rounded-md p-7 text-center animate-slide-in">
-        <div className="ui-booking-success-check mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full">
-          <Check size={42} strokeWidth={2.5} aria-hidden="true" />
-        </div>
-        <p className="ui-booking-accent-text mb-2 text-xs font-bold uppercase tracking-widest">Reserva confirmada</p>
-        <h1 className="font-display text-3xl font-bold mb-2">Horário reservado com sucesso.</h1>
-        <p className="ui-owner-help text-sm mb-6">A barbearia já recebeu seu agendamento. O pagamento, quando houver, é combinado diretamente no atendimento.</p>
-
-        <div className="ui-owner-card rounded-md p-4 text-left space-y-2 mb-4">
-          <p className="ui-owner-help text-xs font-bold uppercase tracking-widest">Resumo confirmado</p>
-          <SummaryRow label="Serviço" value={createdAppointment.serviceType} />
-          <SummaryRow label="Profissional" value={createdAppointment.barberName} />
-          <SummaryRow label="Data e hora" value={whenLabel} highlight />
-          {durationMinutes > 0 && <SummaryRow label="Duração" value={`${durationMinutes} min`} />}
-          <SummaryRow label="Preço" value={formatCurrency(createdAppointment.serviceValue)} highlight />
-          <SummaryRow label="Barbearia" value={branding.shopName} />
-          <SummaryRow label="Cliente" value={createdAppointment.clientName} />
-          {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
-        </div>
-
-        <p className="mb-6 text-sm font-semibold text-foreground">Chegue com 5 minutos de antecedência.</p>
-
-        <div className="grid gap-3">
-          {calendarUrl && (
-            <a href={calendarUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-primary min-h-11 w-full justify-center">
-              <CalendarPlus size={18} aria-hidden="true" />
-              Adicionar ao calendário
-            </a>
-          )}
-          <a href={shareUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11 w-full justify-center">
-            <MessageCircle size={18} aria-hidden="true" />
-            Enviar no WhatsApp
-          </a>
-          <button type="button" onClick={handleNewBooking} className="ui-button ui-button-ghost min-h-11 w-full justify-center font-bold underline decoration-border underline-offset-4">
-            Fazer outro agendamento
-          </button>
-        </div>
-        {whatsappLink && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <a href={whatsappLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground hover:text-foreground">
-              Falar com a barbearia
-            </a>
-          </div>
+      <div className="ui-surface w-full max-w-lg overflow-hidden rounded-md text-center animate-slide-in">
+        {/* Máscara da barbearia no topo da confirmação: capa e logo da
+            loja em destaque para o cliente entender que agendou com a
+            barbearia. Sem capa/logo, inicial e nome na cor da loja. */}
+        {branding.coverImageUrl && (
+          <img
+            src={branding.coverImageUrl}
+            alt={`Capa da ${branding.shopName}`}
+            className="aspect-[8/3] max-h-48 w-full object-cover"
+            decoding="async"
+          />
         )}
+        <div className="p-7 pt-0">
+          {branding.logoUrl ? (
+            <img
+              src={branding.logoUrl}
+              alt={`Logo da ${branding.shopName}`}
+              className={`relative z-10 mx-auto h-20 w-auto max-w-[220px] rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 ${branding.coverImageUrl ? '-mt-10' : 'mt-7'}`}
+              decoding="async"
+            />
+          ) : (
+            <span aria-hidden="true" className={`ui-booking-shop-initial font-display relative z-10 mx-auto flex h-20 w-20 items-center justify-center rounded-md border text-3xl font-bold ${branding.coverImageUrl ? '-mt-10' : 'mt-7'}`}>
+              {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
+            </span>
+          )}
+          <p className="font-display mt-4 text-xl font-bold break-words">{branding.shopName}</p>
+          <div className="ui-booking-success-check mx-auto mb-4 mt-5 flex h-14 w-14 items-center justify-center rounded-full">
+            <Check size={30} strokeWidth={2.5} aria-hidden="true" />
+          </div>
+          <p className="ui-booking-accent-text mb-2 text-xs font-bold uppercase tracking-widest">Reserva confirmada</p>
+          <h1 className="font-display text-3xl font-bold mb-2">Horário reservado com sucesso.</h1>
+          <p className="ui-owner-help text-sm mb-6">A {branding.shopName} já recebeu seu agendamento. O pagamento, quando houver, é combinado diretamente no atendimento.</p>
+
+          <div className="ui-owner-card rounded-md p-4 text-left space-y-2 mb-4">
+            <p className="ui-owner-help text-xs font-bold uppercase tracking-widest">Resumo confirmado</p>
+            <SummaryRow label="Serviço" value={createdAppointment.serviceType} />
+            <SummaryRow label="Profissional" value={createdAppointment.barberName} />
+            {hasWhen && <SummaryRow label="Data e hora" value={whenLabel} highlight />}
+            {durationMinutes > 0 && <SummaryRow label="Duração" value={`${durationMinutes} min`} />}
+            {hasPrice && <SummaryRow label="Preço" value={formatCurrency(createdAppointment.serviceValue)} highlight />}
+            <SummaryRow label="Barbearia" value={branding.shopName} />
+            <SummaryRow label="Cliente" value={createdAppointment.clientName} />
+            {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
+          </div>
+
+          <p className="mb-6 text-sm font-semibold text-foreground">Chegue com 5 minutos de antecedência.</p>
+
+          <div className="grid gap-3">
+            {calendarUrl && (
+              <a href={calendarUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-primary min-h-11 w-full justify-center">
+                <CalendarPlus size={18} aria-hidden="true" />
+                Adicionar ao calendário
+              </a>
+            )}
+            <a href={shareUrl} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11 w-full justify-center">
+              <MessageCircle size={18} aria-hidden="true" />
+              Enviar no WhatsApp
+            </a>
+            <button type="button" onClick={handleNewBooking} className="ui-button ui-button-ghost min-h-11 w-full justify-center font-bold underline decoration-border underline-offset-4">
+              Fazer outro agendamento
+            </button>
+          </div>
+          {whatsappLink && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+              <a href={whatsappLink} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-muted-foreground hover:text-foreground">
+                Falar com a barbearia
+              </a>
+            </div>
+          )}
+          <p className="mt-6 border-t border-border pt-4 text-xs text-muted-foreground">
+            Agendamento feito pelo Job &amp; Comissões
+          </p>
+        </div>
       </div>
     </div>
   );

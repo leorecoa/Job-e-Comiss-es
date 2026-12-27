@@ -8,11 +8,12 @@ import { EmptyState, SectionTitle } from './PublicBookingUi';
 
 /** Etapas 1 (Serviço) e 2 (Profissional) e os selects ocultos equivalentes. */
 
-// Indicador de seleção compartilhado pelos cards: círculo dourado com check
-// quando selecionado; chevron discreto quando ainda dá para escolher.
+// Indicador de seleção compartilhado pelos cards: selo com check no tom
+// ajustado da cor da loja sobre o fundo sage quando selecionado; chevron
+// discreto quando ainda dá para escolher.
 const SelectionIndicator: React.FC<{ selected: boolean }> = ({ selected }) => (
   selected ? (
-    <span className="inline-flex items-center gap-1.5 ui-booking-selected-label text-[11px] font-bold">
+    <span className="inline-flex items-center gap-1.5 ui-booking-selected-label text-xs font-bold">
       <span className="ui-booking-check-circle inline-flex h-5 w-5 items-center justify-center rounded-full" aria-hidden="true">
         <Check size={12} strokeWidth={3} />
       </span>

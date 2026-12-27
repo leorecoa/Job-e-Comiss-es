@@ -189,6 +189,42 @@ export const isSafeHexColor = (value: string | null): value is string => {
   return Boolean(value && /^#[0-9a-f]{6}$/i.test(value));
 };
 
+type RgbColor = { red: number; green: number; blue: number };
+
+const parseHexColor = (hexColor: string): RgbColor | null => {
+  if (!isSafeHexColor(hexColor)) return null;
+  return {
+    red: parseInt(hexColor.slice(1, 3), 16),
+    green: parseInt(hexColor.slice(3, 5), 16),
+    blue: parseInt(hexColor.slice(5, 7), 16)
+  };
+};
+
+const toHexColor = ({ red, green, blue }: RgbColor): string => {
+  const channel = (value: number) => Math.round(Math.min(255, Math.max(0, value))).toString(16).padStart(2, '0');
+  return `#${channel(red)}${channel(green)}${channel(blue)}`;
+};
+
+/** Luminância relativa WCAG de uma cor hexadecimal. */
+const getRelativeLuminance = (hexColor: string): number => {
+  const rgb = parseHexColor(hexColor);
+  if (!rgb) return 0;
+  const channel = (value: number): number => {
+    const normalized = value / 255;
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(rgb.red) + 0.7152 * channel(rgb.green) + 0.0722 * channel(rgb.blue);
+};
+
+/** Razão de contraste WCAG entre duas cores hexadecimais (1 a 21). */
+export const getContrastRatio = (first: string, second: string): number => {
+  const firstLuminance = getRelativeLuminance(first);
+  const secondLuminance = getRelativeLuminance(second);
+  const lighter = Math.max(firstLuminance, secondLuminance);
+  const darker = Math.min(firstLuminance, secondLuminance);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+
 /**
  * Cor de texto legível sobre a cor escolhida pela barbearia: escolhe
  * entre tinta editorial e papel quente pela luminância relativa
@@ -197,12 +233,48 @@ export const isSafeHexColor = (value: string | null): value is string => {
  */
 export const getReadableTextColor = (hexColor: string): string => {
   if (!isSafeHexColor(hexColor)) return '#f3f1eb';
-  const channel = (offset: number): number => {
-    const value = parseInt(hexColor.slice(offset, offset + 2), 16) / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  };
-  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-  return luminance > 0.32 ? '#14150f' : '#f3f1eb';
+  return getRelativeLuminance(hexColor) > 0.32 ? '#14150f' : '#f3f1eb';
+};
+
+/** Verde-garrafa da plataforma: reserva quando a cor da loja não sustenta texto. */
+export const SHOP_ACCENT_FALLBACK = '#1f4a38';
+
+/**
+ * Tom da cor da barbearia seguro para texto, borda, selo e botão
+ * primário no fluxo público. A cor crua continua decorativa (capa,
+ * faixa), mas nunca pinta texto: cor clara como âmbar ou amarelo
+ * sobre a superfície clara some — era o que apagava data e preço do
+ * resumo confirmado. Aqui o matiz é preservado e o tom escurece até
+ * atingir contraste AA (4,5:1) sobre branco, sobre o sage da seleção
+ * (#dce7e0) e com texto papel claro sobre ele. Cor quase branca, sem
+ * matiz para preservar, cai para o verde-garrafa.
+ */
+export const getShopAccentColor = (hexColor: string): string => {
+  const rgb = parseHexColor(hexColor);
+  if (!rgb) return SHOP_ACCENT_FALLBACK;
+  const channels = [rgb.red, rgb.green, rgb.blue];
+  const isNearWhite = Math.min(...channels) >= 235 && Math.max(...channels) - Math.min(...channels) <= 16;
+  if (isNearWhite) return SHOP_ACCENT_FALLBACK;
+
+  const surfaces = ['#ffffff', '#dce7e0', '#f7f7f5'];
+  let candidate = toHexColor(rgb);
+  let factor = 1;
+  while (surfaces.some((surface) => getContrastRatio(candidate, surface) < 4.5) && factor > 0.05) {
+    factor *= 0.92;
+    candidate = toHexColor({
+      red: rgb.red * factor,
+      green: rgb.green * factor,
+      blue: rgb.blue * factor
+    });
+  }
+  return candidate;
+};
+
+/** Tom mais escuro do destaque, para o estado de passagem do botão primário. */
+export const getShopAccentHoverColor = (hexColor: string): string => {
+  const rgb = parseHexColor(getShopAccentColor(hexColor));
+  if (!rgb) return SHOP_ACCENT_FALLBACK;
+  return toHexColor({ red: rgb.red * 0.85, green: rgb.green * 0.85, blue: rgb.blue * 0.85 });
 };
 
 /**
@@ -219,5 +291,10 @@ export const getShopThemeStyle = (
   '--shop-secondary': secondaryColor,
   '--shop-on-primary': getReadableTextColor(primaryColor),
   '--shop-primary-soft': `${primaryColor}1f`,
-  '--shop-secondary-soft': `${secondaryColor}66`
+  '--shop-secondary-soft': `${secondaryColor}66`,
+  // Destaque com contraste garantido: é ele que pinta texto, borda,
+  // selo de seleção e botão primário; a cor crua fica decorativa.
+  '--shop-accent': getShopAccentColor(primaryColor),
+  '--shop-accent-hover': getShopAccentHoverColor(primaryColor),
+  '--shop-on-accent': '#f7f7f5'
 });

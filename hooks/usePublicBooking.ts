@@ -20,7 +20,7 @@ import {
   getPublicBookingBranding,
   getPublicBookingContactLinks,
   getPublicBookingLandingContent,
-  getReadableTextColor,
+  getShopAccentColor,
   getShopThemeStyle,
   getTimeValueInMinutes,
   getTodayString,
@@ -107,17 +107,12 @@ export const usePublicBooking = ({
   );
   const primaryColor = isSafeHexColor(branding.primaryColor) ? branding.primaryColor : '#1f4a38';
   const secondaryColor = isSafeHexColor(branding.secondaryColor) ? branding.secondaryColor : '#dce7e0';
-  const primaryActionStyle = {
-    backgroundColor: primaryColor,
-    color: getReadableTextColor(primaryColor)
-  };
+  // Botão primário no tom ajustado da cor da loja (contraste AA).
+  const shopAccentColor = getShopAccentColor(primaryColor);
+  const primaryActionStyle = { backgroundColor: shopAccentColor, color: '#f7f7f5' };
   const shopThemeStyle = getShopThemeStyle(primaryColor, secondaryColor) as React.CSSProperties;
-  const selectedCardStyle = {
-    borderColor: primaryColor
-  };
-  const subtleAccentStyle = {
-    borderColor: `${secondaryColor}66`
-  };
+  const selectedCardStyle = { borderColor: shopAccentColor };
+  const subtleAccentStyle = { borderColor: shopAccentColor };
 
   const barberOptions = useMemo(
     () => normalizePublicBarberOptions(settings.barbers || []),

@@ -21,16 +21,19 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
     />
   )}
   <div className="space-y-4 p-4 sm:p-6">
-    <header className="flex flex-wrap items-center gap-3 sm:flex-nowrap sm:gap-4">
+    {/* Logo sobreposta à capa: a primeira tela abre com a cara da
+        barbearia. Sem capa, logo ou inicial seguem no fluxo; sem logo,
+        a inicial no sage com a cor da loja sustenta a identidade. */}
+    <header className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 sm:h-20 sm:max-w-[220px]" decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className={`relative z-10 h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 sm:h-20 sm:max-w-[220px] ${branding.coverImageUrl ? '-mt-12 sm:-mt-14' : ''}`} decoding="async" />
       ) : (
-        <span aria-hidden="true" className="ui-booking-shop-initial font-display flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:h-20 sm:w-20">
+        <span aria-hidden="true" className={`ui-booking-shop-initial font-display relative z-10 flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:h-20 sm:w-20 ${branding.coverImageUrl ? '-mt-12 sm:-mt-14' : ''}`}>
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
         </span>
       )}
       <div className="min-w-[10rem] flex-1">
-        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{landingContent.eyebrow}</p>
+        <p className="ui-booking-accent-text text-xs font-bold uppercase tracking-widest">{landingContent.eyebrow}</p>
         <h1 className="font-display text-2xl font-bold break-words sm:text-3xl">{landingContent.headline}</h1>
       </div>
     </header>

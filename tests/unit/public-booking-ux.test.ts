@@ -13,7 +13,7 @@ import {
   PUBLIC_BOOKING_WIZARD_STEPS
 } from '../../components/PublicBookingPage';
 import { formatBrazilianWhatsApp } from '../../utils/brazilianPhone';
-import { getReadableTextColor, getShopThemeStyle } from '../../utils/publicBookingBranding';
+import { getContrastRatio, getReadableTextColor, getShopAccentColor, getShopThemeStyle } from '../../utils/publicBookingBranding';
 import { BarbershopBusinessHours, Service } from '../../types';
 
 // 2026-06-08 é segunda, 2026-06-13 é sábado e 2026-06-14 é domingo
@@ -327,13 +327,32 @@ describe('booking público: cor da barbearia com contraste', () => {
     expect(theme['--shop-secondary']).toBe('#fed7aa');
     expect(theme['--shop-on-primary']).toBe('#f3f1eb');
     expect(theme['--shop-primary-soft']).toBe('#7c2d121f');
+    expect(theme['--shop-accent']).toBe(getShopAccentColor('#7c2d12'));
+    expect(theme['--shop-on-accent']).toBe('#f7f7f5');
+  });
+
+  it('destaque da loja atinge contraste AA sobre claro e sage em qualquer cor', () => {
+    // Âmbar/amarelo/ciano claros eram o defeito: texto na cor crua
+    // sumia sobre a superfície clara do resumo confirmado.
+    const cores = ['#f59e0b', '#f5c518', '#22d3ee', '#fda4af', '#a3e635', '#ffffff', '#fef9c3', '#e5e7eb', '#ef4444', '#6366f1', '#1f4a38', '#000000'];
+    for (const cor of cores) {
+      const destaque = getShopAccentColor(cor);
+      expect(getContrastRatio(destaque, '#ffffff'), cor).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(destaque, '#dce7e0'), cor).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio('#f7f7f5', destaque), cor).toBeGreaterThanOrEqual(4.5);
+    }
+    // Cor já escura não muda; quase branca sem matiz cai no verde-garrafa.
+    expect(getShopAccentColor('#1f4a38')).toBe('#1f4a38');
+    expect(getShopAccentColor('#ffffff')).toBe('#1f4a38');
+    expect(getShopAccentColor('invalida')).toBe('#1f4a38');
+    expect(getShopAccentColor('#f59e0b')).not.toBe('#f59e0b');
   });
 
   it('botões principais não fixam texto preto sobre a cor da barbearia', () => {
     const footer = readFileSync('components/public-booking/PublicBookingFooter.tsx', 'utf8');
     expect(footer).not.toContain('text-black');
     const css = readFileSync('styles.css', 'utf8');
-    expect(css).toContain('var(--shop-primary, var(--accent))');
-    expect(css).toContain('var(--shop-on-primary, var(--on-ink))');
+    expect(css).toContain('var(--shop-accent, var(--accent))');
+    expect(css).toContain('var(--shop-on-accent, var(--on-ink))');
   });
 });

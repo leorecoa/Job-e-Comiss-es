@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check } from 'lucide-react';
 import { shouldUseLocalFallback } from '../../lib/supabase';
 import { formatBrazilianWhatsApp } from '../../utils/brazilianPhone';
 import { getTodayString } from '../../utils/publicBookingBranding';
@@ -85,8 +85,13 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
             aria-pressed={selected}
             aria-label={`${label}${option.closed ? ', fechado' : option.hoursLabel ? `, das ${option.hoursLabel.replace('–', ' às ')}` : ''}`}
             onClick={() => { setDate(option.date); setSelectedSlot(null); }}
-            className={`ui-booking-choice-card min-h-11 w-[4.75rem] shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
+            className={`ui-booking-choice-card relative min-h-11 w-[4.75rem] shrink-0 snap-start rounded-md border px-1 py-2.5 text-center text-foreground disabled:cursor-not-allowed ${selected && !option.closed ? 'ui-owner-card-solid is-selected' : 'ui-owner-card'} ${isToday ? 'is-today' : ''}`}
           >
+            {selected && !option.closed && (
+              <span className="ui-booking-check-circle absolute right-1 top-1 inline-flex h-4 w-4 items-center justify-center rounded-full" aria-hidden="true">
+                <Check size={10} strokeWidth={3.5} />
+              </span>
+            )}
             <span className="block text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{option.weekdayLabel}</span>
             <span className="font-display block text-xl font-semibold leading-tight tabular-nums">{option.dayLabel}</span>
             <span className="block text-[11px] font-semibold text-muted-foreground">{option.monthLabel}</span>
@@ -166,7 +171,7 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
                   aria-pressed={selected}
                   aria-label={!slot.available ? `Horário ocupado: ${slot.label}` : `${selected ? 'Horário selecionado' : 'Escolher horário'}: ${slot.label}`}
                   onClick={() => setSelectedSlot(slot)}
-                  className={`ui-booking-slot-chip min-h-11 rounded-md border px-2 py-3 text-sm font-bold tabular-nums ${
+                  className={`ui-booking-slot-chip inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-2 py-3 text-sm font-bold tabular-nums ${
                     !slot.available
                       ? 'cursor-not-allowed border-border bg-[var(--disabled)] text-muted-foreground line-through'
                       : selected
@@ -174,6 +179,11 @@ export const PublicBookingDateTimeStep: React.FC<{ booking: PublicBookingState }
                         : 'ui-owner-card text-foreground'
                   }`}
                 >
+                  {selected && slot.available && (
+                    <span className="ui-booking-check-circle inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+                      <Check size={10} strokeWidth={3.5} />
+                    </span>
+                  )}
                   {slot.label}
                 </button>
               );

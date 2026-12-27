@@ -85,6 +85,23 @@ const tomorrowDate = (): string => {
   return date.toISOString().slice(0, 10);
 };
 
+// Contraste WCAG de uma cor computada rgb() contra um fundo hexadecimal,
+// para provar no render que texto na cor da loja não some no claro.
+const contrastAgainst = (computedRgb: string, backgroundHex: string): number => {
+  const parse = (value: string): number[] => value.startsWith('#')
+    ? [1, 3, 5].map((offset) => parseInt(value.slice(offset, offset + 2), 16))
+    : (value.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+  const luminance = (channels: number[]): number => channels
+    .map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    })
+    .reduce((total, channel, index) => total + channel * [0.2126, 0.7152, 0.0722][index], 0);
+  const first = luminance(parse(computedRgb));
+  const second = luminance(parse(backgroundHex));
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+};
+
 const allDaysBusinessHours = {
   sunday: { active: true, open: '09:00', close: '18:00' },
   monday: { active: true, open: '09:00', close: '18:00' },
@@ -432,6 +449,20 @@ test.describe('public booking /book/:slug', () => {
     await expect(info.getByText('Rua do Leo, 123')).toBeVisible();
     await expect(info.getByText('1 serviço', { exact: true })).toBeVisible();
     await expect(info.getByText('1 profissional', { exact: true })).toBeVisible();
+    // Logo sobreposta à capa e seleção em sage com selo legível, mesmo
+    // com a cor âmbar clara da barbearia fictícia.
+    const logoBox = await info.getByRole('img', { name: 'Logo da leo do leo' }).boundingBox();
+    const coverBox = await cover.boundingBox();
+    expect(logoBox && coverBox && logoBox.y < coverBox.y + coverBox.height).toBeTruthy();
+    const selectedService = page.getByRole('button', { name: /Serviço selecionado: corte/i });
+    await expect(selectedService.getByText('Selecionado', { exact: true })).toBeVisible();
+    const selectedStyle = await selectedService.evaluate((element) => {
+      const style = getComputedStyle(element);
+      const label = element.querySelector('.ui-booking-selected-label');
+      return { background: style.backgroundColor, labelColor: label ? getComputedStyle(label).color : '' };
+    });
+    expect(selectedStyle.background).toBe('rgb(220, 231, 224)');
+    expect(contrastAgainst(selectedStyle.labelColor, '#dce7e0')).toBeGreaterThanOrEqual(4.5);
     const summary = page.getByRole('complementary', { name: 'Resumo da reserva' });
     await expect(summary.getByText('Duração', { exact: true })).toBeVisible();
     await expect(summary.getByText('Horário', { exact: true })).toHaveCount(0);
@@ -601,8 +632,10 @@ test.describe('public booking /book/:slug', () => {
     expect(network.appointmentReadRequests).toHaveLength(0);
   });
 
-  test('creates a valid public appointment through RPC without direct appointments access', async ({ page }) => {
-    const network = await installSupabaseMocks(page);
+  test('creates a valid public appointment through RPC without direct appointments access', async ({ page }, testInfo) => {
+    const network = await installSupabaseMocks(page, {
+      barbershops: [{ ...leoBarbershop, cover_image_url: '/brand-mark.svg', logo_url: '/brand-mark.svg' }]
+    });
 
     await page.goto('/book/leo-do-leo');
     await fillValidPublicBookingForm(page);
@@ -616,9 +649,26 @@ test.describe('public booking /book/:slug', () => {
 
     await expect(page.getByRole('heading', { name: /Horário reservado com sucesso/i })).toBeVisible();
     await expect(page.getByText(/Resumo confirmado/i)).toBeVisible();
-    await expect(page.getByText(/leo do leo/i)).toBeVisible();
-    await expect(page.getByText(/corte/i)).toBeVisible();
-    await expect(page.getByText(/test/i)).toBeVisible();
+    // Tela final com a cara da barbearia: capa e logo da loja no topo,
+    // nome da loja em destaque e a plataforma só no rodapé discreto.
+    await expect(page.getByRole('img', { name: 'Capa da leo do leo' })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Logo da leo do leo' })).toBeVisible();
+    await expect(page.getByText('leo do leo', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Agendamento feito pelo Job & Comissões', { exact: true })).toBeVisible();
+    await expect(page.getByText(/corte/i).first()).toBeVisible();
+    await expect(page.getByText(/test/i).first()).toBeVisible();
+    // Data e preço do resumo legíveis: valor presente e contraste AA
+    // sobre o branco, mesmo com a cor âmbar clara da loja.
+    const whenValue = page.getByText(/às \d{2}:\d{2}/).first();
+    const priceValue = page.getByText(/R\$\s*60,00/).first();
+    await expect(whenValue).toBeVisible();
+    await expect(priceValue).toBeVisible();
+    for (const value of [whenValue, priceValue]) {
+      const color = await value.evaluate((element) => getComputedStyle(element).color);
+      expect(contrastAgainst(color, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: testInfo.outputPath('booking-success-390.png'), fullPage: true });
     await expect(page.getByText(/pagamento.*combinado diretamente/i)).toBeVisible();
     await expect(page.getByText(/Chegue com 5 minutos de antecedência/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Fazer outro agendamento/i })).toBeVisible();
@@ -760,7 +810,7 @@ test.describe('public booking /book/:slug', () => {
     expect(network.appointmentReadRequests).toHaveLength(0);
   });
 
-  test('mobile: atalhos de data, máscara de WhatsApp e rodapé fixo de confirmação', async ({ page }) => {
+  test('mobile: atalhos de data, máscara de WhatsApp e rodapé fixo de confirmação', async ({ page }, testInfo) => {
     const network = await installSupabaseMocks(page);
     // Muitos horários para provar que a lista rola dentro da própria
     // área no celular, sem a página deslocar de lado ou crescer.
@@ -811,6 +861,10 @@ test.describe('public booking /book/:slug', () => {
     });
     await expect(page.locator('input[type="date"]')).toHaveValue(recifeTomorrow);
     await expect(page.getByRole('button', { name: /^Amanhã,/ })).toHaveAttribute('aria-pressed', 'true');
+    // Data selecionada: fundo sage e selo de check, não só a cor da loja.
+    const selectedDate = page.getByRole('button', { name: /^Amanhã,/ });
+    await expect(selectedDate.locator('.ui-booking-check-circle')).toHaveCount(1);
+    await expect(selectedDate).toHaveCSS('background-color', 'rgb(220, 231, 224)');
 
     // Etapa de data/hora no celular: página sem deslocamento lateral,
     // faixa de dias e lista de horários rolando nas próprias áreas e
@@ -856,6 +910,11 @@ test.describe('public booking /book/:slug', () => {
     expect(continueBox.y + continueBox.height).toBeLessThanOrEqual(844);
 
     await page.getByRole('button', { name: 'Escolher horário: 09:00', exact: true }).click();
+    // Horário selecionado segue o mesmo padrão: sage, borda e selo.
+    const selectedSlot = page.getByRole('button', { name: 'Horário selecionado: 09:00', exact: true });
+    await expect(selectedSlot.locator('.ui-booking-check-circle')).toHaveCount(1);
+    await expect(selectedSlot).toHaveCSS('background-color', 'rgb(220, 231, 224)');
+    await page.screenshot({ path: testInfo.outputPath('booking-date-time-390.png') });
     await expect(page.locator('.ui-public-booking-footer').getByText(/às 09:00/)).toBeVisible();
     await continueBookingStep(page);
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '4');
