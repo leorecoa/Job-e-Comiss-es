@@ -262,7 +262,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
       barberId,
       serviceId: selectedService?.id,
       clientName: clientName.trim(),
-      clientPhone: clientPhone.trim() || undefined,
+      clientPhone: clientPhone.replace(/\D/g, '') || undefined,
       barberName: remoteAvailability
         ? (selectedBarberOption?.name.replace(/ \(inativo\)$/, '') ?? initialData?.barberName ?? '')
         : barberName,
