@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const callBookingRpc = vi.hoisted(() => vi.fn());
+const callBookingRpcPaged = vi.hoisted(() => vi.fn());
 
 vi.mock('../../api/public-booking/_shared.js', async (importOriginal) => ({
   ...await importOriginal<typeof import('../../api/public-booking/_shared.js')>(),
-  callBookingRpc
+  callBookingRpcPaged
 }));
 
 import { GET } from '../../api/public-booking/_catalog';
@@ -12,18 +12,18 @@ import { GET } from '../../api/public-booking/_catalog';
 const request = (url: string): Request => ({ method: 'GET', url } as Request);
 
 describe('public booking catalog endpoint', () => {
-  beforeEach(() => callBookingRpc.mockReset());
+  beforeEach(() => callBookingRpcPaged.mockReset());
 
   it('rejects missing and invalid slugs before calling Supabase', async () => {
     for (const url of ['/api/public-booking/catalog', '/api/public-booking/catalog?slug=INVALID!']) {
       const response = await GET(request(url));
       expect(response.status).toBe(400);
     }
-    expect(callBookingRpc).not.toHaveBeenCalled();
+    expect(callBookingRpcPaged).not.toHaveBeenCalled();
   });
 
   it('returns an allowlisted tenant catalog without internal fields', async () => {
-    callBookingRpc.mockResolvedValue({
+    callBookingRpcPaged.mockResolvedValue({
       data: [{
         id: 'service-1',
         name: 'Corte',
@@ -41,7 +41,9 @@ describe('public booking catalog endpoint', () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=60, stale-while-revalidate=120');
-    expect(callBookingRpc).toHaveBeenCalledWith('get_public_services_by_slug', { p_slug: 'leo-do-leo' });
+    expect(callBookingRpcPaged).toHaveBeenCalledWith(
+      'get_public_services_by_slug', { p_slug: 'leo-do-leo' }, 'name.asc,id.asc'
+    );
     expect(body).toEqual({ services: [{ id: 'service-1', name: 'Corte', price: 50, duration_minutes: 30 }] });
     expect(JSON.stringify(body)).not.toMatch(/commission_rate|barbershop_id|active|created_at|updated_at/);
   });
@@ -54,7 +56,7 @@ describe('public booking catalog endpoint', () => {
       [{ id: 'service-1', name: 'Corte', price: -1, duration_minutes: 30 }],
       [{ id: 'service-1', name: 'Corte', price: 50, duration_minutes: 0 }]
     ]) {
-      callBookingRpc.mockResolvedValue({ data });
+      callBookingRpcPaged.mockResolvedValue({ data });
       const response = await GET(request('/api/public-booking/catalog?slug=leo-do-leo'));
       expect(response.status).toBe(503);
       expect(response.headers.get('cache-control')).toBe('no-store');
@@ -63,7 +65,7 @@ describe('public booking catalog endpoint', () => {
   });
 
   it('does not expose provider payloads when the RPC fails', async () => {
-    callBookingRpc.mockResolvedValue({ data: null, errorCode: 'PUBLIC_APPOINTMENT_INVALID_TENANT' });
+    callBookingRpcPaged.mockResolvedValue({ data: null, errorCode: 'PUBLIC_APPOINTMENT_INVALID_TENANT' });
 
     const response = await GET(request('/api/public-booking/catalog?slug=inexistente'));
 

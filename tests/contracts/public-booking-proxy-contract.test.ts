@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
 describe('public booking proxy contract', () => {
-  const repository = read('services/appointmentRepository.ts');
+  const repository = `${read('services/appointmentRepository.ts')}\n${read('services/publicAppointmentRead.ts')}`;
   const createEndpoint = read('api/public-booking/_create.ts');
   const slotsEndpoint = read('api/public-booking/_slots.ts');
   const availabilityEndpoint = read('api/public-booking/_availability.ts');

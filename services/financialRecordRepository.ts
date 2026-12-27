@@ -1,4 +1,5 @@
 import { assertOperationalSupabase, supabase } from '../lib/supabase';
+import { fetchAllPages } from './paginatedRead';
 import { Appointment, Client, ClientType, ServiceType } from '../types';
 import { OperationalError, sanitizeTechnicalCode } from '../utils/operationalError';
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
@@ -54,11 +55,15 @@ export const mapFinancialRecordToClient = (
 export const listFinancialRecords = async (barbershopId: string): Promise<FinancialRecordRow[]> => {
   assertOperationalSupabase();
 
-  const { data, error } = await supabase
-    .from('financial_records')
-    .select('id,appointment_id,barbershop_id,barber_id,service_id,service_type,service_value,commission_rate,commission_value,completed_at,created_at')
-    .eq('barbershop_id', barbershopId)
-    .order('completed_at', { ascending: false });
+  const { data, error } = await fetchAllPages<FinancialRecordRow>((from, to) => (
+    supabase
+      .from('financial_records')
+      .select('id,appointment_id,barbershop_id,barber_id,service_id,service_type,service_value,commission_rate,commission_value,completed_at,created_at')
+      .eq('barbershop_id', barbershopId)
+      .order('completed_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to)
+  ));
 
   if (error) throw error;
   return (data || []) as FinancialRecordRow[];

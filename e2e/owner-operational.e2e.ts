@@ -858,7 +858,8 @@ test.describe('owner team invitations', () => {
       } else { await fulfillJson(route, 200, null); }
     });
     for (const rpc of ['list_team_invitations', 'list_linked_barber_profiles']) {
-      await page.route(`${SUPABASE_URL}/rest/v1/rpc/${rpc}`, async (route) => {
+      // A leitura completa em lotes acrescenta ordenação e faixa à URL.
+      await page.route(`${SUPABASE_URL}/rest/v1/rpc/${rpc}*`, async (route) => {
         if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: CORS_HEADERS }); return; }
         await fulfillJson(route, 200, []);
       });

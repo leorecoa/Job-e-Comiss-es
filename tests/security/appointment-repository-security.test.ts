@@ -10,7 +10,22 @@ const { rpcMock, fromMock, mode } = vi.hoisted(() => ({
 vi.mock('../../lib/supabase', () => ({
   get shouldUseLocalFallback() { return mode.local; },
   assertOperationalSupabase: vi.fn(),
-  supabase: { rpc: rpcMock, from: fromMock }
+  supabase: {
+    // A leitura da agenda encadeia ordenação e lote sobre a função;
+    // as demais funções são aguardadas diretamente.
+    rpc: (name: string, args?: unknown) => {
+      const result = args === undefined ? rpcMock(name) : rpcMock(name, args);
+      const builder: Record<string, unknown> = {
+        order: () => builder,
+        range: () => result,
+        then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => (
+          result.then(resolve, reject)
+        )
+      };
+      return builder;
+    },
+    from: fromMock
+  }
 }));
 
 import { createBarberAppointment, listBarberAvailability, listInternalAppointments, listOwnerAvailability, updateAppointment } from '../../services/appointmentRepository';

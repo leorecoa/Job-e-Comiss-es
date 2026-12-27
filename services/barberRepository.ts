@@ -3,6 +3,7 @@ import { BarberOption } from '../types';
 import { generateId, isUuid } from '../utils';
 import { normalizeProfessionalName } from '../utils/professionalName';
 import { countAppointmentsForBarber } from './appointmentRepository';
+import { fetchAllPages } from './paginatedRead';
 import { BARBER_PHOTO_BUCKET, isBarberPhotoPath, validateBarberPhoto } from './barberPhoto';
 
 // This key is for local storage fallback when Supabase is not configured
@@ -86,21 +87,25 @@ export const listBarbers = async (barbershopId?: string, options?: ListBarbersOp
   if (shouldUseLocalFallback) return listLocalBarbers(barbershopId, options);
   assertOperationalSupabase();
 
-  let query = supabase
-    .from('barbers')
-    .select('id,name,barbershop_id,active,photo_path');
-  
-  if (barbershopId) {
-    query = query.eq('barbershop_id', barbershopId);
-  }
+  const { data, error } = await fetchAllPages<DatabaseBarberRow>((from, to) => {
+    let query = supabase
+      .from('barbers')
+      .select('id,name,barbershop_id,active,photo_path');
 
-  if (!options?.includeInactive) {
-    query = query.eq('active', true);
-  }
+    if (barbershopId) {
+      query = query.eq('barbershop_id', barbershopId);
+    }
 
-  const { data, error } = await query
-    .order('name', { ascending: true })
-    .returns<DatabaseBarberRow[]>(); // Explicitly cast to ensure type safety
+    if (!options?.includeInactive) {
+      query = query.eq('active', true);
+    }
+
+    return query
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+      .returns<DatabaseBarberRow[]>();
+  });
 
   if (error) throw error;
   return (data || []).map(row => ({

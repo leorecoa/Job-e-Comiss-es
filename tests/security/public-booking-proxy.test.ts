@@ -143,7 +143,7 @@ describe('public booking Vercel proxy', () => {
       end_at: validPayload.endAt,
       status: 'scheduled'
     });
-    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/get_public_appointment_slots_by_slug');
+    expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/get_public_appointment_slots_by_slug?order=start_at.asc%2Cbarber_id.asc%2Cend_at.asc%2Cstatus.asc&limit=1000&offset=0');
   });
 
   it('does not cache invalid slug or upstream errors', async () => {

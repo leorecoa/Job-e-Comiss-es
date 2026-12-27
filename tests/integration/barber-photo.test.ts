@@ -47,7 +47,8 @@ beforeEach(() => {
     expect(table).toBe('barbers');
     const q: any = { update, select: vi.fn(() => q), eq: vi.fn(() => q),
       single: vi.fn(async () => ({ error: readsFail ? {} : null, data: readsFail ? null : { photo_path: current } })),
-      order: vi.fn(() => ({ returns: vi.fn(async () => ({ error: null, data: [{ id: barber, name: 'Leo', active: true, barbershop_id: tenant, photo_path: current }] })) })) };
+      order: vi.fn(() => q), range: vi.fn(() => q),
+      returns: vi.fn(async () => ({ error: null, data: [{ id: barber, name: 'Leo', active: true, barbershop_id: tenant, photo_path: current }] })) };
     return q;
   });
 });

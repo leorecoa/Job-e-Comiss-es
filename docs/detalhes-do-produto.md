@@ -60,6 +60,7 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - Tabela, sequência ou função nova no schema público nasce sem concessão ampla para visitante ou usuário autenticado; cada migração concede explicitamente só o necessário.
 - O build do cliente lê somente variáveis públicas com prefixo `VITE_`; chave de servidor nunca é embutida no pacote entregue ao navegador.
 - Painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [docs/README.md](README.md).
+- Leitura completa das listas da barbearia: agenda interna, registros financeiros, vales, pagamentos de comissão, marcações de mensagem, fechamentos mensais, profissionais, serviços, convites e vínculos são lidos em lotes de 1000 com ordenação estável e desempate por identificador, porque a API do banco devolve no máximo 1000 linhas por resposta. Sem os lotes, uma barbearia com mais de 1000 agendamentos perdia os horários futuros da agenda interna (ordenada do mais antigo para o mais novo) e os totais de comissão, clientes e contagens por profissional/serviço ficavam truncados em silêncio. Os horários futuros ocupados e o catálogo da página pública seguem a mesma leitura em lotes no servidor. Erro em qualquer lote interrompe a leitura com aviso; lista parcial nunca é apresentada como completa. Nenhuma migração foi necessária: a paginação usa ordenação e faixa sobre as consultas e funções existentes.
 
 
 ## Confirmação de agendamento por e-mail

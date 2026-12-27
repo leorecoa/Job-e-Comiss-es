@@ -38,7 +38,9 @@ const fakeClient = (overrides: Partial<CommissionPaymentClient> = {}): Commissio
       eq: vi.fn(() => ({
         eq: vi.fn(() => ({
           order: vi.fn(() => ({
-            limit: vi.fn(async () => ({ data: [row], error: null }))
+            order: vi.fn(() => ({
+              range: vi.fn(async () => ({ data: [row], error: null }))
+            }))
           }))
         }))
       }))
@@ -92,9 +94,11 @@ describe('repositório de pagamentos de comissão', () => {
           eq: vi.fn(() => ({
             eq: vi.fn(() => ({
               order: vi.fn(() => ({
-                limit: vi.fn(async () => ({
-                  data: null,
-                  error: { message: 'relation "public.commission_payments" does not exist' }
+                order: vi.fn(() => ({
+                  range: vi.fn(async () => ({
+                    data: null,
+                    error: { message: 'relation "public.commission_payments" does not exist' }
+                  }))
                 }))
               }))
             }))
@@ -219,5 +223,36 @@ describe('resumo pago × pendente', () => {
     const summary = summarizeCommissionPayments([named], [mapCommissionPaymentRow(row)])
       .get('name:Leo Barber');
     expect(summary).toMatchObject({ paid: 0, pending: 400, status: 'unpaid' });
+  });
+});
+
+describe('leitura completa de pagamentos de comissão', () => {
+  it('lê além de 1000 pagamentos do período em lotes', async () => {
+    const rows = Array.from({ length: 1500 }, (_, index) => ({ ...row, id: `payment-${index}` }));
+    const ranges: Array<[number, number]> = [];
+    const client = fakeClient({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              order: vi.fn(() => ({
+                order: vi.fn(() => ({
+                  range: vi.fn(async (from: number, to: number) => {
+                    ranges.push([from, to]);
+                    return { data: rows.slice(from, to + 1), error: null };
+                  })
+                }))
+              }))
+            }))
+          }))
+        }))
+      }))
+    });
+
+    const result = await listCommissionPayments('shop-1', '2026-12', client);
+
+    expect(result.available).toBe(true);
+    expect(result.payments).toHaveLength(1500);
+    expect(ranges).toEqual([[0, 999], [1000, 1999]]);
   });
 });

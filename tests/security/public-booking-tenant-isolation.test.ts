@@ -16,7 +16,21 @@ vi.mock('../../lib/supabase', () => ({
   isProductionWithoutSupabase: false,
   shouldUseLocalFallback: false,
   assertOperationalSupabase: vi.fn(),
-  supabase: supabaseMock
+  supabase: {
+    from: supabaseMock.from,
+    // A leitura interna encadeia ordenação e lote sobre a função.
+    rpc: (name: string, args?: unknown) => {
+      const result = args === undefined ? supabaseMock.rpc(name) : supabaseMock.rpc(name, args);
+      const builder: Record<string, unknown> = {
+        order: () => builder,
+        range: () => result,
+        then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => (
+          result.then(resolve, reject)
+        )
+      };
+      return builder;
+    }
+  }
 }));
 
 import { createAppointment, createPublicAppointment, listInternalAppointments, listPublicAppointmentSlots, listPublicAvailability } from '../../services/appointmentRepository';
@@ -27,14 +41,15 @@ const createOrderedBarbersQuery = (result: {
   data: Array<{ id: string; name: string; barbershop_id: string | null; active: boolean }>;
   error: null;
 }) => {
-  const query = {
+  const query: Record<string, ReturnType<typeof vi.fn>> = {
     eq: vi.fn(),
-    order: vi.fn()
+    order: vi.fn(),
+    range: vi.fn(),
+    returns: vi.fn().mockResolvedValue(result)
   };
   query.eq.mockReturnValue(query);
-  query.order.mockReturnValue({
-    returns: vi.fn().mockResolvedValue(result)
-  });
+  query.order.mockReturnValue(query);
+  query.range.mockReturnValue(query);
   return query;
 };
 

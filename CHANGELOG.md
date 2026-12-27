@@ -6,6 +6,10 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ## [Não publicado]
 
+### Fixed
+
+- Leitura completa das listas da barbearia em lotes de 1000 com ordenação estável: agenda interna, registros financeiros, vales, pagamentos de comissão, marcações de mensagem, fechamentos mensais, profissionais, serviços, convites, vínculos, horários futuros ocupados e catálogo público não são mais truncados no limite de 1000 linhas por resposta da API do banco. Antes, uma barbearia com mais de 1000 agendamentos perdia os horários futuros da agenda e os totais derivados da lista completa ficavam menores sem aviso. Erro em qualquer lote interrompe a leitura; lista parcial nunca é apresentada como completa.
+
 ### Added
 
 - Aviso de comunicação no agendamento público: já na primeira página do agendamento e junto ao campo opcional de e-mail, texto claro de que o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia, repetido no rodapé do e-mail de confirmação.

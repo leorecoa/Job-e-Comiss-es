@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { fetchAllPages } from './paginatedRead';
 import { isUuid } from '../utils';
 import { OperationalError } from '../utils/operationalError';
 
@@ -178,7 +179,13 @@ export const revokeTeamInvitation = async (invitationId: string): Promise<void> 
 export const listPendingTeamInvitations = async (): Promise<PendingTeamInvitation[]> => {
   const remote = client();
   try {
-    const { data, error } = await remote.rpc('list_team_invitations');
+    const { data, error } = await fetchAllPages<Record<string, unknown>>((from, to) => (
+      remote.rpc('list_team_invitations')
+        .order('expires_at', { ascending: true })
+        .order('created_at', { ascending: true })
+        .order('invitation_id', { ascending: true })
+        .range(from, to)
+    ));
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error();
     return data.map((row) => {
@@ -209,7 +216,11 @@ export const listPendingTeamInvitations = async (): Promise<PendingTeamInvitatio
 export const listLinkedBarberIds = async (): Promise<string[]> => {
   const remote = client();
   try {
-    const { data, error } = await remote.rpc('list_linked_barber_profiles');
+    const { data, error } = await fetchAllPages<Record<string, unknown>>((from, to) => (
+      remote.rpc('list_linked_barber_profiles')
+        .order('barber_id', { ascending: true })
+        .range(from, to)
+    ));
     if (error) throw error;
     if (!Array.isArray(data)) throw new Error();
     return data.map((row) => {

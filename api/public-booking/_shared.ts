@@ -36,12 +36,17 @@ const findPublicErrorCode = (value: unknown): string | undefined => {
   return publicErrorCodes.find((code) => serialized.includes(code));
 };
 
-export const callBookingRpc = async <T>(name: string, payload: Record<string, unknown>): Promise<RpcResult<T>> => {
+export const callBookingRpc = async <T>(
+  name: string,
+  payload: Record<string, unknown>,
+  query?: Record<string, string>
+): Promise<RpcResult<T>> => {
   const credentials = getServerCredentials();
   if (!credentials) return { data: null, errorCode: 'PUBLIC_BOOKING_UNAVAILABLE' };
 
   try {
-    const response = await fetch(`${credentials.url}/rest/v1/rpc/${name}`, {
+    const suffix = query ? `?${new URLSearchParams(query).toString()}` : '';
+    const response = await fetch(`${credentials.url}/rest/v1/rpc/${name}${suffix}`, {
       method: 'POST',
       headers: {
         apikey: credentials.key,
@@ -60,6 +65,40 @@ export const callBookingRpc = async <T>(name: string, payload: Record<string, un
     return { data: body as T };
   } catch {
     return { data: null, errorCode: 'PUBLIC_BOOKING_UNAVAILABLE' };
+  }
+};
+
+/**
+ * Leitura completa de uma função que devolve lista, em lotes de 1000
+ * (limite de linhas por resposta do PostgREST). Sem paginação, os
+ * horários futuros ocupados além do milésimo somem da página pública
+ * e o horário aparece livre. `order` precisa ser estável, com
+ * desempate, para nenhum registro repetir ou sumir entre lotes.
+ * Erro em qualquer lote devolve o erro, nunca lista parcial.
+ */
+export const BOOKING_RPC_PAGE_SIZE = 1000;
+
+export const callBookingRpcPaged = async (
+  name: string,
+  payload: Record<string, unknown>,
+  order: string
+): Promise<RpcResult<unknown[]>> => {
+  const rows: unknown[] = [];
+  let offset = 0;
+
+  for (;;) {
+    const result = await callBookingRpc<unknown>(name, payload, {
+      order,
+      limit: String(BOOKING_RPC_PAGE_SIZE),
+      offset: String(offset)
+    });
+    if (result.errorCode) return { data: null, errorCode: result.errorCode };
+    if (!Array.isArray(result.data)) {
+      return { data: null, errorCode: 'PUBLIC_BOOKING_UNAVAILABLE' };
+    }
+    rows.push(...result.data);
+    if (result.data.length < BOOKING_RPC_PAGE_SIZE) return { data: rows };
+    offset += BOOKING_RPC_PAGE_SIZE;
   }
 };
 

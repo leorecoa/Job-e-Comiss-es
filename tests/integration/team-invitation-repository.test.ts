@@ -4,7 +4,22 @@ const mocks = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), online: true, loc
 vi.mock('../../lib/supabase', () => ({
   get isSupabaseConfigured() { return mocks.online; },
   get shouldUseLocalFallback() { return mocks.local; },
-  supabase: { rpc: mocks.rpc, from: mocks.from }
+  supabase: {
+    // As leituras de lista encadeiam ordenação e lote sobre a função;
+    // as demais funções são aguardadas diretamente.
+    rpc: (name: string, args?: unknown) => {
+      const result = args === undefined ? mocks.rpc(name) : mocks.rpc(name, args);
+      const builder: Record<string, unknown> = {
+        order: () => builder,
+        range: () => result,
+        then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => (
+          result.then(resolve, reject)
+        )
+      };
+      return builder;
+    },
+    from: mocks.from
+  }
 }));
 vi.mock('../../utils/observability', () => ({ reportUnexpectedError: mocks.report }));
 import { acceptTeamInvitation, getTeamInvitationAcceptanceErrorMessage, getTeamInvitationErrorMessage, issueTeamInvitation, listLinkedBarberIds, listPendingTeamInvitations, previewTeamInvitation, revokeTeamInvitation, unlinkBarberProfile } from '../../services/teamInvitationRepository';

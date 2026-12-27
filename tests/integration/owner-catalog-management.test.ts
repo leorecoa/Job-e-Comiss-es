@@ -10,7 +10,21 @@ vi.mock('../../lib/supabase', () => ({
   isProductionWithoutSupabase: false,
   shouldUseLocalFallback: false,
   assertOperationalSupabase: vi.fn(),
-  supabase: supabaseMock
+  supabase: {
+    from: supabaseMock.from,
+    // A leitura interna encadeia ordenação e lote sobre a função.
+    rpc: (name: string, args?: unknown) => {
+      const result = args === undefined ? supabaseMock.rpc(name) : supabaseMock.rpc(name, args);
+      const builder: Record<string, unknown> = {
+        order: () => builder,
+        range: () => result,
+        then: (resolve: (value: unknown) => unknown, reject: (reason: unknown) => unknown) => (
+          result.then(resolve, reject)
+        )
+      };
+      return builder;
+    }
+  }
 }));
 
 import { DEFAULT_SETTINGS } from '../../types';
@@ -36,12 +50,10 @@ describe('owner catalog management', () => {
   });
 
   it('owner sees only barbers from the current barbershop', async () => {
-    const query = {
+    const query: Record<string, ReturnType<typeof vi.fn>> = {
       eq: vi.fn(),
-      order: vi.fn()
-    };
-    query.eq.mockReturnValue(query);
-    query.order.mockReturnValue({
+      order: vi.fn(),
+      range: vi.fn(),
       returns: vi.fn().mockResolvedValue({
         data: [
           { id: BARBER_UUID, name: 'Leo', barbershop_id: OWNER_BARBERSHOP_UUID, active: true },
@@ -49,7 +61,10 @@ describe('owner catalog management', () => {
         ],
         error: null
       })
-    });
+    };
+    query.eq.mockReturnValue(query);
+    query.order.mockReturnValue(query);
+    query.range.mockReturnValue(query);
 
     const select = vi.fn().mockReturnValue(query);
     supabaseMock.from.mockImplementation((table: string) => {
@@ -123,25 +138,26 @@ describe('owner catalog management', () => {
   });
 
   it('owner sees only services from the current barbershop', async () => {
-    const query = {
+    const query: Record<string, ReturnType<typeof vi.fn>> = {
       eq: vi.fn(),
-      order: vi.fn()
+      order: vi.fn(),
+      range: vi.fn().mockResolvedValue({
+        data: [
+          {
+            id: SERVICE_UUID,
+            name: 'Corte Leo',
+            barbershop_id: OWNER_BARBERSHOP_UUID,
+            price: 70,
+            duration_minutes: 45,
+            commission_rate: 40,
+            active: true
+          }
+        ],
+        error: null
+      })
     };
     query.eq.mockReturnValue(query);
-    query.order.mockResolvedValue({
-      data: [
-        {
-          id: SERVICE_UUID,
-          name: 'Corte Leo',
-          barbershop_id: OWNER_BARBERSHOP_UUID,
-          price: 70,
-          duration_minutes: 45,
-          commission_rate: 40,
-          active: true
-        }
-      ],
-      error: null
-    });
+    query.order.mockReturnValue(query);
 
     const select = vi.fn().mockReturnValue(query);
     supabaseMock.from.mockImplementation((table: string) => {
