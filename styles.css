@@ -1949,7 +1949,16 @@ textarea {
 .ui-owner-info { border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-foreground); }
 .ui-owner-metric-icon { border: 1px solid var(--color-border); background: var(--accent-soft); color: var(--color-accent); }
 .ui-chart-tooltip { border: 1px solid var(--color-primary); background: var(--color-primary); color: var(--color-primary-foreground); }
-.ui-chart-bar, .ui-chart-legend-mark, .ui-chart-segment { background: var(--color-accent); }
+/* Gráficos na identidade: barras verde-garrafa e verde clarinho sage,
+   sem cor fora da paleta. Dia de pico em garrafa, demais dias em sage
+   legível; mix de serviços alterna tons da mesma família. */
+.ui-chart-bar { background: #a9c4b5; }
+.ui-chart-bar-peak { background: var(--color-accent); }
+.ui-chart-segment-1 { background: var(--color-accent); }
+.ui-chart-segment-2 { background: var(--color-accent-soft); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.ui-chart-segment-3 { background: #5f8a74; }
+.ui-chart-segment-4 { background: #a9c4b5; }
+.ui-chart-segment-5 { background: var(--accent-hover); }
 .ui-chart-track { border: 1px solid var(--color-border); background: var(--surface); }
 .ui-owner-table-head { border-bottom: 1px solid var(--color-border); background: transparent; color: var(--color-muted); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .ui-owner-table-row { border-bottom: 1px solid var(--color-border); color: var(--color-foreground); }
