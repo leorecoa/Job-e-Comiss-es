@@ -1086,7 +1086,7 @@ test.describe('owner operational dashboard e2e', () => {
         await date.fill('2030-09-24');
         await openOwnerManagement(page);
         await page.getByLabel('Fuso horário operacional (IANA)', { exact: true }).fill('UTC');
-        await page.getByRole('button', { name: 'Confirmar timezone operacional', exact: true }).click();
+        await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
         await expect(page.getByText('Fuso horário operacional atual: UTC')).toBeVisible();
         await page.getByRole('navigation', { name: 'Seções do painel', exact: true }).getByRole('button', { name: 'Agenda', exact: true }).click();
         await expect(date).toHaveValue('2030-09-24');
@@ -1378,12 +1378,12 @@ test.describe('owner operational dashboard e2e', () => {
       await expect(input).toHaveValue('America/New_York');
       expect(network.operationalTimezoneRequests).toHaveLength(0);
       await input.fill('Not/AZone');
-      await page.getByRole('button', { name: 'Confirmar timezone operacional', exact: true }).click();
-      await expect(page.getByText('Informe uma timezone operacional IANA válida.')).toBeVisible();
+      await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
+      await expect(page.getByText('Informe um fuso horário operacional IANA válido.')).toBeVisible();
       expect(network.operationalTimezoneRequests).toHaveLength(0);
       for (const timezone of ['America/Recife', 'America/New_York']) {
         await input.fill(timezone);
-        await page.getByRole('button', { name: 'Confirmar timezone operacional', exact: true }).click();
+        await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
         await expect(page.getByText(`Fuso horário operacional atual: ${timezone}`)).toBeVisible();
         await page.reload();
         await expect(input).toHaveValue(timezone);
