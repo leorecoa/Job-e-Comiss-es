@@ -218,11 +218,26 @@ describe('resumo pago × pendente', () => {
       .toMatchObject({ paid: 400, pending: 0, overpaid: 100 });
   });
 
-  it('profissional sem identificador não recebe pagamento de outro', () => {
+  it('linha sem barber_id recebe pagamento do profissional de mesmo nome', () => {
     const named = { ...commissionRow, id: 'name:Leo Barber' };
     const summary = summarizeCommissionPayments([named], [mapCommissionPaymentRow(row)])
       .get('name:Leo Barber');
-    expect(summary).toMatchObject({ paid: 0, pending: 400, status: 'unpaid' });
+    expect(summary).toMatchObject({ paid: 250, pending: 150, status: 'partial' });
+  });
+
+  it('linha sem barber_id não recebe pagamento de outro nome e pagamento sem linha entra nos totais', () => {
+    const named = { ...commissionRow, id: 'name:Outro', professional: 'Outro' };
+    const summaries = summarizeCommissionPayments([named], [mapCommissionPaymentRow(row)]);
+    expect(summaries.get('name:Outro')).toMatchObject({ paid: 0, pending: 400, status: 'unpaid' });
+    expect(summaries.get('id:barber-1')).toMatchObject({
+      professional: 'Leo Barber', paid: 250, pending: 0, status: 'paid'
+    });
+  });
+
+  it('saldo zerado ou negativo com pagamento marca pago', () => {
+    const zero = { ...commissionRow, balance: 0 };
+    expect(summarizeCommissionPayments([zero], [mapCommissionPaymentRow(row)]).get('id:barber-1'))
+      .toMatchObject({ paid: 250, pending: 0, status: 'paid' });
   });
 });
 

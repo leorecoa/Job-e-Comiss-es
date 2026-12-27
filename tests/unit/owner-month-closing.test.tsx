@@ -44,7 +44,7 @@ describe('cartão de fechamento mensal', () => {
     expect(html).not.toContain('marca o mês como pago');
   });
 
-  it('mês sem comissões continua fechável e mês antigo aberto tem ação no histórico', () => {
+  it('mês vazio e futuro não é fechável e mês antigo aberto tem ação no histórico', () => {
     const summary = buildCommissionsSummary(clients, vales, 50, '2027-01', 'America/Sao_Paulo');
     const html = renderToStaticMarkup(
       <OwnerMonthClosing
@@ -60,9 +60,8 @@ describe('cartão de fechamento mensal', () => {
         onSelectMonth={() => undefined}
       />
     );
-    expect(html).toContain('Sem comissões neste mês');
     expect(html).toContain('Fechar mês');
-    expect(html).not.toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Fechar mês/);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[\s\S]*?Fechar mês/);
     expect(html).toContain('2026-12');
     expect(html).toContain('Abrir para fechar');
   });

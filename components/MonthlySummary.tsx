@@ -5,7 +5,12 @@ import { formatCurrency, calculateClientCommission, getFinancialBarberKey } from
 import { StatsCard } from './StatsCard';
 import { financialDateKey, financialMonthKey, formatCalendarDate } from '../utils/financialTimezone';
 import { DashboardCharts } from './DashboardCharts';
-import { EmptyState, Table } from './ui';
+import { EmptyState, InlineNotice, Table } from './ui';
+import {
+  useFinancialDataStatus,
+  type FinancialClientsStatus,
+  type FinancialValesStatus
+} from '../utils/financialDataStatus';
 import { ArrowLeft, DollarSign, TrendingUp, Calendar, MinusCircle, Users } from 'lucide-react';
 
 interface MonthlySummaryProps {
@@ -17,6 +22,8 @@ interface MonthlySummaryProps {
   selectedMonth: string; // YYYY-MM
   onMonthChange: (month: string) => void;
   financialTimezone?: string;
+  clientsStatus?: FinancialClientsStatus;
+  valesStatus?: FinancialValesStatus;
 }
 
 export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
@@ -27,8 +34,14 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
   onBack,
   selectedMonth,
   onMonthChange,
-  financialTimezone
+  financialTimezone,
+  clientsStatus: clientsStatusProp,
+  valesStatus: valesStatusProp
 }) => {
+  const dataStatus = useFinancialDataStatus();
+  const clientsStatus = clientsStatusProp ?? dataStatus.clients;
+  const valesStatus = valesStatusProp ?? dataStatus.vales;
+  const loading = clientsStatus === 'loading' || valesStatus === 'loading';
   
   // Filtra e calcula dados baseados no mês selecionado
   const monthlyData = useMemo(() => {
@@ -161,6 +174,19 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         </div>
       </div>
 
+      {loading && (
+        <InlineNotice tone="info">
+          Carregando {clientsStatus === 'loading' ? 'atendimentos' : 'vales'} do período…
+          os valores abaixo só valem quando a carga terminar.
+        </InlineNotice>
+      )}
+      {clientsStatus === 'error' && (
+        <InlineNotice tone="error">
+          Não foi possível carregar os atendimentos. Os valores abaixo podem estar
+          incompletos; atualize a página antes de conferir o mês.
+        </InlineNotice>
+      )}
+
       {/* Cards Totais (Loja Inteira) */}
       <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4">
         <StatsCard 
@@ -194,7 +220,7 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <StatsCard 
           title="Saldo estimado da equipe" 
           value={formatCurrency(monthlyData.netCommission)} 
-          subtitle={valesAvailable ? 'Comissão calculada menos vales registrados' : 'Comissão calculada; vales não descontados neste ambiente'}
+          subtitle={valesStatus === 'loading' ? 'Carregando vales…' : valesAvailable ? 'Comissão calculada menos vales registrados' : 'Comissão calculada; vales não descontados neste ambiente'}
           icon={<TrendingUp size={20} />} 
           colorClass="ui-owner-metric"
         />
@@ -204,9 +230,11 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <p className="font-bold text-foreground">Nota sobre comissões</p>
         <p className="mt-1">
           Os valores de comissão representam o cálculo com base nos atendimentos registrados. O pagamento efetivo é registrado na tela de Comissões, separado do fechamento.
-          {valesAvailable
-            ? ' Os vales registrados são descontados dos saldos.'
-            : ' Vales ainda não foram ativados neste ambiente, portanto os saldos não descontam adiantamentos feitos ao profissional.'}
+          {valesStatus === 'loading'
+            ? ' Carregando vales do período…'
+            : valesAvailable
+              ? ' Os vales registrados são descontados dos saldos.'
+              : ' Vales ainda não foram ativados neste ambiente, portanto os saldos não descontam adiantamentos feitos ao profissional.'}
           {monthlyData.totalClients > 0 ? ` Ticket médio do período: ${formatCurrency(monthlyData.averageTicket)}.` : ''}
         </p>
       </div>
@@ -272,8 +300,14 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
         <div>
           {monthlyData.dailyBreakdown.length === 0 ? (
             <EmptyState
-              title="Nenhum registro encontrado neste mês."
-              description="Atendimentos concluídos e vendas do período aparecerão neste histórico."
+              title={loading
+                ? 'Carregando registros do mês…'
+                : clientsStatus === 'error'
+                  ? 'Não foi possível carregar os registros.'
+                  : 'Nenhum registro encontrado neste mês.'}
+              description={clientsStatus === 'error'
+                ? 'Atualize a página para tentar de novo.'
+                : 'Atendimentos concluídos e vendas do período aparecerão neste histórico.'}
             />
           ) : (
             <Table label="Histórico diário da barbearia">

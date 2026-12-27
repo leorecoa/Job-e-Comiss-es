@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   ServiceType,
   type Appointment,
@@ -10,7 +10,6 @@ import {
 } from '../types';
 import {
   calculateClientCommission,
-  generateAndDownloadCSV,
   generateId,
   getFinancialBarberKey,
   getOperationalVales,
@@ -23,15 +22,15 @@ import {
   type ValesStatus
 } from '../services/valeRepository';
 import {
-  addCalendarDays,
   financialDateKey,
-  formatCalendarDate,
-  inFinancialRange
+  financialTimestampForDate,
+  financialToday,
+  formatFinancialTime,
 } from '../utils/financialTimezone';
+import { publishFinancialValesStatus } from '../utils/financialDataStatus';
 import { shouldUseLocalFallback } from '../lib/supabase';
 import { resolveClientEditTarget } from '../utils/clientEditing';
-import { logOperationalError } from '../utils/errorHandling';
-import { getTodayString } from '../utils/appBootstrap';
+import { useFinancialReports } from './useFinancialReports';
 
 interface UseClientsValesFinancialParams {
   clients: Client[];
@@ -100,9 +99,13 @@ export const useClientsValesFinancial = ({
   // estado é 'unavailable' e a interface sinaliza saldos sem desconto,
   // sem aceitar lançamento apenas no aparelho.
   const [remoteVales, setRemoteVales] = useState<Vale[]>([]);
-  const [valesStatus, setValesStatus] = useState<ValesStatus>(
+  const [valesStatus, setValesStatusState] = useState<ValesStatus>(
     shouldUseLocalFallback ? 'local' : 'loading'
   );
+  const setValesStatus = (status: ValesStatus) => {
+    setValesStatusState(status);
+    publishFinancialValesStatus(status);
+  };
 
   useEffect(() => {
     if (shouldUseLocalFallback) {
@@ -115,6 +118,8 @@ export const useClientsValesFinancial = ({
       return;
     }
     let cancelled = false;
+    // Trocar de barbearia limpa os vales da anterior antes da carga.
+    setRemoteVales([]);
     setValesStatus('loading');
     void listBarberAdvances(barbershopId).then((result) => {
       if (cancelled) return;
@@ -173,21 +178,17 @@ export const useClientsValesFinancial = ({
     return filtered.sort((a, b) => b.timestamp - a.timestamp);
   }, [clients, financialDate, financialTimezone, selectedBarberFilter]);
 
+  // Mesmo calendário financeiro dos clientes: data e fuso financeiro,
+  // nunca o calendário do aparelho.
   const filteredVales = useMemo(() => {
     const filtered = operationalVales.filter(vale => {
       if (!vale.timestamp) return false;
-      const d = new Date(vale.timestamp);
-      if (isNaN(d.getTime())) return false;
-      const year = d.getFullYear();
-      const month = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      const dateString = `${year}-${month}-${day}`;
-      if (dateString !== selectedDate) return false;
+      if (financialDateKey(vale.timestamp, financialTimezone) !== financialDate) return false;
       if (selectedBarberFilter !== 'TODOS' && getFinancialBarberKey(vale) !== selectedBarberFilter) return false;
       return true;
     });
     return filtered.sort((a, b) => b.timestamp - a.timestamp);
-  }, [operationalVales, selectedDate, selectedBarberFilter]);
+  }, [operationalVales, financialDate, financialTimezone, selectedBarberFilter]);
 
   // -- Calculations --
   const stats = useMemo(() => {
@@ -213,9 +214,12 @@ export const useClientsValesFinancial = ({
   // -- Handlers --
   const handleSaveClient = (data: ClientFormData) => {
     const { timeStr, ...clientInfo } = data;
-    const [year, month, day] = selectedDate.split('-').map(Number);
-    const [hours, minutes] = timeStr ? timeStr.split(':').map(Number) : [new Date().getHours(), new Date().getMinutes()];
-    const timestamp = new Date(year, month - 1, day, hours, minutes).getTime();
+    const [hours, minutes] = timeStr
+      ? timeStr.split(':').map(Number)
+      : formatFinancialTime(Date.now(), financialTimezone).split(':').map(Number);
+    const timestamp = financialTimestampForDate(
+      financialDate, { hours, minutes }, financialTimezone
+    );
 
     // Force commission to 0 if it is a PRODUCT type, regardless of what the form sent
     const sanitizedCommission = clientInfo.serviceType === ServiceType.PRODUCT ? 0 : clientInfo.commissionValue;
@@ -255,15 +259,21 @@ export const useClientsValesFinancial = ({
     setClientModalOpen(true);
   };
 
+  const valeIntentRef = useRef<{
+    fingerprint: string; key: string; timestamp: number;
+  } | null>(null);
+
   const handleAddVale = async (data: ValeFormData): Promise<boolean> => {
-    let timestamp = Date.now();
-    const todayStr = getTodayString();
-    if (selectedDate !== todayStr) {
-        const [year, month, day] = selectedDate.split('-').map(Number);
-        const now = new Date();
-        const d = new Date(year, month - 1, day, now.getHours(), now.getMinutes(), now.getSeconds());
-        timestamp = d.getTime();
-    }
+    // Vale do dia selecionado no fuso financeiro da barbearia; hoje no
+    // fuso financeiro grava o instante atual.
+    const nowTime = formatFinancialTime(Date.now(), financialTimezone).split(':').map(Number);
+    let timestamp = financialDate === financialToday(financialTimezone)
+      ? Date.now()
+      : financialTimestampForDate(
+        financialDate,
+        { hours: nowTime[0], minutes: nowTime[1], seconds: new Date().getSeconds() },
+        financialTimezone
+      );
 
     if (shouldUseLocalFallback) {
       const { barberId: _localBarberId, ...localData } = data;
@@ -282,14 +292,30 @@ export const useClientsValesFinancial = ({
       return false;
     }
 
+    // Idempotência por intenção: repetir a mesma tentativa (clique
+    // duplo, resposta perdida) reusa chave e instante; intenção
+    // diferente gera chave nova. O banco recusa a mesma chave com
+    // payload diferente.
+    const fingerprint = JSON.stringify([
+      data.barberId, data.value, data.description?.trim() || 'Adiantamento', financialDate
+    ]);
+    if (!valeIntentRef.current || valeIntentRef.current.fingerprint !== fingerprint) {
+      valeIntentRef.current = {
+        fingerprint,
+        key: globalThis.crypto?.randomUUID?.() ?? `${generateId()}-${timestamp}`,
+        timestamp
+      };
+    }
+    timestamp = valeIntentRef.current.timestamp;
     try {
       const saved = await createBarberAdvance({
         barberId: data.barberId,
         value: data.value,
         description: data.description,
         occurredAt: new Date(timestamp).toISOString(),
-        idempotencyKey: globalThis.crypto?.randomUUID?.() ?? `${generateId()}-${timestamp}`
+        idempotencyKey: valeIntentRef.current.key
       });
+      valeIntentRef.current = null;
       setRemoteVales(prev => [saved, ...prev.filter((vale) => vale.id !== saved.id)]);
       addToast('Vale registrado!', 'success');
       return true;
@@ -321,86 +347,21 @@ export const useClientsValesFinancial = ({
     }
   };
 
-  const handleDownloadRange = async (startDate: string, endDate: string, format: 'pdf' | 'csv') => {
-    try {
-        if (startDate > endDate) {
-            addToast('A data inicial deve ser anterior ou igual à data final.', 'error');
-            return;
-        }
-
-        // Validate calendar inputs even when the tenant has no financial records.
-        addCalendarDays(startDate, 0); addCalendarDays(endDate, 0);
-        const rangeClients = clients.filter(c => inFinancialRange(c.timestamp, startDate, endDate, financialTimezone));
-        const rangeVales = operationalVales.filter(v => inFinancialRange(v.timestamp, startDate, endDate, financialTimezone));
-        
-        // Safe filename
-        const dateLabel = startDate === endDate 
-            ? startDate 
-            : `De ${startDate} a ${endDate}`; // This is fine, just a string for filename
-        const safeName = `Relatorio_${dateLabel.replace(/\//g, '-').replace(/ /g, '_')}`;
-
-        if (format === 'csv') {
-            generateAndDownloadCSV(safeName, rangeClients, rangeVales, financialTimezone);
-            addToast('Planilha Excel (CSV) gerada!', 'success');
-            return;
-        }
-
-        // PDF Logic (Strict Service Commission Only)
-        const totalSales = rangeClients.reduce((acc, curr) => acc + curr.totalValue, 0);
-        
-        // Use centralized commission logic
-        const grossCommission = rangeClients.reduce((acc, curr) => {
-             return acc + calculateClientCommission(curr, settings.commissionRate);
-        }, 0);
-
-        const totalVales = rangeVales.reduce((acc, curr) => acc + curr.value, 0);
-        const netCommission = grossCommission - totalVales;
-
-        const rangeStats = {
-            totalClients: rangeClients.length,
-            totalSales,
-            grossCommission,
-            totalVales,
-            netCommission
-        };
-
-        const displayLabel = startDate === endDate 
-            ? startDate // This is fine, just a string for display
-            : `De ${formatCalendarDate(startDate)} a ${formatCalendarDate(endDate)}`;
-
-        const { generateReportPDF } = await import('../services/pdfService');
-        generateReportPDF(
-            activeShopName,
-            displayLabel,
-            rangeStats,
-            rangeClients,
-            rangeVales,
-            financialTimezone
-        );
-        addToast('Relatório PDF gerado!', 'success');
-    } catch (e) {
-        logOperationalError('reports:download-range', e);
-        addToast('Não foi possível gerar o relatório do período. Tente novamente.', 'error');
-    }
-  };
-
-  const handleDownloadDaily = async () => {
-    try {
-      const { generateReportPDF } = await import('../services/pdfService');
-      generateReportPDF(
-        activeShopName,
-        financialDate,
-        stats,
-        filteredClients,
-        filteredVales,
-        financialTimezone
-      );
-      addToast('Relatório do dia baixado!', 'success');
-    } catch (e) {
-      logOperationalError('reports:download-daily', e);
-      addToast('Não foi possível gerar o relatório do dia. Tente novamente.', 'error');
-    }
-  };
+  const { handleDownloadRange, handleDownloadDaily } = useFinancialReports({
+    clients,
+    operationalVales,
+    valesAvailable,
+    settings,
+    financialDate,
+    financialTimezone,
+    activeShopName,
+    selectedBarberFilter,
+    selectedBarberLabel,
+    filteredClients,
+    filteredVales,
+    stats,
+    addToast
+  });
 
   return {
     operationalVales,

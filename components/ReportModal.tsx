@@ -9,23 +9,40 @@ interface ReportModalProps {
   onDownload: (startDate: string, endDate: string, format: 'pdf' | 'csv') => void;
   initialDate: string; // YYYY-MM-DD
   financialTimezone?: string;
+  valesAvailable?: boolean;
+  valesLoading?: boolean;
 }
 
-export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDownload, initialDate, financialTimezone }) => {
+export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDownload, initialDate, financialTimezone, valesAvailable = true, valesLoading = false }) => {
   const [startDate, setStartDate] = useState(initialDate);
   const [endDate, setEndDate] = useState(initialDate);
+  const [intervalError, setIntervalError] = useState<string | null>(null);
 
   // Resetar datas quando o modal abre
   useEffect(() => {
     if (isOpen) {
         setStartDate(initialDate);
         setEndDate(initialDate);
+        setIntervalError(null);
     }
   }, [isOpen, initialDate]);
 
   if (!isOpen) return null;
 
   const handleDownload = (format: 'pdf' | 'csv') => {
+    if (!startDate || !endDate) {
+      setIntervalError('Informe a data inicial e a data final do relatório.');
+      return;
+    }
+    if (startDate > endDate) {
+      setIntervalError('A data inicial deve ser anterior ou igual à data final.');
+      return;
+    }
+    if (valesLoading) {
+      setIntervalError('Aguarde a carga dos vales terminar antes de gerar o relatório.');
+      return;
+    }
+    setIntervalError(null);
     onDownload(startDate, endDate, format);
     onClose();
   };
@@ -97,7 +114,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
                         type="date"
                         required
                         value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
+                        onChange={(e) => { setStartDate(e.target.value); setIntervalError(null); }}
                         className="ui-input text-xs"
                         />
                     </div>
@@ -110,13 +127,25 @@ export const ReportModal: React.FC<ReportModalProps> = ({ isOpen, onClose, onDow
                         type="date"
                         required
                         value={endDate}
-                        onChange={(e) => setEndDate(e.target.value)}
+                        onChange={(e) => { setEndDate(e.target.value); setIntervalError(null); }}
                         className="ui-input text-xs"
                         />
                     </div>
                 </div>
             </div>
           </div>
+
+          {intervalError && (
+            <p className="text-sm font-medium text-[#b3261e]" role="alert">{intervalError}</p>
+          )}
+          {valesLoading ? (
+            <p className="text-sm text-muted-foreground">Carregando vales do período…</p>
+          ) : !valesAvailable && (
+            <p className="text-sm text-muted-foreground">
+              Vales ainda não ativados neste ambiente: o relatório avisa que
+              adiantamentos não entram nem são descontados dos saldos.
+            </p>
+          )}
 
           <div className="pt-2 flex gap-3">
             <button

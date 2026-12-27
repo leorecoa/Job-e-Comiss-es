@@ -10,6 +10,9 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   /** Ação destrutiva usa o botão de perigo contido do sistema. */
   destructive?: boolean;
+  /** Ação em andamento: botões travados até concluir. */
+  busy?: boolean;
+  busyLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -26,6 +29,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmLabel = 'Confirmar',
   cancelLabel = 'Voltar',
   destructive = false,
+  busy = false,
+  busyLabel,
   onConfirm,
   onCancel
 }) => (
@@ -36,9 +41,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onClose={onCancel}
     footer={(
       <>
-        <Button variant="secondary" type="button" onClick={onCancel}>{cancelLabel}</Button>
-        <Button variant={destructive ? 'danger' : 'primary'} type="button" onClick={onConfirm}>
-          {confirmLabel}
+        <Button variant="secondary" type="button" onClick={onCancel} disabled={busy}>{cancelLabel}</Button>
+        <Button variant={destructive ? 'danger' : 'primary'} type="button" onClick={onConfirm} disabled={busy}>
+          {busy ? (busyLabel ?? 'Aguarde…') : confirmLabel}
         </Button>
       </>
     )}

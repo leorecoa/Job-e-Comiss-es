@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { X, DollarSign, ChevronDown } from 'lucide-react';
 import { AppSettings, ValeFormData } from '../types';
+import { parseBrazilianAmount } from '../utils/commissionPayments';
 
 interface AddValeModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
   const [description, setDescription] = useState('');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -27,6 +29,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
       setDescription('');
       setFormError('');
       setSubmitting(false);
+      submittingRef.current = false;
     }
     // A seleção inicial usa a equipe carregada na abertura do modal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -36,7 +39,8 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const numericValue = Number(value);
+    if (submittingRef.current) return;
+    const numericValue = parseBrazilianAmount(value);
 
     if (!Number.isFinite(numericValue) || numericValue <= 0) {
       setFormError('Informe um valor de vale maior que zero.');
@@ -53,6 +57,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setFormError('');
     try {
@@ -70,6 +75,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
     } catch {
       setFormError('Não foi possível registrar o vale. Tente novamente.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -112,6 +118,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
                 <input
                 required
                 type="text"
+                maxLength={80}
                 value={barberSelection}
                 onChange={(e) => setBarberSelection(e.target.value)}
                 className="ui-input"
@@ -125,13 +132,13 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
             <label className="ui-label block mb-1">Valor (R$)</label>
             <input
               required
-              type="number"
-              min="0.01"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
+              maxLength={15}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               className="ui-input"
-              placeholder="0.00"
+              placeholder="0,00"
               disabled={submitting}
             />
           </div>
@@ -140,6 +147,7 @@ export const AddValeModal: React.FC<AddValeModalProps> = ({
             <label className="ui-label block mb-1">Descrição (Opcional)</label>
             <input
               type="text"
+              maxLength={200}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="ui-input"

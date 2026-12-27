@@ -202,6 +202,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleRestore = (event: React.ChangeEvent<HTMLInputElement>) => {

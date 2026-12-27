@@ -1,5 +1,5 @@
 import type { Client, CommissionPayment, Vale } from '../types';
-import { summarizeCommissionPayments } from './commissionPayments';
+import { commissionPaymentTotals, summarizeCommissionPayments } from './commissionPayments';
 import { calculateClientCommission, getFinancialBarberKey, neutralizeCsvFormula } from '../utils';
 import { financialMonthKey } from './financialTimezone';
 
@@ -104,7 +104,8 @@ const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 export const buildCommissionsCsv = (
   summary: CommissionsSummary,
   periodLabel: string,
-  payments: CommissionPayment[] = []
+  payments: CommissionPayment[] = [],
+  options: { valesAvailable?: boolean; paymentsAvailable?: boolean } = {}
 ): string => {
   const paymentSummaries = summarizeCommissionPayments(summary.rows, payments);
   const header = ['Período', 'Profissional', 'Atendimentos', 'Base (R$)', 'Percentual efetivo (%)', 'Comissão calculada (R$)', 'Vales (R$)', 'Saldo (R$)', 'Pago (R$)', 'Pendente (R$)'];
@@ -120,12 +121,17 @@ export const buildCommissionsCsv = (
     csvNumber(paymentSummaries.get(row.id)?.paid ?? 0),
     csvNumber(paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0))
   ].map(csvCell).join(';'));
-  const totalPaid = summary.rows.reduce(
-    (sum, row) => sum + (paymentSummaries.get(row.id)?.paid ?? 0), 0
-  );
-  const totalPending = summary.rows.reduce(
-    (sum, row) => sum + (paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0)), 0
-  );
+  // Pagamento sem linha de comissão entra como linha e nos totais.
+  const rowIds = new Set(summary.rows.map((row) => row.id));
+  Array.from(paymentSummaries.values())
+    .filter((entry) => !rowIds.has(entry.rowId))
+    .forEach((entry) => {
+      lines.push([
+        periodLabel, entry.professional, 0, csvNumber(0), '', csvNumber(0),
+        csvNumber(0), csvNumber(0), csvNumber(entry.paid), csvNumber(entry.pending)
+      ].map(csvCell).join(';'));
+    });
+  const { paid: totalPaid, pending: totalPending } = commissionPaymentTotals(paymentSummaries);
   const total = [
     periodLabel,
     'Total',
@@ -138,16 +144,24 @@ export const buildCommissionsCsv = (
     csvNumber(totalPaid),
     csvNumber(totalPending)
   ].map(csvCell).join(';');
-  return `\uFEFF${[header.map(csvCell).join(';'), ...lines, total].join('\n')}\n`;
+  const warnings: string[] = [];
+  if (options.valesAvailable === false) {
+    warnings.push('Observação;Vales ainda não ativados neste ambiente: o saldo não desconta adiantamentos.');
+  }
+  if (options.paymentsAvailable === false) {
+    warnings.push('Observação;Registro de pagamento de comissão não ativado neste ambiente: pago e pendente não refletem pagamentos feitos fora do sistema.');
+  }
+  return `\uFEFF${[...warnings, header.map(csvCell).join(';'), ...lines, total].join('\n')}\n`;
 };
 
 export const downloadCommissionsCsv = (
   summary: CommissionsSummary,
   periodMonth: string,
   periodLabel: string,
-  payments: CommissionPayment[] = []
+  payments: CommissionPayment[] = [],
+  options: { valesAvailable?: boolean; paymentsAvailable?: boolean } = {}
 ): void => {
-  const blob = new Blob([buildCommissionsCsv(summary, periodLabel, payments)], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob([buildCommissionsCsv(summary, periodLabel, payments, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.setAttribute('href', url);
@@ -155,5 +169,5 @@ export const downloadCommissionsCsv = (
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

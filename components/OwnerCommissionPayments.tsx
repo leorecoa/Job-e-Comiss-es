@@ -1,12 +1,18 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HandCoins, Undo2 } from 'lucide-react';
 import type { CommissionPayment, CommissionPaymentMethod } from '../types';
 import { formatCurrency } from '../utils';
 import type { CommissionRow } from '../utils/commissions';
 import {
   COMMISSION_PAYMENT_METHOD_LABELS,
+  parseBrazilianAmount,
   summarizeCommissionPayments
 } from '../utils/commissionPayments';
+import {
+  financialTimestampForDate,
+  financialToday,
+  formatFinancialDate
+} from '../utils/financialTimezone';
 import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
 import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
 import { Badge, Button, InlineNotice, Input, Select } from './ui';
@@ -17,24 +23,14 @@ interface OwnerCommissionPaymentsProps {
   status: CommissionPaymentsStatus;
   periodMonth: string;
   periodLabel: string;
+  financialTimezone?: string;
   onRegister: (
     input: Omit<CreateCommissionPaymentInput, 'idempotencyKey'>
   ) => Promise<CommissionPayment>;
   onReverse: (paymentId: string, reason?: string) => Promise<CommissionPayment>;
 }
 
-const formatDate = (iso: string): string => new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short'
-}).format(new Date(iso));
-
-const todayInputValue = (): string => {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-};
-
-const parseAmount = (value: string): number => Number(value.replace(',', '.'));
+const parseAmount = parseBrazilianAmount;
 
 /**
  * Pagamento efetivo de comissão do período, separado do fechamento de
@@ -48,6 +44,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
   status,
   periodMonth,
   periodLabel,
+  financialTimezone,
   onRegister,
   onReverse
 }) => {
@@ -58,11 +55,21 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
   const payableRows = rows.filter((row) => (
     row.id.startsWith('id:') && (summaries.get(row.id)?.pending ?? 0) > 0
   ));
+  // Pagamento sem linha de comissão no mês aparece na lista e nos totais.
+  const displayRows = [
+    ...rows,
+    ...Array.from(summaries.values())
+      .filter((entry) => !rows.some((row) => row.id === entry.rowId))
+      .map((entry) => ({
+        id: entry.rowId, period: periodMonth, professional: entry.professional,
+        services: 0, base: 0, effectiveRate: null, commission: 0, vales: 0, balance: 0
+      }))
+  ];
 
   const [selectedRowId, setSelectedRowId] = useState('');
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<CommissionPaymentMethod>('pix');
-  const [paidDate, setPaidDate] = useState(todayInputValue);
+  const [paidDate, setPaidDate] = useState(() => financialToday(financialTimezone));
   const [note, setNote] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -73,16 +80,29 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
   const selectedRow = payableRows.find((row) => row.id === selectedRowId) ?? payableRows[0];
   const selectedPending = selectedRow ? summaries.get(selectedRow.id)?.pending ?? 0 : 0;
 
+  const suggestedRef = useRef('');
   useEffect(() => {
     setConfirming(false);
     setError(null);
-    if (selectedRow) setAmount(selectedPending.toFixed(2).replace('.', ','));
-    // O valor sugerido acompanha o profissional e o pendente selecionados.
+    setNotice(null);
+    setReversingId(null);
+    setPaidDate(financialToday(financialTimezone));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRow?.id, periodMonth]);
+  }, [periodMonth]);
+
+  useEffect(() => {
+    if (!selectedRow) return;
+    const suggested = selectedPending.toFixed(2).replace('.', ',');
+    // O sugerido acompanha profissional, mês e pendente (inclusive
+    // depois de pagamento parcial), sem apagar valor digitado à mão.
+    setAmount((current) => (
+      current === '' || current === suggestedRef.current ? suggested : current
+    ));
+    suggestedRef.current = suggested;
+  }, [selectedRow?.id, periodMonth, selectedPending]);
 
   const handleRegister = () => {
-    if (!selectedRow) return;
+    if (!selectedRow || submitting) return;
     const value = parseAmount(amount);
     if (!Number.isFinite(value) || value <= 0) {
       setError('Informe um valor de pagamento maior que zero.');
@@ -103,7 +123,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
       periodMonth,
       amountPaid: Math.round(value * 100) / 100,
       paymentMethod: method,
-      paidAt: new Date(`${paidDate}T12:00:00`).toISOString(),
+      paidAt: new Date(financialTimestampForDate(paidDate, { hours: 12 }, financialTimezone)).toISOString(),
       note: note.trim() || undefined,
       commissionAmount: selectedRow.commission,
       advancesAmount: selectedRow.vales,
@@ -113,7 +133,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
       setNote('');
       setNotice(
         `Pagamento de ${formatCurrency(payment.amountPaid)} para ${payment.barberName} `
-        + `registrado em ${formatDate(payment.paidAt)} via ${COMMISSION_PAYMENT_METHOD_LABELS[payment.paymentMethod]}.`
+        + `registrado em ${formatFinancialDate(Date.parse(payment.paidAt), financialTimezone)} via ${COMMISSION_PAYMENT_METHOD_LABELS[payment.paymentMethod]}.`
       );
     }).catch((caught: unknown) => {
       setConfirming(false);
@@ -122,6 +142,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
   };
 
   const handleReverse = (payment: CommissionPayment) => {
+    if (submitting) return;
     setSubmitting(true);
     setError(null);
     void onReverse(payment.id).then(() => {
@@ -158,13 +179,13 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
       {error && <InlineNotice tone="error">{error}</InlineNotice>}
       {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
 
-      {rows.length === 0 ? (
+      {displayRows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           Nenhum profissional com comissão neste período.
         </p>
       ) : (
         <ul className="grid gap-2">
-          {rows.map((row) => {
+          {displayRows.map((row) => {
             const summary = summaries.get(row.id);
             const paid = summary?.paid ?? 0;
             const pending = summary?.pending ?? Math.max(row.balance, 0);
@@ -273,7 +294,7 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
             {payments.map((payment) => (
               <li key={payment.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>
-                  {formatDate(payment.paidAt)} · {payment.barberName} · {formatCurrency(payment.amountPaid)}
+                  {formatFinancialDate(Date.parse(payment.paidAt), financialTimezone)} · {payment.barberName} · {formatCurrency(payment.amountPaid)}
                   {' · '}{COMMISSION_PAYMENT_METHOD_LABELS[payment.paymentMethod]}
                   {payment.note ? ` · ${payment.note}` : ''}
                 </span>

@@ -40,9 +40,11 @@ export const DashboardCharts: React.FC<DashboardChartsProps> = ({
   const getServiceDistribution = () => {
     const counts: Record<string, number> = {};
     const periodKeys = new Set(barData.map(day => day.key));
-    const periodClients = financialTimezone
-      ? clients.filter(c => periodKeys.has(financialDateKey(c.timestamp, financialTimezone)))
-      : clients;
+    // Mix sempre do período exibido (7 dias ou mês), no fuso financeiro
+    // (padrão America/Sao_Paulo sem configuração), nunca de todo o histórico.
+    const periodClients = clients.filter(
+      c => periodKeys.has(financialDateKey(c.timestamp, financialTimezone))
+    );
     periodClients.forEach(c => {
         const type = c.serviceType;
         counts[type] = (counts[type] || 0) + 1;

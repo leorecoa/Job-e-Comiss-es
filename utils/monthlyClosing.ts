@@ -5,7 +5,7 @@ import {
 } from './commissionPayments';
 import { neutralizeCsvFormula } from '../utils';
 import { buildCommissionsSummary, type CommissionsSummary } from './commissions';
-import { financialMonthKey } from './financialTimezone';
+import { financialMonthKey, formatFinancialDate } from './financialTimezone';
 import type { MonthClosing } from '../services/automationRepository';
 
 /**
@@ -63,16 +63,27 @@ export const buildMonthClosingSnapshot = (
   payments: CommissionPayment[] = []
 ): MonthClosingSnapshot => {
   const paymentSummaries = summarizeCommissionPayments(summary.rows, payments);
-  const rows = summary.rows.map((row) => ({
-    professional: row.professional,
-    services: row.services,
-    base: row.base,
-    commission: row.commission,
-    vales: row.vales,
-    balance: row.balance,
-    paid: paymentSummaries.get(row.id)?.paid ?? 0,
-    pending: paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0)
-  }));
+  const rowIds = new Set(summary.rows.map((row) => row.id));
+  const rows = [
+    ...summary.rows.map((row) => ({
+      professional: row.professional,
+      services: row.services,
+      base: row.base,
+      commission: row.commission,
+      vales: row.vales,
+      balance: row.balance,
+      paid: paymentSummaries.get(row.id)?.paid ?? 0,
+      pending: paymentSummaries.get(row.id)?.pending ?? Math.max(row.balance, 0)
+    })),
+    // Pagamento sem linha de comissão no mês entra no retrato.
+    ...Array.from(paymentSummaries.values())
+      .filter((entry) => !rowIds.has(entry.rowId))
+      .map((entry) => ({
+        professional: entry.professional,
+        services: 0, base: 0, commission: 0, vales: 0, balance: 0,
+        paid: entry.paid, pending: entry.pending
+      }))
+  ];
   return {
   periodMonth,
   rows,
@@ -113,6 +124,60 @@ export const findMonthClosing = (
   periodMonth: string
 ): MonthClosing | null => closings.find((closing) => closing.periodMonth === periodMonth) ?? null;
 
+const finiteNumber = (value: unknown): number | null => (
+  typeof value === 'number' && Number.isFinite(value) ? value : null
+);
+
+/**
+ * Retrato gravado no fechamento. Mês fechado exibe e exporta estes
+ * valores, mesmo que atendimentos/vales/pagamentos mudem depois;
+ * retrato fora da forma esperada devolve null e a tela avisa.
+ */
+export const parseStoredMonthClosingSnapshot = (
+  totals: Record<string, unknown> | null | undefined,
+  periodMonth: string
+): MonthClosingSnapshot | null => {
+  if (!totals || typeof totals !== 'object') return null;
+  const rawTotals = totals.totals as Record<string, unknown> | undefined;
+  if (!rawTotals || !Array.isArray(totals.rows)) return null;
+  const total = (key: string) => finiteNumber(rawTotals[key]);
+  const services = total('services'); const base = total('base');
+  const commission = total('commission'); const valesTotal = total('vales');
+  const balance = total('balance'); const paid = total('paid');
+  const pending = total('pending');
+  if ([services, base, commission, valesTotal, balance, paid, pending].some((v) => v === null)) {
+    return null;
+  }
+  const rows: MonthClosingSnapshot['rows'] = [];
+  for (const rawRow of totals.rows as Array<Record<string, unknown>>) {
+    const row = {
+      professional: typeof rawRow.professional === 'string' ? rawRow.professional : '',
+      services: finiteNumber(rawRow.services), base: finiteNumber(rawRow.base),
+      commission: finiteNumber(rawRow.commission), vales: finiteNumber(rawRow.vales),
+      balance: finiteNumber(rawRow.balance), paid: finiteNumber(rawRow.paid),
+      pending: finiteNumber(rawRow.pending)
+    };
+    if (!row.professional || Object.values(row).some((v) => v === null)) return null;
+    rows.push(row as MonthClosingSnapshot['rows'][number]);
+  }
+  const paymentsHistory = Array.isArray(totals.paymentsHistory)
+    ? (totals.paymentsHistory as MonthClosingSnapshot['paymentsHistory'])
+    : [];
+  const valesHistory = Array.isArray(totals.valesHistory)
+    ? (totals.valesHistory as MonthClosingSnapshot['valesHistory'])
+    : [];
+  return {
+    periodMonth,
+    rows,
+    totals: {
+      services: services!, base: base!, commission: commission!,
+      vales: valesTotal!, balance: balance!, paid: paid!, pending: pending!
+    },
+    paymentsHistory,
+    valesHistory
+  };
+};
+
 /** Mês fechado de verdade: tem fechamento e não foi reaberto depois. */
 export const isMonthClosed = (closings: MonthClosing[], periodMonth: string): boolean => {
   const closing = findMonthClosing(closings, periodMonth);
@@ -152,13 +217,26 @@ export const buildCommissionHistory = (
   return Array.from(months)
     .sort((a, b) => b.localeCompare(a))
     .map((periodMonth) => {
+      const closed = isMonthClosed(closings, periodMonth);
+      const stored = closed
+        ? parseStoredMonthClosingSnapshot(findMonthClosing(closings, periodMonth)?.totals, periodMonth)
+        : null;
+      if (stored) {
+        return {
+          periodMonth,
+          commission: stored.totals.commission,
+          vales: stored.totals.vales,
+          balance: stored.totals.balance,
+          status: 'paid' as const
+        };
+      }
       const summary = buildCommissionsSummary(clients, vales, commissionRate, periodMonth, financialTimezone);
       return {
         periodMonth,
         commission: summary.totals.commission,
         vales: summary.totals.vales,
         balance: summary.totals.balance,
-        status: isMonthClosed(closings, periodMonth) ? 'paid' as const : 'pending' as const
+        status: closed ? 'paid' as const : 'pending' as const
       };
     })
     .filter((entry) => entry.commission !== 0 || entry.vales !== 0 || entry.status === 'paid');
@@ -175,7 +253,7 @@ const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 export const buildMonthClosingCsv = (
   snapshot: MonthClosingSnapshot,
   periodLabel: string,
-  options: { valesAvailable?: boolean } = {}
+  options: { valesAvailable?: boolean; financialTimezone?: string } = {}
 ): string => {
   const lines: string[] = [
     ['Fechamento mensal', periodLabel].map(csvCell).join(';'),
@@ -196,7 +274,7 @@ export const buildMonthClosingCsv = (
     ['Histórico de pagamentos de comissão do período'].map(csvCell).join(';'),
     ['Data', 'Profissional', 'Valor pago (R$)', 'Forma', 'Situação', 'Observação'].map(csvCell).join(';'),
     ...snapshot.paymentsHistory.map((payment) => [
-      new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(payment.paidAt)),
+      formatFinancialDate(Date.parse(payment.paidAt), options.financialTimezone),
       payment.barberName, csvNumber(payment.amountPaid), payment.paymentMethod,
       payment.status === 'paid' ? 'Pago' : 'Estornado', payment.note ?? ''
     ].map(csvCell).join(';')),
@@ -204,7 +282,7 @@ export const buildMonthClosingCsv = (
     ['Histórico de vales do mês'].map(csvCell).join(';'),
     ['Data', 'Profissional', 'Valor (R$)', 'Descrição'].map(csvCell).join(';'),
     ...snapshot.valesHistory.map((vale) => [
-      new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' }).format(new Date(vale.timestamp)),
+      formatFinancialDate(vale.timestamp, options.financialTimezone),
       vale.barberName, csvNumber(vale.value), vale.description
     ].map(csvCell).join(';'))
   ];
@@ -214,7 +292,7 @@ export const buildMonthClosingCsv = (
 export const downloadMonthClosingCsv = (
   snapshot: MonthClosingSnapshot,
   periodLabel: string,
-  options: { valesAvailable?: boolean } = {}
+  options: { valesAvailable?: boolean; financialTimezone?: string } = {}
 ): void => {
   const blob = new Blob([buildMonthClosingCsv(snapshot, periodLabel, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -224,5 +302,5 @@ export const downloadMonthClosingCsv = (
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

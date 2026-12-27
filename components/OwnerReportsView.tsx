@@ -5,6 +5,7 @@ import type { AuthSession } from '../services/authRepository';
 import type { AppSettings, Barbershop, Client } from '../types';
 import type { useClientsValesFinancial } from '../hooks/useClientsValesFinancial';
 import type { useOwnerDateSelection } from '../hooks/useOwnerDateSelection';
+import { shouldUseLocalFallback } from '../lib/supabase';
 
 export type OwnerReportsViewProps = Pick<
   ReturnType<typeof useClientsValesFinancial>,
@@ -59,7 +60,7 @@ export const OwnerReportsView: React.FC<OwnerReportsViewProps> = ({
         selectedMonth={selectedMonth}
         onMonthChange={setSelectedMonth}
         financialTimezone={financialTimezone}
-        barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? 'local'}
+        barbershopId={ownerBarbershop?.id ?? authSession?.barbershopId ?? (shouldUseLocalFallback ? 'local-barbershop' : undefined)}
         onBack={() => handlePanelNavigation('appointments')}
       />
     ) : (
