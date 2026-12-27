@@ -199,6 +199,10 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
     setClientPhone,
     setClientPhoneTouched,
     clientPhoneError,
+    clientEmail,
+    setClientEmail,
+    setClientEmailTouched,
+    clientEmailError,
     notes,
     setNotes,
     branding,
@@ -292,6 +296,32 @@ export const PublicBookingConfirmStep: React.FC<{ booking: PublicBookingState }>
       </p>
     )}
   </div>
+</div>
+
+<div>
+  <label htmlFor="public-booking-client-email" className="ui-label mb-1.5 block">E-mail para confirmação (opcional)</label>
+  <input
+    id="public-booking-client-email"
+    type="email"
+    inputMode="email"
+    autoComplete="email"
+    value={clientEmail}
+    onChange={(e) => setClientEmail(e.target.value)}
+    onBlur={() => setClientEmailTouched(true)}
+    placeholder="voce@email.com"
+    aria-invalid={Boolean(clientEmailError)}
+    aria-describedby={clientEmailError ? 'public-booking-client-email-error' : 'public-booking-client-email-hint'}
+    className="ui-input w-full"
+  />
+  {clientEmailError ? (
+    <p id="public-booking-client-email-error" role="alert" className="ui-owner-status-error mt-1.5 rounded-md px-3 py-2 text-sm font-semibold">
+      {clientEmailError}
+    </p>
+  ) : (
+    <p id="public-booking-client-email-hint" className="mt-1.5 text-xs text-muted-foreground">
+      Se preencher, enviamos a confirmação do horário para este e-mail.
+    </p>
+  )}
 </div>
 
 <div>

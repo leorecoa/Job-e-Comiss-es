@@ -1,9 +1,10 @@
 import { callBookingRpc, getServerCredentials, jsonResponse, statusForPublicCode } from './_shared.js';
+import { normalizeClientEmail, sendBookingConfirmationEmail } from './_confirmation-email.js';
 
 const MAX_BODY_BYTES = 8_192;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_KEYS = new Set([
-  'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'startAt', 'endAt', 'notes',
+  'barbershopId', 'barberId', 'serviceId', 'clientName', 'clientPhone', 'clientEmail', 'startAt', 'endAt', 'notes',
   // Camada 1 anti-robô: campo-armadilha (honeypot) e instante em que o formulário foi exibido.
   'website', 'formStartedAt',
   // Camada 2 anti-robô: token do Cloudflare Turnstile, sempre exigido.
@@ -21,6 +22,7 @@ type CreatePayload = {
   serviceId: string;
   clientName: string;
   clientPhone: string;
+  clientEmail?: string | null;
   startAt: string;
   endAt: string;
   notes?: string | null;
@@ -85,6 +87,7 @@ const isValidPayload = (value: unknown): value is CreatePayload => {
     && typeof payload.clientName === 'string' && payload.clientName.trim().length >= 2 && payload.clientName.length <= 120
     && typeof payload.clientPhone === 'string' && payload.clientPhone.length <= 30
     && normalizeBrazilianPhone(payload.clientPhone as string) !== null
+    && (payload.clientEmail === undefined || payload.clientEmail === null || payload.clientEmail === '' || normalizeClientEmail(payload.clientEmail) !== null)
     && typeof payload.startAt === 'string' && !Number.isNaN(Date.parse(payload.startAt))
     && typeof payload.endAt === 'string' && !Number.isNaN(Date.parse(payload.endAt))
     && (payload.notes === undefined || payload.notes === null || (typeof payload.notes === 'string' && payload.notes.length <= 500))
@@ -179,5 +182,17 @@ export async function POST(request: Request): Promise<Response> {
   if (result.errorCode) {
     return jsonResponse({ code: result.errorCode }, statusForPublicCode(result.errorCode), 'no-store');
   }
-  return jsonResponse({ id: result.data }, 201, 'no-store');
+  // Confirmação por e-mail opcional: falha de envio nunca desfaz a reserva.
+  const clientEmail = normalizeClientEmail(payload.clientEmail);
+  const emailConfirmation = clientEmail
+    ? await sendBookingConfirmationEmail({
+        recipientEmail: clientEmail,
+        clientName: payload.clientName.trim(),
+        barbershopId: payload.barbershopId,
+        barberId: payload.barberId,
+        serviceId: payload.serviceId,
+        startAt: payload.startAt
+      }) ? 'sent' : 'failed'
+    : 'skipped';
+  return jsonResponse({ id: result.data, emailConfirmation }, 201, 'no-store');
 }

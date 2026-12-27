@@ -92,6 +92,8 @@ export interface Appointment {
   commissionRate?: number; // Added to preserve the commission rate at the time of booking
   clientName: string;
   clientPhone?: string;
+  // E-mail opcional do cliente no booking público: só viaja até a API para a confirmação, não é salvo no banco.
+  clientEmail?: string;
   barberName: string;
   serviceType: string;
   serviceValue: number;

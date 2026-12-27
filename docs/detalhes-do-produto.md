@@ -60,3 +60,12 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - Tabela, sequência ou função nova no schema público nasce sem concessão ampla para visitante ou usuário autenticado; cada migração concede explicitamente só o necessário.
 - O build do cliente lê somente variáveis públicas com prefixo `VITE_`; chave de servidor nunca é embutida no pacote entregue ao navegador.
 - Painel administrativo e suporte com papéis separados, monitoramento de erros e documentação técnica completa em [docs/README.md](README.md).
+
+
+## Confirmação de agendamento por e-mail
+
+- Campo opcional `clientEmail` na etapa de confirmação do agendamento público; vazio mantém o fluxo atual, preenchido exige formato de e-mail válido no navegador e no servidor.
+- O envio acontece no servidor (`api/public-booking/_confirmation-email.ts`) depois que a RPC confirma a reserva, reutilizando `RESEND_API_KEY` e o remetente verificado (`INVITATION_EMAIL_FROM` quando definido, senão `nao-responda@jobecomissoes.com.br`). Sem a chave, o envio é pulado em silêncio.
+- Barbearia, profissional e serviço são lidos do banco com filtro de tenant; o navegador não escolhe nomes nem destinatário de outra barbearia. Dados são escapados no HTML e o e-mail do cliente não é persistido.
+- A resposta da criação informa `emailConfirmation` (`sent`, `failed` ou `skipped`); falha de envio nunca desfaz a reserva.
+- Lembrete antes do horário: próximo passo, depende de fila/cron de envio programado, ainda não configurado.

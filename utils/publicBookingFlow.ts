@@ -241,6 +241,15 @@ export const getPublicBookingPhoneError = (value: string): string | null => {
   return null;
 };
 
+/** E-mail opcional da confirmação: vazio é válido, preenchido precisa ser e-mail. */
+export const getPublicBookingEmailError = (value: string): string | null => {
+  const email = value.trim();
+  if (!email) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254
+    ? null
+    : 'Confira o e-mail ou deixe o campo vazio.';
+};
+
 /** Resumo curto do rodapé fixo no celular: serviço + preço e data/horário. */
 export const getPublicBookingStickySummary = ({
   service,

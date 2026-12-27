@@ -87,7 +87,7 @@ describe('public booking Vercel proxy', () => {
     }));
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toEqual({ id: 'appointment-id' });
+    expect(await response.json()).toEqual({ id: 'appointment-id', emailConfirmation: 'skipped' });
     expect(rpcCalls()[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/create_public_appointment');
     expect(rpcCalls()[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
     expect(response.headers.get('cache-control')).toBe('no-store');
