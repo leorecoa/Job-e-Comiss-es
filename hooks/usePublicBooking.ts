@@ -50,7 +50,7 @@ export interface PublicBookingPageProps {
   appointments: Appointment[];
   barbershopSlug?: string;
   userProfile: UserProfile | null;
-  onCreateAppointment: (appointment: Appointment) => Promise<void> | void;
+  onCreateAppointment: (appointment: Appointment) => Promise<Appointment['emailConfirmation'] | void> | Appointment['emailConfirmation'] | void;
 }
 
 /**
@@ -91,6 +91,7 @@ export const usePublicBooking = ({
   const [isSubmitting, setSubmitting] = useState(false);
   const submissionInFlightRef = useRef(false);
   const [createdAppointment, setCreatedAppointment] = useState<Appointment | null>(null);
+  const [emailConfirmation, setEmailConfirmation] = useState<Appointment['emailConfirmation']>(undefined);
 
   const settings = useMemo(() => getPublicBookingScopedSettings(appSettings, barbershop), [appSettings, barbershop]);
   const branding = useMemo(
@@ -275,7 +276,7 @@ export const usePublicBooking = ({
       getTodayString(shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone),
       // Horários reais só são conhecidos nesta tela no modo local configurado;
       // no modo remoto quem responde pela disponibilidade é a API.
-      shouldUseLocalFallback && bookingReadiness.hasConfiguredBusinessHours
+      bookingReadiness.hasConfiguredBusinessHours
         ? barbershop?.businessHours
         : null
     ),
@@ -446,6 +447,16 @@ const handleSubmit = async (event: React.FormEvent) => {
     return;
   }
 
+  // Horário que expirou enquanto o cliente preenchia os dados volta
+  // para a etapa de data e hora, com disponibilidade recarregada.
+  if (new Date(selectedSlot.startAt).getTime() <= Date.now()) {
+    setSelectedSlot(null);
+    setAvailabilityRevision((revision) => revision + 1);
+    setErrors(['Esse horário já passou. Escolha outro horário disponível.']);
+    goToBookingStep(2);
+    return;
+  }
+
   if (selectedBarber.barbershopId && selectedBarber.barbershopId !== barbershop.id) {
     setErrors(['O barbeiro selecionado não pertence a esta barbearia.']);
     return;
@@ -492,7 +503,8 @@ const handleSubmit = async (event: React.FormEvent) => {
   setSubmitting(true);
 
   try {
-    await onCreateAppointment(appointment);
+    const confirmation = await onCreateAppointment(appointment);
+    setEmailConfirmation(confirmation || undefined);
     setCreatedAppointment(appointment);
     setErrors([]);
     resetTurnstile();
@@ -520,6 +532,7 @@ const handleSubmit = async (event: React.FormEvent) => {
   const handleNewBooking = () => {
     if (!shouldUseLocalFallback) setAvailabilityRevision((revision) => revision + 1);
     setCreatedAppointment(null);
+    setEmailConfirmation(undefined);
     setBookingStep(0);
     setSelectedSlot(null);
     setClientName('');
@@ -540,6 +553,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     errors,
     isSubmitting,
     createdAppointment,
+    emailConfirmation,
     branding,
     landingContent,
     contactLinks,

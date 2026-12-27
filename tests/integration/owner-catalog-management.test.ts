@@ -138,42 +138,27 @@ describe('owner catalog management', () => {
   });
 
   it('owner sees only services from the current barbershop', async () => {
-    const query: Record<string, ReturnType<typeof vi.fn>> = {
-      eq: vi.fn(),
-      order: vi.fn(),
-      range: vi.fn().mockResolvedValue({
-        data: [
-          {
-            id: SERVICE_UUID,
-            name: 'Corte Leo',
-            barbershop_id: OWNER_BARBERSHOP_UUID,
-            price: 70,
-            duration_minutes: 45,
-            commission_rate: 40,
-            active: true
-          }
-        ],
-        error: null
-      })
-    };
-    query.eq.mockReturnValue(query);
-    query.order.mockReturnValue(query);
-
-    const select = vi.fn().mockReturnValue(query);
-    supabaseMock.from.mockImplementation((table: string) => {
-      if (table !== 'services') throw new Error(`Unexpected table ${table}`);
-      return { select };
+    supabaseMock.rpc.mockResolvedValue({
+      data: [{
+        id: SERVICE_UUID,
+        name: 'Corte Leo',
+        barbershop_id: OWNER_BARBERSHOP_UUID,
+        price: 70,
+        duration_minutes: 45,
+        commission_rate: 40,
+        active: true
+      }],
+      error: null
     });
 
     const services = await listServices(OWNER_BARBERSHOP_UUID, { includeInactive: true });
 
-    expect(select).toHaveBeenCalledWith('id,name,barbershop_id,price,duration_minutes,commission_rate,active');
-    expect(query.eq).toHaveBeenCalledTimes(1);
-    expect(query.eq).toHaveBeenCalledWith('barbershop_id', OWNER_BARBERSHOP_UUID);
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_internal_services', { p_include_inactive: true });
     expect(services[0]).toMatchObject({
       id: SERVICE_UUID,
       name: 'Corte Leo',
-      barbershopId: OWNER_BARBERSHOP_UUID
+      barbershopId: OWNER_BARBERSHOP_UUID,
+      commissionRate: 40
     });
   });
 
@@ -278,7 +263,8 @@ describe('owner catalog management', () => {
     };
     appointmentsCountQuery.eq.mockReturnValue(appointmentsCountQuery);
     const deleteQuery = {
-      eq: vi.fn().mockResolvedValue({ error: null })
+      eq: vi.fn(),
+      select: vi.fn().mockResolvedValue({ data: [{ id: SERVICE_UUID }], error: null })
     };
     deleteQuery.eq.mockReturnValue(deleteQuery);
 
@@ -372,7 +358,8 @@ describe('owner catalog management', () => {
     };
     appointmentsCountQuery.eq.mockReturnValue(appointmentsCountQuery);
     const deleteQuery = {
-      eq: vi.fn().mockResolvedValue({ error: null })
+      eq: vi.fn(),
+      select: vi.fn().mockResolvedValue({ data: [{ id: BARBER_UUID }], error: null })
     };
     deleteQuery.eq.mockReturnValue(deleteQuery);
 

@@ -10,6 +10,7 @@ import {
   toLocalDateInputValue,
   toLocalTimeInputValue
 } from '../utils/scheduling';
+import { formatBrazilianWhatsApp, getBrazilianWhatsAppError } from '../utils/brazilianPhone';
 
 interface AppointmentModalProps {
   isOpen: boolean;
@@ -85,6 +86,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   const [barberId, setBarberId] = useState('');
   const [serviceId, setServiceId] = useState('');
   const [rescheduling, setRescheduling] = useState(false);
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [availability, setAvailability] = useState<{ key: string; slots: PublicAvailabilitySlot[]; loading: boolean; error: string }>({ key: '', slots: [], loading: false, error: '' });
   const [selectedSlot, setSelectedSlot] = useState<PublicAvailabilitySlot | null>(null);
   const requestIdentity = useRef(0);
@@ -98,10 +100,30 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     setRescheduling(true);
   };
 
-  const barberOptions = useMemo(
-    () => normalizeBarberOptions(settings.barbers || [], selectedBarber),
-    [settings.barbers, selectedBarber]
-  );
+  const barberOptions = useMemo(() => {
+    const options = normalizeBarberOptions(settings.barbers || [], selectedBarber);
+    // Barbeiro atual inativo continua visível ao editar/cancelar o
+    // agendamento dele, sem voltar para a lista de novos agendamentos.
+    if (initialData?.barberId && !options.some((barber) => barber.id === initialData.barberId)) {
+      return [...options, { id: initialData.barberId, name: `${initialData.barberName} (inativo)`, active: false }];
+    }
+    return options;
+  }, [settings.barbers, selectedBarber, initialData]);
+
+  const serviceOptions = useMemo(() => {
+    const options = settings.services || [];
+    if (initialData?.serviceId && !options.some((service) => service.id === initialData.serviceId)) {
+      return [...options, {
+        id: initialData.serviceId,
+        name: `${initialData.serviceType} (inativo)`,
+        price: initialData.serviceValue,
+        durationMinutes: Math.max(1, Math.round((new Date(initialData.endAt).getTime() - new Date(initialData.startAt).getTime()) / 60000)),
+        commissionRate: initialData.commissionRate,
+        active: false
+      }];
+    }
+    return options;
+  }, [settings.services, initialData]);
 
   const selectedBarberOption = useMemo(
     () => barberOptions.find((barber) => remoteAvailability ? barber.id === barberId : barber.name === barberName),
@@ -109,8 +131,8 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
   );
 
   const selectedService = useMemo(
-    () => settings.services.find((service) => remoteAvailability ? service.id === serviceId : service.name === serviceName),
-    [settings.services, serviceName, serviceId, remoteAvailability]
+    () => serviceOptions.find((service) => remoteAvailability ? service.id === serviceId : service.name === serviceName),
+    [serviceOptions, serviceName, serviceId, remoteAvailability]
   );
 
   useEffect(() => {
@@ -126,6 +148,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     barberFormInitialized.current = true;
     requestIdentity.current += 1;
     setRescheduling(false);
+    setPhoneTouched(false);
     setSelectedSlot(null);
     setBarberId(initialData?.barberId ?? selectedBarberId ?? barberOptions[0]?.id ?? '');
     setServiceId(initialData?.serviceId ?? fallbackService?.id ?? '');
@@ -185,10 +208,15 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
   const handleServiceChange = (name: string) => {
     if (remoteBarber && name === serviceId) return;
-    if (remoteAvailability) { invalidateAvailability(); setServiceId(name); }
-    else setServiceName(name);
+    // Editar serviço/barbeiro mantendo o horário não força remarcação:
+    // só data nova ou o botão Reagendar pedem escolha de horário. Sem
+    // agendamento em edição, trocar o serviço recalcula a disponibilidade.
+    if (remoteAvailability) {
+      if (!initialData || rescheduling) invalidateAvailability();
+      setServiceId(name);
+    } else setServiceName(name);
 
-    const service = settings.services.find((item) => remoteAvailability ? item.id === name : item.name === name);
+    const service = serviceOptions.find((item) => remoteAvailability ? item.id === name : item.name === name);
 
     if (service) {
       setServiceValue(String(service.price));
@@ -196,16 +224,26 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     }
   };
 
+  const phoneError = !clientPhone.trim()
+    ? 'Informe o telefone WhatsApp com DDD.'
+    : getBrazilianWhatsAppError(clientPhone);
+
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (readOnly) {
       return;
     }
+    setPhoneTouched(true);
+    if (phoneError) return;
 
     if (remoteAvailability && temporal && (!operationalTimezone || !selectedSlot || !currentSlots.includes(selectedSlot))) return;
     const now = new Date().toISOString();
     const startAt = remoteAvailability ? (temporal ? selectedSlot!.start_at : initialData!.startAt) : buildLocalDateTimeIso(dateInput, timeInput);
-    const endAt = remoteAvailability ? (temporal ? selectedSlot!.end_at : initialData!.endAt) : addMinutesIso(startAt, durationFromService
+    // Mantendo o horário, o fim acompanha a duração do serviço escolhido
+    // (correção de serviço em agendamento passado/cancelado inclusive).
+    const endAt = remoteAvailability
+      ? (temporal ? selectedSlot!.end_at : addMinutesIso(startAt, selectedService?.durationMinutes ?? Math.max(1, Math.round((new Date(initialData!.endAt).getTime() - new Date(initialData!.startAt).getTime()) / 60000))))
+      : addMinutesIso(startAt, durationFromService
       ? selectedService?.durationMinutes ?? 30
       : Math.max(1, Number(durationMinutes) || 30));
 
@@ -221,13 +259,17 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
     onSave({
       id: initialData?.id || createId(),
-      barberId: remoteOwner && !temporal ? initialData?.barberId : barberId,
-      serviceId: remoteOwner && !temporal ? initialData?.serviceId : selectedService?.id,
+      barberId,
+      serviceId: selectedService?.id,
       clientName: clientName.trim(),
       clientPhone: clientPhone.trim() || undefined,
-      barberName: remoteAvailability ? (!temporal ? initialData!.barberName : selectedBarberOption?.name ?? '') : barberName,
-      serviceType: remoteAvailability ? (!isServiceChanged ? initialData!.serviceType : selectedService?.name ?? '') : serviceName,
-      serviceValue: Math.max(0, Number(serviceValue) || 0),
+      barberName: remoteAvailability
+        ? (selectedBarberOption?.name.replace(/ \(inativo\)$/, '') ?? initialData?.barberName ?? '')
+        : barberName,
+      serviceType: remoteAvailability
+        ? (!isServiceChanged ? initialData!.serviceType : (selectedService?.name.replace(/ \(inativo\)$/, '') ?? ''))
+        : serviceName,
+      serviceValue: remoteAvailability && isServiceChanged && selectedService ? selectedService.price : Math.max(0, Number(serviceValue) || 0),
       commissionRate,
       startAt,
       endAt,
@@ -276,18 +318,25 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
 
           <div>
             <label htmlFor="appointment-client-phone" className="ui-label block mb-1.5">
-              Telefone WhatsApp
+              Telefone WhatsApp *
             </label>
             <input
               id="appointment-client-phone"
               name="clientPhone"
               type="tel"
+              required
               disabled={readOnly}
               value={clientPhone}
-              onChange={(e) => setClientPhone(e.target.value)}
-              placeholder="DDD + número"
+              onChange={(e) => setClientPhone(formatBrazilianWhatsApp(e.target.value))}
+              onBlur={() => setPhoneTouched(true)}
+              placeholder="(81) 99999-9999"
+              aria-invalid={phoneTouched && Boolean(phoneError)}
+              aria-describedby={phoneTouched && phoneError ? 'appointment-client-phone-error' : undefined}
               className="ui-input"
             />
+            {phoneTouched && phoneError && (
+              <p id="appointment-client-phone-error" role="alert" className="ui-label mt-1">{phoneError}</p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -302,7 +351,14 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 required={!remoteAvailability || temporal}
                 disabled={readOnly}
                 value={dateInput}
-                onChange={(e) => { barberDateManual.current = true; if (remoteAvailability) invalidateAvailability(); setDateInput(e.target.value); }}
+                onChange={(e) => {
+                  barberDateManual.current = true;
+                  const initialDate = initialData && remoteOwner && operationalTimezone
+                    ? operationalDate(initialData.startAt, operationalTimezone) : null;
+                  if (remoteAvailability && e.target.value !== initialDate) invalidateAvailability();
+                  if (remoteAvailability && initialDate && e.target.value === initialDate) setRescheduling(false);
+                  setDateInput(e.target.value);
+                }}
                 className="ui-input"
               />
             </div>
@@ -353,7 +409,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               required
               disabled={readOnly || remoteBarber}
               value={remoteAvailability ? barberId : barberName}
-              onChange={(e) => { if (remoteBarber) return; if (remoteOwner) { invalidateAvailability(); setBarberId(e.target.value); } else setBarberName(e.target.value); }}
+              onChange={(e) => { if (remoteBarber) return; if (remoteOwner) { if (!initialData || rescheduling) invalidateAvailability(); setBarberId(e.target.value); } else setBarberName(e.target.value); }}
               className="ui-input"
             >
               {barberOptions.map((barber) => (
@@ -378,7 +434,7 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
                 onChange={(e) => handleServiceChange(e.target.value)}
                 className="ui-input"
               >
-                {settings.services.map((service) => (
+                {serviceOptions.map((service) => (
                   <option key={service.id} value={remoteAvailability ? service.id : service.name}>
                     {service.name}
                   </option>
@@ -417,17 +473,17 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
               step="0.01"
               required
               disabled={readOnly}
-              readOnly={remoteOwner && !initialData}
-              value={remoteOwner && !initialData ? selectedService?.price ?? '' : serviceValue}
+              readOnly={remoteOwner}
+              value={remoteOwner ? (initialData && selectedService?.id === initialData.serviceId ? serviceValue : selectedService?.price ?? '') : serviceValue}
               onChange={(e) => setServiceValue(e.target.value)}
               className="ui-input"
             />
-            {remoteOwner && !initialData && <p className="ui-label mt-1">Valor definido pelo catálogo do serviço.</p>}
+            {remoteOwner && <p className="ui-label mt-1">Valor definido pelo catálogo do serviço.</p>}
           </div>
 
           <div>
             <label htmlFor="appointment-notes" className="ui-label block mb-1.5">
-              Observacoes
+              Observações
             </label>
             <textarea
               id="appointment-notes"

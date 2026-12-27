@@ -27,6 +27,6 @@ describe('operational timezone confirmation', () => {
     expect(onSave).not.toHaveBeenCalled();
     expect(html).toContain(operationalTimezone ? 'Timezone operacional atual: America/New_York' : 'Não configurado');
     if (operationalTimezone) expect(html).toContain('value="America/New_York"');
-    expect(html).toContain('não altera booking, agenda ou períodos financeiros');
+    expect(html).toContain('não altera agendamento público, agenda ou períodos financeiros');
   });
 });

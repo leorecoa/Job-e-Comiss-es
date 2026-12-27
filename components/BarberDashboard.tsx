@@ -375,7 +375,7 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           {todayAppointments.length === 0 ? (
             <div className="ui-owner-empty rounded-md p-5 text-sm">
               <p className="ui-owner-foreground font-bold">Nenhum agendamento para hoje.</p>
-              <p className="mt-1">Quando clientes reservarem pelo booking público ou você criar um agendamento manual, eles aparecerão nesta lista.</p>
+              <p className="mt-1">Quando clientes reservarem pelo agendamento público ou você criar um agendamento manual, eles aparecerão nesta lista.</p>
             </div>
           ) : (
             <div className="space-y-4">

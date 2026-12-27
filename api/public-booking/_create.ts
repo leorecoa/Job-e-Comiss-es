@@ -147,6 +147,13 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: 'INVALID_JSON' }, 400, 'no-store');
   }
   if (!isValidPayload(payload)) return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
+  // Horizonte e antecedência do agendamento público: pelo menos 30
+  // minutos à frente e no máximo 60 dias. O banco repete a regra.
+  const startMs = Date.parse(payload.startAt);
+  const nowMs = Date.now();
+  if (startMs < nowMs + 30 * 60_000 || startMs > nowMs + 60 * 24 * 60 * 60_000) {
+    return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_TIME' }, 400, 'no-store');
+  }
   // Mesma resposta genérica dos dados inválidos: não ensina o robô a contornar a proteção.
   if (!passesAntiSpamChecks(payload, Date.now())) {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');

@@ -303,7 +303,7 @@ describe('public booking tenant isolation repositories', () => {
     ['PUBLIC_APPOINTMENT_INVALID_SERVICE', 'Serviço inválido para esta barbearia.'],
     ['PUBLIC_APPOINTMENT_INACTIVE_SERVICE', 'Serviço indisponível para agendamento.'],
     ['PUBLIC_APPOINTMENT_INVALID_INPUT', 'Confira os dados obrigatórios do agendamento.'],
-    ['PUBLIC_APPOINTMENT_INVALID_TIME', 'Horário inválido para este serviço.'],
+    ['PUBLIC_APPOINTMENT_INVALID_TIME', 'Escolha um horário com pelo menos 30 minutos de antecedência e dentro dos próximos 60 dias.'],
     ['PUBLIC_APPOINTMENT_RATE_LIMITED', PUBLIC_BOOKING_RATE_LIMIT_MESSAGE],
     ['PUBLIC_APPOINTMENT_ACTIVE_LIMIT', PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE]
   ])('maps tenant-scoped RPC error %s without direct appointment INSERT', async (rpcCode, expectedMessage) => {
@@ -412,7 +412,7 @@ describe('public booking tenant isolation repositories', () => {
 
   it.each([
     [{ clientName: '   ' }, 'Informe seu nome.'],
-    [{ clientPhone: '1234' }, 'O WhatsApp deve ter 10 ou 11 digitos.'],
+    [{ clientPhone: '1234' }, 'O WhatsApp deve ter 10 ou 11 dígitos.'],
     [{ startAt: '2026-06-22T15:45:00.000Z', endAt: '2026-06-22T15:00:00.000Z' }, 'O horário final precisa ser maior que o horário inicial.']
   ] as const)('preserves input validation before contacting the writer: %j', async (overrides, message) => {
     mockOwnerWriter();

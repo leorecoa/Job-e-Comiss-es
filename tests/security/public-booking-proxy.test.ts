@@ -3,14 +3,15 @@ import { POST as createHandler } from '../../api/public-booking/_create';
 import { GET as slotsHandler } from '../../api/public-booking/_slots';
 import { GET as availabilityHandler } from '../../api/public-booking/_availability';
 
+const validStart = new Date(Date.now() + 2 * 24 * 60 * 60_000);
 const validPayload = {
   barbershopId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
   barberId: '11111111-1111-4111-8111-111111111111',
   serviceId: '33333333-3333-4333-8333-333333333333',
   clientName: 'Cliente Teste',
   clientPhone: '85999990000',
-  startAt: '2026-09-10T12:00:00.000Z',
-  endAt: '2026-09-10T12:30:00.000Z',
+  startAt: validStart.toISOString(),
+  endAt: new Date(validStart.getTime() + 30 * 60_000).toISOString(),
   notes: null,
   turnstileToken: 'valid-token'
 };
@@ -138,10 +139,8 @@ describe('public booking Vercel proxy', () => {
     expect(response.headers.get('cache-control')).toBe('public, s-maxage=15, stale-while-revalidate=30');
     expect(body.slots[0]).toEqual({
       barber_id: validPayload.barberId,
-      barber_name: 'Barbeiro',
       start_at: validPayload.startAt,
-      end_at: validPayload.endAt,
-      status: 'scheduled'
+      end_at: validPayload.endAt
     });
     expect(vi.mocked(fetch).mock.calls[0]?.[0]).toBe('https://project.supabase.co/rest/v1/rpc/get_public_appointment_slots_by_slug?order=start_at.asc%2Cbarber_id.asc%2Cend_at.asc%2Cstatus.asc&limit=1000&offset=0');
   });

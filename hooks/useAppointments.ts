@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Appointment, AppointmentStatus, AppSettings, Client } from '../types';
 import { generateId } from '../utils';
 import {
@@ -20,6 +20,7 @@ import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import { operationalDate } from '../utils/operationalTime';
 import { SUBSCRIPTION_BLOCKED_MESSAGE } from '../utils/subscription';
+import { FUTURE_APPOINTMENT_STATUS_MESSAGE, isFutureAppointment } from '../utils/appointmentStatus';
 import {
   getInitialAppointments,
   normalizeSettings,
@@ -305,6 +306,16 @@ export const useAppointments = ({
           ? SUBSCRIPTION_BLOCKED_MESSAGE
           : (error as { message?: string })?.message?.includes('APPOINTMENT_HISTORY_PROTECTED')
           ? 'Este atendimento possui histórico financeiro e não pode ser alterado.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_ACTIVE_SLOT_CONFLICT')
+          ? 'Esse horário já está ocupado para este barbeiro. Escolha outro horário.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_BARBER')
+          ? 'Este barbeiro está inativo ou não pertence à barbearia. Para agendamento futuro, escolha um barbeiro ativo.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_SERVICE')
+          ? 'Este serviço está inativo ou não pertence à barbearia. Para agendamento futuro, escolha um serviço ativo.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_OUTSIDE_WORKING_HOURS')
+          ? 'Horário fora da jornada configurada. Encaixe fora do expediente não é permitido pela regra atual da agenda.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_INVALID_TIME')
+          ? 'Horário inválido para este agendamento. Escolha um horário futuro dentro da jornada.'
           : 'Não foi possível salvar o agendamento. Tente novamente.',
         {
           authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de salvar.',
@@ -335,6 +346,7 @@ export const useAppointments = ({
     try {
       const savedAppointment = await createPublicAppointment(appointment, appointments); //
       setAppointments(prev => [savedAppointment, ...prev]);
+      return savedAppointment.emailConfirmation;
     } catch (error) {
       logOperationalError('public-booking:create-appointment', error);
       if (isAppointmentConflictError(error)) {
@@ -356,7 +368,22 @@ export const useAppointments = ({
     setAppointmentModalOpen(true);
   };
 
+  const statusChangeInFlight = useRef<Set<string>>(new Set());
   const handleAppointmentStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
+    if (statusChangeInFlight.current.has(appointment.id)) return;
+    if ((status === 'completed' || status === 'no_show') && isFutureAppointment(appointment)) {
+      addToast(FUTURE_APPOINTMENT_STATUS_MESSAGE, 'error');
+      return;
+    }
+    statusChangeInFlight.current.add(appointment.id);
+    try {
+      await runAppointmentStatusChange(appointment, status);
+    } finally {
+      statusChangeInFlight.current.delete(appointment.id);
+    }
+  };
+
+  const runAppointmentStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
     const updatedAppointment: Appointment = {
       ...appointment,
       status,
@@ -395,7 +422,9 @@ export const useAppointments = ({
         logOperationalError('dashboard:complete-appointment', error);
         addToast(getOperationalErrorMessage(
           error,
-          'Não foi possível concluir o agendamento e salvar o financeiro.',
+          (error as { message?: string })?.message?.includes('FINANCIAL_COMPLETION_FUTURE_APPOINTMENT')
+            ? FUTURE_APPOINTMENT_STATUS_MESSAGE
+            : 'Não foi possível concluir o agendamento e salvar o financeiro.',
           {
             authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de concluir.',
             networkMessage: 'Não foi possível conectar ao Supabase para concluir o agendamento.'
@@ -430,12 +459,26 @@ export const useAppointments = ({
         return;
       }
 
-      addToast('Status do agendamento atualizado.', 'success');
+      addToast(status === 'scheduled' && appointment.status === 'cancelled'
+        ? 'Agendamento reativado.'
+        : 'Status do agendamento atualizado.', 'success');
     } catch (error) {
       logOperationalError('dashboard:update-appointment-status', error);
       addToast(getOperationalErrorMessage(
         error,
-        'Não foi possível atualizar o status do agendamento.',
+        (error as { message?: string })?.message?.includes('APPOINTMENT_FUTURE_NO_SHOW')
+          ? FUTURE_APPOINTMENT_STATUS_MESSAGE
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_ACTIVE_SLOT_CONFLICT')
+          ? 'Não foi possível reativar: esse horário já está ocupado para este barbeiro.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_BARBER')
+          ? 'Não foi possível atualizar: o barbeiro deste agendamento está inativo. Reative o barbeiro ou remarque com outro profissional.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_SERVICE')
+          ? 'Não foi possível atualizar: o serviço deste agendamento está inativo. Reative o serviço ou escolha outro serviço.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_OUTSIDE_WORKING_HOURS')
+          ? 'Não foi possível reativar: o horário ficou fora da jornada configurada. Remarque para um horário dentro do expediente.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_INVALID_TIME')
+          ? 'Não foi possível reativar neste horário. Remarque para um horário futuro válido.'
+          : 'Não foi possível atualizar o status do agendamento.',
         {
           authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de atualizar.',
           networkMessage: 'Não foi possível conectar ao Supabase para atualizar o agendamento.'
@@ -445,9 +488,9 @@ export const useAppointments = ({
   };
 
   // A confirmação de cancelamento é da tela (ConfirmDialog, etapa 6).
-  const handleCancelAppointment = (appointment: Appointment) => {
-    handleAppointmentStatusChange(appointment, 'cancelled');
-  };
+  const handleCancelAppointment = (appointment: Appointment) => (
+    handleAppointmentStatusChange(appointment, 'cancelled')
+  );
 
   return {
     appointments,

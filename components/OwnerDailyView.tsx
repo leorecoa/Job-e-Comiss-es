@@ -257,12 +257,14 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
           ) : activeTab === 'clients' ? (
               <OwnerClientsList
                 clients={filteredClients}
-                allClients={clients}
+                allClients={chartClients}
                 appointments={appointments}
                 selectedBarberFilter={selectedBarberFilter}
                 selectedBarberLabel={selectedBarberLabel}
                 financialTimezone={financialTimezone}
                 useLocalFallback={shouldUseLocalFallback}
+                loading={isAppointmentsLoading}
+                error={appointmentsError}
                 onEditClient={handleEditClient}
                 onDeleteClient={handleDeleteClient}
               />

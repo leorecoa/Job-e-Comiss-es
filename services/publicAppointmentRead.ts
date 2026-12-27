@@ -1,6 +1,5 @@
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { Appointment } from '../types';
-import { normalizeProfessionalName } from '../utils/professionalName';
 import {
   createAppointmentConflictError,
   PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
@@ -24,10 +23,8 @@ export type DatabaseWriteError = {
 
 type DatabasePublicAppointmentSlotRow = {
   barber_id: string | null;
-  barber_name: string | null;
   start_at: string;
   end_at: string;
-  status: Appointment['status'];
 };
 
 const PUBLIC_APPOINTMENT_RPC_ERRORS: Record<string, string> = {
@@ -36,7 +33,7 @@ const PUBLIC_APPOINTMENT_RPC_ERRORS: Record<string, string> = {
   PUBLIC_APPOINTMENT_INACTIVE_BARBER: 'Barbeiro indisponível para agendamento.',
   PUBLIC_APPOINTMENT_INVALID_SERVICE: 'Serviço inválido para esta barbearia.',
   PUBLIC_APPOINTMENT_INACTIVE_SERVICE: 'Serviço indisponível para agendamento.',
-  PUBLIC_APPOINTMENT_INVALID_TIME: 'Horário inválido para este serviço.',
+  PUBLIC_APPOINTMENT_INVALID_TIME: 'Escolha um horário com pelo menos 30 minutos de antecedência e dentro dos próximos 60 dias.',
   PUBLIC_APPOINTMENT_INVALID_INPUT: 'Confira os dados obrigatórios do agendamento.',
   PUBLIC_APPOINTMENT_RATE_LIMITED: PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
   PUBLIC_APPOINTMENT_ACTIVE_LIMIT: PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE
@@ -156,17 +153,17 @@ export const listPublicAppointmentSlots = async (barbershopSlug: string, barbers
   );
 
   return (slots || []).map((row, index) => ({
-    id: `slot-${row.barber_id || normalizeProfessionalName(row.barber_name)}-${row.start_at}-${index}`,
+    id: `slot-${row.barber_id || 'ocupado'}-${row.start_at}-${index}`,
     barberId: row.barber_id || undefined,
     barbershopId,
     clientName: 'Horário ocupado',
     clientPhone: '',
-    barberName: normalizeProfessionalName(row.barber_name),
+    barberName: 'Horário ocupado',
     serviceType: 'Ocupado',
     serviceValue: 0,
     startAt: row.start_at,
     endAt: row.end_at,
-    status: row.status,
+    status: 'scheduled',
     createdAt: row.start_at,
     updatedAt: row.start_at,
     notes: undefined

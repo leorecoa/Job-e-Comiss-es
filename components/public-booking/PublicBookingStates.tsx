@@ -65,7 +65,7 @@ export const PublicBookingUnavailable: React.FC<{ booking: PublicBookingState }>
 };
 
 export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = ({ booking }) => {
-  const { createdAppointment, contactLinks, branding, barbershop, handleNewBooking, shopThemeStyle } = booking;
+  const { createdAppointment, emailConfirmation, contactLinks, branding, barbershop, handleNewBooking, shopThemeStyle } = booking;
   if (!createdAppointment) return null;
   const whatsappLink = contactLinks.whatsapp;
   const whenLabel = formatPublicBookingLongDateTimeLabel(createdAppointment.startAt, shouldUseLocalFallback ? undefined : barbershop?.operationalTimezone);
@@ -131,6 +131,16 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
             {contactLinks.address && <SummaryRow label="Endereço" value={contactLinks.address} />}
           </div>
 
+          {emailConfirmation === 'sent' && (
+            <p className="mb-2 text-sm font-semibold text-foreground" role="status">
+              Confirmação enviada para o seu e-mail.
+            </p>
+          )}
+          {emailConfirmation === 'failed' && (
+            <p className="mb-2 text-sm font-semibold text-foreground" role="status">
+              Sua reserva está confirmada, mas não foi possível enviar o e-mail de confirmação.
+            </p>
+          )}
           <p className="mb-6 text-sm font-semibold text-foreground">Chegue com 5 minutos de antecedência.</p>
 
           <div className="grid gap-3">

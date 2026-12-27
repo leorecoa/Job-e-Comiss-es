@@ -94,6 +94,8 @@ export interface Appointment {
   clientPhone?: string;
   // E-mail opcional do cliente no booking público: só viaja até a API para a confirmação, não é salvo no banco.
   clientEmail?: string;
+  // Resultado da confirmação por e-mail devolvido pela API (sent/failed/skipped); só exibição na tela de sucesso.
+  emailConfirmation?: 'sent' | 'failed' | 'skipped';
   barberName: string;
   serviceType: string;
   serviceValue: number;
