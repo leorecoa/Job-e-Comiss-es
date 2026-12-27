@@ -451,7 +451,7 @@ const fillBarberAppointmentModal = async (page: Page, clientName: string) => {
   await page.getByLabel('Data', { exact: true }).fill(today);
   await page.getByLabel('Serviço').selectOption({ label: 'Corte' });
   await page.getByLabel('Valor').fill('60');
-  await page.getByLabel('Observacoes').fill('teste e2e barbeiro');
+  await page.getByLabel('Observações').fill('teste e2e barbeiro');
   await page.getByRole('button', { name: '14:00 – 14:30', exact: true }).click();
 };
 
