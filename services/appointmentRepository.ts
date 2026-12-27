@@ -11,7 +11,7 @@ import {
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE,
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
   validatePublicAppointmentRecord
-} from '../scheduling';
+} from '../utils/scheduling';
 
 export type DatabaseAppointmentRow = {
   id: string;

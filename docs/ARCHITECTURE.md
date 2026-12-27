@@ -22,9 +22,11 @@ O app combina:
 | Camada | Responsabilidade |
 | --- | --- |
 | `App.tsx` | Composicao principal: roteamento, guards simples de rota e montagem das telas (teto de 400 linhas, ver CONTRIBUTING.md) |
+| `src/app/` | Pontos de montagem por rota: aplicativo, pagina comercial e paginas publicas de informacao |
+| `utils/clientEditing.ts` | Regras puras de edicao e exclusao de cliente |
 | `components/` | Telas, modais, cards, agenda, booking publico e UI |
 | `services/` | Repositories Supabase/localStorage, auth, RPCs e geracao de PDF |
-| `scheduling.ts` | Regras puras de appointments, slots, conflitos e validacao de booking |
+| `utils/scheduling.ts` | Regras puras de appointments, slots, conflitos e validacao de booking |
 | `utils.ts` | Formatacao, datas locais, CSV e regras financeiras compartilhadas |
 | `types.ts` | Tipos e enums centrais |
 | `api/billing/` | Endpoints somente de servidor da cobrança Asaas: assinatura do dono e webhook |

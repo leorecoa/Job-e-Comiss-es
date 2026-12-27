@@ -9,7 +9,7 @@ const browser = (hash: string, pathname = '/convite') => ({
   addEventListener: vi.fn(),
 }) as unknown as Pick<Window, 'location' | 'history' | 'sessionStorage'>;
 
-afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../bootstrap'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.resetModules(); vi.doUnmock('../../src/app/bootstrap'); });
 describe('invitation bootstrap', () => {
   it('captures the exact fragment and cleans URL before returning', () => {
     const window = browser(`#token=${token}`);
@@ -62,7 +62,7 @@ describe('invitation bootstrap', () => {
     vi.mocked(window.history.replaceState).mockImplementation(() => { window.location.hash = ''; });
     vi.stubGlobal('window', window);
     const mount = vi.fn();
-    vi.doMock('../../bootstrap', () => {
+    vi.doMock('../../src/app/bootstrap', () => {
       expect(window.location.hash).toBe('');
       return { mountApplication: mount };
     });
@@ -84,7 +84,7 @@ describe('invitation bootstrap', () => {
         return element;
       },
     });
-    vi.doMock('../../bootstrap', () => ({ mountApplication: (memory: { token: string | null }) => {
+    vi.doMock('../../src/app/bootstrap', () => ({ mountApplication: (memory: { token: string | null }) => {
       captured = memory;
       throw new Error(token);
     } }));

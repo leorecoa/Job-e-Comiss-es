@@ -12,14 +12,14 @@ const retryOnceOrShow = (message: string) => handleLoadFailure({
 const currentPath = window.location.pathname.replace(/\/$/, '');
 
 if (currentPath === '/privacidade' || currentPath === '/excluir-conta') {
-  void import('./publicInfoBootstrap').then(({ mountPublicInfoPage }) => {
+  void import('./src/app/publicInfoBootstrap').then(({ mountPublicInfoPage }) => {
     mountPublicInfoPage(window.location.pathname);
     clearLoadRetryFlag(window.sessionStorage);
   }).catch(() => {
     retryOnceOrShow('Não foi possível carregar a página. Verifique sua conexão e tente novamente.');
   });
 } else if (currentPath === '/convite-parceiro') {
-  void import('./commercialBootstrap').then(({ mountCommercialPage }) => {
+  void import('./src/app/commercialBootstrap').then(({ mountCommercialPage }) => {
     mountCommercialPage();
     clearLoadRetryFlag(window.sessionStorage);
   }).catch(() => {
@@ -28,7 +28,7 @@ if (currentPath === '/privacidade' || currentPath === '/excluir-conta') {
 } else {
   let invitation = captureInvitation(window);
   // Dynamic import ensures Auth/Sentry cannot initialize before URL cleanup.
-  void import('./bootstrap').then(({ mountApplication }) => {
+  void import('./src/app/bootstrap').then(({ mountApplication }) => {
     mountApplication(invitation);
     invitation = null;
     clearLoadRetryFlag(window.sessionStorage);

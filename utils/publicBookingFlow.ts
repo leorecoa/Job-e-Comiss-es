@@ -7,7 +7,7 @@ import {
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
   PublicBookingInput,
   TimeSlot
-} from '../scheduling';
+} from './scheduling';
 import { formatCurrency } from '../utils';
 import { BRAZILIAN_WHATSAPP_ERROR, getBrazilianLocalDigits } from '../utils/brazilianPhone';
 import { getTimeValueInMinutes, PublicBarberOption } from './publicBookingBranding';

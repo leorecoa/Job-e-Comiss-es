@@ -8,7 +8,7 @@ import { getPublicBookingSubmissionErrorMessage } from '../../components/PublicB
 import {
   PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE
-} from '../../scheduling';
+} from '../../utils/scheduling';
 
 describe('production error visibility', () => {
   afterEach(() => {

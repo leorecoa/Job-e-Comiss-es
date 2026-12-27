@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import ReactDOM from 'react-dom/client';
-import './styles.css';
-import App from './App';
-import { AppErrorBoundary } from './components/AppErrorBoundary';
-import { TeamInvitationScreen } from './components/TeamInvitationScreen';
-import { initializeObservability } from './utils/observability';
-import { clearStoredInvitation, type InvitationMemory } from './utils/invitationBootstrap';
-import type { AuthSession } from './services/authRepository';
+import '../../styles.css';
+import App from '../../App';
+import { AppErrorBoundary } from '../../components/AppErrorBoundary';
+import { TeamInvitationScreen } from '../../components/TeamInvitationScreen';
+import { initializeObservability } from '../../utils/observability';
+import { clearStoredInvitation, type InvitationMemory } from '../../utils/invitationBootstrap';
+import type { AuthSession } from '../../services/authRepository';
 
 function ApplicationEntry({ invitation }: { invitation: InvitationMemory | null }) {
   const [completed, setCompleted] = useState(false);

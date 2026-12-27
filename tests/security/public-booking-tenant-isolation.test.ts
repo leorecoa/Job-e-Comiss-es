@@ -4,7 +4,7 @@ import {
   PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE,
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE
-} from '../../scheduling';
+} from '../../utils/scheduling';
 
 const supabaseMock = vi.hoisted(() => ({
   from: vi.fn(),

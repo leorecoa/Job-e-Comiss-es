@@ -2,7 +2,7 @@ import type { Appointment, Client, Vale } from '../types';
 import { calculateClientCommission, getFinancialBarberKey } from '../utils';
 import { addCalendarDays, financialDateKey } from './financialTimezone';
 import { operationalDate } from './operationalTime';
-import { getAppointmentDateInput } from '../scheduling';
+import { getAppointmentDateInput } from './scheduling';
 
 /**
  * Resumo da tela Hoje (redesign, etapa 5b) calculado só com dados que já

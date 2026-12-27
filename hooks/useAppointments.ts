@@ -9,7 +9,7 @@ import {
   hasAppointmentConflict,
   isAppointmentConflictError,
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE
-} from '../scheduling';
+} from '../utils/scheduling';
 import { getBarbershopBySlug } from '../services/barbershopRepository';
 import { createAppointment as createAppointmentRecord, createBarberAppointment, createPublicAppointment, listInternalAppointments, OWNER_CREATE_UNCONFIRMED_MESSAGE, updateAppointment as updateAppointmentRecord } from '../services/appointmentRepository';
 import { completeAppointmentWithFinancialRecord, listFinancialRecords, mapFinancialRecordToClient } from '../services/financialRecordRepository';

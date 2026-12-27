@@ -19,7 +19,7 @@ import {
   normalizeBarbershopSlotStepMinutes,
   TimeSlot,
   validatePublicBookingInput
-} from '../../scheduling';
+} from '../../utils/scheduling';
 
 const makeAppointment = (overrides: Partial<Appointment> = {}): Appointment => ({
   id: 'appointment-1',

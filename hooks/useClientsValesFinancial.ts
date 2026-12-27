@@ -29,7 +29,7 @@ import {
   inFinancialRange
 } from '../utils/financialTimezone';
 import { shouldUseLocalFallback } from '../lib/supabase';
-import { resolveClientEditTarget } from '../clientEditing';
+import { resolveClientEditTarget } from '../utils/clientEditing';
 import { logOperationalError } from '../utils/errorHandling';
 import { getTodayString } from '../utils/appBootstrap';
 

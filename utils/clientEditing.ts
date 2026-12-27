@@ -1,4 +1,4 @@
-import { Appointment, Client } from './types';
+import { Appointment, Client } from '../types';
 
 export type ClientEditTarget =
   | { type: 'legacy' }

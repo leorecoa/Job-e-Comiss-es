@@ -5,7 +5,7 @@ import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingIma
 import { Barbershop, BarbershopBusinessDayKey } from '../types';
 import { AppRole } from '../services/authRepository';
 import { BarbershopBrandingImageType, BarbershopBrandingInput } from '../services/barbershopRepository';
-import { DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../scheduling';
+import { DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../utils/scheduling';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import { formatBrazilianWhatsApp, getBrazilianWhatsAppError } from '../utils/brazilianPhone';
 import { getInstagramError, normalizeInstagramUrl } from '../utils/instagramHandle';

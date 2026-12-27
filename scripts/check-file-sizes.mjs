@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const LIMIT = 400;
-const ROOTS = ['App.tsx', 'components', 'hooks', 'services', 'utils', 'lib', 'api'];
+const ROOTS = ['App.tsx', 'src', 'components', 'hooks', 'services', 'utils', 'lib', 'api'];
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'test-results', 'playwright-report']);
 
 function collect(path, out) {

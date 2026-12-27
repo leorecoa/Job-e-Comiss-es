@@ -1,4 +1,4 @@
-import { Appointment, AppSettings, BarberOption, BarbershopBusinessDay, BarbershopBusinessDayKey, BarbershopBusinessHours, Client, ClientType, Service, ServiceType } from './types';
+import { Appointment, AppSettings, BarberOption, BarbershopBusinessDay, BarbershopBusinessDayKey, BarbershopBusinessHours, Client, ClientType, Service, ServiceType } from '../types';
 
 export const APPOINTMENT_STORAGE_KEY = 'barbearia_appointments';
 
@@ -583,7 +583,7 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   return errors;
 };
 
-export { buildWhatsAppLink } from './utils/appointmentWhatsApp';
+export { buildWhatsAppLink } from './appointmentWhatsApp';
 
 export const serviceNameToServiceType = (serviceName: string): ServiceType => {
   const service = Object.values(ServiceType).find((value) => value === serviceName);

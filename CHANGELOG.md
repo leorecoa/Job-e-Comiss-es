@@ -35,6 +35,10 @@ Marco do piloto comercial controlado, com o produto publicado no domínio própr
 
 ## [Não lançado]
 
+### Changed
+
+- Organização do repositório sem mudança de comportamento: pontos de montagem por rota saem da raiz para `src/app/`, regras puras de agendamento e edição de cliente vão para `utils/` e a raiz fica com entrada, composição, tipos e configuração. README volta a ser vitrine enxuta para dono de barbearia e recrutador; o detalhe de comportamento (presença pública, cobrança, convite, aplicativo e segurança) passa para `docs/detalhes-do-produto.md`.
+
 ### Fixed
 
 - Convite de equipe com prévia, retomada e erro com saída (migração 064): quem recebe o link vê nome da barbearia, profissional e validade antes de entrar ou aceitar, por função estreita que só responde a quem apresenta o token de 256 bits e somente com convite pendente; token inválido, expirado, revogado ou aceito devolve o mesmo vazio, sem enumeração e sem vazar e-mail, token ou dado de outro tenant. Sair, trocar de aplicativo ou recarregar não mata mais o fluxo: o token sai da URL e fica em memória com cópia na sessão da aba, expirando com o convite e sumindo ao aceitar, sair do convite ou confirmar que não vale mais, nunca em armazenamento persistente. Confirmar o e-mail e voltar à mesma aba conclui o aceite sem reabrir o link. Erro de entrada, cadastro ou aceite orienta conferir o e-mail destinatário, tentar de novo ou pedir um novo convite, sem enumerar contas. Antes da migração, a tela segue sem prévia e o aceite funciona como antes.

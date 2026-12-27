@@ -25,7 +25,7 @@ import {
   getBarbershopPublicBookingPath,
   normalizeBarbershopSlug
 } from '../../services/barbershopRepository';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../scheduling';
+import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES } from '../../utils/scheduling';
 import { GET as getPublicBarbershop } from '../../api/public-booking/_barbershop';
 
 describe('barbershop onboarding repository', () => {

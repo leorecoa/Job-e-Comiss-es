@@ -7,7 +7,7 @@ import {
   formatTime,
   generateId
 } from '../utils';
-import { getAppointmentDateInput, isAppointmentConflictError } from '../scheduling';
+import { getAppointmentDateInput, isAppointmentConflictError } from '../utils/scheduling';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import {
   Calendar,

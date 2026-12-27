@@ -13,7 +13,7 @@ import {
   TimeSlot,
   validatePublicAppointmentRecord,
   validatePublicBookingInput
-} from '../scheduling';
+} from '../utils/scheduling';
 import { generateId } from '../utils';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import {

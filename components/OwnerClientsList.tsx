@@ -4,7 +4,7 @@ import { ClientType, type Appointment, type Client } from '../types';
 import { formatCurrency } from '../utils';
 import { formatFinancialDate, formatFinancialTime } from '../utils/financialTimezone';
 import { buildClientHistory, clientHistoryKey, matchesClientSearch } from '../utils/clientHistory';
-import { canDeleteClientHistory, getClientHistoryEditLabel } from '../clientEditing';
+import { canDeleteClientHistory, getClientHistoryEditLabel } from '../utils/clientEditing';
 import { Avatar, Button, ConfirmDialog, EmptyState, Input } from './ui';
 
 interface OwnerClientsListProps {

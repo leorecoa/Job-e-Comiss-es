@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { AccountDeletionPage } from './components/AccountDeletionPage';
-import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
-import './styles.css';
+import { AccountDeletionPage } from '../../components/AccountDeletionPage';
+import { PrivacyPolicyPage } from '../../components/PrivacyPolicyPage';
+import '../../styles.css';
 
 export const PUBLIC_INFO_PATHS = ['/privacidade', '/excluir-conta'] as const;
 

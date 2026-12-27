@@ -1,8 +1,8 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { FoundingPartnerPage } from './components/FoundingPartnerPage';
-import './styles.css';
-import './components/FoundingPartnerPage.css';
+import { FoundingPartnerPage } from '../../components/FoundingPartnerPage';
+import '../../styles.css';
+import '../../components/FoundingPartnerPage.css';
 
 export function mountCommercialPage() {
   document.title = 'Job & Comissões | Parceiro Fundador';
