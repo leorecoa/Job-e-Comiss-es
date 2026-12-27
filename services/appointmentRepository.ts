@@ -511,6 +511,7 @@ export const createPublicAppointment = async (
         serviceId: appointment.serviceId,
         clientName: appointment.clientName.trim(),
         clientPhone: appointment.clientPhone || '',
+        clientEmail: appointment.clientEmail?.trim() || null,
         startAt: appointment.startAt,
         endAt: appointment.endAt,
         notes: appointment.notes?.trim() || null,

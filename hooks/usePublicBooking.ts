@@ -32,6 +32,7 @@ import {
   buildPublicBookingInput,
   formatPublicBookingDateLabel,
   getPublicBookingDateStrip,
+  getPublicBookingEmailError,
   getPublicBookingPhoneError,
   getPublicBookingReadiness,
   getPublicBookingScopedSettings,
@@ -74,6 +75,8 @@ export const usePublicBooking = ({
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
   const [clientPhoneTouched, setClientPhoneTouched] = useState(false);
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientEmailTouched, setClientEmailTouched] = useState(false);
   const [notes, setNotes] = useState('');
   // Etapa atual do fluxo: 0 Serviço, 1 Profissional, 2 Data e hora, 3 Confirmação.
   const [bookingStep, setBookingStep] = useState(0);
@@ -307,6 +310,7 @@ export const usePublicBooking = ({
     [bookingDateLabel, selectedBarber, selectedService, selectedSlot]
   );
   const clientPhoneError = clientPhoneTouched ? getPublicBookingPhoneError(clientPhone) : null;
+  const clientEmailError = clientEmailTouched ? getPublicBookingEmailError(clientEmail) : null;
   const selectedWorkday = useMemo(
     () => shouldUseLocalFallback && bookingReadiness.hasConfiguredBusinessHours
       ? getPublicBookingWorkdayForDate(date, barbershop?.businessHours)
@@ -473,12 +477,19 @@ const handleSubmit = async (event: React.FormEvent) => {
     return;
   }
 
+  const emailError = getPublicBookingEmailError(clientEmail);
+  if (emailError) {
+    setClientEmailTouched(true);
+    setErrors([emailError]);
+    return;
+  }
+
   if (TURNSTILE_SITE_KEY && !turnstileToken) {
     setErrors(['Confirme que você não é um robô para continuar.']);
     return;
   }
 
-  const appointment = { ...createPublicAppointment(input, generateId()), publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined } };
+  const appointment = { ...createPublicAppointment(input, generateId()), clientEmail: clientEmail.trim() || undefined, publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined } };
 
   
 
@@ -519,6 +530,8 @@ const handleSubmit = async (event: React.FormEvent) => {
     setClientName('');
     setClientPhone('');
     setClientPhoneTouched(false);
+    setClientEmail('');
+    setClientEmailTouched(false);
     setNotes('');
     setWebsite('');
     formStartedAtRef.current = Date.now();
@@ -554,6 +567,10 @@ const handleSubmit = async (event: React.FormEvent) => {
     setClientPhone,
     setClientPhoneTouched,
     clientPhoneError,
+    clientEmail,
+    setClientEmail,
+    setClientEmailTouched,
+    clientEmailError,
     notes,
     setNotes,
     bookingStep,

@@ -20,6 +20,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Comissão sem conta de cabeça** — calculada por profissional a partir dos atendimentos registrados, com percentual por serviço.
 - **Vale descontado do saldo** — adiantamento registrado, vinculado ao profissional e abatido automaticamente.
 - **Fechamento que não finge pagamento** — fechar o mês confere os valores; o pagamento é registrado à parte, com valor, data e forma, inclusive parcial.
+- **Confirmação no e-mail do cliente** — quem informa o e-mail ao agendar recebe o horário confirmado na hora, sem custo extra.
 - **Mensagens prontas no seu WhatsApp** — confirmações, lembretes e recuperação de clientes em fila, para conferir e enviar com um toque, sem envio automático.
 
 ![Agendamento público com dados de demonstração](./docs/assets/agendamento-publico.svg)

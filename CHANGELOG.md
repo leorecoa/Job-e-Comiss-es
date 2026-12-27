@@ -4,6 +4,12 @@ Todas as mudancas relevantes deste projeto serao documentadas aqui.
 
 O formato segue uma versao simples inspirada em Keep a Changelog, com versoes baseadas em tags do GitHub.
 
+## [Não publicado]
+
+### Added
+
+- Confirmação de agendamento por e-mail: campo opcional de e-mail na etapa de confirmação do agendamento público; com e-mail válido, o cliente recebe a confirmação imediata (barbearia, serviço, profissional, data/hora, endereço e WhatsApp da barbearia) pelo provedor transacional já configurado. Falha de envio nunca desfaz nem bloqueia a reserva, e o e-mail não é salvo no banco. Lembrete antes do horário fica como próximo passo, pois ainda não há fila de envio programado.
+
 ## [v1.0.0] - 2026-12-20
 
 Marco do piloto comercial controlado, com o produto publicado no domínio próprio.
