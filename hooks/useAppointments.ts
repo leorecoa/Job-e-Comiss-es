@@ -317,6 +317,16 @@ export const useAppointments = ({
           ? SUBSCRIPTION_BLOCKED_MESSAGE
           : (error as { message?: string })?.message?.includes('APPOINTMENT_HISTORY_PROTECTED')
           ? 'Este atendimento possui histórico financeiro e não pode ser alterado.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_ACTIVE_SLOT_CONFLICT')
+          ? 'Esse horário já está ocupado para este barbeiro. Escolha outro horário.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_BARBER')
+          ? 'Este barbeiro está inativo ou não pertence à barbearia. Para agendamento futuro, escolha um barbeiro ativo.'
+          : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_SERVICE')
+          ? 'Este serviço está inativo ou não pertence à barbearia. Para agendamento futuro, escolha um serviço ativo.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_OUTSIDE_WORKING_HOURS')
+          ? 'Horário fora da jornada configurada. Encaixe fora do expediente não é permitido pela regra atual da agenda.'
+          : (error as { message?: string })?.message?.includes('APPOINTMENT_INVALID_TIME')
+          ? 'Horário inválido para este agendamento. Escolha um horário futuro dentro da jornada.'
           : 'Não foi possível salvar o agendamento. Tente novamente.',
         {
           authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de salvar.',
@@ -347,6 +357,7 @@ export const useAppointments = ({
     try {
       const savedAppointment = await createPublicAppointment(appointment, appointments); //
       setAppointments(prev => [savedAppointment, ...prev]);
+      return savedAppointment.emailConfirmation;
     } catch (error) {
       logOperationalError('public-booking:create-appointment', error);
       if (isAppointmentConflictError(error)) {

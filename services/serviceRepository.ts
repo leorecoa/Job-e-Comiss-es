@@ -1,7 +1,8 @@
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { DEFAULT_SETTINGS, Service } from '../types';
 import { generateId, isUuid } from '../utils';
-import { countAppointmentsForService } from './appointmentRepository';
+import { countAppointmentsForService, countFutureAppointmentsForService, futureCatalogBlockMessage } from './appointmentRepository';
+import { duplicateServiceNameMessage, SERVICE_DURATION_MAX_MINUTES, SERVICE_DURATION_MIN_MINUTES } from '../utils/catalogValidation';
 import { fetchAllPages } from './paginatedRead';
 
 const SETTINGS_STORAGE_KEY = 'barbearia_settings';
@@ -27,7 +28,7 @@ export type CreateServiceInput = {
   name: string;
   price: number;
   durationMinutes: number;
-  commissionRate?: number;
+  commissionRate?: number | null;
   barbershopId?: string;
   active?: boolean;
 };
@@ -36,8 +37,35 @@ export type UpdateServiceInput = {
   name?: string;
   price?: number;
   durationMinutes?: number;
-  commissionRate?: number;
+  /** undefined preserva; null limpa a taxa (ausência, não zero). */
+  commissionRate?: number | null;
   active?: boolean;
+};
+
+const validateServiceValues = (input: {
+  price?: number; durationMinutes?: number; commissionRate?: number | null;
+}): void => {
+  if (input.price !== undefined && (!Number.isFinite(input.price) || input.price < 0)) {
+    throw new Error('Confira o valor do serviço: use um número maior ou igual a zero, como 35,00.');
+  }
+  if (input.durationMinutes !== undefined
+    && (!Number.isInteger(input.durationMinutes)
+      || input.durationMinutes < SERVICE_DURATION_MIN_MINUTES
+      || input.durationMinutes > SERVICE_DURATION_MAX_MINUTES)) {
+    throw new Error(`A duração deve ser um número inteiro entre ${SERVICE_DURATION_MIN_MINUTES} e ${SERVICE_DURATION_MAX_MINUTES} minutos.`);
+  }
+  if (input.commissionRate !== undefined && input.commissionRate !== null
+    && (!Number.isFinite(input.commissionRate) || input.commissionRate < 0 || input.commissionRate > 100)) {
+    throw new Error('A comissão deve ficar entre 0 e 100%, ou vazia para não definir taxa.');
+  }
+};
+
+const mapServiceWriteError = (error: { code?: string; message?: string }, name?: string): Error => {
+  const details = `${error.code || ''} ${error.message || ''}`;
+  if (details.includes('23505') || details.includes('services_unique_barbershop_name_ci')) {
+    return new Error(duplicateServiceNameMessage(name || ''));
+  }
+  return error instanceof Error ? error : new Error(error.message || 'Não foi possível salvar o serviço.');
 };
 
 export type RemoveServiceResult = {
@@ -116,6 +144,27 @@ export const listServices = async (barbershopId?: string, options?: ListServices
   if (shouldUseLocalFallback) return listLocalServices(barbershopId, options);
   assertOperationalSupabase();
 
+  // RPC interna (migração 066): tenant vem da sessão e commission_rate
+  // só volta para o dono; barbeiro recebe a taxa nula. Antes da
+  // migração, a leitura direta mantém o comportamento anterior.
+  const rpcResult = await fetchAllPages<DatabaseServiceRow>((from, to) => (
+    supabase
+      .rpc('get_internal_services', { p_include_inactive: options?.includeInactive === true })
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+  ));
+  if (!rpcResult.error) {
+    return ((rpcResult.data || []) as DatabaseServiceRow[])
+      .filter((row) => !barbershopId || row.barbershop_id === barbershopId)
+      .map(mapServiceFromDb);
+  }
+  const rpcError = rpcResult.error as { code?: string; message?: string };
+  if (rpcError.code !== 'PGRST202' && rpcError.code !== '42883'
+    && !(rpcError.message || '').includes('get_internal_services')) {
+    throw rpcResult.error;
+  }
+
   const { data, error } = await fetchAllPages<DatabaseServiceRow>((from, to) => {
     let query = supabase
       .from('services')
@@ -166,9 +215,10 @@ export const listPublicServices = async (barbershopSlug: string, barbershopId?: 
 
 export const createService = async (service: CreateServiceInput): Promise<Service> => {
   const name = service.name.trim();
-  const price = Math.max(0, Number(service.price) || 0);
-  const durationMinutes = Math.max(1, Number(service.durationMinutes) || 30);
-  const commissionRate = service.commissionRate === undefined ? undefined : Math.max(0, Math.min(100, Number(service.commissionRate) || 0));
+  validateServiceValues(service);
+  const price = service.price;
+  const durationMinutes = service.durationMinutes;
+  const commissionRate = service.commissionRate === null ? undefined : service.commissionRate;
 
   if (!name) {
     throw new Error('Informe o nome do serviço.');
@@ -208,11 +258,11 @@ export const createService = async (service: CreateServiceInput): Promise<Servic
       commission_rate: commissionRate ?? null,
       active: service.active ?? true
     })
-    .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active')
+    .select('id,name,barbershop_id,price,duration_minutes,active')
     .single();
 
-  if (error) throw error;
-  return mapServiceFromDb(data as DatabaseServiceRow);
+  if (error) throw mapServiceWriteError(error, name);
+  return { ...mapServiceFromDb({ ...(data as DatabaseServiceRow), commission_rate: commissionRate ?? null }) };
 };
 
 export const updateService = async (
@@ -229,12 +279,18 @@ export const updateService = async (
   if (normalizedName !== undefined && !normalizedName) {
     throw new Error('Informe o nome do serviço.');
   }
+  validateServiceValues(patch);
+
+  if (patch.active === false) {
+    const futureCount = await countFutureAppointmentsForService(serviceId, barbershopId);
+    if (futureCount > 0) throw new Error(futureCatalogBlockMessage('serviço', futureCount));
+  }
 
   const updatePayload = {
     ...(normalizedName !== undefined ? { name: normalizedName } : {}),
-    ...(patch.price !== undefined ? { price: Math.max(0, Number(patch.price) || 0) } : {}),
-    ...(patch.durationMinutes !== undefined ? { duration_minutes: Math.max(1, Number(patch.durationMinutes) || 30) } : {}),
-    ...(patch.commissionRate !== undefined ? { commission_rate: Math.max(0, Math.min(100, Number(patch.commissionRate) || 0)) } : {}),
+    ...(patch.price !== undefined ? { price: patch.price } : {}),
+    ...(patch.durationMinutes !== undefined ? { duration_minutes: patch.durationMinutes } : {}),
+    ...(patch.commissionRate !== undefined ? { commission_rate: patch.commissionRate } : {}),
     ...(typeof patch.active === 'boolean' ? { active: patch.active } : {})
   };
 
@@ -245,9 +301,11 @@ export const updateService = async (
         ? {
             ...service,
             name: normalizedName ?? service.name,
-            price: patch.price !== undefined ? Math.max(0, Number(patch.price) || 0) : service.price,
-            durationMinutes: patch.durationMinutes !== undefined ? Math.max(1, Number(patch.durationMinutes) || 30) : service.durationMinutes,
-            commissionRate: patch.commissionRate !== undefined ? Math.max(0, Math.min(100, Number(patch.commissionRate) || 0)) : service.commissionRate,
+            price: patch.price !== undefined ? patch.price : service.price,
+            durationMinutes: patch.durationMinutes !== undefined ? patch.durationMinutes : service.durationMinutes,
+            commissionRate: patch.commissionRate !== undefined
+              ? (patch.commissionRate === null ? undefined : patch.commissionRate)
+              : service.commissionRate,
             active: patch.active ?? service.active ?? true
           }
         : service
@@ -273,12 +331,21 @@ export const updateService = async (
   }
 
   const { data, error } = await query
-    .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active')
+    .select('id,name,barbershop_id,price,duration_minutes,active')
     .single<DatabaseServiceRow>();
 
-  if (error) throw error;
+  if (error) throw mapServiceWriteError(error, normalizedName);
 
-  return mapServiceFromDb(data);
+  // commission_rate não é lida direto da tabela (só dono, via RPC):
+  // relê pelo caminho interno para devolver o estado gravado.
+  const refreshed = await listServices(barbershopId, { includeInactive: true })
+    .then((services) => services.find((service) => service.id === serviceId))
+    .catch(() => undefined);
+  if (refreshed) return refreshed;
+  return mapServiceFromDb({
+    ...data,
+    commission_rate: patch.commissionRate === undefined ? null : patch.commissionRate
+  });
 };
 
 export const removeService = async (
@@ -288,6 +355,9 @@ export const removeService = async (
   if (!serviceId.trim()) {
     throw new Error('Serviço não encontrado.');
   }
+
+  const futureCount = await countFutureAppointmentsForService(serviceId, barbershopId);
+  if (futureCount > 0) throw new Error(futureCatalogBlockMessage('serviço', futureCount));
 
   if (shouldUseLocalFallback) {
     const appointmentsCount = await countAppointmentsForService(serviceId, barbershopId);
@@ -332,13 +402,17 @@ export const removeService = async (
     };
   }
 
-  const { error } = await supabase!
+  const { data: deleted, error } = await supabase!
     .from('services')
     .delete()
     .eq('id', serviceId)
-    .eq('barbershop_id', barbershopId);
+    .eq('barbershop_id', barbershopId)
+    .select('id');
 
   if (error) throw error;
+  if (!deleted || deleted.length === 0) {
+    throw new Error('Serviço não encontrado para exclusão. Atualize a página e tente novamente.');
+  }
 
   return {
     action: 'deleted',

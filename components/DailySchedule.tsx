@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { CheckCircle, Clock, Edit3, MessageCircle, UserCheck, UserX, XCircle } from 'lucide-react';
+import { CheckCircle, Clock, Edit3, MessageCircle, RotateCcw, UserCheck, UserX, XCircle } from 'lucide-react';
 import { Appointment, AppointmentStatus, BarberOption } from '../types';
 import { buildWhatsAppLink } from '../utils/scheduling';
 import { formatCurrency } from '../utils';
 import { operationalTime } from '../utils/operationalTime';
+import { FUTURE_APPOINTMENT_STATUS_MESSAGE, isFutureAppointment } from '../utils/appointmentStatus';
 import { Badge, Button, ConfirmDialog, EmptyState, Input, Label, Select, Surface } from './ui';
 
 interface DailyScheduleProps {
@@ -15,8 +16,8 @@ interface DailyScheduleProps {
   onBarberChange: (barber: string) => void;
   onNew: () => void;
   onEdit: (appointment: Appointment) => void;
-  onStatusChange: (appointment: Appointment, status: AppointmentStatus) => void;
-  onCancel: (appointment: Appointment) => void;
+  onStatusChange: (appointment: Appointment, status: AppointmentStatus) => Promise<void> | void;
+  onCancel: (appointment: Appointment) => Promise<void> | void;
   remoteOwner?: boolean;
   operationalTimezone?: string | null;
   /** Bloqueio suave (E3): agenda visível, sem novos agendamentos. */
@@ -104,6 +105,17 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
     (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
   );
   const [pendingCancel, setPendingCancel] = useState<Appointment | null>(null);
+  const [pendingStatusId, setPendingStatusId] = useState<string | null>(null);
+  // Duplo clique não dispara duas mudanças de status do mesmo agendamento.
+  const runStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
+    if (pendingStatusId) return;
+    setPendingStatusId(appointment.id);
+    try {
+      await onStatusChange(appointment, status);
+    } finally {
+      setPendingStatusId(null);
+    }
+  };
   const weekDays = getScheduleWeek(selectedDate);
   const statusCounts = orderedAppointments.reduce<Partial<Record<AppointmentStatus, number>>>(
     (acc, appointment) => ({ ...acc, [appointment.status]: (acc[appointment.status] || 0) + 1 }),
@@ -179,15 +191,17 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
             <EmptyState
               title="Nenhum agendamento nesta data."
               description={selectedBarber === 'TODOS'
-                ? 'Quando clientes agendarem pelo booking público ou você criar um agendamento manual, eles aparecerão aqui.'
+                ? 'Quando clientes agendarem pelo agendamento público ou você criar um agendamento manual, eles aparecerão aqui.'
                 : `Quando ${barberOptions.map(barber => typeof barber === 'string' ? { id: barber, name: barber } : barber).find(barber => barber.id === selectedBarber)?.name || 'o barbeiro'} tiver agendamentos nesta data, eles aparecerão aqui.`}
               action={<Button type="button" className="mt-5" onClick={onNew} disabled={newAppointmentDisabled}
                 title={newAppointmentDisabled ? newAppointmentDisabledReason : undefined}>Criar agendamento</Button>}
             />
           </Surface>
         ) : orderedAppointments.map((appointment) => {
-          const whatsappLink = buildWhatsAppLink(appointment);
+          const whatsappLink = buildWhatsAppLink(appointment, operationalTimezone);
           const isDone = appointment.status === 'completed' || appointment.status === 'cancelled' || appointment.status === 'no_show';
+          const isFuture = isFutureAppointment(appointment);
+          const statusPending = pendingStatusId === appointment.id;
 
           return (
             <article key={appointment.id} className="ui-appointment" style={professionalPostItStyle(appointment.barberName)} aria-labelledby={`appointment-client-${appointment.id}`}>
@@ -219,24 +233,38 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
                   <Edit3 size={15} aria-hidden="true" /> {remoteOwner && (appointment.status === 'completed' || appointment.financialRecordId) ? 'Ver detalhes' : 'Editar'}
                 </Button>
                 {appointment.status === 'scheduled' && (
-                  <Button variant="secondary" type="button" onClick={() => onStatusChange(appointment, 'confirmed')}>
+                  <Button variant="secondary" type="button" disabled={statusPending} onClick={() => void runStatusChange(appointment, 'confirmed')}>
                     <UserCheck size={15} aria-hidden="true" /> Confirmar
+                  </Button>
+                )}
+                {appointment.status === 'cancelled' && (
+                  <Button variant="secondary" type="button" disabled={statusPending}
+                    title="Reativa o agendamento se o horário continuar livre e válido"
+                    onClick={() => void runStatusChange(appointment, 'scheduled')}>
+                    <RotateCcw size={15} aria-hidden="true" /> Reativar
                   </Button>
                 )}
                 {!isDone && (
                   <>
-                    <Button type="button" onClick={() => onStatusChange(appointment, 'completed')}>
+                    <Button type="button" disabled={statusPending || isFuture}
+                      title={isFuture ? FUTURE_APPOINTMENT_STATUS_MESSAGE : undefined}
+                      onClick={() => void runStatusChange(appointment, 'completed')}>
                       <CheckCircle size={15} aria-hidden="true" /> Concluir
                     </Button>
-                    <Button variant="ghost" type="button" onClick={() => onStatusChange(appointment, 'no_show')}>
+                    <Button variant="ghost" type="button" disabled={statusPending || isFuture}
+                      title={isFuture ? FUTURE_APPOINTMENT_STATUS_MESSAGE : undefined}
+                      onClick={() => void runStatusChange(appointment, 'no_show')}>
                       <UserX size={15} aria-hidden="true" /> Não veio
                     </Button>
-                    <Button variant="destructive" type="button" onClick={() => setPendingCancel(appointment)}>
+                    <Button variant="destructive" type="button" disabled={statusPending} onClick={() => setPendingCancel(appointment)}>
                       <XCircle size={15} aria-hidden="true" /> Cancelar
                     </Button>
                   </>
                 )}
               </div>
+              {!isDone && isFuture && (
+                <p className="ui-appointment-notes">Concluir e falta liberam a partir do horário agendado.</p>
+              )}
             </article>
           );
         })}
@@ -252,7 +280,10 @@ export const DailySchedule: React.FC<DailyScheduleProps> = ({
         destructive
         onCancel={() => setPendingCancel(null)}
         onConfirm={() => {
-          if (pendingCancel) onCancel(pendingCancel);
+          if (pendingCancel && !pendingStatusId) {
+            setPendingStatusId(pendingCancel.id);
+            void Promise.resolve(onCancel(pendingCancel)).finally(() => setPendingStatusId(null));
+          }
           setPendingCancel(null);
         }}
       />

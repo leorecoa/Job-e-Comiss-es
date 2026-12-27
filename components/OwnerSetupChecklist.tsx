@@ -107,7 +107,7 @@ export const getOwnerSetupChecklistState = ({
       key: 'barbershop-active',
       label: 'Barbearia ativa',
       complete: hasActiveBarbershop,
-      description: 'A barbearia precisa estar ativa para operar o booking público.',
+      description: 'A barbearia precisa estar ativa para operar o agendamento público.',
       nextStep: 'Revise o cadastro da barbearia antes de divulgar o link.'
     },
     {
@@ -121,7 +121,7 @@ export const getOwnerSetupChecklistState = ({
       key: 'business-hours',
       label: 'Horário de funcionamento configurado',
       complete: hasConfiguredBusinessHours,
-      description: 'O booking usa estes dias e horários para gerar a agenda pública.',
+      description: 'O agendamento público usa estes dias e horários para gerar a agenda pública.',
       nextStep: 'Configure pelo menos um dia aberto com abertura menor que fechamento.',
       actionLabel: 'Configurar horários',
       actionHref: '#owner-barbershop-settings'
@@ -139,7 +139,7 @@ export const getOwnerSetupChecklistState = ({
       key: 'active-barbers',
       label: 'Pelo menos 1 barbeiro ativo',
       complete: hasActiveBarbers,
-      description: 'O cliente precisa escolher um profissional no booking público.',
+      description: 'O cliente precisa escolher um profissional no agendamento público.',
       nextStep: 'Cadastre ou ative pelo menos um barbeiro da sua barbearia.',
       actionLabel: 'Configurar barbeiros',
       actionHref: '#owner-catalog-manager'
@@ -158,7 +158,7 @@ export const getOwnerSetupChecklistState = ({
       label: 'Link público /book/:slug disponível',
       complete: Boolean(publicBookingPath),
       description: 'O link público deve apontar para o slug real desta barbearia.',
-      nextStep: 'Conclua o slug público para gerar o link do booking.'
+      nextStep: 'Conclua o slug público para gerar o link de agendamento.'
     }
   ];
 
@@ -242,7 +242,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
         <div>
           <div className="mb-2 flex items-center gap-2 text-accent-500">
             <Store size={18} />
-            <span className="text-xs font-bold uppercase tracking-widest">Setup do booking</span>
+            <span className="text-xs font-bold uppercase tracking-widest">Configuração do agendamento</span>
           </div>
           <h2 className="text-2xl font-bold text-foreground">Prontidão operacional</h2>
           <p className="ui-owner-help mt-1">Confira se sua barbearia já tem o mínimo necessário para receber agendamentos no link público.</p>

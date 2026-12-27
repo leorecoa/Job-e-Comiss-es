@@ -1,3 +1,4 @@
+import { BRAZILIAN_WHATSAPP_ERROR, getBrazilianWhatsAppError } from './brazilianPhone';
 import { Appointment, AppSettings, BarberOption, BarbershopBusinessDay, BarbershopBusinessDayKey, BarbershopBusinessHours, Client, ClientType, Service, ServiceType } from '../types';
 
 export const APPOINTMENT_STORAGE_KEY = 'barbearia_appointments';
@@ -447,11 +448,13 @@ export const validatePublicBookingInput = (
     phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS
     || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS
   ) {
-    errors.push(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} digitos.`);
+    errors.push(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} dígitos.`);
+  } else if (getBrazilianWhatsAppError(clientPhone)) {
+    errors.push(BRAZILIAN_WHATSAPP_ERROR);
   }
 
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    errors.push(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    errors.push(`As observações devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   if (input.selectedSlot && input.barberId) {
@@ -494,7 +497,10 @@ export const createPublicAppointment = (
     throw new Error(`O nome deve ter no máximo ${PUBLIC_BOOKING_NAME_MAX_LENGTH} caracteres.`);
   }
   if (!phoneDigits || phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS) {
-    throw new Error(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} digitos.`);
+    throw new Error(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} dígitos.`);
+  }
+  if (getBrazilianWhatsAppError(input.clientPhone)) {
+    throw new Error(BRAZILIAN_WHATSAPP_ERROR);
   }
   if (!isValidIsoDateTime(input.selectedSlot.startAt)) throw new Error('Horário inicial inválido.');
   if (!isValidIsoDateTime(input.selectedSlot.endAt)) throw new Error('Horário final inválido.');
@@ -502,7 +508,7 @@ export const createPublicAppointment = (
     throw new Error('O horário final precisa ser maior que o horário inicial.');
   }
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    throw new Error(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    throw new Error(`As observações devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   const timestamp = now.toISOString();
@@ -559,7 +565,9 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
     phoneDigits.length < PUBLIC_BOOKING_PHONE_MIN_DIGITS
     || phoneDigits.length > PUBLIC_BOOKING_PHONE_MAX_DIGITS
   ) {
-    errors.push(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} digitos.`);
+    errors.push(`O WhatsApp deve ter ${PUBLIC_BOOKING_PHONE_MIN_DIGITS} ou ${PUBLIC_BOOKING_PHONE_MAX_DIGITS} dígitos.`);
+  } else if (getBrazilianWhatsAppError(appointment.clientPhone || '')) {
+    errors.push(BRAZILIAN_WHATSAPP_ERROR);
   }
 
   if (!isValidIsoDateTime(appointment.startAt)) {
@@ -577,7 +585,7 @@ export const validatePublicAppointmentRecord = (appointment: Appointment): strin
   }
 
   if (notes.length > PUBLIC_BOOKING_NOTES_MAX_LENGTH) {
-    errors.push(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    errors.push(`As observações devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   }
 
   return errors;

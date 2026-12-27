@@ -16,6 +16,8 @@ interface OwnerClientsListProps {
   selectedBarberLabel: string | undefined;
   financialTimezone: string | undefined;
   useLocalFallback: boolean;
+  loading?: boolean;
+  error?: string | null;
   onEditClient: (client: Client) => void;
   onDeleteClient: (id: string) => void;
 }
@@ -31,16 +33,27 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
   selectedBarberLabel,
   financialTimezone,
   useLocalFallback: shouldUseLocalFallback,
+  loading = false,
+  error = null,
   onEditClient: handleEditClient,
   onDeleteClient: handleDeleteClient
 }) => {
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(50);
   const [pendingDelete, setPendingDelete] = useState<Client | null>(null);
   const history = useMemo(
     () => buildClientHistory(allClients || filteredClients),
     [allClients, filteredClients]
   );
-  const visibleClients = filteredClients.filter((client) => matchesClientSearch(client, search));
+  // Busca vale para todos os registros carregados, não só o dia
+  // financeiro selecionado; sem busca, a lista continua sendo a do dia.
+  const searching = search.trim().length > 0;
+  const searchPool = searching ? (allClients || filteredClients) : filteredClients;
+  const matchedClients = [...searchPool]
+    .sort((a, b) => b.timestamp - a.timestamp)
+    .filter((client) => matchesClientSearch(client, search));
+  const visibleClients = matchedClients.slice(0, visibleCount);
+  const tagFor = (client: Client) => history.get(clientHistoryKey(client))?.tag || client.clientType;
   const historyLine = (client: Client) => {
     const summary = history.get(clientHistoryKey(client));
     if (!summary) return null;
@@ -54,19 +67,30 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                label="Buscar cliente"
                                type="search"
                                value={search}
-                               onChange={(event) => setSearch(event.target.value)}
+                               onChange={(event) => { setSearch(event.target.value); setVisibleCount(50); }}
                                placeholder="Nome, telefone, serviço ou barbeiro"
                              />
                            </div>
-                           {filteredClients.length === 0 ? (
+                           {loading ? (
+                            <EmptyState
+                              title="Carregando clientes…"
+                              description="Buscando o histórico de atendimentos da barbearia."
+                            />
+                           ) : error ? (
+                            <EmptyState
+                              title="Não foi possível carregar os clientes."
+                              description={error}
+                              action={<Button variant="secondary" type="button" className="mt-5" onClick={() => window.location.reload()}>Tentar novamente</Button>}
+                            />
+                           ) : !searching && filteredClients.length === 0 ? (
                             <EmptyState
                               title={selectedBarberFilter === 'TODOS' ? 'Nenhum atendimento registrado ainda.' : `Nenhum atendimento para ${selectedBarberLabel}.`}
-                              description="Quando você registrar um atendimento manual ou concluir agendamentos, o histórico de clientes aparecerá aqui. Use o botão Agendar para criar o primeiro agendamento."
+                              description="Quando um atendimento for concluído na Agenda, o histórico do cliente aparecerá aqui. A busca acima encontra clientes de qualquer data."
                             />
-                           ) : visibleClients.length === 0 ? (
+                           ) : matchedClients.length === 0 ? (
                             <EmptyState
                               title="Nenhum cliente encontrado nesta busca."
-                              description="Confira o nome, telefone, serviço ou barbeiro digitado."
+                              description="A busca cobre todos os registros. Confira o nome, telefone, serviço ou barbeiro digitado."
                               action={<Button variant="secondary" type="button" className="mt-5" onClick={() => setSearch('')}>Limpar busca</Button>}
                             />
                            ) : (
@@ -74,15 +98,15 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                     {/* Mobile View: Cards */}
                                     <div className="md:hidden p-4 space-y-3">
                                         {visibleClients.map(c => (
-                                            <div key={c.id} className={`ui-owner-record-card relative transition-colors ${c.clientType === ClientType.NEW ? 'border-l-4 border-l-accent-500' : 'border-l-4 border-l-accent-600'}`}>
+                                            <div key={c.id} className={`ui-owner-record-card relative transition-colors ${tagFor(c) === ClientType.NEW ? 'border-l-4 border-l-accent-500' : 'border-l-4 border-l-accent-600'}`}>
                                                 
                                                 <div className="flex justify-between items-start mb-2">
                                                     <div className="flex items-center gap-2">
                                                         <span className="ui-owner-badge flex items-center gap-1 rounded px-2 py-1 font-mono text-xs">
                                                             <Clock size={12}/> {formatFinancialTime(c.timestamp, financialTimezone)}
                                                         </span>
-                                                        <span className={`text-xs font-bold px-2 py-1 rounded ${c.clientType === ClientType.NEW ? 'bg-[var(--accent-soft)] text-accent-500' : 'bg-surface text-foreground border border-border'}`}>
-                                                            {c.clientType === ClientType.NEW ? 'NOVO' : 'CASA'}
+                                                        <span className={`text-xs font-bold px-2 py-1 rounded ${tagFor(c) === ClientType.NEW ? 'bg-[var(--accent-soft)] text-accent-500' : 'bg-surface text-foreground border border-border'}`}>
+                                                            {tagFor(c) === ClientType.NEW ? 'NOVO' : 'CASA'}
                                                         </span>
                                                     </div>
                                                     <span className="text-lg font-bold text-foreground">
@@ -157,7 +181,7 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                                               <Avatar name={c.name} size="sm" />
                                                               <span>
                                                                 {c.name}
-                                                                <span className={`block text-xs ${c.clientType === ClientType.NEW ? 'text-accent-500 font-bold' : 'text-muted-foreground'}`}>{history.get(clientHistoryKey(c))?.tag || c.clientType}</span>
+                                                                <span className={`block text-xs ${tagFor(c) === ClientType.NEW ? 'text-accent-500 font-bold' : 'text-muted-foreground'}`}>{tagFor(c)}</span>
                                                                 {historyLine(c) && <span className="block text-xs font-normal text-muted-foreground">{historyLine(c)}</span>}
                                                               </span>
                                                             </span>
@@ -182,6 +206,16 @@ export const OwnerClientsList: React.FC<OwnerClientsListProps> = ({
                                         </table>
                                     </div>
                                 </>
+                           )}
+                           {matchedClients.length > visibleClients.length && (
+                             <div className="p-4 text-center">
+                               <p className="mb-2 text-sm text-muted-foreground">
+                                 Mostrando {visibleClients.length} de {matchedClients.length} registros{searching ? ' encontrados em todo o histórico' : ''}.
+                               </p>
+                               <Button variant="secondary" type="button" onClick={() => setVisibleCount((count) => count + 50)}>
+                                 Mostrar mais
+                               </Button>
+                             </div>
                            )}
                            <ConfirmDialog
                              open={pendingDelete !== null}

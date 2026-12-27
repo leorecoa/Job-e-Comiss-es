@@ -34,6 +34,9 @@ export {
 export {
   countAppointmentsForBarber,
   countAppointmentsForService,
+  countFutureAppointmentsForBarber,
+  countFutureAppointmentsForService,
+  futureCatalogBlockMessage,
   listAppointmentsByDate,
   listInternalAppointments
 } from './internalAppointmentRead';
@@ -193,9 +196,9 @@ export const createPublicAppointment = async (
   }
   assertOperationalSupabase();
 
-  let data: { id: string | null };
+  let data: { id: string | null; emailConfirmation?: Appointment['emailConfirmation'] };
   try {
-    data = await requestPublicBookingApi<{ id: string | null }>('/api/public-booking/create', {
+    data = await requestPublicBookingApi<{ id: string | null; emailConfirmation?: Appointment['emailConfirmation'] }>('/api/public-booking/create', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -220,7 +223,8 @@ export const createPublicAppointment = async (
 
   return {
     ...appointment,
-    id: data.id || appointment.id
+    id: data.id || appointment.id,
+    emailConfirmation: data.emailConfirmation
   };
 };
 
