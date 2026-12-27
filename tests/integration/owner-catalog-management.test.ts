@@ -138,62 +138,74 @@ describe('owner catalog management', () => {
   });
 
   it('owner sees only services from the current barbershop', async () => {
-    const query: Record<string, ReturnType<typeof vi.fn>> = {
-      eq: vi.fn(),
-      order: vi.fn(),
-      range: vi.fn().mockResolvedValue({
-        data: [
-          {
-            id: SERVICE_UUID,
-            name: 'Corte Leo',
-            barbershop_id: OWNER_BARBERSHOP_UUID,
-            price: 70,
-            duration_minutes: 45,
-            commission_rate: 40,
-            active: true
-          }
-        ],
-        error: null
-      })
-    };
-    query.eq.mockReturnValue(query);
-    query.order.mockReturnValue(query);
-
-    const select = vi.fn().mockReturnValue(query);
-    supabaseMock.from.mockImplementation((table: string) => {
-      if (table !== 'services') throw new Error(`Unexpected table ${table}`);
-      return { select };
+    supabaseMock.rpc.mockResolvedValue({
+      data: [
+        {
+          id: SERVICE_UUID,
+          name: 'Corte Leo',
+          barbershop_id: OWNER_BARBERSHOP_UUID,
+          price: 70,
+          duration_minutes: 45,
+          commission_rate: 40,
+          active: true
+        },
+        {
+          id: OTHER_SERVICE_UUID,
+          name: 'Corte Outra Loja',
+          barbershop_id: OTHER_BARBERSHOP_UUID,
+          price: 50,
+          duration_minutes: 30,
+          commission_rate: 35,
+          active: true
+        }
+      ],
+      error: null
     });
 
     const services = await listServices(OWNER_BARBERSHOP_UUID, { includeInactive: true });
 
-    expect(select).toHaveBeenCalledWith('id,name,barbershop_id,price,duration_minutes,commission_rate,active');
-    expect(query.eq).toHaveBeenCalledTimes(1);
-    expect(query.eq).toHaveBeenCalledWith('barbershop_id', OWNER_BARBERSHOP_UUID);
-    expect(services[0]).toMatchObject({
-      id: SERVICE_UUID,
-      name: 'Corte Leo',
-      barbershopId: OWNER_BARBERSHOP_UUID
+    // Leitura interna pela RPC da sessão; a tabela não é lida direto
+    // (commission_rate saiu do SELECT de authenticated).
+    expect(supabaseMock.rpc).toHaveBeenCalledWith('get_internal_services', { p_include_inactive: true });
+    expect(supabaseMock.from).not.toHaveBeenCalledWith('services');
+    expect(services).toEqual([
+      {
+        id: SERVICE_UUID,
+        name: 'Corte Leo',
+        barbershopId: OWNER_BARBERSHOP_UUID,
+        price: 70,
+        durationMinutes: 45,
+        commissionRate: 40,
+        active: true
+      }
+    ]);
+  });
+
+  it('service read failure is propagated and never becomes an empty catalog', async () => {
+    supabaseMock.rpc.mockResolvedValue({
+      data: null,
+      error: { code: '42501', message: 'permission denied for table services' }
     });
+
+    await expect(listServices(OWNER_BARBERSHOP_UUID, { includeInactive: true }))
+      .rejects.toMatchObject({ code: '42501' });
   });
 
   it('owner creates a service with the correct barbershop_id', async () => {
-    const insert = vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        single: vi.fn().mockResolvedValue({
-          data: {
-            id: SERVICE_UUID,
-            name: 'Corte Leo',
-            barbershop_id: OWNER_BARBERSHOP_UUID,
-            price: 70,
-            duration_minutes: 45,
-            commission_rate: 40,
-            active: true
-          },
-          error: null
-        })
+    const select = vi.fn().mockReturnValue({
+      single: vi.fn().mockResolvedValue({
+        data: {
+          id: SERVICE_UUID,
+          name: 'Corte Leo',
+          barbershop_id: OWNER_BARBERSHOP_UUID,
+          price: 70,
+          duration_minutes: 45,
+          active: true
+        },
+        error: null
       })
     });
+    const insert = vi.fn().mockReturnValue({ select });
 
     supabaseMock.from.mockImplementation((table: string) => {
       if (table !== 'services') throw new Error(`Unexpected table ${table}`);
@@ -216,7 +228,9 @@ describe('owner catalog management', () => {
       commission_rate: 40,
       active: true
     });
+    expect(select).toHaveBeenCalledWith('id,name,barbershop_id,price,duration_minutes,active');
     expect(service.barbershopId).toBe(OWNER_BARBERSHOP_UUID);
+    expect(service.commissionRate).toBe(40);
   });
 
   it('owner edits a service without leaking to another barbershop', async () => {
@@ -227,19 +241,26 @@ describe('owner catalog management', () => {
         barbershop_id: OWNER_BARBERSHOP_UUID,
         price: 80,
         duration_minutes: 50,
-        commission_rate: 45,
         active: true
       },
       error: null
     });
-    const query = {
-      eq: vi.fn(),
-      select: vi.fn().mockReturnValue({
-        single
-      })
-    };
+    const select = vi.fn().mockReturnValue({ single });
+    const query = { eq: vi.fn(), select };
     query.eq.mockReturnValue(query);
     const update = vi.fn().mockReturnValue(query);
+    supabaseMock.rpc.mockResolvedValue({
+      data: [{
+        id: SERVICE_UUID,
+        name: 'Corte Premium',
+        barbershop_id: OWNER_BARBERSHOP_UUID,
+        price: 80,
+        duration_minutes: 50,
+        commission_rate: 45,
+        active: true
+      }],
+      error: null
+    });
 
     supabaseMock.from.mockImplementation((table: string) => {
       if (table !== 'services') throw new Error(`Unexpected table ${table}`);
@@ -261,6 +282,7 @@ describe('owner catalog management', () => {
     });
     expect(query.eq).toHaveBeenNthCalledWith(1, 'id', SERVICE_UUID);
     expect(query.eq).toHaveBeenNthCalledWith(2, 'barbershop_id', OWNER_BARBERSHOP_UUID);
+    expect(select).toHaveBeenCalledWith('id,name,barbershop_id,price,duration_minutes,active');
     expect(service).toMatchObject({
       id: SERVICE_UUID,
       name: 'Corte Premium',
@@ -309,10 +331,25 @@ describe('owner catalog management', () => {
   });
 
   it('service with history is not deleted physically and is only deactivated', async () => {
-    supabaseMock.rpc.mockResolvedValue({
-      data: [{ viewer_role: 'barber', service_id: SERVICE_UUID, barbershop_id: OWNER_BARBERSHOP_UUID }],
-      error: null
-    });
+    supabaseMock.rpc.mockImplementation(async (name: string) => (
+      name === 'get_internal_services'
+        ? {
+            data: [{
+              id: SERVICE_UUID,
+              name: 'Corte Leo',
+              barbershop_id: OWNER_BARBERSHOP_UUID,
+              price: 70,
+              duration_minutes: 45,
+              commission_rate: 40,
+              active: false
+            }],
+            error: null
+          }
+        : {
+            data: [{ viewer_role: 'barber', service_id: SERVICE_UUID, barbershop_id: OWNER_BARBERSHOP_UUID }],
+            error: null
+          }
+    ));
     const appointmentsCountQuery = {
       eq: vi.fn(),
       count: 2,
@@ -326,7 +363,6 @@ describe('owner catalog management', () => {
         barbershop_id: OWNER_BARBERSHOP_UUID,
         price: 70,
         duration_minutes: 45,
-        commission_rate: 40,
         active: false
       },
       error: null

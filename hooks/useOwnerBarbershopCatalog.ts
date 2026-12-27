@@ -8,6 +8,12 @@ import type { AuthSession } from '../services/authRepository';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import { normalizeSettings } from '../utils/appBootstrap';
+import {
+  activeCatalogSettingsPatch,
+  ownerCatalogKnownErrorMessage,
+  ownerCatalogLoadFailure,
+  resolveOwnerCatalogLoad
+} from '../utils/ownerCatalog';
 
 interface UseOwnerBarbershopCatalogParams {
   authSession: AuthSession | null;
@@ -19,19 +25,9 @@ interface UseOwnerBarbershopCatalogParams {
 }
 
 /**
- * Barbearia do dono e catálogo (barbeiros/serviços): estados de
- * carregamento/erro/sucesso, sincronização do catálogo ativo nas
- * configurações, efeitos de carregamento e handlers de CRUD do catálogo.
- * Extraído do App.tsx sem mudança de comportamento (etapa 9 da quebra
- * gradual): mesmas mensagens, mesma lógica e mesmos efeitos; o App
- * apenas injeta a sessão, os setters de perfil/configurações e o
- * addToast. Os efeitos passam a ser registrados no ponto da chamada do
- * hook (logo após a autenticação, antes dos efeitos de navegação e de
- * persistência local do App, com os quais não interagem); a ordem
- * relativa entre eles e os demais efeitos de dados (redirect de
- * onboarding, carregamento remoto e tour) é a mesma de antes.
- * Onboarding, branding e timezones continuam no App, que recebe os
- * setters da barbearia para esses handlers.
+ * Barbearia do dono e catálogo (barbeiros/serviços): carga, erro,
+ * sincronização do catálogo ativo nas configurações e CRUD do catálogo.
+ * Onboarding, branding e timezones continuam no App.
  */
 export const useOwnerBarbershopCatalog = ({
   authSession,
@@ -108,19 +104,8 @@ export const useOwnerBarbershopCatalog = ({
   useEffect(() => {
     if (!ownerBarbershop?.name?.trim()) return;
 
-    setSettings(prev => normalizeSettings({
-      ...prev,
-      shopName: ownerBarbershop.name
-    }));
-
-    setUserProfile(prev => (
-      prev
-        ? {
-            ...prev,
-            shopName: ownerBarbershop.name
-          }
-        : prev
-    ));
+    setSettings(prev => normalizeSettings({ ...prev, shopName: ownerBarbershop.name }));
+    setUserProfile(prev => (prev ? { ...prev, shopName: ownerBarbershop.name } : prev));
   }, [ownerBarbershop]);
 
   useEffect(() => {
@@ -139,15 +124,34 @@ export const useOwnerBarbershopCatalog = ({
       setOwnerCatalogError(null);
 
       try {
-        const [catalogBarbers, catalogServices] = await Promise.all([
-          listBarbers(catalogBarbershopId, { includeInactive: true }),
-          listServices(catalogBarbershopId, { includeInactive: true })
-        ]);
+        // Listas independentes: a falha de uma nunca esconde a outra.
+        // Cadastro existente não some da Gestão por erro de leitura da
+        // lista vizinha; o erro exibido nomeia a lista que falhou.
+        const load = resolveOwnerCatalogLoad(
+          ...(await Promise.allSettled([
+            listBarbers(catalogBarbershopId, { includeInactive: true }),
+            listServices(catalogBarbershopId, { includeInactive: true })
+          ]) as [PromiseSettledResult<BarberOption[]>, PromiseSettledResult<Service[]>])
+        );
 
         if (!active) return;
-        setOwnerCatalogBarbers(catalogBarbers);
-        setOwnerCatalogServices(catalogServices);
-        syncActiveCatalogIntoSettings(catalogBarbers, catalogServices);
+        if (load.barbers) setOwnerCatalogBarbers(load.barbers);
+        if (load.services) setOwnerCatalogServices(load.services);
+        if (load.barbers || load.services) {
+          setSettings(prev => normalizeSettings({
+            ...prev,
+            ...activeCatalogSettingsPatch(load)
+          }));
+        }
+        const failed = ownerCatalogLoadFailure(load);
+        if (failed) {
+          logOperationalError('owner:load-catalog', failed.error);
+          setOwnerCatalogError(getOperationalErrorMessage(
+            failed.error,
+            `Não foi possível carregar ${failed.label} do catálogo. Seus cadastros não foram apagados; atualize a página para tentar de novo.`,
+            { networkMessage: 'Não foi possível conectar ao Supabase para carregar o catalogo.' }
+          ));
+        }
       } catch (error) {
         if (!active) return;
         logOperationalError('owner:load-catalog', error);
@@ -182,10 +186,8 @@ export const useOwnerBarbershopCatalog = ({
     fallbackMessage: string
   ) => {
     logOperationalError(context, error);
-    const rawMessage = (error as { message?: string })?.message || '';
-    const message = rawMessage.includes('BILLING_BARBER_LIMIT_EXCEEDED')
-      ? 'Sua equipe atingiu o limite de barbeiros ativos do plano. Troque para o plano Equipe na tela de planos para cadastrar mais um.'
-      : getOperationalErrorMessage(error, fallbackMessage, {
+    const message = ownerCatalogKnownErrorMessage(error)
+      ?? getOperationalErrorMessage(error, fallbackMessage, {
         authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
         networkMessage: 'Não foi possível conectar ao Supabase para atualizar o catalogo.'
       });

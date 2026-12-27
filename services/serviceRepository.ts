@@ -12,7 +12,8 @@ type DatabaseServiceRow = {
   barbershop_id: string | null;
   price: number | string;
   duration_minutes: number;
-  commission_rate: number | string | null;
+  // Ausente na leitura direta da tabela; presente só via RPC interna.
+  commission_rate?: number | string | null;
   active: boolean;
 };
 
@@ -72,7 +73,7 @@ export const mapServiceFromDb = (row: DatabaseServiceRow): Service => ({
   barbershopId: row.barbershop_id || undefined,
   price: Number(row.price) || 0,
   durationMinutes: Number(row.duration_minutes) || 30,
-  commissionRate: row.commission_rate === null ? undefined : Number(row.commission_rate),
+  commissionRate: row.commission_rate == null ? undefined : Number(row.commission_rate),
   active: row.active
 });
 
@@ -116,10 +117,35 @@ export const listServices = async (barbershopId?: string, options?: ListServices
   if (shouldUseLocalFallback) return listLocalServices(barbershopId, options);
   assertOperationalSupabase();
 
+  // RPC interna: o tenant vem da sessão e commission_rate só volta para
+  // o dono (barbeiro recebe a taxa nula). A leitura direta da tabela não
+  // pode pedir commission_rate: a coluna saiu do SELECT de authenticated
+  // e pedir a coluna derruba a leitura inteira do catálogo. Antes da
+  // migração que cria a RPC, a leitura direta lista sem a taxa;
+  // qualquer outro erro da RPC é propagado, nunca vira lista
+  // vazia apresentada como catálogo sem cadastro.
+  const rpcResult = await fetchAllPages<DatabaseServiceRow>((from, to) => (
+    supabase
+      .rpc('get_internal_services', { p_include_inactive: options?.includeInactive === true })
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to)
+  ));
+  if (!rpcResult.error) {
+    return ((rpcResult.data || []) as DatabaseServiceRow[])
+      .filter((row) => !barbershopId || row.barbershop_id === barbershopId)
+      .map(mapServiceFromDb);
+  }
+  const rpcError = rpcResult.error as { code?: string; message?: string };
+  if (rpcError.code !== 'PGRST202' && rpcError.code !== '42883'
+    && !(rpcError.message || '').includes('get_internal_services')) {
+    throw rpcResult.error;
+  }
+
   const { data, error } = await fetchAllPages<DatabaseServiceRow>((from, to) => {
     let query = supabase
       .from('services')
-      .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active');
+      .select('id,name,barbershop_id,price,duration_minutes,active');
 
     if (barbershopId) {
       query = query.eq('barbershop_id', barbershopId);
@@ -208,11 +234,16 @@ export const createService = async (service: CreateServiceInput): Promise<Servic
       commission_rate: commissionRate ?? null,
       active: service.active ?? true
     })
-    .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active')
+    // Retorno sem commission_rate: a coluna não é lida direto da tabela
+    // (só o dono, via RPC interna); pedi-la aqui recusava o cadastro.
+    .select('id,name,barbershop_id,price,duration_minutes,active')
     .single();
 
   if (error) throw error;
-  return mapServiceFromDb(data as DatabaseServiceRow);
+  return mapServiceFromDb({
+    ...(data as DatabaseServiceRow),
+    commission_rate: commissionRate ?? null
+  });
 };
 
 export const updateService = async (
@@ -273,12 +304,21 @@ export const updateService = async (
   }
 
   const { data, error } = await query
-    .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active')
+    .select('id,name,barbershop_id,price,duration_minutes,active')
     .single<DatabaseServiceRow>();
 
   if (error) throw error;
 
-  return mapServiceFromDb(data);
+  // commission_rate não é lida direto da tabela (só dono, via RPC):
+  // relê pelo caminho interno para devolver o estado gravado.
+  const refreshed = await listServices(barbershopId, { includeInactive: true })
+    .then((services) => services.find((service) => service.id === serviceId))
+    .catch(() => undefined);
+  if (refreshed) return refreshed;
+  return mapServiceFromDb({
+    ...data,
+    commission_rate: patch.commissionRate === undefined ? null : patch.commissionRate
+  });
 };
 
 export const removeService = async (
