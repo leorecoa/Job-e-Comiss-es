@@ -6,6 +6,10 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ## [Não publicado]
 
+### Changed
+
+- Polimento visual do agendamento público no modelo das artes da marca: a capa da barbearia, no cabeçalho da primeira página e no topo da tela final, ganha véu escuro verde em degradê sutil e funcional para a logo ler sobre a foto, com moldura fina, com a logo sobreposta em fundo claro próprio e legível sobre qualquer foto. Sem capa cadastrada, faixa editorial verde-garrafa com o mesmo véu abre as duas telas em vez de vazio neutro. Cartões, painéis, resumo e rodapé do fluxo ganham moldura fina em tom sage sobre a superfície clara plana, sem tema escuro nem brilho decorativo; seleção de serviço, profissional, data e horário mantém o fundo sage, borda e selo no tom ajustado da loja. Somente apresentação: nenhuma regra, etapa ou dado do agendamento muda.
+
 ### Fixed
 
 - Agendamento público com a cara da barbearia do início ao fim: a primeira página abre com a capa como cabeçalho e a logo sobreposta, e a tela final "Horário reservado com sucesso" repete capa, logo e nome da loja no topo, com a plataforma citada só em rodapé discreto; sem capa ou logo, inicial e nome da loja na cor ajustada sustentam a identidade. A cor da barbearia passa a pintar destaques, seleções e botões primários em tom ajustado para contraste AA sobre a superfície clara e sobre o sage, preservando o matiz (cor quase branca cai para o verde-garrafa) — antes, cor clara como âmbar pintava texto cru e apagava data e preço do resumo confirmado. Serviço, profissional, data e horário selecionados usam o mesmo padrão legível: fundo sage, borda no tom ajustado e selo de check. Preço inexistente omite a linha no resumo confirmado. Sem migração e sem upload novo: reaproveita logo, capa e cor já configurados na personalização.
