@@ -27,7 +27,9 @@ const fakeClient = (overrides: Partial<ValeClient> = {}): ValeClient => ({
       eq: vi.fn(() => ({
         eq: vi.fn(() => ({
           order: vi.fn(() => ({
-            limit: vi.fn(async () => ({ data: [row], error: null }))
+            order: vi.fn(() => ({
+              range: vi.fn(async () => ({ data: [row], error: null }))
+            }))
           }))
         }))
       }))
@@ -64,9 +66,11 @@ describe('repositório de vales', () => {
           eq: vi.fn(() => ({
             eq: vi.fn(() => ({
               order: vi.fn(() => ({
-                limit: vi.fn(async () => ({
-                  data: null,
-                  error: { message: 'relation "public.barber_advances" does not exist' }
+                order: vi.fn(() => ({
+                  range: vi.fn(async () => ({
+                    data: null,
+                    error: { message: 'relation "public.barber_advances" does not exist' }
+                  }))
                 }))
               }))
             }))
@@ -142,5 +146,36 @@ describe('repositório de vales', () => {
     );
     expect(summary.rows).toHaveLength(1);
     expect(summary.rows[0]).toMatchObject({ commission: 50, vales: 30, balance: 20 });
+  });
+});
+
+describe('leitura completa de vales', () => {
+  it('lê além de 1000 vales em lotes, sem o teto antigo de leitura única', async () => {
+    const rows = Array.from({ length: 2100 }, (_, index) => ({ ...row, id: `advance-${index}` }));
+    const ranges: Array<[number, number]> = [];
+    const client = fakeClient({
+      from: vi.fn(() => ({
+        select: vi.fn(() => ({
+          eq: vi.fn(() => ({
+            eq: vi.fn(() => ({
+              order: vi.fn(() => ({
+                order: vi.fn(() => ({
+                  range: vi.fn(async (from: number, to: number) => {
+                    ranges.push([from, to]);
+                    return { data: rows.slice(from, to + 1), error: null };
+                  })
+                }))
+              }))
+            }))
+          }))
+        }))
+      }))
+    });
+
+    const result = await listBarberAdvances('shop-1', client);
+
+    expect(result.available).toBe(true);
+    expect(result.vales).toHaveLength(2100);
+    expect(ranges).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
   });
 });

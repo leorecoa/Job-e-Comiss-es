@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { fetchAllPages } from './paginatedRead';
 import type { Vale } from '../types';
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 
@@ -37,7 +38,9 @@ export interface ValeClient {
       eq: (column: string, value: string) => {
         eq: (column: string, value: string) => {
           order: (column: string, options: { ascending: boolean }) => {
-            limit: (count: number) => Promise<QueryResult>;
+            order: (column: string, options: { ascending: boolean }) => {
+              range: (from: number, to: number) => Promise<QueryResult>;
+            };
           };
         };
       };
@@ -98,13 +101,16 @@ export const listBarberAdvances = async (
   const db = resolveClient(client);
   if (!db || !barbershopId) return { vales: [], available: false };
 
-  const { data, error } = await db
-    .from('barber_advances')
-    .select(ADVANCE_COLUMNS)
-    .eq('barbershop_id', barbershopId)
-    .eq('status', 'active')
-    .order('occurred_at', { ascending: false })
-    .limit(2000);
+  const { data, error } = await fetchAllPages<BarberAdvanceRow>((from, to) => (
+    db
+      .from('barber_advances')
+      .select(ADVANCE_COLUMNS)
+      .eq('barbershop_id', barbershopId)
+      .eq('status', 'active')
+      .order('occurred_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to) as Promise<{ data: BarberAdvanceRow[] | null; error: { message: string } | null }>
+  ));
 
   if (error || !Array.isArray(data)) return { vales: [], available: false };
   return { vales: (data as BarberAdvanceRow[]).map(mapBarberAdvanceRow), available: true };

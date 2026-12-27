@@ -1,4 +1,4 @@
-import { callBookingRpc, jsonResponse } from './_shared.js';
+import { callBookingRpcPaged, jsonResponse } from './_shared.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SLOT_CACHE_CONTROL = 'public, s-maxage=15, stale-while-revalidate=30';
@@ -31,7 +31,11 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_TENANT' }, 400, 'no-store');
   }
 
-  const result = await callBookingRpc<unknown>('get_public_appointment_slots_by_slug', { p_slug: slug });
+  const result = await callBookingRpcPaged(
+    'get_public_appointment_slots_by_slug',
+    { p_slug: slug },
+    'start_at.asc,barber_id.asc,end_at.asc,status.asc'
+  );
   if (result.errorCode) return jsonResponse({ code: result.errorCode }, 503, 'no-store');
 
   // Forma inesperada nunca vira resposta pública nem entra no cache:

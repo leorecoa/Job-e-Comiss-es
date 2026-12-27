@@ -2,6 +2,7 @@ import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../
 import { DEFAULT_SETTINGS, Service } from '../types';
 import { generateId, isUuid } from '../utils';
 import { countAppointmentsForService } from './appointmentRepository';
+import { fetchAllPages } from './paginatedRead';
 
 const SETTINGS_STORAGE_KEY = 'barbearia_settings';
 
@@ -115,20 +116,24 @@ export const listServices = async (barbershopId?: string, options?: ListServices
   if (shouldUseLocalFallback) return listLocalServices(barbershopId, options);
   assertOperationalSupabase();
 
-  let query = supabase
-    .from('services')
-    .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active');
+  const { data, error } = await fetchAllPages<DatabaseServiceRow>((from, to) => {
+    let query = supabase
+      .from('services')
+      .select('id,name,barbershop_id,price,duration_minutes,commission_rate,active');
 
-  if (barbershopId) {
-    query = query.eq('barbershop_id', barbershopId);
-  }
+    if (barbershopId) {
+      query = query.eq('barbershop_id', barbershopId);
+    }
 
-  if (!options?.includeInactive) {
-    query = query.eq('active', true);
-  }
+    if (!options?.includeInactive) {
+      query = query.eq('active', true);
+    }
 
-  const { data, error } = await query
-    .order('name', { ascending: true });
+    return query
+      .order('name', { ascending: true })
+      .order('id', { ascending: true })
+      .range(from, to);
+  });
 
   if (error) throw error;
   return ((data || []) as DatabaseServiceRow[]).map(mapServiceFromDb);

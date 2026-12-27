@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { fetchAllPages } from './paginatedRead';
 import type { MessageKind, MessageTemplates } from '../utils/messageQueue';
 import { resolveMessageTemplates } from '../utils/messageQueue';
 import {
@@ -57,8 +58,18 @@ const canUseRemote = (barbershopId: string): boolean => (
 export const loadMessageMarkings = async (barbershopId: string): Promise<MessageMarkings> => {
   if (canUseRemote(barbershopId)) {
     const [dispatches, optOuts] = await Promise.all([
-      supabase.from('message_dispatches').select('dispatch_key').eq('barbershop_id', barbershopId),
-      supabase.from('message_opt_outs').select('client_phone').eq('barbershop_id', barbershopId)
+      fetchAllPages<{ dispatch_key: string }>((from, to) => (
+        supabase.from('message_dispatches').select('dispatch_key')
+          .eq('barbershop_id', barbershopId)
+          .order('dispatch_key', { ascending: true })
+          .range(from, to)
+      )),
+      fetchAllPages<{ client_phone: string }>((from, to) => (
+        supabase.from('message_opt_outs').select('client_phone')
+          .eq('barbershop_id', barbershopId)
+          .order('client_phone', { ascending: true })
+          .range(from, to)
+      ))
     ]);
     if (!dispatches.error && !optOuts.error) {
       return {
@@ -150,11 +161,17 @@ export const listMonthClosings = async (
   barbershopId: string
 ): Promise<{ closings: MonthClosing[]; source: AutomationSource }> => {
   if (canUseRemote(barbershopId)) {
-    const { data, error } = await supabase
-      .from('financial_month_closings')
-      .select('period_month,totals,closed_at,reopened_at')
-      .eq('barbershop_id', barbershopId)
-      .order('period_month', { ascending: false });
+    const { data, error } = await fetchAllPages<{
+      period_month: string; totals: Record<string, unknown> | null;
+      closed_at: string; reopened_at: string | null;
+    }>((from, to) => (
+      supabase
+        .from('financial_month_closings')
+        .select('period_month,totals,closed_at,reopened_at')
+        .eq('barbershop_id', barbershopId)
+        .order('period_month', { ascending: false })
+        .range(from, to)
+    ));
     if (!error) {
       return {
         closings: (data ?? []).map((row) => ({

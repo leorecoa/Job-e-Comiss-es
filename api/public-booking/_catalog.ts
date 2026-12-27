@@ -1,4 +1,4 @@
-import { callBookingRpc, jsonResponse, statusForPublicCode } from './_shared.js';
+import { callBookingRpcPaged, jsonResponse, statusForPublicCode } from './_shared.js';
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CATALOG_CACHE_CONTROL = 'public, s-maxage=60, stale-while-revalidate=120';
@@ -33,7 +33,11 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_TENANT' }, 400, 'no-store');
   }
 
-  const result = await callBookingRpc<unknown[]>('get_public_services_by_slug', { p_slug: slug });
+  const result = await callBookingRpcPaged(
+    'get_public_services_by_slug',
+    { p_slug: slug },
+    'name.asc,id.asc'
+  );
   if (result.errorCode) return jsonResponse({ code: result.errorCode }, statusForPublicCode(result.errorCode), 'no-store');
 
   // Resposta fora da forma esperada não vira catálogo vazio cacheado:

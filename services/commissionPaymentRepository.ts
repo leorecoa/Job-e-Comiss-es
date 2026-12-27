@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { fetchAllPages } from './paginatedRead';
 import type { CommissionPayment, CommissionPaymentMethod } from '../types';
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 
@@ -51,7 +52,9 @@ export interface CommissionPaymentClient {
       eq: (column: string, value: string) => {
         eq: (column: string, value: string) => {
           order: (column: string, options: { ascending: boolean }) => {
-            limit: (count: number) => Promise<QueryResult>;
+            order: (column: string, options: { ascending: boolean }) => {
+              range: (from: number, to: number) => Promise<QueryResult>;
+            };
           };
         };
       };
@@ -160,13 +163,16 @@ export const listCommissionPayments = async (
   const db = resolveClient(client);
   if (!db || !barbershopId || !periodMonth) return { payments: [], available: false };
 
-  const { data, error } = await db
-    .from('commission_payments')
-    .select(PAYMENT_COLUMNS)
-    .eq('barbershop_id', barbershopId)
-    .eq('period_month', periodMonth)
-    .order('paid_at', { ascending: false })
-    .limit(2000);
+  const { data, error } = await fetchAllPages<CommissionPaymentRow>((from, to) => (
+    db
+      .from('commission_payments')
+      .select(PAYMENT_COLUMNS)
+      .eq('barbershop_id', barbershopId)
+      .eq('period_month', periodMonth)
+      .order('paid_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to) as Promise<{ data: CommissionPaymentRow[] | null; error: { message: string } | null }>
+  ));
 
   if (error || !Array.isArray(data)) return { payments: [], available: false };
   return {
