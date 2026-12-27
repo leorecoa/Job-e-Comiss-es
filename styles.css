@@ -13,7 +13,10 @@
      Identidade editorial de recibo: fundo claro neutro, tinta preta,
      verde garrafa apenas em ação primária e estado selecionado,
      sage em linhas selecionadas e bordas hairline. Sem sombra,
-     sem brilho, sem gradiente e sem modo escuro. */
+     sem brilho, sem gradiente e sem modo escuro — exceção única:
+     o agendamento público, onde a capa da barbearia recebe véu
+     verde escuro em degradê sutil e funcional para a logo ler
+     sobre a foto, como nas artes da marca. */
   color-scheme: light;
   --bg: #f7f7f5;
   --surface: #ffffff;
@@ -475,6 +478,97 @@ textarea {
   border-color: var(--shop-accent, var(--accent));
   background: var(--accent-soft);
   color: var(--shop-accent, var(--accent));
+}
+
+/* Polimento visual do agendamento público, no modelo das artes da
+   marca: foto de capa com véu escuro verde em degradê sutil e moldura
+   fina sobre superfícies claras editoriais. O degradê é só
+   funcional, para a logo ler sobre a foto, e vive só na capa
+   deste fluxo; o restante do sistema segue sem gradiente, sem
+   brilho decorativo e sem tema escuro. Texto nunca fica sobre a
+   foto: nome, logo e conteúdo seguem na superfície clara abaixo da
+   capa, com contraste AA; a logo sobreposta tem fundo claro próprio
+   e moldura fina para ler sobre qualquer foto. */
+.ui-booking-cover {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-bottom: 1px solid color-mix(in srgb, var(--accent) 38%, var(--line));
+  background: var(--accent-hover);
+}
+
+.ui-booking-cover > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Véu verde escuro funcional: leve no topo para a foto respirar,
+   mais fechado embaixo onde a logo se sobrepõe. Moldura fina
+   interna fecha o enquadramento, sem enfeite. */
+.ui-booking-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(16 42 31 / 0.12) 0%, rgb(13 36 27 / 0.34) 58%, rgb(10 30 22 / 0.66) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), inset 0 -1px 0 rgb(10 30 22 / 0.35);
+}
+
+/* Sem capa cadastrada: faixa editorial verde-garrafa com o mesmo
+   véu e brilho, para a primeira tela e a confirmação abrirem com a
+   mesma identidade em vez de um vazio neutro. */
+.ui-booking-cover-fallback {
+  background: linear-gradient(180deg, #24503c 0%, var(--accent) 55%, var(--accent-hover) 100%);
+}
+
+
+.ui-booking-logo-frame {
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  box-shadow: 0 1px 3px rgb(10 30 22 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+/* Cartões e painéis do fluxo público: moldura fina em tom sage e
+   sombra mínima de apoio sobre fundo claro plano. Nada de tema
+   escuro, bege ou brilho decorativo. */
+.ui-public-shell .ui-surface,
+.ui-public-shell .ui-owner-card,
+.ui-public-shell .ui-owner-empty,
+.ui-public-shell .ui-booking-summary-row,
+.ui-public-shell .ui-inline-notice {
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+  box-shadow: 0 1px 2px rgb(20 21 15 / 0.04);
+}
+
+.ui-public-booking-page .ui-booking-choice-card:not(.is-selected),
+.ui-public-booking-page .ui-booking-slot-chip:not(.is-selected):not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+  box-shadow: 0 1px 2px rgb(20 21 15 / 0.04);
+}
+
+.ui-public-booking-page .ui-booking-choice-card:not(:disabled):hover,
+.ui-public-booking-page .ui-booking-slot-chip:not(:disabled):not(.is-selected):hover {
+  border-color: color-mix(in srgb, var(--shop-accent, var(--accent)) 55%, var(--line));
+}
+
+.ui-booking-step-badge {
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
+  background: var(--accent-soft);
+}
+
+/* Botão primário da página pública: sombra mínima de apoio sobre o
+   tom ajustado da loja, sem clarear a cor a ponto de perder AA. */
+.ui-public-shell .ui-button-primary {
+  box-shadow: 0 1px 2px rgb(10 30 22 / 0.14);
+}
+
+@media (max-width: 63.99rem) {
+  .ui-public-booking-footer {
+    border-top-color: color-mix(in srgb, var(--accent) 24%, var(--line));
+    box-shadow: 0 -1px 4px rgb(20 21 15 / 0.05);
+  }
 }
 
 .ui-public-hero {

@@ -77,9 +77,10 @@ describe('branded design system foundations', () => {
     expect(css).toContain('--color-background: var(--bg);');
     expect(css).toContain('--color-accent: var(--accent);');
     expect(css).toContain('--color-destructive: var(--danger);');
-    // Fundo claro neutro em todo o aplicativo, sem sombra, gradiente ou dourado.
+    // Fundo claro neutro em todo o aplicativo, sem sombra ou dourado.
+    // Degradê só existe no agendamento público (véu da capa e brilho
+    // sutil dos cartões), travado no teste de regressão abaixo.
     expect(css).toContain('color-scheme: light;');
-    expect(css).not.toContain('linear-gradient');
     expect(css).not.toContain('--gold');
     expect(css).toContain('--shadow: none;');
     // Escala tipográfica 12/14/16/20/24/32/44/56 e ritmos de leitura.
@@ -219,6 +220,38 @@ describe('proteção contra regressão visual', () => {
     const selo = css.match(/\.ui-public-shell \.ui-booking-check-circle \{([^}]*)\}/)?.[1] ?? '';
     expect(selo).toContain('background: var(--shop-accent, var(--accent));');
     expect(selo).toContain('color: var(--shop-on-accent, var(--on-ink));');
+  });
+
+  it('mantém véu verde funcional só na capa do agendamento público', () => {
+    // Modelo das artes da marca aplicado só ao fluxo público: capa com
+    // véu escuro verde em degradê, moldura fina e fallback editorial
+    // sem capa. Degradê fora de seletor público é regressão do resto
+    // do sistema, que segue editorial claro sem gradiente.
+    const veil = css.match(/\.ui-booking-cover::after \{([^}]*)\}/)?.[1] ?? '';
+    expect(veil).toContain('linear-gradient(180deg, rgb(16 42 31 / 0.12) 0%, rgb(13 36 27 / 0.34) 58%, rgb(10 30 22 / 0.66) 100%)');
+    expect(veil).toContain('box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28)');
+    expect(veil).toContain('pointer-events: none;');
+    const fallback = css.match(/\.ui-booking-cover-fallback \{([^}]*)\}/)?.[1] ?? '';
+    expect(fallback).toContain('linear-gradient(180deg, #24503c 0%, var(--accent) 55%, var(--accent-hover) 100%)');
+    const frame = css.match(/\.ui-booking-logo-frame \{([^}]*)\}/)?.[1] ?? '';
+    expect(frame).toContain('border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));');
+    // Cartões públicos claros com moldura fina sage, nunca tema escuro.
+    expect(css).toMatch(/\.ui-public-shell \.ui-owner-card,[\s\S]*?border-color: color-mix\(in srgb, var\(--accent\) 22%, var\(--line\)\);/);
+    expect(css).not.toContain('color-scheme: dark');
+    // Todo degradê do arquivo é o véu funcional da capa pública:
+    // nada de gradiente chamativo ou brilho decorativo em cartão,
+    // botão ou no restante do sistema.
+    for (const match of css.matchAll(/linear-gradient/g)) {
+      const before = css.slice(css.lastIndexOf('}', match.index) + 1, match.index);
+      expect(before).toContain('ui-booking-cover');
+    }
+    // Cabeçalho e tela final usam a mesma capa com véu/fallback.
+    const header = readFileSync(new URL('../../components/public-booking/PublicBookingHeader.tsx', import.meta.url), 'utf8');
+    const states = readFileSync(new URL('../../components/public-booking/PublicBookingStates.tsx', import.meta.url), 'utf8');
+    expect(header).toContain('variant="header"');
+    expect(states).toContain('variant="success"');
+    expect(header).toContain('ui-booking-logo-frame');
+    expect(states).toContain('ui-booking-logo-frame');
   });
 
   it('mantém o botão de saída com ícone limpo e formato padrão', () => {

@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, MapPin, MessageCircle } from 'lucide-react';
 import { PUBLIC_BOOKING_WIZARD_STEPS } from '../../utils/publicBookingFlow';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
+import { PublicBookingCover } from './PublicBookingUi';
 
 /** Cabeçalho da barbearia e indicador de progresso das 4 etapas. */
 
@@ -10,25 +11,16 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
   return (
     <>
 <section className="ui-surface overflow-hidden rounded-md mb-5" aria-label="Sobre a barbearia">
-  {branding.coverImageUrl && (
-    <img
-      src={branding.coverImageUrl}
-      alt={`Capa da ${branding.shopName}`}
-      className="aspect-[8/3] max-h-64 w-full object-cover"
-      decoding="async"
-      fetchPriority="high"
-      loading="eager"
-    />
-  )}
+  <PublicBookingCover coverImageUrl={branding.coverImageUrl} shopName={branding.shopName} variant="header" />
   <div className="space-y-4 p-4 sm:p-6">
     {/* Logo sobreposta à capa: a primeira tela abre com a cara da
         barbearia. Sem capa, logo ou inicial seguem no fluxo; sem logo,
         a inicial no sage com a cor da loja sustenta a identidade. */}
     <header className="flex flex-wrap items-start gap-3 sm:flex-nowrap sm:gap-4">
       {branding.logoUrl ? (
-        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className={`relative z-10 h-16 w-auto max-w-[168px] shrink-0 rounded-md border border-border bg-[var(--color-surface)] object-contain p-2 sm:h-20 sm:max-w-[220px] ${branding.coverImageUrl ? '-mt-12 sm:-mt-14' : ''}`} decoding="async" />
+        <img src={branding.logoUrl} alt={`Logo da ${branding.shopName}`} className="ui-booking-logo-frame relative z-10 -mt-12 h-16 w-auto max-w-[168px] shrink-0 rounded-md bg-[var(--color-surface)] object-contain p-2 sm:-mt-14 sm:h-20 sm:max-w-[220px]" decoding="async" />
       ) : (
-        <span aria-hidden="true" className={`ui-booking-shop-initial font-display relative z-10 flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:h-20 sm:w-20 ${branding.coverImageUrl ? '-mt-12 sm:-mt-14' : ''}`}>
+        <span aria-hidden="true" className="ui-booking-shop-initial ui-booking-logo-frame font-display relative z-10 -mt-12 flex h-16 w-16 shrink-0 items-center justify-center rounded-md border text-2xl font-bold sm:-mt-14 sm:h-20 sm:w-20">
           {branding.shopName.trim().charAt(0).toUpperCase() || 'B'}
         </span>
       )}

@@ -462,6 +462,18 @@ test.describe('public booking /book/:slug', () => {
       return { background: style.backgroundColor, labelColor: label ? getComputedStyle(label).color : '' };
     });
     expect(selectedStyle.background).toBe('rgb(220, 231, 224)');
+    // Capa com véu escuro verde em degradê e moldura fina; logo em
+    // fundo claro próprio sobre o véu, legível sobre qualquer foto.
+    const veil = await cover.evaluate((element) => {
+      const wrapper = element.closest('.ui-booking-cover');
+      if (!wrapper) return { background: '', shadow: '' };
+      const style = getComputedStyle(wrapper, '::after');
+      return { background: style.backgroundImage, shadow: style.boxShadow };
+    });
+    expect(veil.background).toContain('linear-gradient');
+    expect(veil.background).toContain('rgba(10, 30, 22, 0.66)');
+    expect(veil.shadow).toContain('inset');
+    await expect(info.locator('.ui-booking-logo-frame')).toBeVisible();
     expect(contrastAgainst(selectedStyle.labelColor, '#dce7e0')).toBeGreaterThanOrEqual(4.5);
     const summary = page.getByRole('complementary', { name: 'Resumo da reserva' });
     await expect(summary.getByText('Duração', { exact: true })).toBeVisible();
@@ -499,12 +511,15 @@ test.describe('public booking /book/:slug', () => {
     await expect(summary.getByText('Horário', { exact: true })).toBeVisible();
   });
 
-  test('omits absent branding and contact details without an empty banner', async ({ page }) => {
+  test('omits absent branding and contact details with an editorial cover fallback', async ({ page }) => {
     await installSupabaseMocks(page, { barbershops: [{ ...leoBarbershop, phone: null, whatsapp: null, address: null, instagram_url: null }] });
     await page.goto('/book/leo-do-leo');
     const info = page.getByRole('region', { name: 'Sobre a barbearia' });
     await expect(info.getByRole('heading', { name: 'leo do leo' })).toBeVisible();
     await expect(info.getByRole('img')).toHaveCount(0);
+    // Sem capa cadastrada, faixa editorial verde sustenta a identidade
+    // sem inventar imagem da barbearia.
+    await expect(info.locator('.ui-booking-cover-fallback')).toBeVisible();
     await expect(info.getByRole('link')).toHaveCount(1);
     await expect(info.getByRole('link', { name: 'Agendar agora' })).toBeVisible();
   });

@@ -45,6 +45,7 @@ describe('identidade: tamanho e proporção de logo e capa', () => {
     const settings = readFileSync('components/BarbershopBrandingSettings.tsx', 'utf8');
     const preview = readFileSync('components/BarbershopBrandingPreview.tsx', 'utf8');
     const header = readFileSync('components/public-booking/PublicBookingHeader.tsx', 'utf8');
+    const cover = readFileSync('components/public-booking/PublicBookingUi.tsx', 'utf8');
     for (const source of [onboarding, settings]) {
       expect(source).toContain('prepareBrandingImage');
       expect(source).toContain("getBrandingImageSpec('logo').helpText");
@@ -53,7 +54,8 @@ describe('identidade: tamanho e proporção de logo e capa', () => {
     expect(preview).toContain('object-contain');
     expect(preview).toContain('Zona segura da capa');
     expect(preview).toContain('aspect-[8/3]');
-    expect(header).toContain('aspect-[8/3]');
+    expect(cover).toContain('aspect-[8/3]');
+    expect(header).toContain('PublicBookingCover');
     expect(header).toContain('object-contain');
     expect(header).toContain('h-16');
     expect(header).toContain('max-w-[168px]');
