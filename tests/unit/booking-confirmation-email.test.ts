@@ -36,6 +36,8 @@ describe('confirmação de agendamento por e-mail', () => {
     expect(message.html).toContain('Ana &lt;script&gt;');
     expect(message.html).not.toContain('<script>');
     expect(message.html).toContain('Job &amp; Comissões');
+    expect(message.text).toContain('avisos de retorno e fidelidade');
+    expect(message.html).toContain('avisos de retorno e fidelidade');
   });
 
   it('sem RESEND_API_KEY não envia e devolve false sem lançar', async () => {

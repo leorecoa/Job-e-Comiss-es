@@ -563,6 +563,7 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByText(/Agenda premium da leo do leo/i)).toBeVisible();
     await expect(page.getByText(/Gest[aã]o M[aá]xima/i)).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Escolha um serviço', exact: true })).toBeVisible();
+    await expect(page.getByText(/avisos de retorno e fidelidade da barbearia/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /corte/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Serviço selecionado: corte/i })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/R\$\s*60,00/i).first()).toBeVisible();
