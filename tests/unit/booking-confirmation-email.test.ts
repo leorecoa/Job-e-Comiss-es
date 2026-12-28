@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  bookingConfirmationIdempotencyKey,
   buildBookingConfirmationEmail,
   normalizeClientEmail,
   sendBookingConfirmationEmail
@@ -43,9 +44,52 @@ describe('confirmação de agendamento por e-mail', () => {
   it('sem RESEND_API_KEY não envia e devolve false sem lançar', async () => {
     const fetchFn = vi.fn();
     await expect(sendBookingConfirmationEmail({
+      appointmentId: 'reserva-1',
       recipientEmail: context.recipientEmail, clientName: 'Ana',
       barbershopId: 'a', barberId: 'b', serviceId: 'c', startAt: context.startAt
     }, fetchFn as never, {})).resolves.toBe(false);
     expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it('repetição da mesma reserva usa a mesma chave de idempotência do envio', async () => {
+    process.env.SUPABASE_URL = 'https://project.supabase.co';
+    process.env.SUPABASE_SERVICE_ROLE_KEY = 'server-only-test-key';
+    const sentHeaders: Array<Record<string, string>> = [];
+    const fetchFn = vi.fn(async (input: string, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.resend.com')) {
+        sentHeaders.push(init?.headers as Record<string, string>);
+        return new Response(JSON.stringify({ id: 'email-1' }), { status: 200 });
+      }
+      const row = url.includes('/barbershops')
+        ? { name: 'Barbearia & Cia', address: 'Rua A, 68', whatsapp: '81999999999', operational_timezone: 'America/Recife' }
+        : url.includes('/barbers') ? { name: 'Gabriel' } : { name: 'Corte' };
+      return new Response(JSON.stringify([row]), { status: 200 });
+    });
+    const input = {
+      recipientEmail: context.recipientEmail, clientName: 'Ana',
+      barbershopId: 'a', barberId: 'b', serviceId: 'c', startAt: context.startAt
+    };
+    try {
+      await expect(sendBookingConfirmationEmail(
+        { ...input, appointmentId: 'reserva-1' }, fetchFn as never, { RESEND_API_KEY: 're_test' }
+      )).resolves.toBe(true);
+      // Repetição idempotente: mesmo id de reserva, mesma chave — o
+      // Resend devolve a resposta original sem reenviar o e-mail.
+      await expect(sendBookingConfirmationEmail(
+        { ...input, appointmentId: 'reserva-1' }, fetchFn as never, { RESEND_API_KEY: 're_test' }
+      )).resolves.toBe(true);
+      await expect(sendBookingConfirmationEmail(
+        { ...input, appointmentId: 'reserva-2' }, fetchFn as never, { RESEND_API_KEY: 're_test' }
+      )).resolves.toBe(true);
+    } finally {
+      delete process.env.SUPABASE_URL;
+      delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    }
+    expect(sentHeaders.map((headers) => headers['idempotency-key'])).toEqual([
+      bookingConfirmationIdempotencyKey('reserva-1'),
+      bookingConfirmationIdempotencyKey('reserva-1'),
+      bookingConfirmationIdempotencyKey('reserva-2')
+    ]);
   });
 });

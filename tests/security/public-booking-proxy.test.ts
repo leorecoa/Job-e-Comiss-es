@@ -104,6 +104,52 @@ describe('public booking Vercel proxy', () => {
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
+  it('repetição idempotente devolve a mesma reserva sem reenviar a confirmação', async () => {
+    process.env.RESEND_API_KEY = 're_test';
+    const emailKeys: string[] = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (url.includes('siteverify')) {
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }
+      if (url.includes('/rest/v1/rpc/create_public_appointment')) {
+        // Criação e repetição idempotente devolvem o mesmo id.
+        return new Response(JSON.stringify('appointment-id'), { status: 200 });
+      }
+      if (url.includes('api.resend.com')) {
+        emailKeys.push((init?.headers as Record<string, string>)['idempotency-key']);
+        return new Response(JSON.stringify({ id: 'email-1' }), { status: 200 });
+      }
+      const row = url.includes('/barbershops')
+        ? { name: 'Barbearia', address: null, whatsapp: null, operational_timezone: 'America/Recife' }
+        : url.includes('/barbers') ? { name: 'Gabriel' } : { name: 'Corte' };
+      return new Response(JSON.stringify([row]), { status: 200 });
+    });
+    const payload = {
+      ...validPayload,
+      clientEmail: 'cliente@exemplo.com',
+      idempotencyKey: '123e4567-e89b-42d3-a456-426614174000'
+    };
+    const send = () => createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload)
+    }));
+    try {
+      const first = await send();
+      const replay = await send();
+      expect(first.status).toBe(201);
+      expect(replay.status).toBe(201);
+      expect(await first.json()).toEqual({ id: 'appointment-id', emailConfirmation: 'sent' });
+      expect(await replay.json()).toEqual({ id: 'appointment-id', emailConfirmation: 'sent' });
+    } finally {
+      delete process.env.RESEND_API_KEY;
+    }
+    // Mesma chave nos dois envios: o Resend deduplica e só um e-mail sai.
+    expect(emailKeys).toEqual([
+      'public-booking-confirmation/appointment-id',
+      'public-booking-confirmation/appointment-id'
+    ]);
+  });
+
   it('fails closed without credentials and sanitizes unexpected failures', async () => {
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;
     const missing = await createHandler(new Request('https://example.test/api/public-booking/create', {
