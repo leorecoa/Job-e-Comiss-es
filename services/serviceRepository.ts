@@ -1,11 +1,12 @@
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
-import { DEFAULT_SETTINGS, Service } from '../types';
+import { Service } from '../types';
 import { generateId, isUuid } from '../utils';
 import { countAppointmentsForService, countFutureAppointmentsForService, futureCatalogBlockMessage } from './appointmentRepository';
-import { duplicateServiceNameMessage, SERVICE_DURATION_MAX_MINUTES, SERVICE_DURATION_MIN_MINUTES } from '../utils/catalogValidation';
 import { fetchAllPages } from './paginatedRead';
+import { listLocalServices, ListServicesOptions, writeLocalServices } from './serviceLocalStorage';
+import { mapServiceWriteError, validateServiceValues } from './serviceValidation';
 
-const SETTINGS_STORAGE_KEY = 'barbearia_settings';
+export type { ListServicesOptions } from './serviceLocalStorage';
 
 type DatabaseServiceRow = {
   id: string;
@@ -19,10 +20,6 @@ type DatabaseServiceRow = {
 };
 
 type DatabasePublicServiceRow = Pick<DatabaseServiceRow, 'id' | 'name' | 'price' | 'duration_minutes'>;
-
-export type ListServicesOptions = {
-  includeInactive?: boolean;
-};
 
 export type CreateServiceInput = {
   id?: string;
@@ -43,56 +40,9 @@ export type UpdateServiceInput = {
   active?: boolean;
 };
 
-const validateServiceValues = (input: {
-  price?: number; durationMinutes?: number; commissionRate?: number | null;
-}): void => {
-  if (input.price !== undefined && (!Number.isFinite(input.price) || input.price < 0)) {
-    throw new Error('Confira o valor do serviço: use um número maior ou igual a zero, como 35,00.');
-  }
-  if (input.durationMinutes !== undefined
-    && (!Number.isInteger(input.durationMinutes)
-      || input.durationMinutes < SERVICE_DURATION_MIN_MINUTES
-      || input.durationMinutes > SERVICE_DURATION_MAX_MINUTES)) {
-    throw new Error(`A duração deve ser um número inteiro entre ${SERVICE_DURATION_MIN_MINUTES} e ${SERVICE_DURATION_MAX_MINUTES} minutos.`);
-  }
-  if (input.commissionRate !== undefined && input.commissionRate !== null
-    && (!Number.isFinite(input.commissionRate) || input.commissionRate < 0 || input.commissionRate > 100)) {
-    throw new Error('A comissão deve ficar entre 0 e 100%, ou vazia para não definir taxa.');
-  }
-};
-
-const mapServiceWriteError = (error: { code?: string; message?: string }, name?: string): Error => {
-  const details = `${error.code || ''} ${error.message || ''}`;
-  if (details.includes('23505') || details.includes('services_unique_barbershop_name_ci')) {
-    return new Error(duplicateServiceNameMessage(name || ''));
-  }
-  return error instanceof Error ? error : new Error(error.message || 'Não foi possível salvar o serviço.');
-};
-
 export type RemoveServiceResult = {
   action: 'deleted' | 'deactivated';
   serviceId: string;
-};
-
-const readLocalSettings = (): { services?: Service[] } => {
-  try {
-    const saved = localStorage.getItem(SETTINGS_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : {};
-  } catch {
-    return {};
-  }
-};
-
-const writeLocalServices = (services: Service[]) => {
-  try {
-    const current = readLocalSettings();
-    localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
-      ...current,
-      services
-    }));
-  } catch {
-    // Ignore local persistence failures.
-  }
 };
 
 export const mapServiceFromDb = (row: DatabaseServiceRow): Service => ({
@@ -104,42 +54,6 @@ export const mapServiceFromDb = (row: DatabaseServiceRow): Service => ({
   commissionRate: row.commission_rate == null ? undefined : Number(row.commission_rate),
   active: row.active
 });
-
-const isLocalTenantMatch = (itemBarbershopId: string | undefined, barbershopId?: string): boolean => {
-  if (!barbershopId) return true;
-  if (barbershopId === 'local-barbershop') return !itemBarbershopId || itemBarbershopId === barbershopId;
-  return itemBarbershopId === barbershopId;
-};
-
-const listLocalServices = (barbershopId?: string, options?: ListServicesOptions): Service[] => {
-  try {
-    const settings = readLocalSettings();
-    // Ensure local services are always of type Service
-    // Filter by barbershopId if provided, otherwise return all local services
-    const allLocalServices = Array.isArray(settings.services)
-      ? settings.services.map((s: any) => ({
-          id: s.id || s.name, // Fallback ID if not present
-          name: s.name,
-          barbershopId: typeof s.barbershopId === 'string' ? s.barbershopId : undefined,
-          price: Number(s.price) || 0,
-          durationMinutes: Number(s.durationMinutes) || 30,
-          commissionRate: s.commissionRate === undefined || s.commissionRate === null || s.commissionRate === ''
-            ? undefined
-            : Number(s.commissionRate),
-          active: s.active !== false
-        }))
-      : DEFAULT_SETTINGS.services.map((service) => ({ ...service, active: true })); // Fallback to default if no services in local storage
-
-    return allLocalServices.filter((service: Service) => (
-      isLocalTenantMatch(service.barbershopId, barbershopId)
-      && (options?.includeInactive || service.active !== false)
-    ));
-  } catch {
-    return DEFAULT_SETTINGS.services
-      .map((service) => ({ ...service, active: true }))
-      .filter((service: Service) => isLocalTenantMatch(service.barbershopId, barbershopId));
-  }
-};
 
 export const listServices = async (barbershopId?: string, options?: ListServicesOptions): Promise<Service[]> => {
   if (shouldUseLocalFallback) return listLocalServices(barbershopId, options);

@@ -2,43 +2,20 @@ import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../
 import { Barbershop, BarbershopBusinessHours } from '../types';
 import { FINANCIAL_TIMEZONE_ERROR, requireFinancialTimezone } from '../utils/financialTimezone';
 import { OPERATIONAL_TIMEZONE_ERROR, requireOperationalTimezone } from '../utils/operationalTimezone';
-import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../utils/scheduling';
+import { normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../utils/scheduling';
 import {
   BARBERSHOP_SLUG_ERROR, getBarbershopTextLimitError, isValidBarbershopSlug,
   normalizeBarbershopSlug
 } from '../utils/barbershopOnboardingValidation';
+import {
+  BASIC_SELECT, DatabaseBarbershopBrandingRow, DatabaseBarbershopRow,
+  INTERNAL_BRANDING_SELECT, isMissingBrandingColumnError, mapBarbershopRow
+} from './barbershopRowMapping';
+import { DEFAULT_LOCAL_BARBERSHOP_SLUG, readLocalBarbershop, writeLocalBarbershop } from './barbershopLocalStorage';
 
 export { normalizeBarbershopSlug };
 
 export * from './barbershopBrandingImage';
-
-const DEFAULT_LOCAL_BARBERSHOP_SLUG = 'barbearia-local';
-const LOCAL_BARBERSHOP_STORAGE_KEY = 'barbearia_barbershop_branding';
-
-type DatabaseBarbershopRow = {
-  id: string;
-  financial_timezone?: string | null;
-  operational_timezone?: string | null;
-  name: string;
-  slug: string;
-  phone: string | null;
-  address: string | null;
-  business_hours?: unknown | null;
-  slot_step_minutes?: number | null;
-  active: boolean;
-};
-
-type DatabaseBarbershopBrandingRow = DatabaseBarbershopRow & {
-  logo_url: string | null;
-  cover_image_url: string | null;
-  description: string | null;
-  instagram_url: string | null;
-  whatsapp: string | null;
-  primary_color: string | null;
-  secondary_color: string | null;
-  business_hours: unknown | null;
-  slot_step_minutes: number | null;
-};
 
 export type BarbershopBrandingInput = {
   name: string;
@@ -69,91 +46,6 @@ export type CreateBarbershopForCurrentOwnerInput = {
 };
 
 const normalizeWhitespace = (value: string): string => value.trim().replace(/\s+/g, ' ');
-
-const mapBarbershopRow = (row: DatabaseBarbershopRow | DatabaseBarbershopBrandingRow): Barbershop => {
-  const hasConfiguredBusinessHours = 'business_hours' in row
-    ? row.business_hours !== null && row.business_hours !== undefined
-    : false;
-  const hasConfiguredSlotStepMinutes = 'slot_step_minutes' in row
-    ? row.slot_step_minutes !== null && row.slot_step_minutes !== undefined
-    : false;
-
-  return {
-    id: row.id,
-    financialTimezone: row.financial_timezone ?? null,
-    operationalTimezone: row.operational_timezone ?? null,
-    name: row.name,
-    slug: row.slug,
-    phone: row.phone,
-    address: row.address,
-    logoUrl: 'logo_url' in row ? row.logo_url : null,
-    coverImageUrl: 'cover_image_url' in row ? row.cover_image_url : null,
-    description: 'description' in row ? row.description : null,
-    instagramUrl: 'instagram_url' in row ? row.instagram_url : null,
-    whatsapp: 'whatsapp' in row ? row.whatsapp : null,
-    primaryColor: 'primary_color' in row ? row.primary_color : null,
-    secondaryColor: 'secondary_color' in row ? row.secondary_color : null,
-    businessHours: normalizeBarbershopBusinessHours('business_hours' in row ? (row.business_hours as Partial<BarbershopBusinessHours> | null | undefined) : DEFAULT_BARBERSHOP_BUSINESS_HOURS),
-    hasConfiguredBusinessHours,
-    slotStepMinutes: normalizeBarbershopSlotStepMinutes('slot_step_minutes' in row ? row.slot_step_minutes : DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES),
-    hasConfiguredSlotStepMinutes,
-    active: row.active
-  };
-};
-
-const isMissingBrandingColumnError = (error: { message?: string; code?: string }): boolean => {
-  const message = error.message || '';
-  return error.code === '42703' || /logo_url|cover_image_url|instagram_url|whatsapp|description|primary_color|secondary_color|business_hours|slot_step_minutes/i.test(message);
-};
-
-const readLocalBarbershop = (): Barbershop => {
-  const fallback: Barbershop = {
-      id: 'local-barbershop',
-      name: 'Barbearia Local',
-      slug: DEFAULT_LOCAL_BARBERSHOP_SLUG,
-      phone: null,
-      address: null,
-      logoUrl: null,
-      coverImageUrl: null,
-      description: null,
-      instagramUrl: null,
-      whatsapp: null,
-      primaryColor: null,
-      secondaryColor: null,
-      businessHours: DEFAULT_BARBERSHOP_BUSINESS_HOURS,
-      hasConfiguredBusinessHours: true,
-      slotStepMinutes: DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES,
-      hasConfiguredSlotStepMinutes: true,
-      active: true
-    };
-
-  try {
-    const saved = localStorage.getItem(LOCAL_BARBERSHOP_STORAGE_KEY);
-    if (!saved) return fallback;
-
-    return {
-      ...fallback,
-      ...JSON.parse(saved),
-      id: fallback.id,
-      slug: fallback.slug,
-      active: true
-    };
-  } catch {
-    return fallback;
-  }
-};
-
-const writeLocalBarbershop = (barbershop: Barbershop): void => {
-  try {
-    localStorage.setItem(LOCAL_BARBERSHOP_STORAGE_KEY, JSON.stringify(barbershop));
-  } catch {
-    // Ignore local persistence failures; the in-memory caller state still updates.
-  }
-};
-
-const BRANDING_WITH_HOURS_SELECT = 'id,name,slug,phone,address,logo_url,cover_image_url,description,instagram_url,whatsapp,primary_color,secondary_color,business_hours,slot_step_minutes,active';
-const BASIC_SELECT = 'id,name,slug,phone,address,active';
-const INTERNAL_BRANDING_SELECT = `${BRANDING_WITH_HOURS_SELECT},financial_timezone,operational_timezone`;
 
 const getActiveBarbershopBy = async (column: 'id', value: string): Promise<Barbershop | null> => {
   if (!supabase) return null;
