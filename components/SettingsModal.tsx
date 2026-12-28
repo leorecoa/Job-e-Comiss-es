@@ -1,18 +1,10 @@
 
 import React, { useEffect, useState } from 'react';
 import { AppSettings, UserProfile, ProductItem, Client, Vale, Appointment } from '../types';
-import {
-  X,
-  Save,
-  Users,
-  Trash2,
-  Plus,
-  Package,
-  DollarSign,
-  Download,
-  Upload,
-  ShieldCheck
-} from 'lucide-react';
+import { X, Save } from 'lucide-react';
+import { SettingsCatalogSections } from './SettingsCatalogSections';
+import { SettingsTeamAndCommissionSection } from './SettingsTeamAndCommissionSection';
+import { SettingsBackupSection } from './SettingsBackupSection';
 import { generateId } from '../utils';
 import { logOperationalError } from '../utils/errorHandling';
 import { APPOINTMENT_STORAGE_KEY } from '../utils/scheduling';
@@ -278,312 +270,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           </div>
 
-          {!manageCatalogRemotely && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="settings-price-cut" className="ui-label mb-1 block text-xs">
-                Corte (R$)
-              </label>
-              <input
-                id="settings-price-cut"
-                name="priceCut"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.priceCut}
-                onChange={(e) => handleChange('priceCut', e.target.value)}
-                className="ui-input w-full text-sm"
-              />
-            </div>
+          <SettingsCatalogSections
+            formData={formData}
+            manageCatalogRemotely={manageCatalogRemotely}
+            handleChange={handleChange}
+            handleServiceChange={handleServiceChange}
+            newProductName={newProductName}
+            setNewProductName={setNewProductName}
+            newProductPrice={newProductPrice}
+            setNewProductPrice={setNewProductPrice}
+            handleAddProduct={handleAddProduct}
+            handleRemoveProduct={handleRemoveProduct}
+          />
 
-            <div>
-              <label htmlFor="settings-price-beard" className="ui-label mb-1 block text-xs">
-                Barba (R$)
-              </label>
-              <input
-                id="settings-price-beard"
-                name="priceBeard"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.priceBeard || 0}
-                onChange={(e) => handleChange('priceBeard', e.target.value)}
-                className="ui-input w-full text-sm"
-              />
-            </div>
+          <SettingsTeamAndCommissionSection
+            formData={formData}
+            manageCatalogRemotely={manageCatalogRemotely}
+            handleChange={handleChange}
+            newBarberName={newBarberName}
+            setNewBarberName={setNewBarberName}
+            handleAddBarber={handleAddBarber}
+            handleRemoveBarber={handleRemoveBarber}
+          />
 
-            <div>
-              <label htmlFor="settings-price-combo" className="ui-label mb-1 block text-xs">
-                Combo (R$)
-              </label>
-              <input
-                id="settings-price-combo"
-                name="priceCombo"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.priceCombo}
-                onChange={(e) => handleChange('priceCombo', e.target.value)}
-                className="ui-input w-full text-sm"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="settings-price-product" className="ui-label mb-1 block text-xs">
-                Produto (Valor Base)
-              </label>
-              <input
-                id="settings-price-product"
-                name="priceProduct"
-                type="number"
-                min="0"
-                step="0.01"
-                value={formData.priceProduct || 0}
-                onChange={(e) => handleChange('priceProduct', e.target.value)}
-                className="ui-input w-full text-sm"
-              />
-            </div>
-          </div>
-          )}
-
-          {manageCatalogRemotely ? (
-            <div className="rounded-md border border-border bg-surface p-4 text-sm text-foreground">
-              O catalogo operacional da sua barbearia agora e gerenciado direto no painel principal.
-            </div>
-          ) : (
-          <div className="p-4 rounded-md border border-border bg-surface space-y-3">
-            <div className="flex items-center gap-2 text-accent-500 mb-2">
-              <DollarSign size={18} />
-              <h3 className="font-bold text-sm">Serviços da Agenda</h3>
-            </div>
-
-            <div className="space-y-2">
-              {(formData.services || []).map((service) => (
-                <div
-                  key={service.id}
-                  className="ui-owner-record-card grid grid-cols-[1fr_90px_80px] items-end gap-2"
-                >
-                  <div className="min-w-0">
-                    <span className="block truncate text-sm font-medium text-foreground">{service.name}</span>
-                    <span className="text-xs uppercase tracking-wider text-muted-foreground">Agenda</span>
-                  </div>
-
-                  <label className="text-xs text-muted-foreground">
-                    Valor
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={service.price}
-                      onChange={(e) => handleServiceChange(service.id, 'price', e.target.value)}
-                      className="ui-input mt-1 w-full text-xs"
-                    />
-                  </label>
-
-                  <label className="text-xs text-muted-foreground">
-                    Min
-                    <input
-                      type="number"
-                      min="1"
-                      step="1"
-                      value={service.durationMinutes}
-                      onChange={(e) => handleServiceChange(service.id, 'durationMinutes', e.target.value)}
-                      className="ui-input mt-1 w-full text-xs"
-                    />
-                  </label>
-                </div>
-              ))}
-            </div>
-          </div>
-          )}
-
-          {/* Products List Section */}
-          <div className="ui-owner-card space-y-3 rounded-md p-4">
-            <div className="flex items-center gap-2 text-accent-500 mb-2">
-              <Package size={18} />
-              <h3 className="font-bold text-sm">Catálogo de Produtos</h3>
-            </div>
-
-            <div className="space-y-2 max-h-[150px] overflow-y-auto pr-1 custom-scrollbar">
-              {(formData.products || []).map((product) => (
-                <div key={product.id} className="ui-owner-record-card flex items-center justify-between rounded-md p-2">
-                  <div className="flex-1 overflow-hidden">
-                    <span className="block truncate text-sm text-foreground">{product.name}</span>
-                  </div>
-
-                  <span className="text-accent-500 text-xs font-bold mr-3">
-                    R$ {product.price.toFixed(2)}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveProduct(product.id)}
-                    className="text-[#b3261e] hover:text-[#b3261e]"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              ))}
-
-              {(formData.products || []).length === 0 && (
-                <p className="text-center text-xs italic text-muted-foreground">Nenhum produto cadastrado.</p>
-              )}
-            </div>
-
-            <div className="flex gap-2 mt-2">
-              <input
-                id="settings-product-name"
-                name="productName"
-                type="text"
-                value={newProductName}
-                onChange={(e) => setNewProductName(e.target.value)}
-                placeholder="Nome"
-                className="ui-input w-full flex-[2] text-sm"
-              />
-
-              <div className="flex-1 flex gap-1">
-                <input
-                  id="settings-product-price"
-                  name="productPrice"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={newProductPrice}
-                  onChange={(e) => setNewProductPrice(e.target.value)}
-                  placeholder="$$"
-                  className="ui-input w-full text-sm"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={handleAddProduct}
-                className="ui-button ui-button-primary shrink-0"
-              >
-                <Plus size={18} />
-              </button>
-            </div>
-          </div>
-
-          {/* Local barber management for development/demo fallback. Supabase tenants use OwnerCatalogManager. */}
-          {!manageCatalogRemotely && (
-            <div className="p-4 rounded-md border border-border bg-surface space-y-3">
-              <div className="flex items-center gap-2 text-[#1f4a38] mb-2">
-                <Users size={18} />
-                <h3 className="font-bold text-sm">Equipe</h3>
-              </div>
-
-              <div className="space-y-2">
-                {(formData.barbers || []).map((barber) => (
-                  <div
-                    key={barber.id}
-                    className="ui-owner-record-card flex items-center justify-between rounded-md p-2"
-                  >
-                    <span className="text-sm text-foreground">{barber.name}</span>
-
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveBarber(barber.id)}
-                      className="text-[#b3261e] hover:text-[#b3261e]"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {(formData.barbers?.length || 0) < 4 ? (
-                <div className="flex gap-2 mt-2">
-                  <input
-                    id="settings-new-barber-name"
-                    name="newBarberName"
-                    type="text"
-                    value={newBarberName}
-                    onChange={(e) => setNewBarberName(e.target.value)}
-                    placeholder="Nome do Barbeiro"
-                    className="ui-input flex-1 text-sm"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={handleAddBarber}
-                    className="ui-button ui-button-primary"
-                  >
-                    <Plus size={18} />
-                  </button>
-                </div>
-              ) : (
-                <p className="text-center text-xs text-muted-foreground">Limite de 4 barbeiros atingido.</p>
-              )}
-            </div>
-          )}
-
-          {!manageCatalogRemotely && (
-          <div className="mt-2">
-            <div>
-              <label htmlFor="settings-commission-rate" className="ui-label mb-1 block">
-                Comissão Serviços (%)
-              </label>
-              <input
-                id="settings-commission-rate"
-                name="commissionRate"
-                type="number"
-                min="0"
-                max="100"
-                step="0.01"
-                value={formData.commissionRate}
-                onChange={(e) => handleChange('commissionRate', e.target.value)}
-                className="ui-input w-full"
-              />
-            </div>
-
-            <p className="mt-1 text-xs text-muted-foreground">
-              A comissão se aplica estritamente a serviços. Produtos não geram comissão.
-            </p>
-          </div>
-          )}
-
-          {/* Backup & Security Section */}
-          <div className="mt-6 border-t border-border pt-6">
-            <div className="mb-3 flex items-center gap-2 text-foreground">
-              <ShieldCheck size={18} className="text-accent-500" />
-              <h3 className="font-bold text-sm">Segurança de Dados</h3>
-            </div>
-
-            {allowLocalBackupRestore ? (
-              <>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  Faça backups regulares para garantir que nunca perca seus dados, mesmo trocando de dispositivo.
-                </p>
-
-                <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={handleBackup}
-                className="ui-button ui-button-secondary flex flex-col gap-2 p-3"
-              >
-                <Download size={20} className="text-[#1f4a38]" />
-                <span className="text-xs font-bold text-foreground">Baixar Backup</span>
-              </button>
-
-              <label className="ui-button ui-button-secondary flex cursor-pointer flex-col gap-2 p-3">
-                <Upload size={20} className="text-accent-500" />
-                <span className="text-xs font-bold text-foreground">Restaurar Dados</span>
-                <input
-                  type="file"
-                  accept=".json"
-                  className="hidden"
-                  onChange={handleRestore}
-                />
-              </label>
-                </div>
-              </>
-            ) : (
-              <p className="ui-inline-notice ui-inline-notice-info text-sm" role="status">
-                Backup e restauração locais estão disponíveis apenas no modo local de demonstração.
-              </p>
-            )}
-          </div>
+          <SettingsBackupSection
+            allowLocalBackupRestore={allowLocalBackupRestore}
+            handleBackup={handleBackup}
+            handleRestore={handleRestore}
+          />
 
           <div className="pt-4 mt-2">
             <button

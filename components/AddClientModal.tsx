@@ -1,24 +1,9 @@
 
 import React, { useState, useEffect } from 'react';
 import { ServiceType, AppSettings, ClientType, Client, ClientFormData, ProductItem } from '../types';
-import {
-  X,
-  Check,
-  UserPlus,
-  UserCheck,
-  Clock,
-  ChevronDown,
-  Tag,
-  FileText,
-  ShoppingBag,
-  Calculator,
-  Scissors,
-  Plus,
-  Phone,
-  MapPin,
-  Calendar,
-  ChevronRight
-} from 'lucide-react';
+import { X, Check } from 'lucide-react';
+import { AddClientClientFields } from './AddClientClientFields';
+import { AddClientServiceFields } from './AddClientServiceFields';
 
 interface AddClientModalProps {
   isOpen: boolean;
@@ -259,355 +244,44 @@ export const AddClientModal: React.FC<AddClientModalProps> = ({
         </div>
 
         <form id="add-client-form" onSubmit={handleSubmit} className="p-6 space-y-6 flex-1 overflow-y-auto">
-          {/* Section 1: Who & When */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Client Type Toggle */}
-            <div className="ui-owner-card flex rounded-md p-1">
-              <button
-                type="button"
-                onClick={() => setClientType(ClientType.NEW)}
-                className={`flex-1 flex flex-col items-center justify-center rounded-md text-xs font-bold uppercase py-2 transition-all gap-1 ${
-                  clientType === ClientType.NEW
-                    ? 'ui-owner-status-success'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <UserPlus size={14} /> Novo
-              </button>
+          <AddClientClientFields
+            settings={settings}
+            clientType={clientType}
+            setClientType={setClientType}
+            time={time}
+            setTime={setTime}
+            name={name}
+            setName={setName}
+            showDetails={showDetails}
+            setShowDetails={setShowDetails}
+            phone={phone}
+            setPhone={setPhone}
+            birthDate={birthDate}
+            setBirthDate={setBirthDate}
+            address={address}
+            setAddress={setAddress}
+            barber={barber}
+            setBarber={setBarber}
+          />
 
-              <button
-                type="button"
-                onClick={() => setClientType(ClientType.RETURNING)}
-                className={`flex-1 flex flex-col items-center justify-center rounded-md text-xs font-bold uppercase py-2 transition-all gap-1 ${
-                  clientType === ClientType.RETURNING
-                    ? 'ui-owner-badge'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <UserCheck size={14} /> Casa
-              </button>
-            </div>
-
-            {/* Time Input */}
-            <div className="relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-accent-500 pointer-events-none">
-                <Clock size={16} />
-              </div>
-
-              <input
-                id="client-time"
-                name="time"
-                type="time"
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-                className="ui-input h-full w-full pl-10 pr-3 font-mono text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <input
-              id="client-name"
-              name="name"
-              required
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="ui-input w-full"
-              placeholder="Nome do Cliente"
-              autoComplete="name"
-            />
-
-            {/* Client Details Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowDetails(!showDetails)}
-              className="text-xs text-accent-500 font-bold flex items-center gap-1 hover:underline"
-            >
-              {showDetails ? 'Ocultar detalhes' : 'Adicionar telefone, endereço...'}
-              <ChevronRight size={12} className={`transition-transform ${showDetails ? 'rotate-90' : ''}`} />
-            </button>
-
-            {/* Expanded Client Details */}
-            {showDetails && (
-              <div className="ui-owner-card grid grid-cols-2 gap-3 animate-slide-in">
-                <div className="col-span-2 relative">
-                  <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    id="client-phone"
-                    name="phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="ui-input w-full pl-9 text-xs"
-                    placeholder="Telefone / WhatsApp"
-                    autoComplete="tel"
-                  />
-                </div>
-
-                <div className="relative">
-                  <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    id="client-birth-date"
-                    name="birthDate"
-                    type="date"
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="ui-input w-full pl-9 text-xs"
-                    placeholder="Nascimento"
-                  />
-                </div>
-
-                <div className="col-span-2 relative">
-                  <MapPin size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                  <input
-                    id="client-address"
-                    name="address"
-                    type="text"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    className="ui-input w-full pl-9 text-xs"
-                    placeholder="Endereço"
-                    autoComplete="street-address"
-                  />
-                </div>
-              </div>
-            )}
-
-            {settings.barbers && settings.barbers.length > 0 ? (
-              <div className="relative">
-                <select
-                  id="client-barber"
-                  name="barberName"
-                  required
-                  value={barber}
-                  onChange={(e) => setBarber(e.target.value)}
-                  className="ui-input w-full appearance-none"
-                >
-                  {settings.barbers.map((barberOption) => (
-  <option key={barberOption.id} value={barberOption.name}>
-    {barberOption.name}
-  </option>
-))}
-                </select>
-
-                <ChevronDown
-                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  size={16}
-                />
-              </div>
-            ) : (
-              <input
-                id="client-barber-fallback"
-                name="barberName"
-                required
-                type="text"
-                value={barber}
-                onChange={(e) => setBarber(e.target.value)}
-                className="ui-input w-full"
-                placeholder="Nome do Barbeiro"
-              />
-            )}
-          </div>
-
-          <hr className="border-border" />
-
-          {/* Section 2: Service Selection */}
-          <div>
-            <label className="ui-label mb-2 flex items-center gap-1 text-xs uppercase tracking-wider">
-              <Scissors size={12} /> Tipo de Serviço
-            </label>
-
-            <div className="grid grid-cols-3 gap-2 mb-3">
-              {[ServiceType.CUT, ServiceType.BEARD, ServiceType.COMBO].map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  onClick={() => updateBasePrice(type)}
-                  className={`py-2.5 px-1 rounded-md text-xs font-bold transition-all ${
-                    serviceType === type
-                      ? 'bg-accent-500 text-[#f7f5ee] scale-[1.02]'
-                      : 'ui-button ui-button-secondary'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() => updateBasePrice(ServiceType.OTHER)}
-                className={`py-2.5 px-1 rounded-md text-xs font-bold transition-all ${
-                  serviceType === ServiceType.OTHER
-                    ? 'ui-button ui-button-primary'
-                    : 'ui-button ui-button-secondary'
-                }`}
-              >
-                Outros
-              </button>
-
-              <button
-                type="button"
-                onClick={() => updateBasePrice(ServiceType.PRODUCT)}
-                className={`col-span-2 py-2.5 px-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-2 ${
-                  serviceType === ServiceType.PRODUCT
-                    ? 'bg-accent-500 text-[#f7f5ee]'
-                    : 'ui-button ui-button-secondary'
-                }`}
-              >
-                <ShoppingBag size={14} /> Apenas Produto
-              </button>
-            </div>
-
-            <div className="flex gap-3">
-              <div className="flex-1">
-                <label className="ui-label mb-1 block text-xs uppercase">
-                  Valor Serviço
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
-                    R$
-                  </span>
-                  <input
-                    id="client-service-value"
-                    name="serviceValue"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={serviceValue}
-                    onChange={(e) => {
-                      setServiceValue(e.target.value);
-                      setIsCommissionEdited(false);
-                    }}
-                    placeholder="0.00"
-                    className="ui-input w-full pl-8 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div className="flex-1">
-                <label className="ui-label mb-1 block text-xs uppercase">
-                  Adicionais
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
-                    +
-                  </span>
-                  <input
-                    id="client-extra-value"
-                    name="extraValue"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={extraValue}
-                    onChange={(e) => {
-                      setExtraValue(e.target.value);
-                      setIsCommissionEdited(false);
-                    }}
-                    placeholder="0.00"
-                    className="ui-input w-full pl-6 font-mono"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 3: Products Add-on */}
-          {settings.products && settings.products.length > 0 && (
-            <div className="ui-owner-card rounded-md p-3">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <Tag size={14} className="text-accent-500" />
-                  <span className="text-xs font-bold uppercase text-foreground">Produtos</span>
-                </div>
-
-                {selectedProducts.length > 0 && (
-                  <span className="text-xs font-mono text-accent-500 font-bold bg-[var(--accent-soft)] px-2 py-0.5 rounded">
-                    + R${getProductsTotal().toFixed(2)}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-2 max-h-[100px] overflow-y-auto custom-scrollbar">
-                {settings.products.map((p) => {
-                  const isSelected = selectedProducts.some((sp) => sp.id === p.id);
-
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => toggleProduct(p)}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-all flex items-center gap-1.5 ${
-                        isSelected
-                          ? 'ui-owner-status-success'
-                          : 'ui-button-secondary'
-                      }`}
-                    >
-                      {p.name} <span className="opacity-70">R${p.price}</span>
-                      {isSelected ? <Check size={10} /> : <Plus size={10} />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Section 4: Commission & Notes */}
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="ui-label mb-1 block text-xs uppercase">
-                Observações
-              </label>
-              <div className="relative">
-                <input
-                  id="client-description"
-                  name="description"
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="ui-input w-full pl-8 text-xs"
-                  placeholder="Detalhes..."
-                />
-                <FileText size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              </div>
-            </div>
-
-            <div className={serviceType === ServiceType.PRODUCT ? 'opacity-50 pointer-events-none grayscale' : ''}>
-              <label className="block text-xs text-accent-500 mb-1 font-bold flex justify-between uppercase">
-                Comissão ({settings.commissionRate}%)
-                {!isCommissionEdited && serviceType !== ServiceType.PRODUCT && (
-                  <span className="ui-owner-badge flex rounded px-1 text-[8px] tracking-wider">
-                    AUTO
-                  </span>
-                )}
-                {isCommissionEdited && (
-                  <span className="text-[8px] bg-[var(--accent-soft)] px-1 rounded text-accent-500 flex items-center tracking-wider border border-accent-500/30">
-                    EDITADO
-                  </span>
-                )}
-              </label>
-
-              <div className="relative">
-                <input
-                  id="client-commission-value"
-                  name="commissionValue"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={commissionValue}
-                  onChange={(e) => {
-                    setCommissionValue(e.target.value);
-                    setIsCommissionEdited(true);
-                  }}
-                  className={`ui-input w-full pl-8 pr-2 font-mono font-bold ${
-                    isCommissionEdited ? 'text-foreground' : 'text-accent-600'
-                  }`}
-                />
-                <Calculator size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-accent-600" />
-              </div>
-            </div>
-          </div>
+          <AddClientServiceFields
+            settings={settings}
+            serviceType={serviceType}
+            updateBasePrice={updateBasePrice}
+            serviceValue={serviceValue}
+            setServiceValue={setServiceValue}
+            extraValue={extraValue}
+            setExtraValue={setExtraValue}
+            setIsCommissionEdited={setIsCommissionEdited}
+            selectedProducts={selectedProducts}
+            toggleProduct={toggleProduct}
+            getProductsTotal={getProductsTotal}
+            description={description}
+            setDescription={setDescription}
+            commissionValue={commissionValue}
+            setCommissionValue={setCommissionValue}
+            isCommissionEdited={isCommissionEdited}
+          />
         </form>
 
         {/* Footer: Total & Actions */}
