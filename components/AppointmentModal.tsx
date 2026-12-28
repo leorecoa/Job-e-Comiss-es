@@ -2,7 +2,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { listBarberAvailability, listOwnerAvailability, type PublicAvailabilitySlot } from '../services/appointmentRepository';
 import { operationalDate, operationalTime } from '../utils/operationalTime';
-import { X, Save } from 'lucide-react';
+import { X } from 'lucide-react';
+import { AppointmentClientFields } from './AppointmentClientFields';
+import { AppointmentAvailability } from './AppointmentAvailability';
+import { AppointmentServiceFields } from './AppointmentServiceFields';
 import { Appointment, AppSettings, BarberOption } from '../types';
 import {
   addMinutesIso,
@@ -10,7 +13,7 @@ import {
   toLocalDateInputValue,
   toLocalTimeInputValue
 } from '../utils/scheduling';
-import { formatBrazilianWhatsApp, getBrazilianWhatsAppError } from '../utils/brazilianPhone';
+import { getBrazilianWhatsAppError } from '../utils/brazilianPhone';
 
 interface AppointmentModalProps {
   isOpen: boolean;
@@ -224,6 +227,23 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
     }
   };
 
+  const handleDateChange = (value: string) => {
+    barberDateManual.current = true;
+    const initialDate = initialData && remoteOwner && operationalTimezone
+      ? operationalDate(initialData.startAt, operationalTimezone) : null;
+    if (remoteAvailability && value !== initialDate) invalidateAvailability();
+    if (remoteAvailability && initialDate && value === initialDate) setRescheduling(false);
+    setDateInput(value);
+  };
+
+  const handleBarberChange = (value: string) => {
+    if (remoteBarber) return;
+    if (remoteOwner) {
+      if (!initialData || rescheduling) invalidateAvailability();
+      setBarberId(value);
+    } else setBarberName(value);
+  };
+
   const phoneError = !clientPhone.trim()
     ? 'Informe o telefone WhatsApp com DDD.'
     : getBrazilianWhatsAppError(clientPhone);
@@ -296,220 +316,68 @@ export const AppointmentModal: React.FC<AppointmentModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {readOnly && (
-            <p className="ui-owner-status-info rounded-md p-3 text-sm">
-              Este atendimento já foi concluído. Os dados ficam somente para consulta para preservar o lançamento financeiro.
-            </p>
-          )}
-          <div>
-            <label htmlFor="appointment-client-name" className="ui-label block mb-1.5">
-              Cliente
-            </label>
-            <input
-              id="appointment-client-name"
-              name="clientName"
-              required
-              disabled={readOnly}
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              className="ui-input"
-            />
-          </div>
+          <AppointmentClientFields
+            readOnly={readOnly}
+            clientName={clientName}
+            setClientName={setClientName}
+            clientPhone={clientPhone}
+            setClientPhone={setClientPhone}
+            setPhoneTouched={setPhoneTouched}
+            phoneTouched={phoneTouched}
+            phoneError={phoneError}
+            remoteAvailability={remoteAvailability}
+            temporal={temporal}
+            dateInput={dateInput}
+            onDateChange={handleDateChange}
+            timeInput={timeInput}
+            setTimeInput={setTimeInput}
+          />
 
-          <div>
-            <label htmlFor="appointment-client-phone" className="ui-label block mb-1.5">
-              Telefone WhatsApp *
-            </label>
-            <input
-              id="appointment-client-phone"
-              name="clientPhone"
-              type="tel"
-              required
-              disabled={readOnly}
-              value={clientPhone}
-              onChange={(e) => setClientPhone(formatBrazilianWhatsApp(e.target.value))}
-              onBlur={() => setPhoneTouched(true)}
-              placeholder="(81) 99999-9999"
-              aria-invalid={phoneTouched && Boolean(phoneError)}
-              aria-describedby={phoneTouched && phoneError ? 'appointment-client-phone-error' : undefined}
-              className="ui-input"
-            />
-            {phoneTouched && phoneError && (
-              <p id="appointment-client-phone-error" role="alert" className="ui-label mt-1">{phoneError}</p>
-            )}
-          </div>
+          <AppointmentAvailability
+            remoteAvailability={remoteAvailability}
+            temporal={temporal}
+            readOnly={readOnly}
+            operationalTimezone={operationalTimezone}
+            initialData={initialData}
+            invalidateAvailability={invalidateAvailability}
+            serviceId={serviceId}
+            barberId={barberId}
+            dateInput={dateInput}
+            availability={availability}
+            queryKey={queryKey}
+            currentSlots={currentSlots}
+            selectedSlot={selectedSlot}
+            setSelectedSlot={setSelectedSlot}
+          />
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="appointment-date" className="ui-label block mb-1.5">
-                Data
-              </label>
-              <input
-                id="appointment-date"
-                name="date"
-                type="date"
-                required={!remoteAvailability || temporal}
-                disabled={readOnly}
-                value={dateInput}
-                onChange={(e) => {
-                  barberDateManual.current = true;
-                  const initialDate = initialData && remoteOwner && operationalTimezone
-                    ? operationalDate(initialData.startAt, operationalTimezone) : null;
-                  if (remoteAvailability && e.target.value !== initialDate) invalidateAvailability();
-                  if (remoteAvailability && initialDate && e.target.value === initialDate) setRescheduling(false);
-                  setDateInput(e.target.value);
-                }}
-                className="ui-input"
-              />
-            </div>
-
-            {!remoteAvailability && <div>
-              <label htmlFor="appointment-time" className="ui-label block mb-1.5">
-                Hora
-              </label>
-              <input
-                id="appointment-time"
-                name="time"
-                type="time"
-                required
-                disabled={readOnly}
-                value={timeInput}
-                onChange={(e) => setTimeInput(e.target.value)}
-                className="ui-input"
-              />
-            </div>}
-          </div>
-
-          {remoteAvailability && (
-            <div aria-live="polite" className="space-y-2">
-              {!temporal && <>
-                <p>Horário atual: {operationalTimezone ? `${operationalTime(initialData!.startAt, operationalTimezone)} – ${operationalTime(initialData!.endAt, operationalTimezone)}` : 'fuso operacional não configurado'}</p>
-                {!readOnly && <button type="button" className="ui-button ui-button-secondary" onClick={invalidateAvailability}>Reagendar</button>}
-              </>}
-              {!readOnly && temporal && (!operationalTimezone ? <p role="alert">Configure o fuso operacional da barbearia antes de agendar.</p>
-                : !serviceId || !barberId || !dateInput ? <p>Selecione serviço, barbeiro e data.</p>
-                : availability.key !== queryKey || availability.loading ? <p>Consultando horários...</p>
-                : availability.error ? <p role="alert">{availability.error}</p>
-                : currentSlots.length === 0 ? <p>Nenhum horário disponível nesta data.</p>
-                : <div className="flex flex-wrap gap-2" aria-label="Horários disponíveis">
-                  {currentSlots.map(slot => <button key={slot.start_at} type="button" className="ui-button ui-button-secondary" aria-pressed={selectedSlot === slot} onClick={() => setSelectedSlot(slot)}>
-                    {operationalTime(slot.start_at, operationalTimezone)} – {operationalTime(slot.end_at, operationalTimezone)}
-                  </button>)}
-                </div>)}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="appointment-barber" className="ui-label block mb-1.5">
-              Barbeiro
-            </label>
-            <select
-              id="appointment-barber"
-              name="barberName"
-              required
-              disabled={readOnly || remoteBarber}
-              value={remoteAvailability ? barberId : barberName}
-              onChange={(e) => { if (remoteBarber) return; if (remoteOwner) { if (!initialData || rescheduling) invalidateAvailability(); setBarberId(e.target.value); } else setBarberName(e.target.value); }}
-              className="ui-input"
-            >
-              {barberOptions.map((barber) => (
-                <option key={barber.id} value={remoteAvailability ? barber.id : barber.name}>
-                  {barber.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <label htmlFor="appointment-service" className="ui-label block mb-1.5">
-                Serviço
-              </label>
-              <select
-                id="appointment-service"
-                name="serviceName"
-                required
-                disabled={readOnly}
-                value={remoteAvailability ? serviceId : serviceName}
-                onChange={(e) => handleServiceChange(e.target.value)}
-                className="ui-input"
-              >
-                {serviceOptions.map((service) => (
-                  <option key={service.id} value={remoteAvailability ? service.id : service.name}>
-                    {service.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="appointment-duration" className="ui-label block mb-1.5">
-                Min
-              </label>
-              <input
-                id="appointment-duration"
-                name="durationMinutes"
-                type="number"
-                min="1"
-                required
-                disabled={readOnly}
-                readOnly={durationFromService || remoteAvailability}
-                value={remoteAvailability ? (temporal ? selectedService?.durationMinutes ?? durationMinutes : durationMinutes) : durationFromService ? selectedService?.durationMinutes ?? 30 : durationMinutes}
-                onChange={(e) => setDurationMinutes(e.target.value)}
-                className="ui-input"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="appointment-service-value" className="ui-label block mb-1.5">
-              Valor
-            </label>
-            <input
-              id="appointment-service-value"
-              name="serviceValue"
-              type="number"
-              min="0"
-              step="0.01"
-              required
-              disabled={readOnly}
-              readOnly={remoteOwner}
-              value={remoteOwner ? (initialData && selectedService?.id === initialData.serviceId ? serviceValue : selectedService?.price ?? '') : serviceValue}
-              onChange={(e) => setServiceValue(e.target.value)}
-              className="ui-input"
-            />
-            {remoteOwner && <p className="ui-label mt-1">Valor definido pelo catálogo do serviço.</p>}
-          </div>
-
-          <div>
-            <label htmlFor="appointment-notes" className="ui-label block mb-1.5">
-              Observações
-            </label>
-            <textarea
-              id="appointment-notes"
-              name="notes"
-              disabled={readOnly}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={3}
-              className="ui-textarea"
-            />
-          </div>
-
-          {readOnly ? (
-            <button type="button" onClick={onClose} className="ui-button ui-button-secondary w-full">
-              Fechar
-            </button>
-          ) : (
-            <button
-              type="submit"
-              disabled={remoteAvailability && temporal && (!operationalTimezone || !selectedSlot || !currentSlots.includes(selectedSlot))}
-              className="ui-button ui-button-primary w-full"
-            >
-              <Save size={20} />
-              Salvar agendamento
-            </button>
-          )}
+          <AppointmentServiceFields
+            readOnly={readOnly}
+            remoteAvailability={remoteAvailability}
+            remoteBarber={remoteBarber}
+            remoteOwner={remoteOwner}
+            barberId={barberId}
+            barberName={barberName}
+            onBarberChange={handleBarberChange}
+            barberOptions={barberOptions}
+            serviceId={serviceId}
+            serviceName={serviceName}
+            handleServiceChange={handleServiceChange}
+            serviceOptions={serviceOptions}
+            durationFromService={durationFromService}
+            temporal={temporal}
+            selectedService={selectedService}
+            durationMinutes={durationMinutes}
+            setDurationMinutes={setDurationMinutes}
+            initialData={initialData}
+            serviceValue={serviceValue}
+            setServiceValue={setServiceValue}
+            notes={notes}
+            setNotes={setNotes}
+            onClose={onClose}
+            operationalTimezone={operationalTimezone}
+            selectedSlot={selectedSlot}
+            currentSlots={currentSlots}
+          />
         </form>
       </div>
     </div>
