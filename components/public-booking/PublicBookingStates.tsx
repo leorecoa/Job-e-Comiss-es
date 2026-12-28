@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarPlus, Check, MessageCircle, RotateCcw, Scissors } from 'lucide-react';
+import { CalendarPlus, Check, MessageCircle, RotateCcw, Scissors, Star } from 'lucide-react';
 import { shouldUseLocalFallback } from '../../lib/supabase';
 import { formatCurrency } from '../../utils';
 import {
@@ -147,6 +147,12 @@ export const PublicBookingSuccess: React.FC<{ booking: PublicBookingState }> = (
               <MessageCircle size={18} aria-hidden="true" />
               Enviar no WhatsApp
             </a>
+            {contactLinks.googleReviews && (
+              <a href={contactLinks.googleReviews} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11 w-full justify-center">
+                <Star size={18} aria-hidden="true" />
+                Avaliar no Google
+              </a>
+            )}
             <button type="button" onClick={handleNewBooking} className="ui-button ui-button-ghost min-h-11 w-full justify-center font-bold underline decoration-border underline-offset-4">
               Fazer outro agendamento
             </button>

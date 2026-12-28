@@ -96,3 +96,8 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - Criação pública idempotente por chave da intenção de reserva: repetir o mesmo envio devolve a mesma reserva sem duplicar; mesma chave com dados diferentes é recusada. Antes da migração, a rota cria pela assinatura antiga e o agendamento não quebra.
 - Link público com endereço inválido (curto, longo ou escape quebrado) mostra estado de link inválido; endereço escapado válido é decodificado. Textos de cadastro e público sem jargão interno nem inglês visível além de nomes próprios.
 - Fora desta correção, registrado como pendência própria: página `/termos` e caixa `suporte@jobecomissoes.com.br` recebendo mensagens.
+
+## Avaliações do Google (migração 068)
+
+- Na Gestão, em Presença pública, bloco "Avaliações do Google": link oficial da ficha, exibição opt-in e prévia do botão. Ligado com link válido, a primeira página do agendamento mostra "Ver avaliações no Google" e a confirmação mostra "Avaliar no Google"; desligado ou sem link, nada aparece.
+- Só domínios oficiais do Google são aceitos na tela e no banco. Nenhuma nota é inventada ou armazenada e não há chamada de API paga: o cliente lê e avalia no próprio Google.

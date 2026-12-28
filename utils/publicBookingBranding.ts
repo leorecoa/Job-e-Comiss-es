@@ -1,6 +1,7 @@
 import { AppSettings, BarberOption, Barbershop } from '../types';
 import { getBrazilianWhatsAppUrl } from './brazilianPhone';
 import { normalizeInstagramUrl } from './instagramHandle';
+import { resolveGoogleReviewsUrl } from './googleReviews';
 
 /**
  * Identidade pública da barbearia no agendamento: opções de barbeiro,
@@ -92,6 +93,7 @@ export const getPublicBookingBranding = (
   const address = barbershop?.address?.trim() || null;
   const whatsapp = barbershop?.whatsapp?.trim() || barbershop?.phone?.trim() || null;
   const instagramUrl = barbershop?.instagramUrl?.trim() || null;
+  const googleReviewsUrl = resolveGoogleReviewsUrl(barbershop?.googleReviewsEnabled, barbershop?.googleReviewsUrl);
   const primaryColor = barbershop?.primaryColor?.trim() || null;
   const secondaryColor = barbershop?.secondaryColor?.trim() || null;
 
@@ -103,6 +105,7 @@ export const getPublicBookingBranding = (
     address,
     whatsapp,
     instagramUrl,
+    googleReviewsUrl,
     primaryColor,
     secondaryColor,
     hasVisualBranding: Boolean(logoUrl || coverImageUrl || description || address || whatsapp || instagramUrl || primaryColor || secondaryColor)
@@ -168,6 +171,7 @@ export const getPublicBookingContactLinks = (branding: ReturnType<typeof getPubl
   // Valor antigo em qualquer formato aceito vira link válido; formato
   // inválido não mostra botão quebrado na página pública.
   instagram: branding.instagramUrl ? normalizeInstagramUrl(branding.instagramUrl) || null : null,
+  googleReviews: branding.googleReviewsUrl || null,
   address: branding.address || null
 });
 

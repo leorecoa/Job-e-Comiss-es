@@ -24,7 +24,7 @@ describe('controlled public barbershop projection', () => {
     const params = new URL(url).searchParams;
     expect(new URL(url).pathname).toBe('/rest/v1/barbershops');
     expect(Object.fromEntries(params)).toEqual({
-      select: 'id,name,slug,phone,address,logo_url,cover_image_url,description,instagram_url,whatsapp,primary_color,secondary_color,business_hours,slot_step_minutes,active,operational_timezone',
+      select: 'id,name,slug,phone,address,logo_url,cover_image_url,description,instagram_url,google_reviews_url,google_reviews_enabled,whatsapp,primary_color,secondary_color,business_hours,slot_step_minutes,active,operational_timezone',
       slug: 'eq.shop-test', active: 'eq.true', limit: '1'
     });
     expect(options.headers.authorization).toBe('Bearer test-server-only');
