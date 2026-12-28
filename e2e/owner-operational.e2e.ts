@@ -1600,6 +1600,9 @@ test.describe('owner operational dashboard e2e', () => {
   });
 
   test('financial completion persists after reload and remote failure creates no phantom record', async ({ page, browser }) => {
+    // Relógio depois do horário do atendimento (09:00): concluir
+    // agendamento futuro é bloqueado, então o teste fixa a hora.
+    await page.clock.setFixedTime(new Date(`${getTodayString()}T15:00:00-03:00`));
     const network = await installOwnerSupabaseMocks(page);
     await signInAsOwner(page);
 
@@ -1626,6 +1629,7 @@ test.describe('owner operational dashboard e2e', () => {
 
     const failedContext = await browser.newContext();
     const failedPage = await failedContext.newPage();
+    await failedPage.clock.setFixedTime(new Date(`${getTodayString()}T15:00:00-03:00`));
     const failedNetwork = await installOwnerSupabaseMocks(failedPage, {
       completionRpcResponse: {
         status: 400,
@@ -1643,6 +1647,7 @@ test.describe('owner operational dashboard e2e', () => {
 
   test('linked client uses the modern appointment update flow', async ({ page }) => {
     const today = getTodayString();
+    await page.clock.setFixedTime(new Date(`${today}T15:00:00-03:00`));
     const linkedAppointment = makeAppointmentRow({
       id: 'appointment-linked-client',
       clientName: 'Cliente Editavel',
