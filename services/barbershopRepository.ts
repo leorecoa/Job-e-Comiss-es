@@ -12,6 +12,7 @@ import {
   INTERNAL_BRANDING_SELECT, isMissingBrandingColumnError, mapBarbershopRow
 } from './barbershopRowMapping';
 import { DEFAULT_LOCAL_BARBERSHOP_SLUG, readLocalBarbershop, writeLocalBarbershop } from './barbershopLocalStorage';
+import { GOOGLE_REVIEWS_LINK_ERROR, normalizeGoogleReviewsUrl } from '../utils/googleReviews';
 
 export { normalizeBarbershopSlug };
 
@@ -203,6 +204,41 @@ export const updateCurrentBarbershopBranding = async (
 
   if (error) throw error;
 
+  return mapBarbershopRow(data);
+};
+
+export type BarbershopGoogleReviewsInput = { url: string; enabled: boolean };
+
+/**
+ * Avaliações do Google: link oficial da ficha e exibição opt-in no
+ * agendamento público. Salva separado da identidade para o bloco da
+ * Gestão ter confirmação própria, sem sucesso falso.
+ */
+export const updateBarbershopGoogleReviews = async (
+  barbershopId: string,
+  input: BarbershopGoogleReviewsInput
+): Promise<Barbershop> => {
+  const url = input.url.trim() ? normalizeGoogleReviewsUrl(input.url) : null;
+  if (input.url.trim() && !url) throw new Error(GOOGLE_REVIEWS_LINK_ERROR);
+  if (input.enabled && !url) {
+    throw new Error('Cole o link das avaliações do Google antes de ligar a exibição.');
+  }
+  if (shouldUseLocalFallback) {
+    const updated = { ...readLocalBarbershop(), googleReviewsUrl: url, googleReviewsEnabled: input.enabled };
+    writeLocalBarbershop(updated);
+    return updated;
+  }
+  assertOperationalSupabase();
+  const { data, error } = await supabase.from('barbershops')
+    .update({ google_reviews_url: url, google_reviews_enabled: input.enabled })
+    .eq('id', barbershopId)
+    .select(INTERNAL_BRANDING_SELECT)
+    .single<DatabaseBarbershopBrandingRow>();
+  if (error) {
+    throw new Error(isMissingBrandingColumnError(error)
+      ? 'As avaliações do Google ainda não estão disponíveis. Tente novamente mais tarde.'
+      : 'Não foi possível salvar as avaliações do Google. Tente novamente.');
+  }
   return mapBarbershopRow(data);
 };
 

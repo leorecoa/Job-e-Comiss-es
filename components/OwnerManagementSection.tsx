@@ -5,6 +5,7 @@ import { OwnerBillingPanel } from './OwnerBillingPanel';
 import { AccountDeletionPanel } from './AccountDeletionPanel';
 import { FinancialTimezoneSettings } from './FinancialTimezoneSettings';
 import { OperationalTimezoneSettings } from './OperationalTimezoneSettings';
+import { GoogleReviewsSettings } from './GoogleReviewsSettings';
 import {
   BarbershopBrandingSettings,
   OwnerBarberProfileLinking,
@@ -113,6 +114,10 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
           onSave={handleSaveOwnerBarbershopBranding}
           onUploadImage={handleUploadOwnerBarbershopBrandingImage}
         />
+        {authSession?.role === 'owner' && ownerBarbershop && (
+          <GoogleReviewsSettings key={`google-reviews:${ownerBarbershop.id}`} barbershop={ownerBarbershop}
+/>
+        )}
         {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
           <FinancialTimezoneSettings key={ownerBarbershop.id} barbershop={ownerBarbershop}
             onSave={handleSaveOwnerFinancialTimezone} />

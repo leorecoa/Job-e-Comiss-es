@@ -1002,6 +1002,7 @@ describe('Public Booking Page Logic', () => {
     expect(withoutLinks).toEqual({
       whatsapp: null,
       instagram: null,
+      googleReviews: null,
       address: null
     });
   });

@@ -49,6 +49,8 @@ export type Barbershop = {
   coverImageUrl?: string | null;
   description?: string | null;
   instagramUrl?: string | null;
+  googleReviewsUrl?: string | null;
+  googleReviewsEnabled?: boolean;
   whatsapp?: string | null;
   primaryColor?: string | null;
   secondaryColor?: string | null;

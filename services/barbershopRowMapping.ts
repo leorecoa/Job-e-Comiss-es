@@ -24,6 +24,8 @@ export type DatabaseBarbershopBrandingRow = DatabaseBarbershopRow & {
   cover_image_url: string | null;
   description: string | null;
   instagram_url: string | null;
+  google_reviews_url?: string | null;
+  google_reviews_enabled?: boolean | null;
   whatsapp: string | null;
   primary_color: string | null;
   secondary_color: string | null;
@@ -51,6 +53,8 @@ export const mapBarbershopRow = (row: DatabaseBarbershopRow | DatabaseBarbershop
     coverImageUrl: 'cover_image_url' in row ? row.cover_image_url : null,
     description: 'description' in row ? row.description : null,
     instagramUrl: 'instagram_url' in row ? row.instagram_url : null,
+    googleReviewsUrl: 'google_reviews_url' in row ? row.google_reviews_url ?? null : null,
+    googleReviewsEnabled: 'google_reviews_enabled' in row ? row.google_reviews_enabled === true : false,
     whatsapp: 'whatsapp' in row ? row.whatsapp : null,
     primaryColor: 'primary_color' in row ? row.primary_color : null,
     secondaryColor: 'secondary_color' in row ? row.secondary_color : null,
@@ -64,9 +68,9 @@ export const mapBarbershopRow = (row: DatabaseBarbershopRow | DatabaseBarbershop
 
 export const isMissingBrandingColumnError = (error: { message?: string; code?: string }): boolean => {
   const message = error.message || '';
-  return error.code === '42703' || /logo_url|cover_image_url|instagram_url|whatsapp|description|primary_color|secondary_color|business_hours|slot_step_minutes/i.test(message);
+  return error.code === '42703' || /logo_url|cover_image_url|instagram_url|google_reviews_url|google_reviews_enabled|whatsapp|description|primary_color|secondary_color|business_hours|slot_step_minutes/i.test(message);
 };
 
-export const BRANDING_WITH_HOURS_SELECT = 'id,name,slug,phone,address,logo_url,cover_image_url,description,instagram_url,whatsapp,primary_color,secondary_color,business_hours,slot_step_minutes,active';
+export const BRANDING_WITH_HOURS_SELECT = 'id,name,slug,phone,address,logo_url,cover_image_url,description,instagram_url,google_reviews_url,google_reviews_enabled,whatsapp,primary_color,secondary_color,business_hours,slot_step_minutes,active';
 export const BASIC_SELECT = 'id,name,slug,phone,address,active';
 export const INTERNAL_BRANDING_SELECT = `${BRANDING_WITH_HOURS_SELECT},financial_timezone,operational_timezone`;

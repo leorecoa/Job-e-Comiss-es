@@ -33,6 +33,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Avaliações do Google na página pública da barbearia (migração 068): na Gestão, em Presença pública, bloco próprio para colar o link oficial das avaliações, ligar ou desligar a exibição e ver a prévia do botão. Ligado com link válido, a primeira página do agendamento mostra "Ver avaliações no Google" e a tela de confirmação mostra "Avaliar no Google"; desligado ou sem link, nada aparece para o cliente. Só domínios oficiais do Google são aceitos na tela e no banco, nenhuma nota é inventada ou armazenada e não há custo de API: o cliente lê e avalia no próprio Google.
+
 - Aviso de comunicação no agendamento público: já na primeira página do agendamento e junto ao campo opcional de e-mail, texto claro de que o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia, repetido no rodapé do e-mail de confirmação.
 - Confirmação de agendamento por e-mail: campo opcional de e-mail na etapa de confirmação do agendamento público; com e-mail válido, o cliente recebe a confirmação imediata (barbearia, serviço, profissional, data/hora, endereço e WhatsApp da barbearia) pelo provedor transacional já configurado. Falha de envio nunca desfaz nem bloqueia a reserva, e o e-mail não é salvo no banco. Lembrete antes do horário fica como próximo passo, pois ainda não há fila de envio programado.
 

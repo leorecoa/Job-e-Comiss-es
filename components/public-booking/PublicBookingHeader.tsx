@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, MapPin, MessageCircle } from 'lucide-react';
+import { Check, MapPin, MessageCircle, Star } from 'lucide-react';
 import { PUBLIC_BOOKING_WIZARD_STEPS } from '../../utils/publicBookingFlow';
 import type { PublicBookingState } from '../../hooks/usePublicBooking';
 import { PublicBookingCover } from './PublicBookingUi';
@@ -47,6 +47,11 @@ export const PublicBookingHeader: React.FC<{ booking: PublicBookingState }> = ({
       {contactLinks.whatsapp && (
         <a href={contactLinks.whatsapp} target="_blank" rel="noreferrer" aria-label="Precisa de ajuda? Falar com a barbearia pelo WhatsApp" className="ui-button ui-button-secondary min-h-11">
           <MessageCircle size={16} aria-hidden="true" /> Precisa de ajuda?
+        </a>
+      )}
+      {contactLinks.googleReviews && (
+        <a href={contactLinks.googleReviews} target="_blank" rel="noreferrer" className="ui-button ui-button-secondary min-h-11">
+          <Star size={16} aria-hidden="true" /> Ver avaliações no Google
         </a>
       )}
       {contactLinks.instagram && (

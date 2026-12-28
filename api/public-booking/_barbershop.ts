@@ -2,9 +2,16 @@ import { getServerCredentials, jsonResponse } from './_shared.js';
 
 const PUBLIC_FIELDS = [
   'id', 'name', 'slug', 'phone', 'address', 'logo_url', 'cover_image_url',
-  'description', 'instagram_url', 'whatsapp', 'primary_color', 'secondary_color',
+  'description', 'instagram_url', 'google_reviews_url', 'google_reviews_enabled',
+  'whatsapp', 'primary_color', 'secondary_color',
   'business_hours', 'slot_step_minutes', 'active', 'operational_timezone'
 ] as const;
+
+// Leitura anterior às colunas de avaliações: se a migração ainda não
+// chegou ao banco, o agendamento público segue respondendo sem o botão.
+const LEGACY_PUBLIC_FIELDS = PUBLIC_FIELDS.filter(
+  (field) => field !== 'google_reviews_url' && field !== 'google_reviews_enabled'
+);
 
 export async function GET(request: Request): Promise<Response> {
   if (request.method !== 'GET') return jsonResponse({ code: 'METHOD_NOT_ALLOWED' }, 405, 'no-store');
@@ -19,11 +26,15 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     // Fixed projection and tenant filter: callers cannot choose columns or filters.
-    const query = new URLSearchParams({ select: PUBLIC_FIELDS.join(','), slug: `eq.${slug}`, active: 'eq.true', limit: '1' });
-    const response = await fetch(`${credentials.url}/rest/v1/barbershops?${query}`, {
-      headers: { apikey: credentials.key, authorization: `Bearer ${credentials.key}` },
-      signal: AbortSignal.timeout(8_000)
-    });
+    const fetchShop = (fields: readonly string[]) => {
+      const query = new URLSearchParams({ select: fields.join(','), slug: `eq.${slug}`, active: 'eq.true', limit: '1' });
+      return fetch(`${credentials.url}/rest/v1/barbershops?${query}`, {
+        headers: { apikey: credentials.key, authorization: `Bearer ${credentials.key}` },
+        signal: AbortSignal.timeout(8_000)
+      });
+    };
+    let response = await fetchShop(PUBLIC_FIELDS);
+    if (!response.ok) response = await fetchShop(LEGACY_PUBLIC_FIELDS);
     if (!response.ok) return unavailable();
     const rows: unknown = await response.json();
     if (!Array.isArray(rows) || rows.length > 1) return unavailable();
