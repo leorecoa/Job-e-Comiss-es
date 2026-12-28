@@ -118,7 +118,7 @@ export function LandingPage() {
             </article>
             <article>
               <p className="landing-feature-number">03</p>
-              <h3>Booking público</h3>
+              <h3>Agendamento público</h3>
               <p>Cliente escolhe serviço e horário pelo link da barbearia.</p>
               <BookingSlotsPreview />
             </article>

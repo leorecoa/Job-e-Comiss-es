@@ -1,4 +1,5 @@
-import type { Client } from '../types';
+import { ClientType, type Client } from '../types';
+import { getBrazilianLocalDigits } from './brazilianPhone';
 
 /**
  * Histórico agregado de clientes (redesign, etapa 5c) a partir dos
@@ -22,7 +23,7 @@ export const normalizeClientSearch = (value: string): string => value
   .trim();
 
 export const clientHistoryKey = (client: Pick<Client, 'name' | 'phone'>): string => (
-  `${normalizeClientSearch(client.name)}|${(client.phone || '').replace(/\D/g, '')}`
+  `${normalizeClientSearch(client.name)}|${getBrazilianLocalDigits(client.phone || '')}`
 );
 
 export const buildClientHistory = (clients: Client[]): Map<string, ClientHistorySummary> => {
@@ -35,7 +36,7 @@ export const buildClientHistory = (clients: Client[]): Map<string, ClientHistory
         lastVisit: client.timestamp,
         totalSpent: client.totalValue,
         visits: 1,
-        tag: client.clientType
+        tag: ClientType.NEW
       });
       return;
     }
@@ -43,8 +44,10 @@ export const buildClientHistory = (clients: Client[]): Map<string, ClientHistory
     existing.visits += 1;
     if (client.timestamp >= existing.lastVisit) {
       existing.lastVisit = client.timestamp;
-      existing.tag = client.clientType;
     }
+    // Etiqueta pela visita real: primeira visita é Novidade; da segunda
+    // em diante, Da Casa, sem depender do tipo gravado no registro.
+    existing.tag = existing.visits <= 1 ? ClientType.NEW : ClientType.RETURNING;
   });
   return history;
 };
@@ -55,5 +58,11 @@ export const matchesClientSearch = (client: Client, search: string): boolean => 
   const haystack = normalizeClientSearch(
     `${client.name} ${client.phone || ''} ${client.serviceType} ${client.barberName}`
   );
-  return term.split(/\s+/).every((part) => haystack.includes(part));
+  const phoneDigits = getBrazilianLocalDigits(client.phone || '');
+  return term.split(/\s+/).every((part) => {
+    if (haystack.includes(part)) return true;
+    // Busca por dígitos do telefone, com ou sem máscara/código do país.
+    const partDigits = part.replace(/\D/g, '');
+    return partDigits.length >= 3 && phoneDigits.includes(getBrazilianLocalDigits(partDigits));
+  });
 };

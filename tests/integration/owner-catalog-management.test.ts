@@ -300,7 +300,8 @@ describe('owner catalog management', () => {
     };
     appointmentsCountQuery.eq.mockReturnValue(appointmentsCountQuery);
     const deleteQuery = {
-      eq: vi.fn().mockResolvedValue({ error: null })
+      eq: vi.fn(),
+      select: vi.fn().mockResolvedValue({ data: [{ id: SERVICE_UUID }], error: null })
     };
     deleteQuery.eq.mockReturnValue(deleteQuery);
 
@@ -408,7 +409,8 @@ describe('owner catalog management', () => {
     };
     appointmentsCountQuery.eq.mockReturnValue(appointmentsCountQuery);
     const deleteQuery = {
-      eq: vi.fn().mockResolvedValue({ error: null })
+      eq: vi.fn(),
+      select: vi.fn().mockResolvedValue({ data: [{ id: BARBER_UUID }], error: null })
     };
     deleteQuery.eq.mockReturnValue(deleteQuery);
 

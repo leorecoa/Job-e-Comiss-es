@@ -105,3 +105,41 @@ export const listAppointmentsByDate = async (date: string): Promise<Appointment[
 
   return appointments.filter(appointment => getAppointmentDateInput(appointment) === date);
 };
+
+/**
+ * Agendamentos futuros ativos de um barbeiro/serviço: pré-checagem para
+ * desativar/excluir do catálogo sem abort genérico do banco.
+ */
+const countFutureAppointmentsBy = async (
+  field: 'barberId' | 'serviceId',
+  entityId: string,
+  barbershopId?: string
+): Promise<number> => {
+  const now = Date.now();
+  const appointments = shouldUseLocalFallback
+    ? readLocalAppointments()
+    : await listInternalAppointments();
+  return appointments.filter((appointment) => (
+    appointment[field] === entityId
+    && (!barbershopId || appointment.barbershopId === barbershopId || shouldUseLocalFallback)
+    && (appointment.status === 'scheduled' || appointment.status === 'confirmed')
+    && new Date(appointment.startAt).getTime() > now
+  )).length;
+};
+
+export const countFutureAppointmentsForBarber = async (barberId: string, barbershopId?: string): Promise<number> => {
+  if (!barberId.trim()) return 0;
+  if (!shouldUseLocalFallback) assertOperationalSupabase();
+  return countFutureAppointmentsBy('barberId', barberId, barbershopId);
+};
+
+export const countFutureAppointmentsForService = async (serviceId: string, barbershopId?: string): Promise<number> => {
+  if (!serviceId.trim()) return 0;
+  if (!shouldUseLocalFallback) assertOperationalSupabase();
+  return countFutureAppointmentsBy('serviceId', serviceId, barbershopId);
+};
+
+export const futureCatalogBlockMessage = (kind: 'barbeiro' | 'serviço', count: number): string => (
+  `Este ${kind} tem ${count} agendamento${count === 1 ? '' : 's'} futuro${count === 1 ? '' : 's'}. `
+  + `Cancele ou remarque ${count === 1 ? 'esse agendamento' : 'esses agendamentos'} antes de desativar ou excluir.`
+);

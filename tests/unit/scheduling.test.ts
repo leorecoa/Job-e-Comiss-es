@@ -781,7 +781,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O WhatsApp deve ter 10 ou 11 digitos.');
+    expect(result.errors).toContain('O WhatsApp deve ter 10 ou 11 dígitos.');
   });
 
   it('rejects client_phone that is too long', () => {
@@ -800,7 +800,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain('O WhatsApp deve ter 10 ou 11 digitos.');
+    expect(result.errors).toContain('O WhatsApp deve ter 10 ou 11 dígitos.');
   });
 
   it('accepts a valid brazilian phone with a simple mask', () => {
@@ -838,7 +838,7 @@ describe('public booking helpers', () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain(`As observacoes devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
+    expect(result.errors).toContain(`As observações devem ter no máximo ${PUBLIC_BOOKING_NOTES_MAX_LENGTH} caracteres.`);
   });
 
   it('rejects invalid start_at in the selected slot', () => {

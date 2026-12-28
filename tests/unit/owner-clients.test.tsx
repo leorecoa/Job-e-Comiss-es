@@ -76,6 +76,6 @@ describe('histórico de clientes a partir dos registros do cliente', () => {
       />
     );
     expect(html).toContain('Nenhum atendimento registrado ainda.');
-    expect(html).toContain('botão Agendar');
+    expect(html).toContain('concluído na Agenda');
   });
 });

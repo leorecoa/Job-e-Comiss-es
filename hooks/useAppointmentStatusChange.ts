@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useRef, type Dispatch, type SetStateAction } from 'react';
 import type { Appointment, AppointmentStatus, AppSettings, Client } from '../types';
 import { generateId } from '../utils';
 import { completeAppointmentFinancialRecord } from '../utils/scheduling';
@@ -10,6 +10,7 @@ import {
 } from '../services/financialRecordRepository';
 import { shouldUseLocalFallback } from '../lib/supabase';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
+import { FUTURE_APPOINTMENT_STATUS_MESSAGE, isFutureAppointment } from '../utils/appointmentStatus';
 
 interface UseAppointmentStatusChangeParams {
   settings: AppSettings;
@@ -29,7 +30,22 @@ export const useAppointmentStatusChange = ({
   setClients,
   addToast
 }: UseAppointmentStatusChangeParams) => {
+const statusChangeInFlight = useRef<Set<string>>(new Set());
 const handleAppointmentStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
+  if (statusChangeInFlight.current.has(appointment.id)) return;
+  if ((status === 'completed' || status === 'no_show') && isFutureAppointment(appointment)) {
+    addToast(FUTURE_APPOINTMENT_STATUS_MESSAGE, 'error');
+    return;
+  }
+  statusChangeInFlight.current.add(appointment.id);
+  try {
+    await runAppointmentStatusChange(appointment, status);
+  } finally {
+    statusChangeInFlight.current.delete(appointment.id);
+  }
+};
+
+const runAppointmentStatusChange = async (appointment: Appointment, status: AppointmentStatus) => {
   const updatedAppointment: Appointment = {
     ...appointment,
     status,
@@ -68,7 +84,9 @@ const handleAppointmentStatusChange = async (appointment: Appointment, status: A
       logOperationalError('dashboard:complete-appointment', error);
       addToast(getOperationalErrorMessage(
         error,
-        'Não foi possível concluir o agendamento e salvar o financeiro.',
+        (error as { message?: string })?.message?.includes('FINANCIAL_COMPLETION_FUTURE_APPOINTMENT')
+          ? FUTURE_APPOINTMENT_STATUS_MESSAGE
+          : 'Não foi possível concluir o agendamento e salvar o financeiro.',
         {
           authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de concluir.',
           networkMessage: 'Não foi possível conectar ao Supabase para concluir o agendamento.'
@@ -103,12 +121,24 @@ const handleAppointmentStatusChange = async (appointment: Appointment, status: A
       return;
     }
 
-    addToast('Status do agendamento atualizado.', 'success');
+    addToast(status === 'scheduled' && appointment.status === 'cancelled'
+      ? 'Agendamento reativado.'
+      : 'Status do agendamento atualizado.', 'success');
   } catch (error) {
     logOperationalError('dashboard:update-appointment-status', error);
     addToast(getOperationalErrorMessage(
       error,
-      'Não foi possível atualizar o status do agendamento.',
+      (error as { message?: string })?.message?.includes('APPOINTMENT_FUTURE_NO_SHOW')
+        ? FUTURE_APPOINTMENT_STATUS_MESSAGE
+        : (error as { message?: string })?.message?.includes('APPOINTMENT_ACTIVE_SLOT_CONFLICT')
+        ? 'Não foi possível reativar: esse horário já está ocupado para este barbeiro.'
+        : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_BARBER')
+        ? 'Este barbeiro está inativo. Para reativar em horário futuro, escolha um barbeiro ativo.'
+        : (error as { message?: string })?.message?.includes('OWNER_APPOINTMENT_INVALID_SERVICE')
+        ? 'Este serviço está inativo. Para reativar em horário futuro, escolha um serviço ativo.'
+        : (error as { message?: string })?.message?.includes('APPOINTMENT_OUTSIDE_WORKING_HOURS')
+        ? 'Não foi possível reativar: horário fora da jornada configurada.'
+        : 'Não foi possível atualizar o status do agendamento.',
       {
         authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de atualizar.',
         networkMessage: 'Não foi possível conectar ao Supabase para atualizar o agendamento.'
@@ -118,9 +148,7 @@ const handleAppointmentStatusChange = async (appointment: Appointment, status: A
 };
 
 // A confirmação de cancelamento é da tela (ConfirmDialog, etapa 6).
-const handleCancelAppointment = (appointment: Appointment) => {
-  handleAppointmentStatusChange(appointment, 'cancelled');
-};
+const handleCancelAppointment = (appointment: Appointment) => handleAppointmentStatusChange(appointment, 'cancelled');
 
   return { handleAppointmentStatusChange, handleCancelAppointment };
 };

@@ -11,6 +11,10 @@ type SlotRow = {
   status: string;
 };
 
+// Ocupação pública restrita: só próximos 60 dias e projeção mínima
+// (profissional e intervalo), sem nome do profissional nem status.
+const SLOT_HORIZON_MS = 60 * 24 * 60 * 60_000;
+
 const isSlotRow = (value: unknown): value is SlotRow => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
@@ -44,9 +48,11 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'PUBLIC_BOOKING_UNAVAILABLE' }, 503, 'no-store');
   }
 
+  const horizon = Date.now() + SLOT_HORIZON_MS;
   return jsonResponse({
-    slots: result.data.map(({ barber_id, barber_name, start_at, end_at, status }) => (
-      { barber_id, barber_name, start_at, end_at, status }
-    ))
+    slots: result.data
+      .filter(({ end_at }) => Date.parse(end_at) > Date.now())
+      .filter(({ start_at }) => Date.parse(start_at) <= horizon)
+      .map(({ barber_id, start_at, end_at }) => ({ barber_id, start_at, end_at }))
   }, 200, SLOT_CACHE_CONTROL);
 }

@@ -1139,7 +1139,8 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.locator('article').filter({ hasText: 'Cliente Availability' })).toHaveCount(0);
     expect(network.appointmentInsertRequests).toHaveLength(0);
     await page.locator('article').filter({ hasText: 'Cliente canônico' }).getByRole('button', { name: 'Editar', exact: true }).click();
-    await expect(page.locator('#appointment-service-value')).toBeEditable();
+    await expect(page.locator('#appointment-service-value')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#appointment-service-value')).toHaveValue('60');
     const count = network.availabilityRequests.length;
     await page.locator('#appointment-client-name').fill('Texto preservado');
     await page.getByRole('button', { name: 'Salvar agendamento' }).click();
