@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Changed
 
+- Estrutura interna: agendamento público, agenda e catálogo do dono divididos em módulos menores abaixo do teto de 400 linhas, sem mudança de comportamento.
+
 - Estrutura interna: agenda, serviços e barbearia divididos em módulos menores abaixo do teto de 400 linhas, com reexportação de compatibilidade e sem mudança de comportamento.
 
 - Polimento visual do agendamento público no modelo das artes da marca: a capa da barbearia, no cabeçalho da primeira página e no topo da tela final, ganha véu escuro verde em degradê sutil e funcional para a logo ler sobre a foto, com moldura fina, com a logo sobreposta em fundo claro próprio e legível sobre qualquer foto. Sem capa cadastrada, faixa editorial verde-garrafa com o mesmo véu abre as duas telas em vez de vazio neutro. Cartões, painéis, resumo e rodapé do fluxo ganham moldura fina em tom sage sobre a superfície clara plana, sem tema escuro nem brilho decorativo; seleção de serviço, profissional, data e horário mantém o fundo sage, borda e selo no tom ajustado da loja. Somente apresentação: nenhuma regra, etapa ou dado do agendamento muda.
