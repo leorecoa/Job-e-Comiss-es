@@ -14,12 +14,14 @@ import { createAppointment as createAppointmentRecord, createBarberAppointment, 
 import { listFinancialRecords, mapFinancialRecordToClient } from '../services/financialRecordRepository';
 import { useAppointmentStatusChange } from './useAppointmentStatusChange';
 import { listBarbers } from '../services/barberRepository';
+import { listPublicBarbers } from '../services/publicBarbers';
 import { listPublicServices, listServices } from '../services/serviceRepository';
 import { canAccessInternalPanel, type AuthSession } from '../services/authRepository';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
 import { operationalDate } from '../utils/operationalTime';
 import { publishFinancialClientsStatus } from '../utils/financialDataStatus';
+import { publishPublicCatalogStatus, registerPublicCatalogRetry } from '../utils/publicCatalogStatus';
 import { SUBSCRIPTION_BLOCKED_MESSAGE } from '../utils/subscription';
 import {
   getInitialAppointments,
@@ -100,6 +102,12 @@ export const useAppointments = ({
   const loadedBarbershopRef = useRef<string | undefined>(undefined);
   const [isAppointmentsLoading, setAppointmentsLoading] = useState(false);
   const [appointmentsError, setAppointmentsError] = useState<string | null>(null);
+  const [publicCatalogRevision, setPublicCatalogRevision] = useState(0);
+
+  useEffect(() => {
+    registerPublicCatalogRetry(() => setPublicCatalogRevision((revision) => revision + 1));
+    return () => registerPublicCatalogRetry(null);
+  }, []);
 
   const scheduleBarberOptions = useMemo(() => {
     if (!shouldUseLocalFallback) {
@@ -150,6 +158,7 @@ export const useAppointments = ({
 
       setAppointmentsLoading(true);
       setAppointmentsError(null);
+      if (isPublicBookingRoute) publishPublicCatalogStatus('loading', publicBookingSlug ?? null);
       if (!isPublicBookingRoute) publishFinancialClientsStatus('loading');
       try {
         // Determine barbershopId for filtering remote data
@@ -170,6 +179,7 @@ export const useAppointments = ({
 
           const publicBarbershop = await getBarbershopBySlug(publicBookingSlug);
           if (!publicBarbershop) {
+            publishPublicCatalogStatus('idle', publicBookingSlug);
             if (!active) return;
             setAppointments([]);
             setSettings(prev => normalizeSettings({
@@ -199,7 +209,9 @@ export const useAppointments = ({
 
         const [remoteAppointments, remoteBarbers, remoteServices] = await Promise.all([ //
           isPublicBookingRoute ? Promise.resolve([]) : listInternalAppointments(currentBarbershopId, authSession?.barberId),
-          listBarbers(currentBarbershopId),
+          isPublicBookingRoute
+            ? listPublicBarbers(publicBookingSlug!, currentBarbershopId)
+            : listBarbers(currentBarbershopId),
           isPublicBookingRoute
             ? listPublicServices(publicBookingSlug!, currentBarbershopId)
             : listServices(currentBarbershopId)
@@ -224,16 +236,18 @@ export const useAppointments = ({
           barbers: remoteBarbers,
           services: remoteServices
         }));
+        if (isPublicBookingRoute) publishPublicCatalogStatus('ready', publicBookingSlug ?? null);
       } catch (error) {
         if (!active) return;
         if (!isPublicBookingRoute) publishFinancialClientsStatus('error');
+        if (isPublicBookingRoute) publishPublicCatalogStatus('error', publicBookingSlug ?? null);
         logOperationalError(isPublicBookingRoute ? 'public-booking:load-data' : 'dashboard:load-appointments', error);
         setAppointmentsError(getOperationalErrorMessage(
           error,
           isPublicBookingRoute
             ? 'Não foi possível carregar a disponibilidade da barbearia. Tente novamente.'
             : 'Não foi possível carregar os agendamentos. Tente novamente.',
-          { authExpiredMessage: isPublicBookingRoute ? undefined : 'Sua sessão pode ter expirado. Entre novamente.', networkMessage: 'Não foi possível conectar ao Supabase para carregar os agendamentos.' }
+          { authExpiredMessage: isPublicBookingRoute ? undefined : 'Sua sessão pode ter expirado. Entre novamente.', networkMessage: 'Não foi possível conectar. Verifique sua internet e tente novamente.' }
         ));
       } finally {
         if (active) setAppointmentsLoading(false);
@@ -244,7 +258,7 @@ export const useAppointments = ({
     return () => {
       active = false;
     };
-  }, [authSession, isAuthLoading, isPublicBookingRoute, publicBookingSlug]);
+  }, [authSession, isAuthLoading, isPublicBookingRoute, publicBookingSlug, publicCatalogRevision]);
 
   useEffect(() => {
     if (scheduleBarberOptions.length === 0) return;
@@ -366,7 +380,7 @@ export const useAppointments = ({
         addToast(getOperationalErrorMessage(
           error,
           'Não foi possível confirmar este horário. Tente novamente.',
-          { networkMessage: 'Não foi possível conectar ao Supabase para confirmar o agendamento.' }
+          { networkMessage: 'Não foi possível conectar. Verifique sua internet e tente novamente.' }
         ), 'error');
       }
       throw error;

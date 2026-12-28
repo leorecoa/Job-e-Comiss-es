@@ -75,6 +75,9 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
   const {
     loadingBarbershop,
     barbershopError,
+    catalogStatus,
+    retryCatalog,
+    contactLinks,
     createdAppointment,
     bookingReadiness,
     barberOptions,
@@ -106,23 +109,56 @@ export const PublicBookingPage: React.FC<PublicBookingPageProps> = (props) => {
         <main id="booking-flow" className="grid min-w-0 grid-cols-[minmax(0,1fr)] scroll-mt-24 gap-4 items-start lg:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] lg:scroll-mt-6">
 
           <form onSubmit={handleSubmit} className="ui-surface min-w-0 rounded-md p-5 md:p-6 space-y-5">
-            {!bookingReadiness.ready && (
-              <div className="ui-owner-status-warning space-y-1 rounded-md p-3 text-sm">
-                <p className="font-semibold text-foreground">Antes de agendar, esta barbearia precisa concluir a configuração:</p>
-                {bookingReadiness.issues.map((issue) => <p key={issue}>{issue}</p>)}
+            {catalogStatus === 'error' ? (
+              <div className="ui-owner-status-error space-y-2 rounded-md p-3 text-sm" role="alert">
+                <p className="font-semibold text-foreground">
+                  Não foi possível carregar os serviços e profissionais desta barbearia agora.
+                </p>
+                <p>Isso não quer dizer que a barbearia esteja sem configuração. Verifique sua internet e tente de novo.</p>
+                <button
+                  type="button"
+                  onClick={retryCatalog}
+                  className="ui-button ui-button-primary min-h-11 justify-center"
+                >
+                  Tentar de novo
+                </button>
               </div>
-            )}
+            ) : catalogStatus === 'loading' && barberOptions.length === 0 ? (
+              <div className="ui-owner-info rounded-md p-3 text-sm" role="status">
+                Carregando serviços e profissionais…
+              </div>
+            ) : (
+              <>
+                {!bookingReadiness.ready && (
+                  <div className="ui-owner-status-warning space-y-1 rounded-md p-3 text-sm">
+                    <p className="font-semibold text-foreground">Antes de agendar, esta barbearia precisa concluir a configuração:</p>
+                    {bookingReadiness.issues.map((issue) => <p key={issue}>{issue}</p>)}
+                  </div>
+                )}
 
-            {barberOptions.length === 0 && (
-              <div className="ui-owner-status-error rounded-md p-3 text-sm">
-                Esta barbearia ainda não tem barbeiros ativos. O dono ou responsável precisa cadastrar ou ativar um barbeiro no painel da barbearia.
-              </div>
+                {barberOptions.length === 0 && (
+                  <div className="ui-owner-status-error rounded-md p-3 text-sm">
+                    Esta barbearia ainda não tem barbeiros ativos. O dono ou responsável precisa cadastrar ou ativar um barbeiro no painel da barbearia.
+                  </div>
+                )}
+              </>
             )}
 
             {errors.length > 0 && bookingStep !== 3 && (
               <div className="ui-owner-status-error space-y-1 rounded-md p-3 text-sm">
                 {errors.map(error => <p key={error}>{error}</p>)}
               </div>
+            )}
+
+            {errors.some((error) => error.includes('pelo WhatsApp')) && contactLinks.whatsapp && (
+              <a
+                href={contactLinks.whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                className="ui-button ui-button-secondary min-h-11 justify-center"
+              >
+                Falar com a barbearia pelo WhatsApp
+              </a>
             )}
 
             <PublicBookingServiceStep booking={booking} />

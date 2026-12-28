@@ -5,7 +5,7 @@ select plan(27);
 select ok(exists(select 1 from information_schema.columns where table_schema = 'public' and table_name = 'barbershops' and column_name = 'financial_timezone' and is_nullable = 'YES' and column_default is null), 'nullable timezone has no default');
 select is((select count(*) from public.barbershops where financial_timezone is not null), 0::bigint, 'existing seed tenants remain unconfigured');
 select ok(not has_column_privilege('anon','public.barbershops','financial_timezone','select'), 'anon cannot read financial timezone');
-select ok(has_column_privilege('anon','public.barbershops','name','select'), 'public branding read remains');
+select ok(not has_column_privilege('anon','public.barbershops','name','select'), 'anon nao enumera barbearias; leitura publica vai pela rota do servidor');
 select ok(not has_table_privilege('anon','public.barbershops','update'), 'anon has no update');
 select ok(has_function_privilege('authenticated','public.create_owner_barbershop(text,text,text,text,text,text,jsonb,integer,text)','execute'), 'authenticated executes overload');
 select ok(not has_function_privilege('anon','public.create_owner_barbershop(text,text,text,text,text,text,jsonb,integer,text)','execute'), 'anon cannot execute overload');

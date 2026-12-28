@@ -62,11 +62,11 @@ export const uploadBarbershopBrandingImage = async ({
   type
 }: BarbershopBrandingImageUploadInput): Promise<string> => {
   if (!barbershopId?.trim()) {
-    throw new Error('Barbearia não encontrada para upload.');
+    throw new Error('Barbearia não encontrada para enviar a imagem.');
   }
 
   if (shouldUseLocalFallback) {
-    throw new Error('Supabase Storage não está configurado para upload de imagens.');
+    throw new Error('O envio de imagens só está disponível com a conta conectada.');
   }
   assertOperationalSupabase();
 

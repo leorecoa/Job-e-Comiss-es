@@ -138,8 +138,8 @@ describe('onboarding: passo opcional de identidade', () => {
       />
     );
     expect(html).toContain('Deixe a página com a sua cara');
-    expect(html).toContain('Upload da logo');
-    expect(html).toContain('Upload da capa');
+    expect(html).toContain('Enviar logo');
+    expect(html).toContain('Enviar capa');
     expect(html).toContain('Cor principal');
     expect(html).toContain('Cor secundária');
     expect(html).toContain('Prévia pública');

@@ -45,14 +45,14 @@ describe('owner email confirmation callback', () => {
   it('recognizes an invalid callback without exposing its raw error', () => {
     expect(hasAuthCallbackError('?error=access_denied&error_description=sensitive', '')).toBe(true);
     const html = renderToStaticMarkup(<AuthCallbackScreen loading={false} session={null} />);
-    expect(html).toContain('Não foi possível confirmar seu email');
+    expect(html).toContain('Não foi possível confirmar seu e-mail');
     expect(html).not.toContain('access_denied');
     expect(html).not.toContain('sensitive');
   });
 
   it('shows a processing state without tokens or codes', () => {
     const html = renderToStaticMarkup(<AuthCallbackScreen loading session={null} />);
-    expect(html).toContain('Confirmando seu email');
+    expect(html).toContain('Confirmando seu e-mail');
     expect(html).not.toMatch(/access_token|refresh_token|authorization code/i);
   });
 });

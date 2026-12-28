@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { canAccessInternalPanel, mapAuthSession, normalizeRole } from '../../services/authRepository';
 
 describe('auth role helpers', () => {
-  it('normalizes unknown roles to owner', () => {
+  it('never turns an unknown role into owner', () => {
     expect(normalizeRole('owner')).toBe('owner');
     expect(normalizeRole('barber')).toBe('barber');
-    expect(normalizeRole('client')).toBe('owner');
+    expect(normalizeRole('client')).toBeNull();
+    expect(normalizeRole(undefined)).toBeNull();
   });
 
   it('allows local fallback without Supabase session', () => {

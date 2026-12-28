@@ -9,7 +9,7 @@ const viteEnv = (import.meta as unknown as {
   };
 }).env;
 
-export const PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE = 'Configuração do banco indisponível. O sistema não pode operar em produção sem Supabase configurado.';
+export const PRODUCTION_SUPABASE_UNAVAILABLE_MESSAGE = 'A configuração do sistema está indisponível no momento. Tente novamente mais tarde.';
 
 const normalizeEnvValue = (value?: string): string => value?.trim() || '';
 

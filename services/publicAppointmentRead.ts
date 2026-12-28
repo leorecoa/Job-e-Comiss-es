@@ -2,6 +2,7 @@ import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../
 import { Appointment } from '../types';
 import {
   createAppointmentConflictError,
+  PUBLIC_BOOKING_COMMERCIAL_MESSAGE,
   PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE,
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE
@@ -36,7 +37,11 @@ const PUBLIC_APPOINTMENT_RPC_ERRORS: Record<string, string> = {
   PUBLIC_APPOINTMENT_INVALID_TIME: 'Escolha um horário com pelo menos 30 minutos de antecedência e dentro dos próximos 60 dias.',
   PUBLIC_APPOINTMENT_INVALID_INPUT: 'Confira os dados obrigatórios do agendamento.',
   PUBLIC_APPOINTMENT_RATE_LIMITED: PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
-  PUBLIC_APPOINTMENT_ACTIVE_LIMIT: PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE
+  PUBLIC_APPOINTMENT_ACTIVE_LIMIT: PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
+  // Loja pausada comercialmente: direciona ao WhatsApp sem revelar o motivo.
+  PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE: PUBLIC_BOOKING_COMMERCIAL_MESSAGE,
+  PUBLIC_APPOINTMENT_IDEMPOTENCY_CONFLICT: 'Este envio já foi registrado com outros dados. Recarregue a página e tente novamente.',
+  PUBLIC_BOOKING_TURNSTILE_UNCONFIGURED: 'O agendamento online está temporariamente indisponível. Fale com a barbearia pelo WhatsApp para marcar seu horário.'
 };
 
 const mapPublicAppointmentRpcError = (error: DatabaseWriteError): Error => {

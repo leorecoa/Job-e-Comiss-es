@@ -2,6 +2,7 @@
 // Os handlers originais vivem em arquivos _*.ts (não viram função) e
 // são despachados aqui sem mudar URL, método, autenticação ou resposta.
 import { GET as availabilityGET } from './_availability.js';
+import { GET as barbersGET } from './_barbers.js';
 import { GET as barbershopGET } from './_barbershop.js';
 import { GET as catalogGET } from './_catalog.js';
 import { POST as createPOST } from './_create.js';
@@ -11,6 +12,7 @@ import { GET as slotsGET } from './_slots.js';
 type Handler = (request: Request) => Promise<Response>;
 const routes: Record<string, Partial<Record<string, Handler>>> = {
   availability: { GET: availabilityGET },
+  barbers: { GET: barbersGET },
   barbershop: { GET: barbershopGET },
   catalog: { GET: catalogGET },
   create: { POST: createPOST },

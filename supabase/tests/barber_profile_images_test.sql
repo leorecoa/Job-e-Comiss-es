@@ -19,7 +19,7 @@ update public.profiles set barbershop_id=pg_temp.photo_id(1),barber_id=pg_temp.p
 
 select col_is_null('public','barbers','photo_path','photo_path is nullable');
 select ok((select photo_path is null from public.barbers where id=pg_temp.photo_id(3)),'existing no-photo behavior stays null');
-select ok(has_column_privilege('anon','public.barbers','photo_path','SELECT'),'existing public SELECT includes the photo reference');
+select ok(not has_column_privilege('anon','public.barbers','photo_path','SELECT'),'anon nao le barbeiros direto; foto publica vai pela rota do servidor');
 select ok(not has_table_privilege('anon','public.barbers','INSERT,UPDATE,DELETE'),'anon has no mutations');
 select ok(not has_any_column_privilege('anon','public.barbers','INSERT,UPDATE'),'anon has no column mutation privileges');
 select ok((select relrowsecurity from pg_class where oid='public.barbers'::regclass),'barber RLS remains enabled');
