@@ -1602,8 +1602,9 @@ test.describe('owner operational dashboard e2e', () => {
   test('financial completion persists after reload and remote failure creates no phantom record', async ({ page, browser }) => {
     // Relógio depois do horário do atendimento (09:00): concluir
     // agendamento futuro é bloqueado, então o teste fixa a hora.
-    await page.clock.setFixedTime(new Date(`${getTodayString()}T15:00:00-03:00`));
-    const network = await installOwnerSupabaseMocks(page);
+    const completedAt = `${getTodayString()}T15:00:00-03:00`;
+    await page.clock.setFixedTime(new Date(completedAt));
+    const network = await installOwnerSupabaseMocks(page, { completedAt });
     await signInAsOwner(page);
 
     await page.getByRole('button', { name: 'Concluir' }).first().click();
@@ -1629,7 +1630,7 @@ test.describe('owner operational dashboard e2e', () => {
 
     const failedContext = await browser.newContext();
     const failedPage = await failedContext.newPage();
-    await failedPage.clock.setFixedTime(new Date(`${getTodayString()}T15:00:00-03:00`));
+    await failedPage.clock.setFixedTime(new Date(completedAt));
     const failedNetwork = await installOwnerSupabaseMocks(failedPage, {
       completionRpcResponse: {
         status: 400,
