@@ -204,16 +204,21 @@ export async function POST(request: Request): Promise<Response> {
     return jsonResponse({ code: result.errorCode }, statusForPublicCode(result.errorCode), 'no-store');
   }
   // Confirmação por e-mail opcional: falha de envio nunca desfaz a reserva.
+  // A RPC devolve só o id, igual na criação e na repetição idempotente;
+  // o id ancora a chave de idempotência do envio, para a repetição não
+  // reenviar a confirmação. Sem id não há como deduplicar: não envia.
   const clientEmail = normalizeClientEmail(payload.clientEmail);
-  const emailConfirmation = clientEmail
-    ? await sendBookingConfirmationEmail({
+  const appointmentId = typeof result.data === 'string' && result.data ? result.data : null;
+  const emailConfirmation = !clientEmail
+    ? 'skipped'
+    : appointmentId && await sendBookingConfirmationEmail({
+        appointmentId,
         recipientEmail: clientEmail,
         clientName: payload.clientName.trim(),
         barbershopId: payload.barbershopId,
         barberId: payload.barberId,
         serviceId: payload.serviceId,
         startAt: payload.startAt
-      }) ? 'sent' : 'failed'
-    : 'skipped';
+      }) ? 'sent' : 'failed';
   return jsonResponse({ id: result.data, emailConfirmation }, 201, 'no-store');
 }

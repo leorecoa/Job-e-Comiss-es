@@ -11,6 +11,15 @@
  * Configuração só por variáveis de servidor: RESEND_API_KEY e, se
  * definida, INVITATION_EMAIL_FROM (mesmo remetente verificado do convite
  * de equipe). Sem RESEND_API_KEY, o envio é pulado em silêncio.
+ *
+ * Repetição idempotente do agendamento devolve o mesmo id de reserva
+ * (a RPC não distingue criação nova de repetição), então o envio usa a
+ * chave de idempotência do Resend derivada desse id: a mesma reserva
+ * gera no máximo um e-mail de confirmação, e a repetição recebe a
+ * resposta original do primeiro envio sem reenviar. O Resend guarda a
+ * chave por 24 horas, janela maior que a validade do formulário
+ * público (2 horas); repetição artesanal depois disso pode reenviar —
+ * fechar esse resíduo exige a RPC sinalizar a repetição (migração).
  * Lembrete antes do horário fica como próximo passo: não há fila/cron
  * gratuito configurado hoje.
  */
@@ -137,9 +146,13 @@ export const loadBookingConfirmationContext = async (input: {
   };
 };
 
+/** Uma confirmação por reserva: a chave nasce do id devolvido pela RPC. */
+export const bookingConfirmationIdempotencyKey = (appointmentId: string): string =>
+  `public-booking-confirmation/${appointmentId}`;
+
 /** Envia a confirmação; false em qualquer falha, sem lançar. */
 export const sendBookingConfirmationEmail = async (
-  input: Parameters<typeof loadBookingConfirmationContext>[0],
+  input: Parameters<typeof loadBookingConfirmationContext>[0] & { appointmentId: string },
   fetchFn: typeof fetch = fetch,
   env: Record<string, string | undefined> = process.env
 ): Promise<boolean> => {
@@ -155,7 +168,10 @@ export const sendBookingConfirmationEmail = async (
       method: 'POST',
       headers: {
         authorization: `Bearer ${config.apiKey}`,
-        'content-type': 'application/json'
+        'content-type': 'application/json',
+        // Repetição da mesma reserva (mesmo id) não reenvia: o Resend
+        // devolve a resposta do primeiro envio dentro de 24 horas.
+        'idempotency-key': bookingConfirmationIdempotencyKey(input.appointmentId)
       },
       body: JSON.stringify({
         from: config.from,
