@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Changed
 
+- Estrutura interna: catálogo do dono e painel do barbeiro divididos em seções menores abaixo do teto de 400 linhas, sem mudança de comportamento ou visual.
+
 - Estrutura interna: janelas de cliente, configurações e agendamento divididas em seções menores abaixo do teto de 400 linhas, sem mudança de comportamento ou visual.
 
 - Estrutura interna: agendamento público, agenda e catálogo do dono divididos em módulos menores abaixo do teto de 400 linhas, sem mudança de comportamento.
