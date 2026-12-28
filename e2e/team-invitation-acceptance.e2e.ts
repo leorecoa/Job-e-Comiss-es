@@ -46,7 +46,7 @@ async function mockInvitation(page: Page) {
 }
 
 async function login(page: Page) {
-  await page.getByLabel('Email', { exact: true }).fill('recipient@example.test');
+  await page.getByLabel('E-mail', { exact: true }).fill('recipient@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('fixture-password');
   await page.getByRole('button', { name: 'Entrar', exact: true }).last().click();
 }
@@ -86,7 +86,7 @@ test('invitation signup forces barber and pending confirmation resumes in the sa
   await page.getByRole('button', { name: 'Criar acesso', exact: true }).click();
   await expect(page.getByLabel('Perfil', { exact: true })).toHaveCount(0);
   await page.getByLabel('Nome', { exact: true }).fill('Recipient Fixture');
-  await page.getByLabel('Email', { exact: true }).fill('recipient@example.test');
+  await page.getByLabel('E-mail', { exact: true }).fill('recipient@example.test');
   await page.getByLabel('Senha', { exact: true }).fill('fixture-password');
   await page.getByRole('button', { name: 'Criar acesso', exact: true }).last().click();
   await expect(page.getByText(/Confirme seu e-mail e volte a esta aba/)).toBeVisible();
@@ -139,7 +139,7 @@ test('owner stays on invitation, cannot accept or be converted, can switch accou
   state.role = 'owner';
   await page.goto(`/convite#token=${token}`);
   await login(page);
-  await expect(page.getByText('Está conta é de owner.', { exact: false })).toBeVisible();
+  await expect(page.getByText('Esta conta é de dono.', { exact: false })).toBeVisible();
   await expect(page).toHaveURL(/\/convite$/);
   await expect(page.getByRole('button', { name: 'Aceitar convite' })).toHaveCount(0);
   expect(state.accepts).toEqual([]);

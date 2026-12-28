@@ -8,7 +8,9 @@ const ALLOWED_KEYS = new Set([
   // Camada 1 anti-robô: campo-armadilha (honeypot) e instante em que o formulário foi exibido.
   'website', 'formStartedAt',
   // Camada 2 anti-robô: token do Cloudflare Turnstile, sempre exigido.
-  'turnstileToken'
+  'turnstileToken',
+  // Chave de idempotência da intenção de reserva (repetição segura).
+  'idempotencyKey'
 ]);
 
 // Envio humano leva alguns segundos para escolher barbeiro, serviço, horário e digitar os dados.
@@ -29,6 +31,7 @@ type CreatePayload = {
   website?: string | null;
   formStartedAt?: number | null;
   turnstileToken?: string | null;
+  idempotencyKey?: string | null;
 };
 
 /**
@@ -93,7 +96,8 @@ const isValidPayload = (value: unknown): value is CreatePayload => {
     && (payload.notes === undefined || payload.notes === null || (typeof payload.notes === 'string' && payload.notes.length <= 500))
     && (payload.website === undefined || payload.website === null || (typeof payload.website === 'string' && payload.website.length <= 200))
     && (payload.formStartedAt === undefined || payload.formStartedAt === null || typeof payload.formStartedAt === 'number')
-    && (payload.turnstileToken === undefined || payload.turnstileToken === null || (typeof payload.turnstileToken === 'string' && payload.turnstileToken.length <= 2048));
+    && (payload.turnstileToken === undefined || payload.turnstileToken === null || (typeof payload.turnstileToken === 'string' && payload.turnstileToken.length <= 2048))
+    && (payload.idempotencyKey === undefined || payload.idempotencyKey === null || (typeof payload.idempotencyKey === 'string' && UUID_PATTERN.test(payload.idempotencyKey)));
 };
 
 /**
@@ -166,15 +170,15 @@ export async function POST(request: Request): Promise<Response> {
     // Configuração ausente pausa o agendamento público com mensagem clara,
     // sem tela quebrada e sem deixar envio sem verificação anti-robô.
     return jsonResponse({
-      code: 'PUBLIC_BOOKING_UNAVAILABLE',
-      message: 'Agendamento online temporariamente indisponível. Tente novamente em alguns minutos ou fale com a barbearia.'
+      code: 'PUBLIC_BOOKING_TURNSTILE_UNCONFIGURED',
+      message: 'O agendamento online está temporariamente indisponível. Fale com a barbearia pelo WhatsApp para marcar seu horário.'
     }, 503, 'no-store');
   }
   if (turnstile !== 'ok') {
     return jsonResponse({ code: 'PUBLIC_APPOINTMENT_INVALID_INPUT' }, 400, 'no-store');
   }
 
-  const result = await callBookingRpc<string>('create_public_appointment', {
+  const rpcPayload = {
     p_barbershop_id: payload.barbershopId,
     p_barber_id: payload.barberId,
     p_service_id: payload.serviceId,
@@ -184,7 +188,17 @@ export async function POST(request: Request): Promise<Response> {
     p_start_at: payload.startAt,
     p_end_at: payload.endAt,
     p_notes: payload.notes?.trim() || null
+  };
+  let result = await callBookingRpc<string>('create_public_appointment', {
+    ...rpcPayload,
+    p_idempotency_key: payload.idempotencyKey || null
   });
+  if (result.missingFunction) {
+    // Código publicado antes da migração da idempotência: cria pela
+    // assinatura antiga, sem quebrar o agendamento. A repetição segura
+    // passa a valer assim que a migração entra.
+    result = await callBookingRpc<string>('create_public_appointment', rpcPayload);
+  }
 
   if (result.errorCode) {
     return jsonResponse({ code: result.errorCode }, statusForPublicCode(result.errorCode), 'no-store');

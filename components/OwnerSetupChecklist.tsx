@@ -114,8 +114,8 @@ export const getOwnerSetupChecklistState = ({
       key: 'slug',
       label: 'Slug público disponível',
       complete: hasPublicSlug,
-      description: 'O slug define o endereço público da barbearia em /book/:slug.',
-      nextStep: 'Defina um slug válido na criação da barbearia ou revise o cadastro do tenant.'
+      description: 'O endereço do link define a página pública de agendamento da barbearia.',
+      nextStep: 'Confira o endereço do link nas configurações da barbearia.'
     },
     {
       key: 'business-hours',
@@ -155,10 +155,10 @@ export const getOwnerSetupChecklistState = ({
     },
     {
       key: 'public-link',
-      label: 'Link público /book/:slug disponível',
+      label: 'Link público de agendamento disponível',
       complete: Boolean(publicBookingPath),
-      description: 'O link público deve apontar para o slug real desta barbearia.',
-      nextStep: 'Conclua o slug público para gerar o link de agendamento.'
+      description: 'O link público deve apontar para o endereço real desta barbearia.',
+      nextStep: 'Conclua o endereço do link para gerar o agendamento público.'
     }
   ];
 
@@ -167,7 +167,7 @@ export const getOwnerSetupChecklistState = ({
     .map((item) => {
       switch (item.key) {
         case 'barbershop-loaded':
-          return 'Barbearia do tenant autenticado não foi carregada.';
+          return 'A barbearia da sua conta ainda não foi carregada.';
         case 'barbershop-active':
           return 'Barbearia inativa.';
         case 'slug':

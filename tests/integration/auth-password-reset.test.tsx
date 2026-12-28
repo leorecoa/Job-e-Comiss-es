@@ -114,13 +114,13 @@ describe('auth screen login improvements', () => {
         onSignIn={vi.fn()}
         onSignUp={vi.fn()}
         onRequestPasswordReset={vi.fn()}
-        error="Email ou senha inválidos."
+        error="E-mail ou senha incorretos. Confira e tente de novo."
       />
     );
 
     expect(html).toContain('ui-auth-alert-error');
-    expect(html).toContain('Email ou senha incorretos. Confira e tente de novo.');
-    expect(html).not.toContain('Email ou senha inválidos.');
+    expect(html).toContain('E-mail ou senha incorretos. Confira e tente de novo.');
+    expect(html).not.toContain('Email ou senha');
   });
 
   it('keeps more specific sign-in errors as they are', () => {

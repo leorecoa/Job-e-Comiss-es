@@ -3,6 +3,12 @@ import { Barbershop, BarbershopBusinessHours } from '../types';
 import { FINANCIAL_TIMEZONE_ERROR, requireFinancialTimezone } from '../utils/financialTimezone';
 import { OPERATIONAL_TIMEZONE_ERROR, requireOperationalTimezone } from '../utils/operationalTimezone';
 import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../utils/scheduling';
+import {
+  BARBERSHOP_SLUG_ERROR, getBarbershopTextLimitError, isValidBarbershopSlug,
+  normalizeBarbershopSlug
+} from '../utils/barbershopOnboardingValidation';
+
+export { normalizeBarbershopSlug };
 
 const DEFAULT_LOCAL_BARBERSHOP_SLUG = 'barbearia-local';
 const LOCAL_BARBERSHOP_STORAGE_KEY = 'barbearia_barbershop_branding';
@@ -233,18 +239,6 @@ const cleanOptional = (value: string | null | undefined): string | null => {
   return trimmed || null;
 };
 
-export const normalizeBarbershopSlug = (value: string): string => {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
-};
-
 export const getBarbershopPublicBookingPath = (slug: string): string => `/book/${slug}`;
 
 const OWNER_ONBOARDING_ERROR_MESSAGES: Record<string, string> = {
@@ -252,9 +246,9 @@ const OWNER_ONBOARDING_ERROR_MESSAGES: Record<string, string> = {
   INVALID_FINANCIAL_TIMEZONE: FINANCIAL_TIMEZONE_ERROR,
   OWNER_ONBOARDING_AUTH_REQUIRED: 'Entre novamente para criar sua barbearia.',
   OWNER_ONBOARDING_PROFILE_NOT_FOUND: 'Seu perfil ainda não está disponível. Entre novamente e tente outra vez.',
-  OWNER_ONBOARDING_NOT_AUTHORIZED: 'Está conta não possui permissão para criar uma barbearia.',
-  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Está conta owner já possui uma barbearia configurada.',
-  OWNER_ONBOARDING_SLUG_TAKEN: 'Este slug já está em uso. Escolha outro.',
+  OWNER_ONBOARDING_NOT_AUTHORIZED: 'Esta conta não possui permissão para criar uma barbearia.',
+  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Esta conta já possui uma barbearia configurada.',
+  OWNER_ONBOARDING_SLUG_TAKEN: 'Este endereço de link já está em uso. Escolha outro.',
   OWNER_ONBOARDING_INVALID_INPUT: 'Revise os dados da barbearia e tente novamente.'
 };
 
@@ -326,6 +320,8 @@ export const updateCurrentBarbershopBranding = async (
   if (!payload.name) {
     throw new Error('Informe o nome da barbearia.');
   }
+  const brandingLimitError = getBarbershopTextLimitError(payload);
+  if (brandingLimitError) throw new Error(brandingLimitError);
 
   if (shouldUseLocalFallback) {
     const updated = {
@@ -365,7 +361,7 @@ export const updateCurrentBarbershopBranding = async (
 };
 
 export const updateBarbershopFinancialTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Esta configuração só está disponível com a conta conectada.');
   assertOperationalSupabase();
   const financialTimezone = requireFinancialTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -379,7 +375,7 @@ export const updateBarbershopFinancialTimezone = async (barbershopId: string, ti
 };
 
 export const updateBarbershopOperationalTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Esta configuração só está disponível com a conta conectada.');
   assertOperationalSupabase();
   const operationalTimezone = requireOperationalTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -402,12 +398,16 @@ export const createBarbershopForCurrentOwner = async (
     throw new Error('Informe o nome da barbearia.');
   }
 
-  if (!normalizedSlug) {
-    throw new Error('Informe um slug válido.');
+  if (!isValidBarbershopSlug(normalizedSlug)) {
+    throw new Error(BARBERSHOP_SLUG_ERROR);
   }
+  const textLimitError = getBarbershopTextLimitError({
+    name: normalizedName, address: input.address, description: input.description
+  });
+  if (textLimitError) throw new Error(textLimitError);
 
   if (shouldUseLocalFallback) {
-    throw new Error('Onboarding automático requer Supabase configurado.');
+    throw new Error('A criação da barbearia só está disponível com a conta conectada.');
   }
   assertOperationalSupabase();
 
@@ -442,17 +442,48 @@ export const createBarbershopForCurrentOwner = async (
   return mapBarbershopRow(data);
 };
 
+/**
+ * Corrige o endereço do link de barbearia antiga fora da faixa atual
+ * (3 a 80 caracteres), cujo link público não abre. A função do banco
+ * só aceita a correção nesse caso: endereço válido não muda por aqui,
+ * para nenhum link já compartilhado quebrar.
+ */
+export const correctBarbershopSlug = async (newSlug: string): Promise<string> => {
+  const normalizedSlug = normalizeBarbershopSlug(newSlug);
+  if (!isValidBarbershopSlug(normalizedSlug)) throw new Error(BARBERSHOP_SLUG_ERROR);
+  if (shouldUseLocalFallback) {
+    throw new Error('A correção do endereço só está disponível com a conta conectada.');
+  }
+  assertOperationalSupabase();
+  const { data, error } = await supabase
+    .rpc('correct_barbershop_slug', { p_new_slug: normalizedSlug });
+  if (error) {
+    const details = `${error.code || ''} ${error.message || ''}`;
+    if (details.includes('BARBERSHOP_SLUG_TAKEN')) {
+      throw new Error('Este endereço de link já está em uso. Escolha outro.');
+    }
+    if (details.includes('BARBERSHOP_SLUG_CORRECTION_NOT_ALLOWED')) {
+      throw new Error('O endereço atual do link já está válido e não pode ser alterado por aqui.');
+    }
+    if (details.includes('correct_barbershop_slug')) {
+      throw new Error('A correção do endereço ainda não está disponível. Tente novamente mais tarde.');
+    }
+    throw new Error('Não foi possível corrigir o endereço do link. Tente novamente.');
+  }
+  return typeof data === 'string' && data ? data : normalizedSlug;
+};
+
 export const uploadBarbershopBrandingImage = async ({
   barbershopId,
   file,
   type
 }: BarbershopBrandingImageUploadInput): Promise<string> => {
   if (!barbershopId?.trim()) {
-    throw new Error('Barbearia não encontrada para upload.');
+    throw new Error('Barbearia não encontrada para enviar a imagem.');
   }
 
   if (shouldUseLocalFallback) {
-    throw new Error('Supabase Storage não está configurado para upload de imagens.');
+    throw new Error('O envio de imagens só está disponível com a conta conectada.');
   }
   assertOperationalSupabase();
 

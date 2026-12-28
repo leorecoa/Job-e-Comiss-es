@@ -155,7 +155,7 @@ export const createBarberAppointment = async (
   }
 
   const row = (Array.isArray(data) ? data[0] : data) as DatabaseBarberAppointmentCreateRow | null;
-  if (!row?.id) throw new Error('O Supabase não confirmou a criação do agendamento.');
+  if (!row?.id) throw new Error('Não foi possível confirmar a criação do agendamento. Tente novamente.');
 
   return {
     ...appointment,
@@ -213,7 +213,8 @@ export const createPublicAppointment = async (
         notes: appointment.notes?.trim() || null,
         website: appointment.publicBookingAntiSpam?.website || '',
         formStartedAt: appointment.publicBookingAntiSpam?.formStartedAt ?? null,
-        turnstileToken: appointment.publicBookingAntiSpam?.turnstileToken || null
+        turnstileToken: appointment.publicBookingAntiSpam?.turnstileToken || null,
+        idempotencyKey: appointment.publicBookingAntiSpam?.idempotencyKey || null
       })
     });
   } catch (error) {

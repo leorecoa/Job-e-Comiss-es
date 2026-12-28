@@ -108,7 +108,7 @@ export const OwnerOnboardingIdentity: React.FC<OwnerOnboardingIdentityProps> = (
           <div className="grid gap-4 md:grid-cols-2">
             <BrandingImageUploadField
               kind="logo"
-              label="Upload da logo"
+              label="Enviar logo"
               helpText={getBrandingImageSpec('logo').helpText}
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
@@ -116,7 +116,7 @@ export const OwnerOnboardingIdentity: React.FC<OwnerOnboardingIdentityProps> = (
             />
             <BrandingImageUploadField
               kind="cover"
-              label="Upload da capa"
+              label="Enviar capa"
               helpText={getBrandingImageSpec('cover').helpText}
               previewUrl={formData.coverImageUrl}
               uploading={uploadingType === 'cover'}

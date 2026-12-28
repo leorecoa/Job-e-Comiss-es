@@ -44,6 +44,8 @@ import {
   PublicBookingDateOption
 } from '../utils/publicBookingFlow';
 import { TURNSTILE_SITE_KEY, useTurnstile } from './useTurnstile';
+import { isValidBarbershopSlug } from '../utils/barbershopOnboardingValidation';
+import { retryPublicCatalog, usePublicCatalogState } from '../utils/publicCatalogStatus';
 
 export interface PublicBookingPageProps {
   settings: AppSettings;
@@ -92,6 +94,14 @@ export const usePublicBooking = ({
   const submissionInFlightRef = useRef(false);
   const [createdAppointment, setCreatedAppointment] = useState<Appointment | null>(null);
   const [emailConfirmation, setEmailConfirmation] = useState<Appointment['emailConfirmation']>(undefined);
+  const publicCatalogState = usePublicCatalogState();
+  const catalogStatus = !shouldUseLocalFallback
+    && publicCatalogState.slug === (barbershopSlug?.trim().toLowerCase() ?? null)
+    ? publicCatalogState.status : 'idle';
+  // Chave de idempotência por intenção de reserva: repetir o mesmo
+  // envio (rede caiu, resposta perdida) devolve a mesma reserva;
+  // mudar qualquer dado gera chave nova.
+  const idempotencyRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const settings = useMemo(() => getPublicBookingScopedSettings(appSettings, barbershop), [appSettings, barbershop]);
   const branding = useMemo(
@@ -153,6 +163,15 @@ export const usePublicBooking = ({
       };
     }
 
+    if (!shouldUseLocalFallback && !isValidBarbershopSlug(resolvedBarbershopSlug.toLowerCase())) {
+      setBarbershop(null);
+      setBarbershopError('Este link de agendamento está incompleto ou inválido. Confira se o link foi copiado inteiro ou peça o link direto para a barbearia.');
+      setLoadingBarbershop(false);
+      return () => {
+        active = false;
+      };
+    }
+
     const loadBarbershop = async () => {
       setLoadingBarbershop(true);
       setBarbershopError(null);
@@ -176,7 +195,7 @@ export const usePublicBooking = ({
         setBarbershopError(getOperationalErrorMessage(
           error,
           'Não foi possível carregar esta barbearia. Tente novamente.',
-          { networkMessage: 'Não foi possível conectar ao sistema de agendamento. Tente novamente.' }
+          { networkMessage: 'Não foi possível conectar. Verifique sua internet e tente novamente.' }
         ));
       } finally {
         if (active) setLoadingBarbershop(false);
@@ -490,12 +509,24 @@ const handleSubmit = async (event: React.FormEvent) => {
     return;
   }
 
+  if (!shouldUseLocalFallback && !TURNSTILE_SITE_KEY) {
+    setErrors(['O agendamento online está temporariamente indisponível. Fale com a barbearia pelo WhatsApp para marcar seu horário.']);
+    return;
+  }
+
   if (TURNSTILE_SITE_KEY && !turnstileToken) {
     setErrors(['Confirme que você não é um robô para continuar.']);
     return;
   }
 
-  const appointment = { ...createPublicAppointment(input, generateId()), clientEmail: clientEmail.trim() || undefined, publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined } };
+  const fingerprint = JSON.stringify([
+    barbershop.id, selectedBarber.id, selectedService.id, selectedSlot.startAt,
+    selectedSlot.endAt, clientName.trim(), clientPhone, clientEmail.trim(), notes.trim()
+  ]);
+  if (idempotencyRef.current?.fingerprint !== fingerprint) {
+    idempotencyRef.current = { fingerprint, key: crypto.randomUUID() };
+  }
+  const appointment = { ...createPublicAppointment(input, generateId()), clientEmail: clientEmail.trim() || undefined, publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined, idempotencyKey: idempotencyRef.current.key } };
 
   
 
@@ -533,6 +564,7 @@ const handleSubmit = async (event: React.FormEvent) => {
     if (!shouldUseLocalFallback) setAvailabilityRevision((revision) => revision + 1);
     setCreatedAppointment(null);
     setEmailConfirmation(undefined);
+    idempotencyRef.current = null;
     setBookingStep(0);
     setSelectedSlot(null);
     setClientName('');
@@ -550,6 +582,8 @@ const handleSubmit = async (event: React.FormEvent) => {
     barbershop,
     loadingBarbershop,
     barbershopError,
+    catalogStatus,
+    retryCatalog: retryPublicCatalog,
     errors,
     isSubmitting,
     createdAppointment,

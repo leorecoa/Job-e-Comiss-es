@@ -17,6 +17,9 @@ import {
 import { getInternalAuthView } from '../utils/appBootstrap';
 import { getPublicAuthInitialMode, getSignupBackHref, shouldShowLandingPage } from '../utils/publicRoutes';
 import { isPlayStoreAppSession } from '../utils/appRuntime';
+import { resendConfirmationEmail } from '../services/authRepository';
+import { getAuthErrorMessage } from '../utils/authErrorMessages';
+import { logOperationalError } from '../utils/errorHandling';
 import { isSupabaseConfigured, shouldUseLocalFallback } from '../lib/supabase';
 import type { AuthSession } from '../services/authRepository';
 import type { AppSettings, UserProfile } from '../types';
@@ -91,7 +94,7 @@ if (operationalBlockingMessage) {
       <div className="min-h-screen flex items-center justify-center px-4 text-foreground">
         <div className="ui-surface max-w-xl p-8 text-center">
           <p className="mb-3 text-xs font-bold uppercase tracking-widest text-[#b3261e]">Configuração indisponível</p>
-          <h1 className="mb-3 text-2xl font-bold text-foreground">Supabase obrigatório em produção</h1>
+          <h1 className="mb-3 text-2xl font-bold text-foreground">Sistema temporariamente indisponível</h1>
           <p className="text-sm text-muted-foreground">{operationalBlockingMessage}</p>
         </div>
       </div>
@@ -168,6 +171,17 @@ if (internalAuthView === 'auth') {
           onSignIn={handleAuthSignIn}
           onSignUp={handleAuthSignUp}
           onRequestPasswordReset={handleRequestPasswordReset}
+          onResendConfirmation={async (email) => {
+            try {
+              await resendConfirmationEmail(email);
+            } catch (error) {
+              logOperationalError('auth:resend-confirmation', error);
+              throw new Error(getAuthErrorMessage(
+                error,
+                'Não foi possível reenviar o e-mail de confirmação. Tente novamente em alguns minutos.'
+              ));
+            }
+          }}
           loading={isAuthLoading}
           error={authError}
         />
@@ -203,6 +217,7 @@ if (internalAuthView === 'owner-onboarding' && authSession?.role === 'owner') {
           authSession={authSession}
           onCreate={handleCreateOwnerBarbershop}
           onComplete={handleCompleteOwnerBarbershopOnboarding}
+          onLogout={() => handleLogout(false)}
         />
       </React.Suspense>
     </>

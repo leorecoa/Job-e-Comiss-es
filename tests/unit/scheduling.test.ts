@@ -1261,7 +1261,7 @@ describe('barbershop repository local fallback', () => {
     vi.doUnmock('../../lib/supabase');
   });
 
-  it('rejects branding upload when Supabase Storage is not configured', async () => {
+  it('rejects branding upload when the account is not connected', async () => {
     vi.resetModules();
     vi.doMock('../../lib/supabase', () => ({
       isSupabaseConfigured: false,
@@ -1281,7 +1281,7 @@ describe('barbershop repository local fallback', () => {
         type: 'image/png'
       } as File,
       type: 'logo'
-    })).rejects.toThrow('Supabase Storage');
+    })).rejects.toThrow('O envio de imagens só está disponível com a conta conectada.');
 
     vi.doUnmock('../../lib/supabase');
   });

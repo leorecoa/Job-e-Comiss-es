@@ -55,7 +55,17 @@ describe('public booking Vercel proxy', () => {
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe('https://project.supabase.co/rest/v1/rpc/get_public_availability_by_slug');
   });
 
-  it.each(['PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE', 'COMMERCIAL_ENTITLEMENT_TRIAL_INVALID', 'canceling statement due to lock timeout'])('hides internal creation failure %s without retry', async (message) => {
+  it('commercial pause returns its own code without revealing plan details', async () => {
+    mockUpstream(new Response(JSON.stringify({ message: 'PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE', details: 'plan=private-plan; status=paused; trial=private; capability=false', hint: 'private SQL' }), { status: 400 }));
+    const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validPayload)
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE' });
+    expect(rpcCalls()).toHaveLength(1);
+  });
+
+  it.each(['COMMERCIAL_ENTITLEMENT_TRIAL_INVALID', 'canceling statement due to lock timeout'])('hides internal creation failure %s without retry', async (message) => {
     mockUpstream(new Response(JSON.stringify({ message, details: 'plan=private-plan; status=paused; trial=private; capability=false', hint: 'private SQL' }), { status: 400 }));
     const response = await createHandler(new Request('https://example.test/api/public-booking/create', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(validPayload)
@@ -216,8 +226,9 @@ describe('public booking Vercel proxy', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('cache-control')).toBe('no-store');
     const body = await response.json() as { code: string; message: string };
-    expect(body.code).toBe('PUBLIC_BOOKING_UNAVAILABLE');
+    expect(body.code).toBe('PUBLIC_BOOKING_TURNSTILE_UNCONFIGURED');
     expect(body.message).toContain('temporariamente indisponível');
+    expect(body.message).toContain('WhatsApp');
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -1,16 +1,19 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { AppSettings, UserProfile } from '../types';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   AppRole,
   AuthSession,
   getCurrentAuthSession,
+  onAuthStateChange,
   requestPasswordReset,
   signInWithPassword,
   signOut as signOutAuth,
   signUpWithPassword
 } from '../services/authRepository';
 import { getOperationalErrorMessage, logOperationalError } from '../utils/errorHandling';
+import { getAuthErrorMessage } from '../utils/authErrorMessages';
+import { cleanAuthParamsFromAddressBar } from '../utils/authUrlCleanup';
 
 interface UseAuthSessionParams {
   initialAuthSession?: AuthSession;
@@ -21,7 +24,7 @@ interface UseAuthSessionParams {
 
 /**
  * Autenticação do painel: estado da sessão, carregamento inicial,
- * login local, entrada/cadastro via Supabase e saída.
+ * entrada local, entrada/cadastro com e-mail e senha e saída.
  * Extraído do App.tsx sem mudança de comportamento (etapa 8 da quebra
  * gradual): mesmas mensagens, mesma lógica e mesmos efeitos; o App
  * apenas injeta os setters de perfil/configurações e o addToast.
@@ -35,6 +38,8 @@ export const useAuthSession = ({
   const [authSession, setAuthSession] = useState<AuthSession | null>(null);
   const [isAuthLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [authError, setAuthError] = useState<string | null>(null);
+  const authSessionRef = useRef<AuthSession | null>(null);
+  authSessionRef.current = authSession;
 
   useEffect(() => {
     let active = true;
@@ -68,10 +73,13 @@ export const useAuthSession = ({
           'Não foi possível validar sua sessão. Entre novamente.',
           {
             authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
-            networkMessage: 'Não foi possível conectar ao Supabase para validar sua sessão.'
+            networkMessage: 'Não foi possível conectar. Verifique sua internet e tente novamente.'
           }
         ));
       } finally {
+        // Tokens do link de confirmação/recuperação saem da barra de
+        // endereço depois de lidos, mesmo se a validação falhar.
+        cleanAuthParamsFromAddressBar();
         if (active) setAuthLoading(false);
       }
     };
@@ -80,6 +88,47 @@ export const useAuthSession = ({
     return () => {
       active = false;
     };
+  }, []);
+
+  // Mudanças de sessão fora desta tela: saída em outra aba limpa o
+  // painel na hora; entrada de outra conta recarrega o perfil. A
+  // renovação automática do token não mexe no estado (a tela de
+  // configuração inicial depende da sessão local como está).
+  useEffect(() => {
+    if (!isSupabaseConfigured) return undefined;
+    let active = true;
+    const unsubscribe = onAuthStateChange((event) => {
+      if (!active) return;
+      if (event === 'SIGNED_OUT') {
+        setAuthSession(null);
+        setUserProfile(null);
+        return;
+      }
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
+        void getCurrentAuthSession()
+          .then((session) => {
+            if (!active || !session) return;
+            const current = authSessionRef.current;
+            if (current && current.userId === session.userId
+              && current.role === session.role
+              && current.barbershopId === session.barbershopId) return;
+            handleAuthProfile(session);
+          })
+          .catch((error) => {
+            if (!active) return;
+            logOperationalError('auth:state-change', error);
+            setAuthSession(null);
+            setUserProfile(null);
+            setAuthError(getAuthErrorMessage(error, 'Sua sessão expirou. Entre novamente.'));
+          });
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+    // handleAuthProfile só usa setters estáveis do App.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogin = (profile: UserProfile) => {
@@ -113,14 +162,7 @@ export const useAuthSession = ({
       addToast(`Bem-vindo, ${session.displayName}!`, 'success');
     } catch (error) {
       logOperationalError('auth:sign-in', error);
-      setAuthError(getOperationalErrorMessage(
-        error,
-        'Email ou senha inválidos.',
-        {
-          authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
-          networkMessage: 'Não foi possível conectar ao Supabase para entrar.'
-        }
-      ));
+      setAuthError(getAuthErrorMessage(error, 'E-mail ou senha incorretos. Confira e tente de novo.'));
     } finally {
       setAuthLoading(false);
     }
@@ -135,14 +177,13 @@ export const useAuthSession = ({
         handleAuthProfile(session); // This will update userProfile and settings
         addToast(`Bem-vindo, ${session.displayName}!`, 'success');
       } else {
-        setAuthError('Cadastro criado. Confirme seu email antes de entrar.');
+        setAuthError('Cadastro criado. Confirme seu e-mail antes de entrar.');
       }
     } catch (error) {
       logOperationalError('auth:sign-up', error);
-      setAuthError(getOperationalErrorMessage(
+      setAuthError(getAuthErrorMessage(
         error,
-        'Não foi possível criar o acesso. Revise os dados e tente novamente.',
-        { networkMessage: 'Não foi possível conectar ao Supabase para criar o acesso.' }
+        'Não foi possível criar o acesso. Revise os dados e tente novamente.'
       ));
     } finally {
       setAuthLoading(false);

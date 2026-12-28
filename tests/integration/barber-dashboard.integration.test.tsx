@@ -1086,8 +1086,8 @@ describe('Public Booking Page Logic', () => {
       />
     );
 
-    expect(html).toContain('Upload da logo');
-    expect(html).toContain('Upload da capa');
+    expect(html).toContain('Enviar logo');
+    expect(html).toContain('Enviar capa');
     expect(html).toContain('type="file"');
     expect(html).toContain('https://cdn.example.com/logo.png');
     expect(html).toContain('https://cdn.example.com/cover.jpg');

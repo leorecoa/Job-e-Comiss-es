@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Globe2, Save } from 'lucide-react';
 import { BarbershopBrandingPreview, BrandingField, BrandingImageStatus, BrandingImageUploadField } from './BarbershopBrandingPreview';
+import { BarbershopSlugCorrection } from './BarbershopSlugCorrection';
 import { getBrandingImageSpec, prepareBrandingImage } from '../utils/brandingImage';
 import { Barbershop, BarbershopBusinessDayKey } from '../types';
 import { AppRole } from '../services/authRepository';
@@ -133,7 +134,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
     if (!onUploadImage) {
       setImageFeedback(prev => ({
         ...prev,
-        [type]: { tone: 'error', message: 'Upload de imagens não está disponível neste ambiente.' }
+        [type]: { tone: 'error', message: 'O envio de imagens não está disponível neste ambiente.' }
       }));
       input.value = '';
       return;
@@ -168,7 +169,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
               'Não foi possível enviar a imagem. Tente novamente.',
               {
                 authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente antes de enviar a imagem.',
-                networkMessage: 'Não foi possível conectar ao Supabase para enviar a imagem.'
+                networkMessage: 'Não foi possível conectar. Verifique sua internet e tente novamente.'
               }
             )
         }
@@ -227,11 +228,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           <h2 className="font-display text-2xl font-bold">Configurações da barbearia</h2>
           <p className="ui-branding-help text-sm mt-1">Personalize como sua barbearia aparece no link público de agendamento.</p>
         </div>
-        {barbershop?.slug && (
-          <div className="ui-branding-readonly rounded-md px-3 py-2 text-xs">
-            Slug somente leitura: <span className="font-mono">{barbershop.slug}</span>
-          </div>
-        )}
+        <BarbershopSlugCorrection slug={barbershop?.slug} />
       </div>
 
       {loading && <p className="ui-owner-info mb-4 rounded-md p-3 text-sm">Carregando dados da barbearia...</p>}
@@ -255,7 +252,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
           <div className="grid gap-4 md:grid-cols-2">
             <BrandingImageUploadField
               kind="logo"
-              label="Upload da logo"
+              label="Enviar logo"
               helpText={getBrandingImageSpec('logo').helpText}
               previewUrl={formData.logoUrl}
               uploading={uploadingType === 'logo'}
@@ -265,7 +262,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             />
             <BrandingImageUploadField
               kind="cover"
-              label="Upload da capa"
+              label="Enviar capa"
               helpText={getBrandingImageSpec('cover').helpText}
               previewUrl={formData.coverImageUrl}
               uploading={uploadingType === 'cover'}

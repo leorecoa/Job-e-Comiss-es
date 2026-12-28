@@ -229,7 +229,7 @@ describe('Owner setup checklist', () => {
     });
 
     expect(state.ready).toBe(false);
-    expect(state.issues).toContain('Barbearia do tenant autenticado não foi carregada.');
+    expect(state.issues).toContain('A barbearia da sua conta ainda não foi carregada.');
     expect(state.items.find((item) => item.key === 'barbershop-loaded')?.complete).toBe(false);
   });
 });

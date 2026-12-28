@@ -683,7 +683,7 @@ const signInAsOwner = async (page: Page, initialUrl = '/entrar') => {
   });
   await page.goto(initialUrl.startsWith('/#') ? `/entrar${initialUrl.slice(1)}` : initialUrl);
   await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
-  await page.locator('label').filter({ hasText: 'Email' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
+  await page.locator('label').filter({ hasText: 'E-mail' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
 };
@@ -1594,7 +1594,7 @@ test.describe('owner operational dashboard e2e', () => {
     await page.getByLabel('Endereço do seu link de agendamento').fill('duplicate-shop');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
-    await expect(page.getByText('Este slug já está em uso. Escolha outro.')).toBeVisible();
+    await expect(page.getByText('Este endereço de link já está em uso. Escolha outro.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Crie sua barbearia' })).toBeVisible();
     expect(network.onboardingRequests).toHaveLength(1);
   });

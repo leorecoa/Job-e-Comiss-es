@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2 } from 'lucide-react';
 import {
+  PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   RESET_PASSWORD_PATH,
   signOut,
@@ -8,6 +9,7 @@ import {
   type AuthSession
 } from '../services/authRepository';
 import { hasAuthCallbackError } from './AuthCallbackScreen';
+import { getAuthErrorMessage } from '../utils/authErrorMessages';
 import { AuthProgress, AuthShell } from './AuthShell';
 import { PasswordField } from './PasswordField';
 import { PasswordStrength } from './PasswordStrength';
@@ -50,6 +52,10 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
       setFormError(`A nova senha precisa ter no mínimo ${PASSWORD_MIN_LENGTH} caracteres.`);
       return;
     }
+    if (password.length > PASSWORD_MAX_LENGTH) {
+      setFormError(`A nova senha pode ter no máximo ${PASSWORD_MAX_LENGTH} caracteres.`);
+      return;
+    }
     if (password !== confirmation) {
       setFormError('As senhas não são iguais. Confira e tente de novo.');
       return;
@@ -59,8 +65,11 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
     try {
       await updatePassword(password);
       setDone(true);
-    } catch {
-      setFormError('Não foi possível alterar a senha agora. O link pode ter expirado: volte ao login e peça um novo link em "Esqueci minha senha".');
+    } catch (error) {
+      setFormError(getAuthErrorMessage(
+        error,
+        'Não foi possível alterar a senha agora. O link pode ter expirado: volte para entrar e peça um novo link em "Esqueci minha senha".'
+      ));
     } finally {
       setSubmitting(false);
     }
@@ -89,8 +98,8 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
         <Surface>
           <EmptyState
             title="Link inválido ou expirado"
-            description={'Esse link de recuperação não vale mais. Volte ao login e peça um novo em "Esqueci minha senha".'}
-            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/entrar')}>Voltar ao login</Button>}
+            description={'Esse link de recuperação não vale mais. Volte para entrar e peça um novo em "Esqueci minha senha".'}
+            action={<Button className="mt-5" type="button" onClick={() => window.location.assign('/entrar')}>Voltar para entrar</Button>}
           />
         </Surface>
       </AuthShell>
@@ -117,7 +126,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
               <span><strong>Senha alterada.</strong> Agora entre com a nova senha.</span>
             </div>
             <Button type="button" size="lg" className="w-full" onClick={() => void goToLogin()}>
-              Ir para o login
+              Ir para entrar
               <ArrowRight size={18} aria-hidden="true" />
             </Button>
           </div>
