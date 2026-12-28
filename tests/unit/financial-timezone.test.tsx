@@ -43,7 +43,7 @@ describe('financial timezone confirmation', () => {
     expect(isValidFinancialTimezone(value)).toBe(true);
   });
   it.each(['', 'Not/AZone', '+03:00', 'UTC-3', ' America/Recife', 'posix/America/Recife'])('rejects %s', value => {
-    expect(() => requireFinancialTimezone(value)).toThrow('Informe um fuso horário IANA válido.');
+    expect(() => requireFinancialTimezone(value)).toThrow('Informe um fuso horário válido (ex.: America/Sao_Paulo).');
   });
   it('detects the timezone automatically on onboarding, without asking', () => {
     const form = { name: 'Shop', slug: 'shop', address: '', whatsapp: '', description: '' };

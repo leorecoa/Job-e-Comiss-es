@@ -1085,7 +1085,7 @@ test.describe('owner operational dashboard e2e', () => {
         await expect(date).toHaveValue(manualBeforeLoad ? '2030-09-25' : '2030-09-30');
         await date.fill('2030-09-24');
         await openOwnerManagement(page);
-        await page.getByLabel('Fuso horário operacional (IANA)', { exact: true }).fill('UTC');
+        await page.getByLabel('Fuso horário operacional (ex.: America/Sao_Paulo)', { exact: true }).fill('UTC');
         await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
         await expect(page.getByText('Fuso horário operacional atual: UTC')).toBeVisible();
         await page.getByRole('navigation', { name: 'Seções do painel', exact: true }).getByRole('button', { name: 'Agenda', exact: true }).click();
@@ -1375,12 +1375,12 @@ test.describe('owner operational dashboard e2e', () => {
       const network = await installOwnerSupabaseMocks(page, { barbershops: [{ ...ownerBarbershop, financial_timezone: 'UTC' }] });
       await signInAsOwner(page, '/#management-public-presence');
       await expect(page.getByText('Não configurado', { exact: true })).toBeVisible();
-      const input = page.getByLabel('Fuso horário operacional (IANA)', { exact: true });
+      const input = page.getByLabel('Fuso horário operacional (ex.: America/Sao_Paulo)', { exact: true });
       await expect(input).toHaveValue('America/New_York');
       expect(network.operationalTimezoneRequests).toHaveLength(0);
       await input.fill('Not/AZone');
       await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
-      await expect(page.getByText('Informe um fuso horário operacional IANA válido.')).toBeVisible();
+      await expect(page.getByText('Informe um fuso horário operacional válido (ex.: America/Sao_Paulo).')).toBeVisible();
       expect(network.operationalTimezoneRequests).toHaveLength(0);
       for (const timezone of ['America/Recife', 'America/New_York']) {
         await input.fill(timezone);
@@ -1437,7 +1437,7 @@ test.describe('owner operational dashboard e2e', () => {
       expect(network.financialTimezoneRequests).toHaveLength(0);
       await input.fill('Not/AZone');
       await page.getByRole('button', { name: 'Confirmar e salvar fuso horário' }).click();
-      await expect(page.getByText('Informe um fuso horário IANA válido.')).toBeVisible();
+      await expect(page.getByText('Informe um fuso horário válido (ex.: America/Sao_Paulo).')).toBeVisible();
       expect(network.financialTimezoneRequests).toHaveLength(0);
       await input.fill('America/Recife');
       await page.getByRole('button', { name: 'Confirmar e salvar fuso horário' }).click();
