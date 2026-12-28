@@ -1403,6 +1403,10 @@ test.describe('owner operational dashboard e2e', () => {
 
     test('onboarding detects the financial timezone automatically without asking', async ({ page }) => {
       const failedRequests: string[] = [];
+      // External font loading is not part of this flow; serve it locally so
+      // network conditions cannot fail the request assertion below.
+      await page.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route =>
+        route.fulfill({ status: 200, contentType: 'text/css', body: '' }));
       page.on('requestfailed', request => failedRequests.push(`${new URL(request.url()).pathname}: ${request.failure()?.errorText}`));
       const network = await installOwnerSupabaseMocks(page, { profile: {
         id: OWNER_USER_ID, display_name: OWNER_DISPLAY_NAME, role: 'owner', active: true, barbershop_id: null, barber_id: null
