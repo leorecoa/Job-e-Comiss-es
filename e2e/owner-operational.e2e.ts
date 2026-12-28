@@ -1432,7 +1432,7 @@ test.describe('owner operational dashboard e2e', () => {
       const network = await installOwnerSupabaseMocks(page);
       await signInAsOwner(page, '/#management-public-presence');
       await expect(page.getByText('Fuso horário financeiro não configurado: usando America/Sao_Paulo.', { exact: true })).toBeVisible();
-      const input = page.getByLabel('Fuso horário (IANA)', { exact: true });
+      const input = page.getByLabel('Fuso horário (ex.: America/Sao_Paulo)', { exact: true });
       await expect(input).toHaveValue('America/New_York');
       expect(network.financialTimezoneRequests).toHaveLength(0);
       await input.fill('Not/AZone');
@@ -1594,7 +1594,7 @@ test.describe('owner operational dashboard e2e', () => {
     await page.getByLabel('Endereço do seu link de agendamento').fill('duplicate-shop');
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
 
-    await expect(page.getByText('Este slug já está em uso. Escolha outro.')).toBeVisible();
+    await expect(page.getByText('Este endereço da página já está em uso. Escolha outro.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Crie sua barbearia' })).toBeVisible();
     expect(network.onboardingRequests).toHaveLength(1);
   });
