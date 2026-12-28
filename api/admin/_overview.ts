@@ -22,9 +22,7 @@
 export type EffectiveStatus =
   | 'unassigned' | 'pending' | 'trial' | 'active' | 'past_due' | 'blocked' | 'canceled';
 
-export const EFFECTIVE_STATUSES: EffectiveStatus[] = [
-  'unassigned', 'pending', 'trial', 'active', 'past_due', 'blocked', 'canceled'
-];
+export const EFFECTIVE_STATUSES: EffectiveStatus[] = ['unassigned', 'pending', 'trial', 'active', 'past_due', 'blocked', 'canceled'];
 
 export type AdminSubscription = {
   status: string;
@@ -96,7 +94,6 @@ export type AdminAuditEntry = {
   createdAt: string | null;
 };
 
-
 export type AdminChargesSummary = {
   chargesCount: number;
   receivedGrossCents: number;
@@ -110,6 +107,10 @@ export type AdminChargesSummary = {
   chargebackGrossCents: number;
   reconciliationPendingCount: number;
 };
+
+export type AdminPagination = { page: number; pageSize: number; total: number; totalPages: number };
+
+export const ADMIN_PAGE_SIZE = 20;
 
 export type PlatformAdminOverview = {
   generatedAt: string | null;
@@ -137,6 +138,7 @@ export type PlatformAdminOverview = {
   statusCounts: Record<EffectiveStatus, number>;
   plans: AdminPlan[];
   barbershops: AdminBarbershop[];
+  pagination: AdminPagination;
   recentSubscriptions: AdminBarbershop[];
   cancellations: AdminBarbershop[];
   chargesSummary: AdminChargesSummary | null;
@@ -245,6 +247,20 @@ const byDateDesc = (get: (shop: AdminBarbershop) => string | null) =>
   (a: AdminBarbershop, b: AdminBarbershop): number =>
     (Date.parse(get(b) || '') || 0) - (Date.parse(get(a) || '') || 0);
 
+/** Fatia a lista filtrada pela busca; página fora do intervalo é limitada. */
+const paginateShops = (
+  shops: AdminBarbershop[], search: string, requestedPage: number, requestedPageSize: number
+): { barbershops: AdminBarbershop[]; pagination: AdminPagination } => {
+  const filtered = shops.filter((shop) => barbershopMatchesSearch(shop, search));
+  const pageSize = Math.min(50, Math.max(1, Math.floor(requestedPageSize) || ADMIN_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const page = Math.min(totalPages, Math.max(1, Math.floor(requestedPage) || 1));
+  return {
+    barbershops: filtered.slice((page - 1) * pageSize, page * pageSize),
+    pagination: { page, pageSize, total: filtered.length, totalPages }
+  };
+};
+
 /**
  * Monta a visão do painel a partir do payload da RPC. Retorna null se o
  * payload não tiver o formato esperado (o endpoint responde indisponível
@@ -253,7 +269,9 @@ const byDateDesc = (get: (shop: AdminBarbershop) => string | null) =>
 export const buildPlatformAdminOverview = (
   payload: unknown,
   search: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  requestedPage = 1,
+  requestedPageSize = ADMIN_PAGE_SIZE
 ): PlatformAdminOverview | null => {
   const raw = asRecord(payload);
   const adminRaw = asRecord(raw?.admin);
@@ -365,7 +383,8 @@ export const buildPlatformAdminOverview = (
     },
     statusCounts,
     plans,
-    barbershops: shops.filter((shop) => barbershopMatchesSearch(shop, search)),
+    // Paginação no servidor: indicadores são globais; só a lista vem em páginas.
+    ...paginateShops(shops, search, requestedPage, requestedPageSize),
     recentSubscriptions: [...withSubscription]
       .sort(byDateDesc((shop) => shop.subscription?.createdAt ?? null))
       .slice(0, 10),

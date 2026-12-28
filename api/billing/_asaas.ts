@@ -8,7 +8,10 @@
  * - Base URL: sandbox `https://api-sandbox.asaas.com/v3`,
  *   produção `https://api.asaas.com/v3` (chaves diferentes por ambiente).
  * - Cliente: `POST /v3/customers` (name + cpfCnpj obrigatórios,
- *   externalReference liga ao nosso tenant).
+ *   externalReference liga ao nosso tenant) e
+ *   `GET /v3/customers?externalReference=` para reencontrar o cliente já
+ *   criado numa tentativa anterior que falhou depois da criação — sem
+ *   isso, cada repetição criaria um cliente órfão novo no provedor.
  *   https://docs.asaas.com/docs/creating-customers
  * - Assinatura: `POST /v3/subscriptions` (customer, billingType, value,
  *   nextDueDate = primeira cobrança, cycle MONTHLY, externalReference);
@@ -112,6 +115,8 @@ export type AsaasPaymentInput = {
 
 export type AsaasClient = {
   createCustomer: (input: AsaasCustomerInput) => Promise<{ id: string }>;
+  /** Cliente já existente para a barbearia (externalReference), ou null. */
+  findCustomerByExternalReference: (externalReference: string) => Promise<{ id: string } | null>;
   createSubscription: (input: AsaasSubscriptionInput) => Promise<{ id: string }>;
   updateSubscription: (id: string, input: AsaasSubscriptionUpdate) => Promise<{ id: string }>;
   cancelSubscription: (id: string) => Promise<void>;
@@ -227,6 +232,25 @@ export const createAsaasClient = (
         notificationDisabled: false
       });
       return { id: readId(body) };
+    },
+
+    findCustomerByExternalReference: async (externalReference) => {
+      if (!ID_PATTERN.test(externalReference)) return null;
+      const body = await request(
+        'GET',
+        `/customers?externalReference=${encodeURIComponent(externalReference)}&limit=10`
+      ) as { data?: unknown[] } | null;
+      if (!body || !Array.isArray(body.data)) return null;
+      for (const entry of body.data) {
+        if (!entry || typeof entry !== 'object') continue;
+        const customer = entry as Record<string, unknown>;
+        if (customer.deleted === true) continue;
+        if (customer.externalReference !== externalReference) continue;
+        if (typeof customer.id === 'string' && ID_PATTERN.test(customer.id)) {
+          return { id: customer.id };
+        }
+      }
+      return null;
     },
 
     createSubscription: async (input) => {

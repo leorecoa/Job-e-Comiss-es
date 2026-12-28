@@ -201,6 +201,12 @@ variáveis valerem.
 - Preço nunca vem do navegador; tenant nunca vem do corpo da requisição.
 - CPF/CNPJ do dono vai só para o Asaas criar o cliente; não é gravado no
   nosso banco. Cartão é digitado só na página do Asaas.
+- Antes de criar cliente no provedor, a assinatura procura um cliente já
+  existente pelo `externalReference` (id da barbearia), dentro da reserva:
+  tentativa anterior que criou o cliente e falhou antes de gravar o id
+  não gera um cliente órfão novo a cada repetição — o mesmo cliente é
+  reutilizado e o id é gravado na assinatura. Falha nessa busca
+  interrompe a assinatura em vez de criar sem conferir.
 
 ## Fontes oficiais consultadas (docs.asaas.com)
 

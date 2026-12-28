@@ -65,7 +65,7 @@ export const mapAppointmentFromDb = (row: DatabaseAppointmentRow): Appointment =
 
 export const mapOwnerAppointmentFromDb = (row: DatabaseInternalAppointmentRow): Appointment => {
   if (row.viewer_role !== 'owner' || row.client_phone === null || row.service_value === null) {
-    throw new Error('Contrato de agenda owner inválido.');
+    throw new Error('Dados da agenda do dono inválidos.');
   }
 
   return mapAppointmentFromDb(row as DatabaseAppointmentRow);

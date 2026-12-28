@@ -201,7 +201,7 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
   return (
     <div className="landing-demo">
       <header className="landing-demo-header">
-        <a className="landing-demo-brand" href="/" aria-label="Job e Comissões, voltar ao início">
+        <a className="landing-demo-brand" href="/" aria-label="Job & Comissões, voltar ao início">
           <img src="/brand-mark.svg" width="36" height="36" alt="" />
           <span>Job &amp; Comissões</span>
         </a>

@@ -6,15 +6,30 @@ import {
   getSupportOverview,
   resendSupportInvitation,
   unblockSupportTarget,
-  type StaffRole,
   type SupportAccessIssue,
   type SupportBarbershop,
   type SupportDetail,
-  type SupportEffectiveStatus,
   type SupportInvitation,
   type SupportOverview
 } from '../services/supportRepository';
-import { Badge, Button, InlineNotice, Input, Skeleton, Surface, Textarea } from './ui';
+import { Button, InlineNotice, Input, Skeleton, Surface } from './ui';
+import {
+  AUDIT_ACTION_LABEL,
+  ResentInviteLink,
+  STAFF_ROLE_LABEL,
+  SectionTitle,
+  ShopRow,
+  formatSupportDate,
+  type PendingUnblock
+} from './SupportPanelParts';
+import { SupportPanelDetail } from './SupportPanelDetail';
+
+export {
+  STAFF_ROLE_LABEL,
+  SUPPORT_STATUS_LABEL,
+  formatSupportDate,
+  type PendingUnblock
+} from './SupportPanelParts';
 
 /**
  * Área de suporte (fase 4), rota /suporte — grafite/dourado.
@@ -26,78 +41,6 @@ import { Badge, Button, InlineNotice, Input, Skeleton, Surface, Textarea } from 
  * sensíveis pedem confirmação explícita nesta tela e tudo fica na
  * auditoria mostrada no histórico.
  */
-
-export const SUPPORT_STATUS_LABEL: Record<SupportEffectiveStatus, string> = {
-  unassigned: 'Sem assinatura',
-  pending: 'Aguardando pagamento',
-  trial: 'Em teste grátis',
-  active: 'Ativa',
-  past_due: 'Inadimplente (tolerância)',
-  blocked: 'Bloqueada',
-  canceled: 'Cancelada'
-};
-
-const STATUS_TONE: Record<SupportEffectiveStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
-  unassigned: 'neutral',
-  pending: 'warning',
-  trial: 'success',
-  active: 'success',
-  past_due: 'warning',
-  blocked: 'danger',
-  canceled: 'neutral'
-};
-
-export const STAFF_ROLE_LABEL: Record<StaffRole, string> = {
-  super_admin: 'Administrador',
-  support: 'Suporte'
-};
-
-const AUDIT_ACTION_LABEL: Record<string, string> = {
-  support_viewed: 'Abriu a área de suporte',
-  support_searched: 'Buscou barbearia',
-  support_shop_viewed: 'Abriu o detalhe da barbearia',
-  support_denied: 'Tentativa sem permissão',
-  support_note_added: 'Registrou observação interna',
-  support_invite_resent: 'Reenviou convite de equipe',
-  support_access_unblocked: 'Desbloqueio operacional (reativação)',
-  support_action_rejected: 'Ação recusada pelas regras'
-};
-
-const INVITATION_STATE_LABEL: Record<SupportInvitation['state'], string> = {
-  pending: 'Aguardando aceite',
-  expired: 'Expirado',
-  accepted: 'Aceito',
-  revoked: 'Revogado'
-};
-
-const ISSUE_TONE: Record<SupportAccessIssue['severity'], 'danger' | 'warning' | 'neutral'> = {
-  danger: 'danger',
-  warning: 'warning',
-  info: 'neutral'
-};
-
-export const formatSupportDate = (iso: string | null): string => {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-};
-
-const SectionTitle: React.FC<{ children: React.ReactNode; detail?: string }> = ({
-  children, detail
-}) => (
-  <div className="mt-8">
-    <h2 className="font-display text-2xl font-bold text-foreground">{children}</h2>
-    {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
-  </div>
-);
-
-export type PendingUnblock = {
-  targetType: 'barbershop' | 'profile' | 'barber';
-  targetId: string;
-  label: string;
-};
 
 export type SupportPanelViewProps = {
   overview: SupportOverview | null;
@@ -111,6 +54,7 @@ export type SupportPanelViewProps = {
   search: string;
   noteDraft: string;
   resentLink: string | null;
+  resentLinkExpiresAt?: string | null;
   pendingUnblock: PendingUnblock | null;
   unblockReason: string;
   pendingResend: SupportInvitation | null;
@@ -128,48 +72,6 @@ export type SupportPanelViewProps = {
   onConfirmResend: () => void;
   onCancelResend: () => void;
 };
-
-const ShopRow: React.FC<{
-  shop: SupportBarbershop;
-  selected: boolean;
-  onSelect: () => void;
-}> = ({ shop, selected, onSelect }) => (
-  <li className="border-b border-border py-4 last:border-b-0">
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div>
-        <p className="font-bold text-foreground">
-          {shop.name}
-          {!shop.active && (
-            <span className="ml-2 text-sm font-normal text-muted-foreground">(inativa)</span>
-          )}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          /book/{shop.slug} · desde {formatSupportDate(shop.createdAt)}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          Dono: {shop.ownerName || '—'}
-          {shop.ownerEmail ? ` (${shop.ownerEmail})` : ''}
-        </p>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {shop.activeUsers} de {shop.totalUsers} usuários ativos ·{' '}
-          {shop.activeBarbers} de {shop.totalBarbers} barbeiros ativos
-          {shop.expiredInvitations > 0
-            && ` · ${shop.expiredInvitations} convite(s) expirado(s)`}
-          {shop.pendingInvitations > 0
-            && ` · ${shop.pendingInvitations} convite(s) aguardando aceite`}
-        </p>
-      </div>
-      <div className="flex flex-col items-end gap-2">
-        <Badge tone={STATUS_TONE[shop.effectiveStatus]}>
-          {SUPPORT_STATUS_LABEL[shop.effectiveStatus]}
-        </Badge>
-        <Button type="button" variant={selected ? 'primary' : 'secondary'} onClick={onSelect}>
-          {selected ? 'Atendendo' : 'Atender'}
-        </Button>
-      </div>
-    </div>
-  </li>
-);
 
 export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
   const { overview, detail, loading, error, forbidden } = props;
@@ -224,20 +126,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
         <InlineNotice tone="success" className="mt-6">{props.notice}</InlineNotice>
       )}
       {props.resentLink && (
-        <Surface className="mt-6 p-4">
-          <p className="font-bold text-foreground">Link do convite reenviado</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Envie este link para a pessoa convidada. Ele vale por 48 horas,
-            aparece só agora e o link anterior foi revogado.
-          </p>
-          <Input
-            readOnly
-            value={props.resentLink}
-            aria-label="Link do convite reenviado"
-            className="mt-3 w-full"
-            onFocus={(event) => event.target.select()}
-          />
-        </Surface>
+        <ResentInviteLink link={props.resentLink} expiresAt={props.resentLinkExpiresAt} />
       )}
 
       {overview && (
@@ -285,242 +174,23 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
       )}
 
       {detail && (
-        <>
-          <SectionTitle detail={`Situação da assinatura: ${SUPPORT_STATUS_LABEL[detail.barbershop.effectiveStatus]}${detail.barbershop.subscription?.planName ? ` · plano ${detail.barbershop.subscription.planName}` : ''}${detail.barbershop.subscription?.currentPeriodEndsAt ? ` · período até ${formatSupportDate(detail.barbershop.subscription.currentPeriodEndsAt)}` : ''}${detail.barbershop.subscription?.graceUntil ? ` · tolerância até ${formatSupportDate(detail.barbershop.subscription.graceUntil)}` : ''}. Valores e cobranças não aparecem no suporte.`}>
-            Atendimento — {detail.barbershop.name}
-          </SectionTitle>
-
-          <Surface className="mt-3 p-4">
-            <p className="font-bold text-foreground">Diagnóstico de acesso</p>
-            <ul className="mt-2 space-y-3">
-              {detail.issues.map((issue) => (
-                <li key={`${issue.code}-${issue.targetId || ''}`} className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="max-w-2xl">
-                    <Badge tone={ISSUE_TONE[issue.severity]}>{issue.label}</Badge>
-                    <p className="mt-1 text-sm text-muted-foreground">{issue.detail}</p>
-                  </div>
-                  {issue.targetType && issue.targetId && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      disabled={props.acting}
-                      onClick={() => props.onAskUnblock(issue)}
-                    >
-                      Reativar…
-                    </Button>
-                  )}
-                </li>
-              ))}
-            </ul>
-
-            {props.pendingUnblock && (
-              <div className="mt-4 rounded-md border border-border p-4">
-                <p className="font-bold text-foreground">
-                  Confirmar desbloqueio operacional
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Você vai reativar: {props.pendingUnblock.label}. Isso não
-                  altera assinatura nem cobrança. Escreva o motivo do
-                  atendimento — ele fica registrado no histórico.
-                </p>
-                <Textarea
-                  value={props.unblockReason}
-                  onChange={(event) => props.onUnblockReasonChange(event.target.value)}
-                  placeholder="Motivo (ex.: cliente pediu por telefone, cadastro desativado por engano)"
-                  aria-label="Motivo do desbloqueio"
-                  className="mt-3 w-full"
-                  rows={3}
-                />
-                <div className="mt-3 flex gap-2">
-                  <Button
-                    type="button"
-                    disabled={props.acting || props.unblockReason.trim().length < 3}
-                    onClick={props.onConfirmUnblock}
-                  >
-                    Confirmar reativação
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={props.onCancelUnblock}>
-                    Voltar
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Surface>
-
-          <div className="grid gap-6 lg:grid-cols-2">
-            <div>
-              <SectionTitle>Usuários</SectionTitle>
-              <Surface className="mt-3 p-4">
-                {detail.users.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum usuário vinculado.</p>
-                ) : (
-                  <ul>
-                    {detail.users.map((user) => (
-                      <li key={user.id} className="border-b border-border py-3 last:border-b-0">
-                        <p className="font-bold text-foreground">
-                          {user.displayName || user.email || 'Usuário'}
-                          <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            {user.role === 'owner' ? 'Dono' : 'Barbeiro'}
-                            {user.active ? '' : ' · inativo'}
-                          </span>
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {user.email || 'sem e-mail'} · e-mail{' '}
-                          {user.emailConfirmedAt ? 'confirmado' : 'não confirmado'}
-                          {' '}· último acesso {formatSupportDate(user.lastSignInAt)}
-                          {user.barberName ? ` · profissional ${user.barberName}` : ''}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Surface>
-            </div>
-            <div>
-              <SectionTitle>Barbeiros da agenda</SectionTitle>
-              <Surface className="mt-3 p-4">
-                {detail.barbers.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Nenhum barbeiro cadastrado.</p>
-                ) : (
-                  <ul>
-                    {detail.barbers.map((barber) => (
-                      <li key={barber.id} className="border-b border-border py-3 last:border-b-0">
-                        <p className="font-bold text-foreground">
-                          {barber.name}
-                          <span className="ml-2 text-sm font-normal text-muted-foreground">
-                            {barber.active ? 'ativo' : 'inativo'}
-                          </span>
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {barber.linkedEmail
-                            ? `Login vinculado: ${barber.linkedEmail}`
-                            : 'Sem login vinculado ainda'}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Surface>
-            </div>
-          </div>
-
-          <SectionTitle detail="Reenviar gera um link novo de 48 horas e revoga o anterior. Convite já aceito não é reenviado.">
-            Convites de equipe
-          </SectionTitle>
-          <Surface className="mt-3 p-4">
-            {detail.invitations.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum convite emitido.</p>
-            ) : (
-              <ul>
-                {detail.invitations.map((invite) => (
-                  <li key={invite.id} className="flex flex-wrap items-start justify-between gap-2 border-b border-border py-3 last:border-b-0">
-                    <div>
-                      <p className="font-bold text-foreground">
-                        {invite.recipientEmail}
-                        <span className="ml-2 text-sm font-normal text-muted-foreground">
-                          {INVITATION_STATE_LABEL[invite.state]}
-                        </span>
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Para {invite.barberName || 'barbeiro'} · emitido em{' '}
-                        {formatSupportDate(invite.createdAt)} · vale até{' '}
-                        {formatSupportDate(invite.expiresAt)}
-                      </p>
-                    </div>
-                    {(invite.state === 'pending' || invite.state === 'expired'
-                      || invite.state === 'revoked') && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        disabled={props.acting}
-                        onClick={() => props.onAskResend(invite)}
-                      >
-                        Reenviar convite…
-                      </Button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {props.pendingResend && (
-              <div className="mt-4 rounded-md border border-border p-4">
-                <p className="font-bold text-foreground">Confirmar reenvio de convite</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Um link novo será gerado para {props.pendingResend.recipientEmail}
-                  {' '}(vale 48 horas) e o link anterior deixará de funcionar.
-                  Você compartilha o link manualmente com a pessoa convidada.
-                </p>
-                <div className="mt-3 flex gap-2">
-                  <Button type="button" disabled={props.acting} onClick={props.onConfirmResend}>
-                    Confirmar reenvio
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={props.onCancelResend}>
-                    Voltar
-                  </Button>
-                </div>
-              </div>
-            )}
-          </Surface>
-
-          <SectionTitle detail="Histórico de atendimento interno. O cliente nunca vê estas observações. Não registre senha, documento ou dado de cartão.">
-            Observações internas
-          </SectionTitle>
-          <Surface className="mt-3 p-4">
-            <Textarea
-              value={props.noteDraft}
-              onChange={(event) => props.onNoteDraftChange(event.target.value)}
-              placeholder="O que foi atendido, combinado ou ficou pendente…"
-              aria-label="Nova observação interna"
-              className="w-full"
-              rows={3}
-            />
-            <Button
-              type="button"
-              className="mt-3"
-              disabled={props.acting || props.noteDraft.trim().length === 0}
-              onClick={props.onAddNote}
-            >
-              Registrar observação
-            </Button>
-            {detail.notes.length > 0 && (
-              <ul className="mt-4">
-                {detail.notes.map((note) => (
-                  <li key={note.id} className="border-b border-border py-3 last:border-b-0">
-                    <p className="text-foreground">{note.body}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {note.authorEmail || 'Equipe'} ·{' '}
-                      {note.authorRole === 'super_admin' ? 'Administrador' : 'Suporte'} ·{' '}
-                      {formatSupportDate(note.createdAt)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Surface>
-
-          <SectionTitle detail="Quem fez o quê neste atendimento, incluindo tentativas recusadas.">
-            Histórico de ações
-          </SectionTitle>
-          <Surface className="mt-3 p-4">
-            {detail.history.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma ação registrada ainda.</p>
-            ) : (
-              <ul>
-                {detail.history.map((entry) => (
-                  <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-3 last:border-b-0">
-                    <span className="text-foreground">
-                      {AUDIT_ACTION_LABEL[entry.action] || entry.action}
-                      {entry.actorEmail ? ` — ${entry.actorEmail}` : ''}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {formatSupportDate(entry.createdAt)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Surface>
-        </>
+        <SupportPanelDetail
+          detail={detail}
+          acting={props.acting}
+          noteDraft={props.noteDraft}
+          pendingUnblock={props.pendingUnblock}
+          unblockReason={props.unblockReason}
+          pendingResend={props.pendingResend}
+          onNoteDraftChange={props.onNoteDraftChange}
+          onAddNote={props.onAddNote}
+          onAskUnblock={props.onAskUnblock}
+          onUnblockReasonChange={props.onUnblockReasonChange}
+          onConfirmUnblock={props.onConfirmUnblock}
+          onCancelUnblock={props.onCancelUnblock}
+          onAskResend={props.onAskResend}
+          onConfirmResend={props.onConfirmResend}
+          onCancelResend={props.onCancelResend}
+        />
       )}
 
       {overview && overview.recentActions.length > 0 && (
@@ -531,7 +201,7 @@ export const SupportPanelView: React.FC<SupportPanelViewProps> = (props) => {
               {overview.recentActions.map((entry) => (
                 <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-3 last:border-b-0">
                   <span className="text-foreground">
-                    {AUDIT_ACTION_LABEL[entry.action] || entry.action}
+                    {AUDIT_ACTION_LABEL[entry.action] || 'Ação de suporte'}
                     {entry.targetBarbershopName ? ` — ${entry.targetBarbershopName}` : ''}
                     {entry.actorEmail ? ` · ${entry.actorEmail}` : ''}
                   </span>
@@ -572,6 +242,7 @@ export const SupportPanel: React.FC = () => {
   const [appliedSearch, setAppliedSearch] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
   const [resentLink, setResentLink] = useState<string | null>(null);
+  const [resentLinkExpiresAt, setResentLinkExpiresAt] = useState<string | null>(null);
   const [pendingUnblock, setPendingUnblock] = useState<PendingUnblock | null>(null);
   const [unblockReason, setUnblockReason] = useState('');
   const [pendingResend, setPendingResend] = useState<SupportInvitation | null>(null);
@@ -651,6 +322,7 @@ export const SupportPanel: React.FC = () => {
       search={search}
       noteDraft={noteDraft}
       resentLink={resentLink}
+      resentLinkExpiresAt={resentLinkExpiresAt}
       pendingUnblock={pendingUnblock}
       unblockReason={unblockReason}
       pendingResend={pendingResend}
@@ -660,6 +332,7 @@ export const SupportPanel: React.FC = () => {
       onSelectShop={(shop) => {
         setNotice(null);
         setResentLink(null);
+        setResentLinkExpiresAt(null);
         setPendingUnblock(null);
         setPendingResend(null);
         void loadDetail(shop.id);
@@ -710,6 +383,9 @@ export const SupportPanel: React.FC = () => {
             const result = await resendSupportInvitation(pendingResend.id);
             setResentLink(
               `${window.location.origin}/convite#token=${encodeURIComponent(result.token)}`
+            );
+            setResentLinkExpiresAt(
+              new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString()
             );
             setPendingResend(null);
           },

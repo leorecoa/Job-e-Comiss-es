@@ -112,10 +112,10 @@ export const getOwnerSetupChecklistState = ({
     },
     {
       key: 'slug',
-      label: 'Slug público disponível',
+      label: 'Endereço da página disponível',
       complete: hasPublicSlug,
-      description: 'O endereço do link define a página pública de agendamento da barbearia.',
-      nextStep: 'Confira o endereço do link nas configurações da barbearia.'
+      description: 'O endereço da página é o final do link público da barbearia, depois de /book/.',
+      nextStep: 'Defina um endereço de página válido na criação da barbearia ou revise o cadastro da barbearia.'
     },
     {
       key: 'business-hours',
@@ -157,8 +157,8 @@ export const getOwnerSetupChecklistState = ({
       key: 'public-link',
       label: 'Link público de agendamento disponível',
       complete: Boolean(publicBookingPath),
-      description: 'O link público deve apontar para o endereço real desta barbearia.',
-      nextStep: 'Conclua o endereço do link para gerar o agendamento público.'
+      description: 'O link público deve apontar para o endereço da página desta barbearia.',
+      nextStep: 'Conclua o endereço da página para gerar o link de agendamento.'
     }
   ];
 
@@ -167,11 +167,11 @@ export const getOwnerSetupChecklistState = ({
     .map((item) => {
       switch (item.key) {
         case 'barbershop-loaded':
-          return 'A barbearia da sua conta ainda não foi carregada.';
+          return 'A barbearia da conta conectada não foi carregada.';
         case 'barbershop-active':
           return 'Barbearia inativa.';
         case 'slug':
-          return 'Slug público indisponível.';
+          return 'Endereço da página indisponível.';
         case 'business-hours':
           return 'Horários de funcionamento não configurados.';
         case 'slot-step':
@@ -254,7 +254,7 @@ export const OwnerSetupChecklist: React.FC<OwnerSetupChecklistProps> = ({
             : 'ui-owner-status-warning'
         }`}>
           {checklist.ready ? <CheckCircle2 size={16} /> : <CircleAlert size={16} />}
-          {checklist.ready ? 'Booking pronto para receber agendamentos.' : 'Booking incompleto.'}
+          {checklist.ready ? 'Agendamento pronto para receber clientes.' : 'Agendamento incompleto.'}
         </div>
       </div>
 

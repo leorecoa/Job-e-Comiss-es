@@ -1,4 +1,4 @@
-export const FINANCIAL_TIMEZONE_ERROR = 'Informe um fuso horário IANA válido.';
+export const FINANCIAL_TIMEZONE_ERROR = 'Informe um fuso horário válido (ex.: America/Sao_Paulo).';
 
 /** Fuso financeiro padrão quando a barbearia ainda não configurou um:
  * o mesmo padrão usado pelo banco, para tela e servidor classificarem
