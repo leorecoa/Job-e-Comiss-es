@@ -203,6 +203,20 @@ describe('super admin — agregações (fase 3)', () => {
     expect(barbershopMatchesSearch(byName.barbershops[0], '')).toBe(true);
   });
 
+  it('lista de barbearias é paginada no servidor; métricas seguem globais', () => {
+    const page2 = buildPlatformAdminOverview(payload, '', NOW, 2, 2)!;
+    expect(page2.barbershops).toHaveLength(2);
+    expect(page2.pagination).toEqual({ page: 2, pageSize: 2, total: 5, totalPages: 3 });
+    expect(page2.metrics.totalBarbershops).toBe(5);
+
+    const clamped = buildPlatformAdminOverview(payload, '', NOW, 99, 2)!;
+    expect(clamped.pagination.page).toBe(3);
+    expect(clamped.barbershops).toHaveLength(1);
+
+    const searched = buildPlatformAdminOverview(payload, 'graças', NOW, 1, 2)!;
+    expect(searched.pagination.total).toBe(1);
+  });
+
   it('payload malformado não vira número inventado', () => {
     expect(buildPlatformAdminOverview(null, '')).toBeNull();
     expect(buildPlatformAdminOverview({ admin: {} }, '')).toBeNull();

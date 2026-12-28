@@ -9,7 +9,8 @@ import {
 /**
  * Política de privacidade pública, coerente com a coleta real do
  * sistema: conta, barbearia, clientes e agendamentos, comissões e
- * vales, cobrança via Asaas (hoje em ambiente de teste), Turnstile,
+ * vales, cobrança via Asaas (produção configurada, cobrança desligada),
+ * e-mail de confirmação, suporte auditado, fila de mensagens, Turnstile,
  * Sentry sanitizado, Resend, Supabase e Vercel como operadores.
  */
 export const PrivacyPolicyPage: React.FC = () => (
@@ -17,7 +18,7 @@ export const PrivacyPolicyPage: React.FC = () => (
     eyebrow="Privacidade"
     title="Política de privacidade"
     lead="Como o Job & Comissões trata dados pessoais de proprietários, profissionais e clientes das barbearias, em linguagem direta e sem promessa que o sistema não cumpre."
-    updatedAt="21 de dezembro de 2026"
+    updatedAt="27 de dezembro de 2026"
   >
     <PublicInfoSection title="Quem trata seus dados">
       <p>
@@ -50,7 +51,9 @@ export const PrivacyPolicyPage: React.FC = () => (
           'Conta de acesso: nome, e-mail, papel (proprietário ou profissional) e senha guardada apenas como resumo criptográfico pelo provedor de autenticação. Nunca vemos sua senha em texto.',
           'Barbearia: nome, endereço do link público, endereço físico, telefones e WhatsApp, redes sociais, descrição, imagens de marca, horários de funcionamento e fuso horário.',
           'Equipe: nome e foto dos profissionais, jornada, folgas, percentuais de comissão e e-mails de convite.',
-          'Clientes e agendamentos: nome, telefone, serviço, profissional, data e hora e observações registradas pela barbearia ou pelo cliente no agendamento online.',
+          'Clientes e agendamentos: nome, telefone, serviço, profissional, data e hora e observações registradas pela barbearia ou pelo cliente no agendamento online. O e-mail informado no agendamento online é opcional, serve para enviar a confirmação do horário e não fica gravado no banco.',
+          'Fila de mensagens: nome e telefone do cliente, serviço, profissional, data e hora do agendamento e o texto da mensagem preparada (confirmação, lembrete, cancelamento ou retorno), para a barbearia conferir e enviar pelo próprio WhatsApp. Nada é enviado automaticamente pela plataforma, e quem pediu para não receber fica fora da fila.',
+          'Atendimento de suporte: registros de quem da equipe de suporte consultou ou agiu sobre uma barbearia, observações internas do atendimento e o motivo de reativações, para auditoria.',
           'Financeiro da operação: atendimentos concluídos, valores, comissões calculadas, vales (adiantamentos), fechamentos mensais e pagamentos de comissão registrados.',
           'Assinatura: plano, situação, datas do período de teste e da assinatura e histórico de cobranças. O CPF ou CNPJ informado ao assinar é enviado ao provedor de cobrança para emitir a cobrança e não fica gravado no banco do sistema. Não guardamos número de cartão.',
           'Dados técnicos: registros de acesso e de erro necessários para segurança e diagnóstico, sempre reduzidos ao mínimo (ver Monitoramento).'
@@ -63,7 +66,8 @@ export const PrivacyPolicyPage: React.FC = () => (
         items={[
           'Operar a agenda, o agendamento online e o painel de cada barbearia, com isolamento entre barbearias.',
           'Calcular comissões, descontar vales, fechar o mês e registrar pagamentos.',
-          'Criar e proteger contas, enviar e-mails de confirmação, convite e recuperação de senha.',
+          'Criar e proteger contas e enviar e-mails de confirmação de conta, convite, recuperação de senha e confirmação do agendamento ao cliente que informou o e-mail.',
+          'Preparar a fila de mensagens da barbearia, que confere cada texto e envia pelo próprio WhatsApp.',
           'Gerenciar a assinatura e as cobranças do plano contratado.',
           'Prevenir abuso no agendamento público, diagnosticar erros e manter a segurança do serviço.',
           'Atender pedidos de suporte e cumprir obrigações legais.'
@@ -80,10 +84,11 @@ export const PrivacyPolicyPage: React.FC = () => (
       <p>
         A assinatura é cobrada pelo Asaas, que recebe os dados necessários
         para emitir e confirmar a cobrança, como nome, CPF ou CNPJ e
-        e-mail. No momento desta política, a integração está validada em
-        ambiente de teste do provedor e a cobrança real ainda não está
-        ativada em produção; quando for ativada, esta página continuará
-        valendo para esse tratamento.
+        e-mail. No momento desta política, a integração já está
+        configurada no ambiente de produção do provedor, mas a cobrança
+        real continua desligada: nenhuma barbearia é cobrada até a
+        ativação ser anunciada. Quando for ativada, esta página
+        continuará valendo para esse tratamento.
       </p>
       <p>
         Dentro do aplicativo Android, assinatura e pagamento não são
@@ -97,7 +102,7 @@ export const PrivacyPolicyPage: React.FC = () => (
           'Supabase: banco de dados, autenticação e armazenamento das imagens, com isolamento por barbearia no banco.',
           'Vercel: hospedagem do site e das funções do servidor.',
           'Asaas: emissão e confirmação das cobranças da assinatura.',
-          'Resend: envio dos e-mails automáticos do sistema.',
+          'Resend: envio dos e-mails automáticos do sistema, incluindo a confirmação do agendamento ao cliente.',
           'Cloudflare Turnstile: proteção anti-robô do agendamento público.',
           'Sentry: monitoramento de erros, com remoção de dados pessoais antes do envio (ver Monitoramento).',
           'Google Fonts: carregamento das fontes da interface.'
@@ -108,6 +113,19 @@ export const PrivacyPolicyPage: React.FC = () => (
         processar dados fora do Brasil, conforme a infraestrutura de cada
         um. Não compartilhamos dados com outros terceiros, salvo obrigação
         legal ou ordem de autoridade competente.
+      </p>
+    </PublicInfoSection>
+
+    <PublicInfoSection title="Acesso da equipe de suporte">
+      <p>
+        Para atender pedidos de ajuda, a equipe de suporte da plataforma
+        pode consultar dados cadastrais da barbearia e dos usuários,
+        convites de equipe e a situação da assinatura (sem valores nem
+        dados de clientes da barbearia), reenviar convite e reativar
+        cadastro inativo com motivo registrado. Cada consulta e ação fica
+        registrada em auditoria, com quem fez e quando. O suporte não
+        cobra, não troca plano, não apaga dados e não concede acesso de
+        administrador.
       </p>
     </PublicInfoSection>
 
@@ -162,7 +180,7 @@ export const PrivacyPolicyPage: React.FC = () => (
 
     <PublicInfoSection title="Segurança">
       <p>
-        Cada barbearia é isolada no banco por regras de acesso por tenant,
+        Cada barbearia é isolada no banco por regras de acesso próprias,
         a comunicação usa HTTPS, senhas ficam com o provedor de
         autenticação e operações sensíveis são validadas no servidor.
         Nenhum sistema é invulnerável: se um incidente afetar seus dados,

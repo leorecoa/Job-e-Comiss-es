@@ -33,7 +33,9 @@ const parseChargesSummary = (value: unknown): AdminChargesSummary | null => {
 };
 
 /**
- * Visão global do Super Admin (fase 3): GET /api/admin/overview?q=termo.
+ * Visão global do Super Admin: GET /api/admin/overview?q=termo&page=1.
+ * A lista de barbearias é paginada no servidor (page/pageSize limitados);
+ * indicadores continuam globais.
  *
  * Segurança/isolamento:
  * - Sessão Supabase validada no servidor; o user id validado é o único
@@ -58,8 +60,10 @@ export async function GET(request: Request): Promise<Response> {
   const user = await authenticateSession(request);
   if (!user) return jsonResponse({ code: 'ADMIN_UNAUTHORIZED' }, 401);
 
-  const search = (new URL(request.url).searchParams.get('q') || '')
-    .slice(0, MAX_SEARCH_LENGTH);
+  const params = new URL(request.url).searchParams;
+  const search = (params.get('q') || '').slice(0, MAX_SEARCH_LENGTH);
+  const page = Number(params.get('page')) || 1;
+  const pageSize = Number(params.get('pageSize')) || undefined;
 
   const result = await callServerRpc<unknown>('platform_admin_overview', {
     p_user_id: user.id,
@@ -72,7 +76,7 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'ADMIN_FORBIDDEN' }, 403);
   }
 
-  const overview = buildPlatformAdminOverview(result.data, search);
+  const overview = buildPlatformAdminOverview(result.data, search, new Date(), page, pageSize);
   if (!overview) {
     return jsonResponse({ code: 'ADMIN_UNAVAILABLE' }, 503);
   }

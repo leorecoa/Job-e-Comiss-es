@@ -229,7 +229,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
         </div>
         {barbershop?.slug && (
           <div className="ui-branding-readonly rounded-md px-3 py-2 text-xs">
-            Slug somente leitura: <span className="font-mono">{barbershop.slug}</span>
+            Endereço da página (somente leitura): <span className="font-mono">{barbershop.slug}</span>
           </div>
         )}
       </div>

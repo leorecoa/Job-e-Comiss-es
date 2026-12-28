@@ -1702,7 +1702,7 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.getByRole('heading', { name: /Catálogo operacional/i, includeHidden: true })).toBeHidden();
     await openOwnerManagement(page);
     await expect(page.getByRole('heading', { name: /Prontidão operacional/i })).toBeVisible();
-    await expect(page.getByText(/Booking pronto para receber agendamentos\./i)).toBeVisible();
+    await expect(page.getByText(/Agendamento pronto para receber clientes\./i)).toBeVisible();
     await expect(page.getByText('/book/leo-do-leo')).toBeVisible();
     await expect(page.getByRole('link', { name: /Abrir link/i })).toHaveAttribute('href', '/book/leo-do-leo');
     await page.evaluate(() => {

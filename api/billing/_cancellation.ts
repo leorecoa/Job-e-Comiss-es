@@ -92,7 +92,7 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
       billingType: billingTypeFor(paymentMethod),
       value: priceCents / 100,
       nextDueDate: isoDate(new Date(current.cancellation_effective_at)),
-      description: `Job e Comissões — plano ${currentPlan.data?.name || current.plan_code} (${context.barbershop_name})`,
+      description: `Job & Comissões — plano ${currentPlan.data?.name || current.plan_code} (${context.barbershop_name})`,
       externalReference: context.barbershop_id
     });
   } catch (error) {
