@@ -186,11 +186,18 @@ export const useOwnerBarbershopCatalog = ({
     fallbackMessage: string
   ) => {
     logOperationalError(context, error);
+    const rawMessage = (error as { message?: string })?.message || '';
     const message = ownerCatalogKnownErrorMessage(error)
-      ?? getOperationalErrorMessage(error, fallbackMessage, {
+      ?? (rawMessage.includes('agendamento') && rawMessage.includes('futuro')
+      ? rawMessage
+      : rawMessage.includes('Já existe um serviço')
+      ? rawMessage
+      : rawMessage.includes('APPOINTMENT_INVALID_BARBER') || rawMessage.includes('APPOINTMENT_INVALID_SERVICE')
+      ? 'Não foi possível concluir: há agendamentos futuros ligados a este item. Cancele ou remarque os agendamentos futuros antes de desativar ou excluir.'
+      : getOperationalErrorMessage(error, fallbackMessage, {
         authExpiredMessage: 'Sua sessão pode ter expirado. Entre novamente.',
         networkMessage: 'Não foi possível conectar ao Supabase para atualizar o catalogo.'
-      });
+      }));
     setOwnerCatalogError(message);
     addToast(message, 'error');
   };
@@ -200,7 +207,7 @@ export const useOwnerBarbershopCatalog = ({
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para cadastrar barbeiro.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -211,8 +218,10 @@ export const useOwnerBarbershopCatalog = ({
       setOwnerCatalogBarbers(nextBarbers);
       syncActiveCatalogIntoSettings(nextBarbers, ownerCatalogServices);
       addToast('Barbeiro cadastrado!', 'success');
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:create-barber', error, 'Não foi possível cadastrar o barbeiro. Tente novamente.');
+      return false;
     }
   };
 
@@ -224,7 +233,7 @@ export const useOwnerBarbershopCatalog = ({
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para atualizar barbeiro.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -236,8 +245,10 @@ export const useOwnerBarbershopCatalog = ({
       setOwnerCatalogBarbers(nextBarbers);
       syncActiveCatalogIntoSettings(nextBarbers, ownerCatalogServices);
       addToast(updated.active === false ? 'Barbeiro desativado.' : 'Barbeiro atualizado.', 'success');
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:update-barber', error, 'Não foi possível atualizar o barbeiro. Tente novamente.');
+      return false;
     }
   };
 
@@ -254,7 +265,7 @@ export const useOwnerBarbershopCatalog = ({
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para remover barbeiro.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -276,8 +287,10 @@ export const useOwnerBarbershopCatalog = ({
           : 'Barbeiro com histórico foi desativado para preservar a agenda.',
         'success'
       );
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:remove-barber', error, 'Não foi possível remover ou desativar o barbeiro. Tente novamente.');
+      return false;
     }
   };
 
@@ -285,13 +298,13 @@ export const useOwnerBarbershopCatalog = ({
     name: string;
     price: number;
     durationMinutes: number;
-    commissionRate?: number;
+    commissionRate?: number | null;
   }) => {
     const barbershopId = getOwnerCatalogBarbershopId();
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para cadastrar serviço.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -306,20 +319,22 @@ export const useOwnerBarbershopCatalog = ({
       setOwnerCatalogServices(nextServices);
       syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
       addToast('Serviço cadastrado!', 'success');
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:create-service', error, 'Não foi possível cadastrar o serviço. Tente novamente.');
+      return false;
     }
   };
 
   const handleUpdateOwnerService = async (
     serviceId: string,
-    patch: { name?: string; price?: number; durationMinutes?: number; commissionRate?: number; active?: boolean }
+    patch: { name?: string; price?: number; durationMinutes?: number; commissionRate?: number | null; active?: boolean }
   ) => {
     const barbershopId = getOwnerCatalogBarbershopId();
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para atualizar serviço.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -331,8 +346,10 @@ export const useOwnerBarbershopCatalog = ({
       setOwnerCatalogServices(nextServices);
       syncActiveCatalogIntoSettings(ownerCatalogBarbers, nextServices);
       addToast(updated.active === false ? 'Serviço desativado.' : 'Serviço atualizado.', 'success');
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:update-service', error, 'Não foi possível atualizar o serviço. Tente novamente.');
+      return false;
     }
   };
 
@@ -341,7 +358,7 @@ export const useOwnerBarbershopCatalog = ({
 
     if (!barbershopId) {
       setOwnerCatalogError('Sua conta não possui uma barbearia válida para remover serviço.');
-      return;
+      return false;
     }
 
     setOwnerCatalogError(null);
@@ -363,8 +380,10 @@ export const useOwnerBarbershopCatalog = ({
           : 'Serviço com histórico foi desativado para preservar os agendamentos.',
         'success'
       );
+      return true;
     } catch (error) {
       handleOwnerCatalogOperationError('owner-catalog:remove-service', error, 'Não foi possível remover ou desativar o serviço. Tente novamente.');
+      return false;
     }
   };
 

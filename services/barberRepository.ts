@@ -2,7 +2,7 @@ import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../
 import { BarberOption } from '../types';
 import { generateId, isUuid } from '../utils';
 import { normalizeProfessionalName } from '../utils/professionalName';
-import { countAppointmentsForBarber } from './appointmentRepository';
+import { countAppointmentsForBarber, countFutureAppointmentsForBarber, futureCatalogBlockMessage } from './appointmentRepository';
 import { fetchAllPages } from './paginatedRead';
 import { BARBER_PHOTO_BUCKET, isBarberPhotoPath, validateBarberPhoto } from './barberPhoto';
 
@@ -181,6 +181,11 @@ export const updateBarber = async (
     throw new Error('Informe o nome do barbeiro.');
   }
 
+  if (patch.active === false) {
+    const futureCount = await countFutureAppointmentsForBarber(barberId, barbershopId);
+    if (futureCount > 0) throw new Error(futureCatalogBlockMessage('barbeiro', futureCount));
+  }
+
   if (shouldUseLocalFallback) {
     const current = listLocalBarbers(undefined, { includeInactive: true });
     const next = current.map((barber) => (
@@ -276,6 +281,9 @@ export const removeBarber = async (
     throw new Error('Barbeiro não encontrado.');
   }
 
+  const futureCount = await countFutureAppointmentsForBarber(barberId, barbershopId);
+  if (futureCount > 0) throw new Error(futureCatalogBlockMessage('barbeiro', futureCount));
+
   if (shouldUseLocalFallback) {
     const appointmentsCount = await countAppointmentsForBarber(barberId, barbershopId);
     const current = listLocalBarbers(undefined, { includeInactive: true });
@@ -319,13 +327,17 @@ export const removeBarber = async (
     };
   }
 
-  const { error } = await supabase
+  const { data: deleted, error } = await supabase
     .from('barbers')
     .delete()
     .eq('id', barberId)
-    .eq('barbershop_id', barbershopId);
+    .eq('barbershop_id', barbershopId)
+    .select('id');
 
   if (error) throw error;
+  if (!deleted || deleted.length === 0) {
+    throw new Error('Barbeiro não encontrado para exclusão. Atualize a página e tente novamente.');
+  }
 
   return {
     action: 'deleted',

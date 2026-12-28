@@ -70,6 +70,18 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 - Campo opcional `clientEmail` na etapa de confirmação do agendamento público; vazio mantém o fluxo atual, preenchido exige formato de e-mail válido no navegador e no servidor.
 - O envio acontece no servidor (`api/public-booking/_confirmation-email.ts`) depois que a RPC confirma a reserva, reutilizando `RESEND_API_KEY` e o remetente verificado (`INVITATION_EMAIL_FROM` quando definido, senão `nao-responda@jobecomissoes.com.br`). Sem a chave, o envio é pulado em silêncio.
 - Barbearia, profissional e serviço são lidos do banco com filtro de tenant; o navegador não escolhe nomes nem destinatário de outra barbearia. Dados são escapados no HTML e o e-mail do cliente não é persistido.
-- A resposta da criação informa `emailConfirmation` (`sent`, `failed` ou `skipped`); falha de envio nunca desfaz a reserva.
+- A resposta da criação informa `emailConfirmation` (`sent`, `failed` ou `skipped`); falha de envio nunca desfaz a reserva. A tela de sucesso mostra o resultado quando o cliente informou e-mail: confirmação enviada ou reserva confirmada sem o e-mail.
 - Aviso visível já na primeira página do agendamento, junto ao campo de e-mail e no rodapé da confirmação: o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia; o texto não promete lembrete programado.
 - Lembrete antes do horário: próximo passo, depende de fila/cron de envio programado, ainda não configurado.
+
+## Agenda, clientes e catálogo (migração 066)
+
+- Concluir ou marcar falta só a partir do horário agendado (`start_at <= agora`), na tela e no banco; atendimento futuro não libera o horário nem gera financeiro cedo.
+- Editar agendamento mantendo o horário corrige cliente, telefone, barbeiro e serviço sem forçar remarcação, inclusive em agendamento passado ou cancelado; remarcar é ação explícita. Cancelar com barbeiro/serviço inativo continua possível; reativar cancelado valida disponibilidade quando o horário é futuro e explica o motivo quando não é seguro.
+- Snapshots de barbeiro/serviço na edição são derivados no servidor a partir do catálogo; manter o mesmo serviço preserva preço e comissão históricos.
+- Desativar/excluir barbeiro ou serviço com agendamentos futuros é recusado com a contagem e a orientação de cancelar ou remarcar antes. Exclusão no catálogo pede confirmação e confere a linha removida; item com histórico é desativado.
+- Catálogo: preço aceita vírgula brasileira e rejeita vazio/negativo com erro claro; duração inteira de 5 a 480 minutos; nome duplicado na barbearia tem mensagem própria; comissão vazia é ausência de taxa (não zero) e só o dono lê `commission_rate`, via RPC interna `get_internal_services`.
+- Clientes: busca sobre todos os registros carregados, exibição paginada, etiqueta Novidade na primeira visita e Da Casa a partir da segunda, chave nome + telefone normalizado (sem código do país) e busca por dígitos. Carregando e erro têm estados próprios, diferentes de lista vazia.
+- Telefone do agendamento manual é obrigatório e marcado, com validação de DDD e celular com 9 no campo; o link de WhatsApp da agenda formata data e hora no fuso operacional da barbearia.
+- Agendamento público: antecedência mínima de 30 minutos e horizonte máximo de 60 dias na disponibilidade e na criação (API e banco); horários ocupados expõem apenas profissional e intervalo dentro do horizonte; horário expirado durante o preenchimento volta para a etapa de data e hora; dia fechado é rotulado a partir dos horários de funcionamento configurados.
+- Encaixe manual fora da jornada ou sobreposto não faz parte da regra atual: agendamento manual e público seguem a disponibilidade configurada (jornada, folgas e conflitos). Liberar encaixe exige decisão de regra própria, fora desta correção.

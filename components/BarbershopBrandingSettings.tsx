@@ -332,7 +332,7 @@ export const BarbershopBrandingSettings: React.FC<BarbershopBrandingSettingsProp
             <div className="mb-4">
               <p className="ui-branding-block-eyebrow">03 · Funcionamento</p>
               <h3 className="font-display text-lg font-bold">Dias e horários de funcionamento</h3>
-              <p className="ui-branding-help mt-1 text-sm">Cada dia pode ficar aberto ou fechado. O booking público da sua barbearia usa somente esta configuração.</p>
+              <p className="ui-branding-help mt-1 text-sm">Cada dia pode ficar aberto ou fechado. O agendamento público da sua barbearia usa somente esta configuração.</p>
             </div>
 
             <div className="mb-4 max-w-xs">

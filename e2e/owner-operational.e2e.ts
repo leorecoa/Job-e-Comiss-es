@@ -1139,7 +1139,8 @@ test.describe('owner operational dashboard e2e', () => {
     await expect(page.locator('article').filter({ hasText: 'Cliente Availability' })).toHaveCount(0);
     expect(network.appointmentInsertRequests).toHaveLength(0);
     await page.locator('article').filter({ hasText: 'Cliente canônico' }).getByRole('button', { name: 'Editar', exact: true }).click();
-    await expect(page.locator('#appointment-service-value')).toBeEditable();
+    await expect(page.locator('#appointment-service-value')).toHaveAttribute('readonly', '');
+    await expect(page.locator('#appointment-service-value')).toHaveValue('60');
     const count = network.availabilityRequests.length;
     await page.locator('#appointment-client-name').fill('Texto preservado');
     await page.getByRole('button', { name: 'Salvar agendamento' }).click();
@@ -1599,7 +1600,11 @@ test.describe('owner operational dashboard e2e', () => {
   });
 
   test('financial completion persists after reload and remote failure creates no phantom record', async ({ page, browser }) => {
-    const network = await installOwnerSupabaseMocks(page);
+    // Relógio depois do horário do atendimento (09:00): concluir
+    // agendamento futuro é bloqueado, então o teste fixa a hora.
+    const completedAt = `${getTodayString()}T15:00:00-03:00`;
+    await page.clock.setFixedTime(new Date(completedAt));
+    const network = await installOwnerSupabaseMocks(page, { completedAt });
     await signInAsOwner(page);
 
     await page.getByRole('button', { name: 'Concluir' }).first().click();
@@ -1625,6 +1630,7 @@ test.describe('owner operational dashboard e2e', () => {
 
     const failedContext = await browser.newContext();
     const failedPage = await failedContext.newPage();
+    await failedPage.clock.setFixedTime(new Date(completedAt));
     const failedNetwork = await installOwnerSupabaseMocks(failedPage, {
       completionRpcResponse: {
         status: 400,
@@ -1642,6 +1648,7 @@ test.describe('owner operational dashboard e2e', () => {
 
   test('linked client uses the modern appointment update flow', async ({ page }) => {
     const today = getTodayString();
+    await page.clock.setFixedTime(new Date(`${today}T15:00:00-03:00`));
     const linkedAppointment = makeAppointmentRow({
       id: 'appointment-linked-client',
       clientName: 'Cliente Editavel',

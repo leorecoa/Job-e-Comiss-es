@@ -9,7 +9,7 @@ import {
   TimeSlot
 } from './scheduling';
 import { formatCurrency } from '../utils';
-import { BRAZILIAN_WHATSAPP_ERROR, getBrazilianLocalDigits } from '../utils/brazilianPhone';
+import { BRAZILIAN_WHATSAPP_ERROR, getBrazilianLocalDigits, getBrazilianWhatsAppError } from '../utils/brazilianPhone';
 import { getTimeValueInMinutes, PublicBarberOption } from './publicBookingBranding';
 
 /**
@@ -238,7 +238,8 @@ export const getPublicBookingPhoneError = (value: string): string | null => {
   const digits = getBrazilianLocalDigits(value);
   if (!digits) return 'Informe seu WhatsApp com DDD, como (81) 99999-9999.';
   if (digits.length !== 10 && digits.length !== 11) return BRAZILIAN_WHATSAPP_ERROR;
-  return null;
+  // DDD válido e celular com 9 depois do DDD, mesma regra do servidor.
+  return getBrazilianWhatsAppError(value);
 };
 
 /** E-mail opcional da confirmação: vazio é válido, preenchido precisa ser e-mail. */
