@@ -183,8 +183,16 @@ export const getPublicBookingSlugFromPath = (pathname: string): string | undefin
   if (pathname === '/book' || pathname === '/agendar') return undefined;
 
   if (pathname.startsWith('/book/')) {
-    const slug = pathname.replace('/book/', '').split('/')[0]?.trim();
-    return slug || undefined;
+    const rawSlug = pathname.replace('/book/', '').split('/')[0]?.trim();
+    if (!rawSlug) return undefined;
+    try {
+      // Link copiado com caracteres escapados (%20, acentos) resolve
+      // para o endereço real; escape quebrado fica como veio e cai no
+      // estado de link inválido da página, sem virar demonstração.
+      return decodeURIComponent(rawSlug).trim().toLowerCase() || undefined;
+    } catch {
+      return rawSlug.toLowerCase();
+    }
   }
 
   return undefined;

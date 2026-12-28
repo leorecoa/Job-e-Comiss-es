@@ -4,6 +4,7 @@ import {
   isAppointmentConflictError,
   PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
   PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE,
+  PUBLIC_BOOKING_COMMERCIAL_MESSAGE,
   PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
   PublicBookingInput,
   TimeSlot
@@ -244,10 +245,18 @@ export const isPublicBookingSubmitDisabled = ({
   || !selectedSlot?.endAt
 );
 
+const PUBLIC_BOOKING_PASSTHROUGH_MESSAGES = [
+  PUBLIC_BOOKING_RATE_LIMIT_MESSAGE,
+  PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE,
+  PUBLIC_BOOKING_COMMERCIAL_MESSAGE,
+  'Este envio já foi registrado com outros dados. Recarregue a página e tente novamente.',
+  'O agendamento online está temporariamente indisponível. Fale com a barbearia pelo WhatsApp para marcar seu horário.'
+];
+
 export const getPublicBookingSubmissionErrorMessage = (error: unknown): string => (
   isAppointmentConflictError(error)
     ? PUBLIC_BOOKING_APPOINTMENT_CONFLICT_MESSAGE
-    : error instanceof Error && [PUBLIC_BOOKING_RATE_LIMIT_MESSAGE, PUBLIC_BOOKING_ACTIVE_LIMIT_MESSAGE].includes(error.message)
+    : error instanceof Error && PUBLIC_BOOKING_PASSTHROUGH_MESSAGES.includes(error.message)
       ? error.message
       : 'Não foi possível confirmar este horário. Tente novamente.'
 );

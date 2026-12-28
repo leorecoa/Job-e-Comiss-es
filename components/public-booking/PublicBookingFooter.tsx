@@ -40,6 +40,12 @@ export const PublicBookingFooter: React.FC<{ booking: PublicBookingState }> = ({
 </div>
 
 {bookingStep === 3 && TURNSTILE_SITE_KEY && <div ref={turnstileContainerRef} className="flex justify-center" />}
+{bookingStep === 3 && !TURNSTILE_SITE_KEY && (
+  <p role="alert" className="ui-owner-status-warning rounded-md p-3 text-sm">
+    A verificação de segurança do agendamento online não está configurada no momento.
+    Fale com a barbearia pelo WhatsApp para marcar seu horário.
+  </p>
+)}
 
 {/* Rodapé fixo no celular: resumo + Voltar/Continuar por etapa e,
     na confirmação, o único botão de enviar do formulário (sem

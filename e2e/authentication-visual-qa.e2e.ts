@@ -39,7 +39,7 @@ test.describe('authentication visual QA', () => {
       await page.setViewportSize(viewport);
       await page.goto('/entrar');
       await expect(page.getByRole('heading', { name: 'Entrar no painel' })).toBeVisible();
-      await expect(page.getByLabel('Email')).toHaveAttribute('autocomplete', 'email');
+      await expect(page.getByLabel('E-mail')).toHaveAttribute('autocomplete', 'email');
       await expect(page.getByLabel('Senha', { exact: true })).toHaveAttribute('autocomplete', 'current-password');
       await expect(page.getByRole('button', { name: 'Esqueci minha senha' })).toBeVisible();
       await page.getByLabel('Senha', { exact: true }).fill('segredo1');
@@ -79,7 +79,7 @@ test.describe('authentication visual QA', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/entrar');
 
-    const emailField = page.getByLabel('Email');
+    const emailField = page.getByLabel('E-mail');
     for (let step = 0; step < 8 && !(await emailField.evaluate((element) => element === document.activeElement)); step += 1) {
       await page.keyboard.press('Tab');
     }

@@ -208,7 +208,7 @@ describe('booking público: proteções anti-robô continuam presentes', () => {
     expect(source).toContain('tabIndex={-1}');
     // Instante de abertura do formulário (tempo mínimo) enviado junto.
     expect(source).toContain('formStartedAtRef = useRef(Date.now())');
-    expect(source).toContain('publicBookingAntiSpam: { website, formStartedAt: formStartedAtRef.current, turnstileToken: turnstileToken || undefined }');
+    expect(source).toContain('idempotencyKey: idempotencyRef.current.key');
     // Turnstile: widget, bloqueio sem token e reset após o envio.
     expect(source).toContain('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
     expect(source).toContain("if (TURNSTILE_SITE_KEY && !turnstileToken)");

@@ -3,6 +3,8 @@ const SUPABASE_TIMEOUT_MS = 8_000;
 type RpcResult<T> = {
   data: T | null;
   errorCode?: string;
+  /** Função/argumento ainda não existe no banco (código antes da migração). */
+  missingFunction?: boolean;
 };
 
 const publicErrorCodes = [
@@ -22,7 +24,9 @@ const publicErrorCodes = [
   'PUBLIC_APPOINTMENT_INVALID_INPUT',
   'PUBLIC_APPOINTMENT_RATE_LIMITED',
   'PUBLIC_APPOINTMENT_ACTIVE_LIMIT',
-  'PUBLIC_APPOINTMENT_SLOT_CONFLICT'
+  'PUBLIC_APPOINTMENT_SLOT_CONFLICT',
+  'PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE',
+  'PUBLIC_APPOINTMENT_IDEMPOTENCY_CONFLICT'
 ] as const;
 
 export const getServerCredentials = (): { url: string; key: string } | null => {
@@ -59,7 +63,13 @@ export const callBookingRpc = async <T>(
     const body = await response.json().catch(() => null);
 
     if (!response.ok) {
-      return { data: null, errorCode: findPublicErrorCode(body) || 'PUBLIC_BOOKING_UNAVAILABLE' };
+      const serialized = JSON.stringify(body ?? '');
+      return {
+        data: null,
+        errorCode: findPublicErrorCode(body) || 'PUBLIC_BOOKING_UNAVAILABLE',
+        missingFunction: serialized.includes('PGRST202')
+          || serialized.includes('Could not find the function')
+      };
     }
 
     return { data: body as T };
@@ -116,7 +126,9 @@ export const jsonResponse = (body: unknown, status: number, cacheControl: string
 
 export const statusForPublicCode = (code: string): number => {
   if (code === 'PUBLIC_APPOINTMENT_RATE_LIMITED') return 429;
-  if (code === 'PUBLIC_APPOINTMENT_SLOT_CONFLICT' || code === 'PUBLIC_APPOINTMENT_ACTIVE_LIMIT') return 409;
+  if (code === 'PUBLIC_APPOINTMENT_SLOT_CONFLICT' || code === 'PUBLIC_APPOINTMENT_ACTIVE_LIMIT'
+    || code === 'PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE'
+    || code === 'PUBLIC_APPOINTMENT_IDEMPOTENCY_CONFLICT') return 409;
   if (code === 'PUBLIC_BOOKING_UNAVAILABLE') return 503;
   return 400;
 };

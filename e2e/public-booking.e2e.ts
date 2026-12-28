@@ -208,9 +208,24 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
   const directBrandingRequests: string[] = [];
   const servicesRequests: string[] = [];
   const directServicesRequests: string[] = [];
+  const directBarbersRequests: string[] = [];
   const slotRequests: CapturedRequest[] = [];
   const appointmentRequests: CapturedRequest[] = [];
   const appointmentReadRequests: CapturedRequest[] = [];
+
+  // Verificação anti-robô configurada no ambiente de teste: o script
+  // oficial é substituído por um dublê que entrega o token na hora.
+  await page.route('https://challenges.cloudflare.com/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `window.turnstile = {
+        render: (container, options) => { options.callback('e2e-turnstile-token'); return 'e2e-widget'; },
+        reset: () => undefined,
+        remove: () => undefined
+      };`
+    });
+  });
 
   await page.route('**/api/public-booking/**', async (route) => {
     const request = route.request();
@@ -228,6 +243,16 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
       const day = url.searchParams.get('local_date');
       const slots = [{ start_at: `${day}T09:00:00-03:00`, end_at: `${day}T09:45:00-03:00` }];
       await fulfillJson(route, 200, { slots });
+      return;
+    }
+
+    if (url.pathname === '/api/public-booking/barbers') {
+      barbersRequests.push(request.url());
+      const shop = state.barbershops.find((candidate) => candidate.slug === url.searchParams.get('slug') && candidate.active);
+      const barbers = state.barbers
+        .filter((barber) => barber.barbershop_id === shop?.id && barber.active)
+        .map((barber) => ({ ...barber, photo_path: barber.photo_path ?? null }));
+      await fulfillJson(route, 200, { barbers });
       return;
     }
 
@@ -296,19 +321,8 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
     }
 
     if (url.pathname === '/rest/v1/barbers') {
-      barbersRequests.push(request.url());
-      const barbershopId = toEqValue(url.searchParams.get('barbershop_id'));
-      const id = toEqValue(url.searchParams.get('id'));
-      const active = toEqValue(url.searchParams.get('active'));
-
-      const rows = state.barbers.filter((barber) => {
-        if (barbershopId && barber.barbershop_id !== barbershopId) return false;
-        if (id && barber.id !== id) return false;
-        if (active === 'true' && !barber.active) return false;
-        return true;
-      });
-
-      await fulfillJson(route, 200, rows);
+      directBarbersRequests.push(request.url());
+      await fulfillJson(route, 403, { message: 'Public booking must not access barbers directly' });
       return;
     }
 
@@ -370,6 +384,7 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
   return {
     brandingRequests,
     directBrandingRequests,
+    directBarbersRequests,
     barbersRequests,
     servicesRequests,
     directServicesRequests,
@@ -623,8 +638,8 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByText(/Serviço Inativo/i)).toHaveCount(0);
     await expect(page.getByText(/combo gestão/i)).toHaveCount(0);
 
-    expect(network.barbersRequests.some((url) => url.includes(`barbershop_id=eq.${LEO_BARBERSHOP_ID}`))).toBeTruthy();
-    expect(network.barbersRequests.some((url) => url.includes('active=eq.true'))).toBeTruthy();
+    expect(network.barbersRequests.some((url) => url.includes('/api/public-booking/barbers?slug='))).toBeTruthy();
+    expect(network.directBarbersRequests).toHaveLength(0);
     expect(network.servicesRequests.some((url) => url.includes('/api/public-booking/catalog?slug=leo-do-leo'))).toBeTruthy();
     expect(network.directServicesRequests).toHaveLength(0);
     expect(network.brandingRequests.length).toBeGreaterThanOrEqual(2);
@@ -960,7 +975,7 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByRole('heading', { name: /Horário reservado com sucesso/i })).toBeVisible();
     expect(network.appointmentRequests).toHaveLength(1);
     const payload = network.appointmentRequests[0].body as Record<string, unknown>;
-    expect(payload).toMatchObject({ clientPhone: '81987324097', website: '', turnstileToken: null });
+    expect(payload).toMatchObject({ clientPhone: '81987324097', website: '', turnstileToken: 'e2e-turnstile-token' });
     expect(typeof payload.formStartedAt).toBe('number');
     expect(payload.formStartedAt as number).toBeGreaterThan(0);
   });

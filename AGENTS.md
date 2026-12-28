@@ -13,8 +13,9 @@ O app inclui:
   (conferência, não é registro de pagamento), registro de pagamento efetivo
   de comissões e relatórios PDF/CSV.
 - Supabase (PostgreSQL com RLS) como fonte confiável dos dados;
-  `localStorage` não é persistência de dado financeiro. Migrações 001–066
-  aplicadas em produção (065: integridade do fechamento financeiro).
+  `localStorage` não é persistência de dado financeiro. Migrações 001–067
+  aplicadas em produção (067: cadastro e agendamento público, aplicada
+  depois da publicação do código que lê barbeiros pela rota do servidor).
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
 - Cobrança recorrente com Asaas em sandbox; cobrança real ainda não

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Scissors } from 'lucide-react';
+import { ArrowRight, LogOut, Scissors } from 'lucide-react';
 import { AuthSession } from '../services/authRepository';
 import {
   CreateBarbershopForCurrentOwnerInput,
@@ -16,6 +16,11 @@ import { OwnerBarbershopOnboardingSuccess, getOnboardingBookingUrl } from './Own
 
 export { OwnerBarbershopOnboardingSuccess, getOnboardingBookingQrUrl, getOnboardingBookingUrl, getOnboardingWhatsAppShareHref } from './OwnerOnboardingSuccess';
 import {
+  BARBERSHOP_ADDRESS_MAX_LENGTH, BARBERSHOP_DESCRIPTION_MAX_LENGTH,
+  BARBERSHOP_NAME_MAX_LENGTH, BARBERSHOP_SLUG_ERROR, BARBERSHOP_SLUG_MAX_LENGTH,
+  getBarbershopTextLimitError, isValidBarbershopSlug
+} from '../utils/barbershopOnboardingValidation';
+import {
   BRAZILIAN_WHATSAPP_ERROR,
   formatBrazilianWhatsApp,
   getBrazilianWhatsAppError,
@@ -31,6 +36,8 @@ type OwnerBarbershopOnboardingProps = {
   authSession: AuthSession | null;
   onCreate: (input: CreateBarbershopForCurrentOwnerInput) => Promise<Barbershop>;
   onComplete?: (barbershop: Barbershop) => void;
+  /** Saída da conta: quem entrou com a conta errada não fica preso aqui. */
+  onLogout?: () => Promise<void> | void;
 };
 
 type OwnerBarbershopOnboardingFormState = {
@@ -92,7 +99,8 @@ export const getOwnerBarbershopOnboardingPayload = (
 export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps> = ({
   authSession,
   onCreate,
-  onComplete
+  onComplete,
+  onLogout
 }) => {
   const [form, setForm] = useState<OwnerBarbershopOnboardingFormState>(() => ({
     name: '',
@@ -126,14 +134,14 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
         return {
           ...prev,
           name: value,
-          slug: normalizeBarbershopSlug(value)
+          slug: normalizeBarbershopSlug(value).slice(0, BARBERSHOP_SLUG_MAX_LENGTH).replace(/-$/, '')
         };
       }
 
       if (field === 'slug') {
         return {
           ...prev,
-          slug: normalizeBarbershopSlug(value)
+          slug: normalizeBarbershopSlug(value).slice(0, BARBERSHOP_SLUG_MAX_LENGTH).replace(/-$/, '')
         };
       }
 
@@ -147,6 +155,24 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!form.name.trim()) {
+      setError('Informe o nome da barbearia.');
+      return;
+    }
+    if (!isValidBarbershopSlug(normalizeBarbershopSlug(form.slug))) {
+      setError(BARBERSHOP_SLUG_ERROR);
+      return;
+    }
+    const textLimitError = getBarbershopTextLimitError(form);
+    if (textLimitError) {
+      setError(textLimitError);
+      return;
+    }
+    const whatsappError = getBrazilianWhatsAppError(form.whatsapp);
+    if (whatsappError) {
+      setError(whatsappError);
+      return;
+    }
     setSaving(true);
     setError(null);
 
@@ -192,6 +218,14 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
             <strong className="text-sm">Seu link vai ficar assim</strong>
             <code>{previewPath}</code>
           </div>
+          <p className="ui-owner-help mt-3 text-sm">
+            Você entrou como <strong>{authSession.email}</strong>. Não é a sua conta?
+          </p>
+          {onLogout && (
+            <Button type="button" variant="secondary" className="mt-2" onClick={() => void onLogout()}>
+              <LogOut size={16} aria-hidden="true" /> Sair da conta
+            </Button>
+          )}
         </Surface>
 
         <Surface>
@@ -200,12 +234,14 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
             {error && <InlineNotice id="onboarding-error" tone="error" className="mb-4">{error}</InlineNotice>}
 
             <div className="ui-form-grid">
-              <Field id="barbershop-name" label="Nome da barbearia" value={form.name} required errorId={error ? 'onboarding-error' : undefined} onChange={(value) => handleChange('name', value)} />
+              <Field id="barbershop-name" label="Nome da barbearia" value={form.name} required maxLength={BARBERSHOP_NAME_MAX_LENGTH} errorId={error ? 'onboarding-error' : undefined} onChange={(value) => handleChange('name', value)} />
               <Field
                 id="barbershop-slug"
                 label="Endereço do seu link de agendamento"
                 value={form.slug}
                 required
+                maxLength={BARBERSHOP_SLUG_MAX_LENGTH}
+                helpText="Entre 3 e 80 caracteres, só letras minúsculas, números e hífens."
                 errorId={error ? 'onboarding-error' : undefined}
                 onFocus={() => setSlugTouched(true)}
                 onChange={(value) => {
@@ -235,12 +271,13 @@ export const OwnerBarbershopOnboarding: React.FC<OwnerBarbershopOnboardingProps>
                   Usar também como telefone da barbearia
                 </label>
               </div>
-              <Field id="barbershop-address" label="Endereço" value={form.address} autoComplete="street-address" onChange={(value) => handleChange('address', value)} />
+              <Field id="barbershop-address" label="Endereço" value={form.address} autoComplete="street-address" maxLength={BARBERSHOP_ADDRESS_MAX_LENGTH} onChange={(value) => handleChange('address', value)} />
               <div className="ui-field ui-field-wide">
                 <Label htmlFor="barbershop-description">Descrição</Label>
                 <Textarea
                   id="barbershop-description"
                   value={form.description}
+                  maxLength={BARBERSHOP_DESCRIPTION_MAX_LENGTH}
                   onChange={(event) => handleChange('description', event.target.value)}
                   rows={3}
                 />
@@ -270,11 +307,13 @@ type FieldProps = {
   autoComplete?: string;
   className?: string;
   errorId?: string;
+  maxLength?: number;
+  helpText?: string;
   onChange: (value: string) => void;
   onFocus?: () => void;
 };
 
-const Field: React.FC<FieldProps> = ({ id, label, value, required = false, autoComplete, className, errorId, onChange, onFocus }) => (
+const Field: React.FC<FieldProps> = ({ id, label, value, required = false, autoComplete, className, errorId, maxLength, helpText, onChange, onFocus }) => (
   <div className={`ui-field ${className || ''}`.trim()}>
     <Label htmlFor={id}>{label}{required ? ' *' : ''}</Label>
     <Input
@@ -282,11 +321,13 @@ const Field: React.FC<FieldProps> = ({ id, label, value, required = false, autoC
       value={value}
       required={required}
       autoComplete={autoComplete}
+      maxLength={maxLength}
       aria-invalid={Boolean(errorId)}
       aria-describedby={errorId}
       onFocus={onFocus}
       onChange={(event) => onChange(event.target.value)}
     />
+    {helpText && <p className="ui-owner-help mt-1 text-xs">{helpText}</p>}
   </div>
 );
 

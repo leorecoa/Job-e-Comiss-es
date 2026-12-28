@@ -4,7 +4,11 @@
 
 The browser uses only these same-origin endpoints:
 
+- `GET /api/public-booking/barbershop?slug=<public-slug>`
+- `GET /api/public-booking/catalog?slug=<public-slug>`
+- `GET /api/public-booking/barbers?slug=<public-slug>`
 - `GET /api/public-booking/slots?slug=<public-slug>`
+- `GET /api/public-booking/availability?slug=<public-slug>&service_id=...&barber_id=...&local_date=...`
 - `POST /api/public-booking/create`
 
 Vercel Functions call narrowly scoped PostgreSQL RPCs with `SUPABASE_URL` and

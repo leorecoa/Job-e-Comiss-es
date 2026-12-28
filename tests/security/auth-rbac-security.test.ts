@@ -97,7 +97,9 @@ describe('auth RBAC security contracts', () => {
       }
     } as any, null);
 
-    expect(authSession).not.toBeNull();
+    // Sem perfil gravado não há sessão do app: papel do cadastro
+    // sozinho nunca concede acesso interno.
+    expect(authSession).toBeNull();
     expect(canAccessInternalPanel(authSession, true)).toBe(false);
   });
 });
