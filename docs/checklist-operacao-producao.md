@@ -127,6 +127,11 @@ em [auditoria-comercial-final.md](auditoria-comercial-final.md).
 - [ ] Backup de rotina em dia combinada, além do backup prévio a
       mudanças; restauração ensaiada em ambiente descartável antes de
       depender dela.
+- [ ] Caixa de entrada do e-mail de suporte publicado
+      (`suporte@jobecomissoes.com.br`, página pública e README)
+      configurada e recebendo de verdade, com teste de envio externo
+      conferido. Enquanto não receber, o canal publicado de contato é
+      o WhatsApp comercial; não anunciar o e-mail como canal atendido.
 
 ## O que nunca fazer
 

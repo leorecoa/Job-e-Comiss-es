@@ -234,7 +234,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       billingType: billingTypeFor(paymentMethod),
       value: change.proration_amount_cents / 100,
       dueDate: isoDate(new Date(change.pending_plan_effective_at)),
-      description: `Job e Comissões — diferença proporcional para o plano ${plan.name} (${context.barbershop_name})`,
+      description: `Job & Comissões — diferença proporcional para o plano ${plan.name} (${context.barbershop_name})`,
       externalReference: context.barbershop_id
     });
   } catch (error) {

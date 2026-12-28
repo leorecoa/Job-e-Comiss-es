@@ -125,8 +125,11 @@ não aparece no menu.
 ## Limites conhecidos / próximos passos
 
 - Reenvio de convite pelo suporte mostra o link para compartilhar
-  manualmente; o envio formal por e-mail (fase 5) é feito pelo
-  proprietário na tela de convite — ver [onboarding.md](onboarding.md).
+  manualmente, com botão de copiar; após copiar, ao ocultar ou quando
+  o prazo de 48 horas vence, o link some da tela (ocultação visual: o
+  link copiado continua válido para o aceite). O envio formal por
+  e-mail é feito pelo proprietário na tela de convite — ver
+  [onboarding.md](onboarding.md).
 - Login suspenso no provedor de autenticação (`banned_until`) só é
   diagnosticado; resolver é manual no Supabase, pelo Super Admin.
 - A lista carrega até 5.000 barbearias de uma vez (hoje são poucas);

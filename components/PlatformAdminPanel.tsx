@@ -2,11 +2,29 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   PlatformAdminError,
   getPlatformAdminOverview,
-  type AdminBarbershop,
   type AdminEffectiveStatus,
   type PlatformAdminOverview
 } from '../services/platformAdminRepository';
 import { Badge, Button, InlineNotice, Input, Skeleton, Surface } from './ui';
+import {
+  ADMIN_STATUS_LABEL,
+  AUDIT_ACTION_LABEL,
+  MetricCard,
+  PAYMENT_EVENT_LABEL,
+  PAYMENT_RESULT_LABEL,
+  STATUS_TONE,
+  SectionTitle,
+  ShopRow,
+  formatAdminDate,
+  formatAdminMoney,
+  formatPercent
+} from './PlatformAdminParts';
+
+export {
+  ADMIN_STATUS_LABEL,
+  formatAdminDate,
+  formatAdminMoney
+} from './PlatformAdminParts';
 
 /**
  * Painel global do Super Admin (fase 3), rota /admin — somente leitura.
@@ -17,127 +35,6 @@ import { Badge, Button, InlineNotice, Input, Skeleton, Surface } from './ui';
  * indicador, estado e ação em linguagem simples.
  */
 
-export const ADMIN_STATUS_LABEL: Record<AdminEffectiveStatus, string> = {
-  unassigned: 'Sem assinatura',
-  pending: 'Aguardando pagamento',
-  trial: 'Em teste grátis',
-  active: 'Ativa',
-  past_due: 'Inadimplente (tolerância)',
-  blocked: 'Bloqueada',
-  canceled: 'Cancelada'
-};
-
-const STATUS_TONE: Record<AdminEffectiveStatus, 'success' | 'warning' | 'danger' | 'neutral'> = {
-  unassigned: 'neutral',
-  pending: 'warning',
-  trial: 'success',
-  active: 'success',
-  past_due: 'warning',
-  blocked: 'danger',
-  canceled: 'neutral'
-};
-
-const PAYMENT_EVENT_LABEL: Record<string, string> = {
-  PAYMENT_CONFIRMED: 'Pagamento confirmado',
-  PAYMENT_RECEIVED: 'Pagamento recebido',
-  PAYMENT_OVERDUE: 'Cobrança vencida',
-  PAYMENT_DELETED: 'Cobrança excluída',
-  SUBSCRIPTION_DELETED: 'Assinatura excluída no provedor',
-  SUBSCRIPTION_INACTIVATED: 'Assinatura inativada no provedor'
-};
-
-const PAYMENT_RESULT_LABEL: Record<string, string> = {
-  processed: 'Aplicado',
-  processed_noop: 'Registrado, sem efeito',
-  pending_unknown_subscription: 'Pendente: aguardando a assinatura ser gravada',
-  ignored_unknown_subscription: 'Pendente (registro antigo)',
-  ignored_tenant_mismatch: 'Ignorado: barbearia divergente',
-  ignored_event: 'Ignorado: evento sem efeito',
-  ignored_canceled: 'Ignorado: assinatura já cancelada',
-  ignored_stale_event: 'Ignorado: evento antigo, fora de ordem'
-};
-
-const AUDIT_ACTION_LABEL: Record<string, string> = {
-  overview_viewed: 'Abriu o painel',
-  overview_searched: 'Buscou no painel',
-  overview_denied: 'Tentativa sem permissão'
-};
-
-export const formatAdminMoney = (cents: number | null): string =>
-  cents === null
-    ? '—'
-    : (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-
-export const formatAdminDate = (iso: string | null): string => {
-  if (!iso) return '—';
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? '—'
-    : date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-};
-
-const formatPercent = (value: number | null): string =>
-  value === null ? '—' : `${value.toLocaleString('pt-BR')}%`;
-
-const paymentMethodLabel = (method: string | null): string =>
-  method === 'pix' ? 'Pix' : method === 'credit_card' ? 'Cartão de crédito' : '—';
-
-const MetricCard: React.FC<{ label: string; value: string; detail?: string }> = ({
-  label, value, detail
-}) => (
-  <Surface className="p-4">
-    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
-    <p className="mt-1 font-display text-3xl font-bold text-foreground">{value}</p>
-    {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
-  </Surface>
-);
-
-const SectionTitle: React.FC<{ children: React.ReactNode; detail?: string }> = ({
-  children, detail
-}) => (
-  <div className="mt-8">
-    <h2 className="font-display text-2xl font-bold text-foreground">{children}</h2>
-    {detail && <p className="mt-1 text-sm text-muted-foreground">{detail}</p>}
-  </div>
-);
-
-const ShopRow: React.FC<{ shop: AdminBarbershop }> = ({ shop }) => {
-  const subscription = shop.subscription;
-  return (
-    <li className="border-b border-border py-4 last:border-b-0">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="font-bold text-foreground">
-            {shop.name}
-            {!shop.active && <span className="ml-2 text-sm font-normal text-muted-foreground">(inativa)</span>}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            /book/{shop.slug} · desde {formatAdminDate(shop.createdAt)}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Dono: {shop.ownerName || '—'}{shop.ownerEmail ? ` (${shop.ownerEmail})` : ''}
-          </p>
-        </div>
-        <Badge tone={STATUS_TONE[shop.effectiveStatus]}>
-          {ADMIN_STATUS_LABEL[shop.effectiveStatus]}
-        </Badge>
-      </div>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {subscription
-          ? <>Plano {subscription.planName || subscription.planCode || '—'} · {formatAdminMoney(subscription.priceCents)}/mês
-            {' '}· limite de {subscription.maxBarbers ?? '—'} barbeiros
-            {' '}· {paymentMethodLabel(subscription.paymentMethod)}
-            {' '}· próxima cobrança {formatAdminDate(subscription.currentPeriodEndsAt || subscription.trialEndsAt)}</>
-          : 'Sem assinatura registrada: anomalia operacional, novos agendamentos pausados.'}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
-        {shop.activeBarbers} de {shop.totalBarbers} barbeiros ativos · {shop.activeUsers} usuários ativos
-        {' '}· {shop.totalClients} clientes atendidos · id {shop.id}
-      </p>
-    </li>
-  );
-};
-
 export type PlatformAdminPanelViewProps = {
   overview: PlatformAdminOverview | null;
   loading: boolean;
@@ -147,6 +44,7 @@ export type PlatformAdminPanelViewProps = {
   onSearchChange: (value: string) => void;
   onSearchSubmit: () => void;
   onRefresh: () => void;
+  onPageChange?: (page: number) => void;
 };
 
 export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (props) => {
@@ -225,7 +123,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
                 detail={`Pendente: ${formatAdminMoney(overview.chargesSummary.pendingGrossCents)} · vencido: ${formatAdminMoney(overview.chargesSummary.overdueGrossCents)}`} />
               <MetricCard label="Taxas e estornos"
                 value={formatAdminMoney(overview.chargesSummary.feesCents)}
-                detail={`Taxas do provedor nas cobranças confirmadas/recebidas · estornos: ${formatAdminMoney(overview.chargesSummary.refundedCents)} · chargebacks: ${formatAdminMoney(overview.chargesSummary.chargebackGrossCents)}`} />
+                detail={`Taxas do provedor nas cobranças confirmadas/recebidas · estornos: ${formatAdminMoney(overview.chargesSummary.refundedCents)} · contestações de cartão: ${formatAdminMoney(overview.chargesSummary.chargebackGrossCents)}`} />
             </div>
           ) : (
             <InlineNotice tone="info" className="mt-3">
@@ -295,6 +193,32 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
               <ul>{overview.barbershops.map((shop) => <ShopRow key={shop.id} shop={shop} />)}</ul>
             )}
           </Surface>
+          {overview.pagination && overview.pagination.total > 0 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">
+                Página {overview.pagination.page} de {overview.pagination.totalPages}
+                {' '}· {overview.pagination.total} barbearia(s) na lista
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={loading || overview.pagination.page <= 1}
+                  onClick={() => props.onPageChange?.(overview.pagination!.page - 1)}
+                >
+                  Anterior
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={loading || overview.pagination.page >= overview.pagination.totalPages}
+                  onClick={() => props.onPageChange?.(overview.pagination!.page + 1)}
+                >
+                  Próxima
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-2">
             <div>
@@ -352,11 +276,11 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
                 {overview.paymentEvents.map((event) => (
                   <li key={event.eventId} className="flex flex-wrap justify-between gap-2 border-b border-border py-3 last:border-b-0">
                     <span className="text-foreground">
-                      {PAYMENT_EVENT_LABEL[event.eventType] || event.eventType}
+                      {PAYMENT_EVENT_LABEL[event.eventType] || 'Evento de pagamento'}
                       {event.barbershopName ? ` — ${event.barbershopName}` : ''}
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      {PAYMENT_RESULT_LABEL[event.result] || event.result} · {formatAdminDate(event.processedAt)}
+                      {PAYMENT_RESULT_LABEL[event.result] || 'Registrado'} · {formatAdminDate(event.processedAt)}
                     </span>
                   </li>
                 ))}
@@ -375,7 +299,7 @@ export const PlatformAdminPanelView: React.FC<PlatformAdminPanelViewProps> = (pr
                 {overview.auditLog.map((entry) => (
                   <li key={entry.id} className="flex flex-wrap justify-between gap-2 border-b border-border py-3 last:border-b-0">
                     <span className="text-foreground">
-                      {AUDIT_ACTION_LABEL[entry.action] || entry.action}
+                      {AUDIT_ACTION_LABEL[entry.action] || 'Ação administrativa'}
                       {entry.adminEmail ? ` — ${entry.adminEmail}` : ''}
                     </span>
                     <span className="text-sm text-muted-foreground">{formatAdminDate(entry.createdAt)}</span>
@@ -409,11 +333,12 @@ export const PlatformAdminPanel: React.FC = () => {
   const [forbidden, setForbidden] = useState(false);
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
+  const [page, setPage] = useState(1);
 
-  const load = useCallback(async (term: string) => {
+  const load = useCallback(async (term: string, targetPage: number) => {
     setLoading(true);
     try {
-      const data = await getPlatformAdminOverview(term);
+      const data = await getPlatformAdminOverview(term, targetPage);
       setOverview(data);
       setError(null);
       setForbidden(false);
@@ -427,7 +352,7 @@ export const PlatformAdminPanel: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => { void load(appliedSearch); }, [load, appliedSearch]);
+  useEffect(() => { void load(appliedSearch, page); }, [load, appliedSearch, page]);
 
   return (
     <PlatformAdminPanelView
@@ -437,8 +362,9 @@ export const PlatformAdminPanel: React.FC = () => {
       forbidden={forbidden}
       search={search}
       onSearchChange={setSearch}
-      onSearchSubmit={() => setAppliedSearch(search)}
-      onRefresh={() => void load(appliedSearch)}
+      onSearchSubmit={() => { setPage(1); setAppliedSearch(search); }}
+      onRefresh={() => void load(appliedSearch, page)}
+      onPageChange={(nextPage) => setPage(Math.max(1, nextPage))}
     />
   );
 };

@@ -95,6 +95,13 @@ export type AdminChargesSummary = {
   reconciliationPendingCount: number;
 };
 
+export type AdminPagination = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};
+
 export type PlatformAdminOverview = {
   generatedAt: string | null;
   admin: { userId: string; email: string | null; displayName: string | null };
@@ -121,6 +128,7 @@ export type PlatformAdminOverview = {
   statusCounts: Record<AdminEffectiveStatus, number>;
   plans: AdminPlan[];
   barbershops: AdminBarbershop[];
+  pagination?: AdminPagination;
   recentSubscriptions: AdminBarbershop[];
   cancellations: AdminBarbershop[];
   chargesSummary: AdminChargesSummary | null;
@@ -192,13 +200,17 @@ export const getIsSuperAdmin = async (
 
 export const getPlatformAdminOverview = async (
   search: string,
+  page = 1,
   fetchFn: typeof fetch = fetch
 ): Promise<PlatformAdminOverview> => {
   const token = await accessToken();
   if (!token) {
     throw new PlatformAdminError('ADMIN_UNAUTHORIZED', 401, platformAdminErrorMessage('ADMIN_UNAUTHORIZED'));
   }
-  const query = search.trim() ? `?q=${encodeURIComponent(search.trim())}` : '';
+  const params = new URLSearchParams();
+  if (search.trim()) params.set('q', search.trim());
+  if (page > 1) params.set('page', String(Math.floor(page)));
+  const query = params.toString() ? `?${params.toString()}` : '';
   let response: Response;
   try {
     response = await fetchFn(`/api/admin/overview${query}`, {

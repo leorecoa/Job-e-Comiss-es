@@ -246,7 +246,7 @@ describe('barbershop onboarding repository', () => {
         name: 'Barbearia Premium',
         slug: 'barbearia-premium'
       })
-    ).rejects.toThrow('Este slug já está em uso. Escolha outro.');
+    ).rejects.toThrow('Este endereço da página já está em uso. Escolha outro.');
     expect(supabaseMock.from).not.toHaveBeenCalled();
   });
 

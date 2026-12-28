@@ -37,7 +37,7 @@ export const FinancialTimezoneSettings = ({ barbershop, onSave }: {
       ? `Fuso horário atual: ${barbershop.financialTimezone}` : 'Fuso horário financeiro não configurado: usando America/Sao_Paulo.'}</p>
     <p className="mt-2 text-sm text-muted-foreground">Esta escolha definirá a interpretação dos períodos financeiros. Nesta versão, relatórios, agendamento público e agenda ainda não são alterados.</p>
     <form onSubmit={submit} aria-busy={saving} className="mt-4 space-y-3">
-      <Label htmlFor="financial-timezone">Fuso horário (IANA)</Label>
+      <Label htmlFor="financial-timezone">Fuso horário (ex.: America/Sao_Paulo)</Label>
       <Input id="financial-timezone" value={value} disabled={saving} required
         onChange={event => { setValue(event.target.value); setSuccess(false); }} />
       {!barbershop.financialTimezone && <p className="text-sm text-muted-foreground">A sugestão do navegador só será salva após sua confirmação.</p>}

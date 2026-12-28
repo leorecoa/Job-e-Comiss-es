@@ -37,7 +37,7 @@ export const OperationalTimezoneSettings = ({ barbershop, onSave }: {
       ? `Fuso horário operacional atual: ${barbershop.operationalTimezone}` : 'Não configurado'}</p>
     <p className="mt-2 text-sm text-muted-foreground">Será usada para agenda e jornada operacional. Nesta versão, não altera agendamento público, agenda ou períodos financeiros.</p>
     <form onSubmit={submit} aria-busy={saving} className="mt-4 space-y-3">
-      <Label htmlFor="operational-timezone">Fuso horário operacional (IANA)</Label>
+      <Label htmlFor="operational-timezone">Fuso horário operacional (ex.: America/Sao_Paulo)</Label>
       <Input id="operational-timezone" value={value} disabled={saving} required
         onChange={event => { setValue(event.target.value); setSuccess(false); }} />
       {!barbershop.operationalTimezone && <p className="text-sm text-muted-foreground">A sugestão do navegador só será salva após sua confirmação.</p>}

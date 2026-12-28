@@ -234,6 +234,18 @@ export async function POST(request: Request): Promise<Response> {
     subscribeReserved = true;
 
     if (!customerId) {
+      // Dentro da reserva (nada toca o provedor antes dela): tentativa
+      // anterior pode ter criado o cliente e falhado antes de gravar o
+      // id aqui, deixando um cliente órfão no provedor. Reencontrar pelo
+      // externalReference (id da barbearia) e reutilizar o mesmo cliente,
+      // em vez de criar outro a cada repetição. Falha nesta busca
+      // interrompe a assinatura: criar sem conferir duplicaria o órfão.
+      const existingCustomer = await client.findCustomerByExternalReference(
+        context.barbershop_id
+      );
+      customerId = existingCustomer?.id ?? null;
+    }
+    if (!customerId) {
       const customer = await client.createCustomer({
         name: (context.owner_name || context.barbershop_name).slice(0, 120),
         cpfCnpj: cpfCnpj as string,
@@ -263,7 +275,7 @@ export async function POST(request: Request): Promise<Response> {
       billingType: billingTypeFor(paymentMethod),
       value,
       nextDueDate,
-      description: `Job e Comissões — plano ${plan.name} (${context.barbershop_name})`,
+      description: `Job & Comissões — plano ${plan.name} (${context.barbershop_name})`,
       externalReference: context.barbershop_id
     });
 

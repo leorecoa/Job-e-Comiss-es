@@ -1,4 +1,4 @@
-export const OPERATIONAL_TIMEZONE_ERROR = 'Informe um fuso horário operacional IANA válido.';
+export const OPERATIONAL_TIMEZONE_ERROR = 'Informe um fuso horário operacional válido (ex.: America/Sao_Paulo).';
 
 export const isValidOperationalTimezone = (value: string): boolean => {
   if (!value || value !== value.trim() || /^(posix|right)\//.test(value) || /^[+-]/.test(value)) return false;

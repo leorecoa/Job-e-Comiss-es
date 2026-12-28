@@ -230,6 +230,15 @@ describe('painel de suporte (fase 4)', () => {
     });
     expect(resent).toContain('Link do convite reenviado');
     expect(resent).toContain('vale por 48 horas');
+    expect(resent).toContain('Copiar link');
+    expect(resent).toContain('Ocultar link');
+
+    const expired = render({
+      resentLink: 'https://example.test/convite#token=<redacted>',
+      resentLinkExpiresAt: '2020-01-01T00:00:00.000Z'
+    });
+    expect(expired).toContain('prazo deste link venceu');
+    expect(expired).not.toContain('token=abc');
   });
 
   it('sem permissão mostra só o aviso, sem dado de barbearia', () => {

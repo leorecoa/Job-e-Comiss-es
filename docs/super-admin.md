@@ -102,8 +102,9 @@ e-mail de cliente). A trilha aparece no próprio painel.
   papel `support` separado em `platform_admins`, sem acesso a este
   painel financeiro), sempre auditados — ver
   [suporte.md](suporte.md).
-- A lista carrega até 5.000 barbearias de uma vez (hoje são poucas);
-  paginação entra quando o volume pedir.
+- A lista de barbearias é paginada no servidor (20 por página, busca
+  aplicada antes da paginação); indicadores e contagens continuam
+  globais. A leitura interna do banco segue limitada a 5.000 barbearias.
 - Taxas de cancelamento/retenção usam o estado atual; churn mensal de
   verdade pede um livro histórico de assinaturas (fase futura).
 

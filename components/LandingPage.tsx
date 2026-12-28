@@ -64,7 +64,7 @@ export function LandingPage() {
     <div className="landing-page">
       <a className="landing-skip" href="#conteudo">Ir para o conteúdo</a>
       <header className="landing-header landing-container">
-        <a className="landing-brand" href="/" aria-label="Job e Comissões, início">
+        <a className="landing-brand" href="/" aria-label="Job & Comissões, início">
           <img src="/brand-mark.svg" width="40" height="40" alt="" />
           <span>Job <span aria-hidden="true">&amp;</span> Comissões</span>
         </a>

@@ -68,7 +68,7 @@ describe('Owner setup checklist', () => {
       />
     );
 
-    expect(html).toContain('Booking pronto para receber agendamentos.');
+    expect(html).toContain('Agendamento pronto para receber clientes.');
     expect(html).toContain('/book/leo-do-leo');
     expect(html).not.toContain('Próximo passo');
     expect(state.completedCount).toBe(state.totalCount);
@@ -185,7 +185,7 @@ describe('Owner setup checklist', () => {
 
     expect(state.ready).toBe(false);
     expect(state.publicBookingPath).toBeNull();
-    expect(state.issues).toContain('Slug público indisponível.');
+    expect(state.issues).toContain('Endereço da página indisponível.');
     expect(state.issues).toContain('Link público de agendamento indisponível.');
   });
 
@@ -229,7 +229,7 @@ describe('Owner setup checklist', () => {
     });
 
     expect(state.ready).toBe(false);
-    expect(state.issues).toContain('Barbearia do tenant autenticado não foi carregada.');
+    expect(state.issues).toContain('A barbearia da conta conectada não foi carregada.');
     expect(state.items.find((item) => item.key === 'barbershop-loaded')?.complete).toBe(false);
   });
 });

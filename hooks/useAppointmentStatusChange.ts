@@ -62,7 +62,7 @@ const runAppointmentStatusChange = async (appointment: Appointment, status: Appo
       };
       setAppointments(prev => prev.map(item => item.id === appointment.id ? completedAppointment : item));
       try {
-        if (!appointment.barbershopId) throw new Error('Financial record tenant unavailable.');
+        if (!appointment.barbershopId) throw new Error('Barbearia do registro financeiro indisponível.');
         const records = await listFinancialRecords(appointment.barbershopId);
         const record = records.find(item => item.id === completion.financialRecordId && item.appointment_id === appointment.id);
         if (!record || !Number.isFinite(Date.parse(record.completed_at))) {

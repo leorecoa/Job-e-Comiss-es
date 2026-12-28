@@ -287,6 +287,32 @@ describe('billing subscription endpoint', () => {
     });
   });
 
+  it('cliente órfão de tentativa anterior é reutilizado, sem criar outro', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null)),
+      'api-sandbox.asaas.com/v3/customers?externalReference=': () => json({
+        data: [{ id: 'cus_orfao', externalReference: SHOP_ID, deleted: false }]
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'subscribe', planCode: 'essencial', paymentMethod: 'pix',
+      cpfCnpj: '52998224725'
+    }));
+    expect(response.status).toBe(201);
+    const customerPosts = vi.mocked(fetch).mock.calls.filter(([url, init]) =>
+      String(url).endsWith('/v3/customers') && init?.method === 'POST');
+    expect(customerPosts).toHaveLength(0);
+    const subscriptionCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions'));
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({
+      customer: 'cus_orfao'
+    });
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body)).description)
+      .toContain('Job & Comissões');
+  });
+
   it('limite de barbeiros do plano é validado antes de chamar o Asaas', async () => {
     routeFetch({ ...supabaseRoutes(ownerContext(null, 3)) });
     const response = await subscriptionHandler(subscribeRequest({

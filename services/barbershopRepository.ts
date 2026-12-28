@@ -4,6 +4,8 @@ import { FINANCIAL_TIMEZONE_ERROR, requireFinancialTimezone } from '../utils/fin
 import { OPERATIONAL_TIMEZONE_ERROR, requireOperationalTimezone } from '../utils/operationalTimezone';
 import { DEFAULT_BARBERSHOP_BUSINESS_HOURS, DEFAULT_BARBERSHOP_SLOT_STEP_MINUTES, normalizeBarbershopBusinessHours, normalizeBarbershopSlotStepMinutes } from '../utils/scheduling';
 
+export * from './barbershopBrandingImage';
+
 const DEFAULT_LOCAL_BARBERSHOP_SLUG = 'barbearia-local';
 const LOCAL_BARBERSHOP_STORAGE_KEY = 'barbearia_barbershop_branding';
 
@@ -58,22 +60,6 @@ export type CreateBarbershopForCurrentOwnerInput = {
   description?: string | null;
   businessHours?: BarbershopBusinessHours | null;
   slotStepMinutes?: number | null;
-};
-
-export type BarbershopBrandingImageType = 'logo' | 'cover';
-
-export type BarbershopBrandingImageUploadInput = {
-  barbershopId: string;
-  file: File;
-  type: BarbershopBrandingImageType;
-};
-
-const BRANDING_STORAGE_BUCKET = 'barbershop-branding';
-const BRANDING_ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'] as const;
-const BRANDING_ALLOWED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
-const BRANDING_MAX_BYTES: Record<BarbershopBrandingImageType, number> = {
-  logo: 2 * 1024 * 1024,
-  cover: 5 * 1024 * 1024
 };
 
 const normalizeWhitespace = (value: string): string => value.trim().replace(/\s+/g, ' ');
@@ -253,8 +239,8 @@ const OWNER_ONBOARDING_ERROR_MESSAGES: Record<string, string> = {
   OWNER_ONBOARDING_AUTH_REQUIRED: 'Entre novamente para criar sua barbearia.',
   OWNER_ONBOARDING_PROFILE_NOT_FOUND: 'Seu perfil ainda não está disponível. Entre novamente e tente outra vez.',
   OWNER_ONBOARDING_NOT_AUTHORIZED: 'Está conta não possui permissão para criar uma barbearia.',
-  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Está conta owner já possui uma barbearia configurada.',
-  OWNER_ONBOARDING_SLUG_TAKEN: 'Este slug já está em uso. Escolha outro.',
+  OWNER_ONBOARDING_ALREADY_CONFIGURED: 'Esta conta de dono já possui uma barbearia configurada.',
+  OWNER_ONBOARDING_SLUG_TAKEN: 'Este endereço da página já está em uso. Escolha outro.',
   OWNER_ONBOARDING_INVALID_INPUT: 'Revise os dados da barbearia e tente novamente.'
 };
 
@@ -269,38 +255,6 @@ const mapOwnerOnboardingError = (error: { message?: string; details?: string; hi
 
   return mapped;
 };
-
-export const getBarbershopBrandingImageExtension = (fileName: string): string => {
-  const extension = fileName.split('.').pop()?.toLowerCase() || '';
-  return extension === 'jpg' ? 'jpg' : extension;
-};
-
-export const validateBarbershopBrandingImageFile = (
-  file: Pick<File, 'name' | 'size' | 'type'>,
-  type: BarbershopBrandingImageType
-): string => {
-  const extension = getBarbershopBrandingImageExtension(file.name);
-
-  if (!BRANDING_ALLOWED_EXTENSIONS.includes(extension as typeof BRANDING_ALLOWED_EXTENSIONS[number]) || !BRANDING_ALLOWED_MIME_TYPES.includes(file.type)) {
-    throw new Error('Use uma imagem PNG, JPG, JPEG ou WEBP.');
-  }
-
-  if (file.size > BRANDING_MAX_BYTES[type]) {
-    throw new Error(type === 'logo' ? 'A logo deve ter no máximo 2MB.' : 'A imagem de capa deve ter no máximo 5MB.');
-  }
-
-  return extension;
-};
-
-// Cada envio gera um caminho novo (versão única no nome do arquivo), para a
-// imagem substituída ter endereço diferente da anterior e aparecer na hora
-// na prévia e na página pública, sem esperar o cache do navegador expirar.
-export const getBarbershopBrandingImagePath = (
-  barbershopId: string,
-  type: BarbershopBrandingImageType,
-  extension: string,
-  version: string = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
-): string => `${barbershopId}/${type}-${version}.${extension}`;
 
 export const toBarbershopBrandingPayload = (input: BarbershopBrandingInput) => ({
   name: input.name.trim(),
@@ -365,7 +319,7 @@ export const updateCurrentBarbershopBranding = async (
 };
 
 export const updateBarbershopFinancialTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Esta configuração requer o banco de dados conectado.');
   assertOperationalSupabase();
   const financialTimezone = requireFinancialTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -379,7 +333,7 @@ export const updateBarbershopFinancialTimezone = async (barbershopId: string, ti
 };
 
 export const updateBarbershopOperationalTimezone = async (barbershopId: string, timezone: string): Promise<Barbershop> => {
-  if (shouldUseLocalFallback) throw new Error('Está configuração requer Supabase.');
+  if (shouldUseLocalFallback) throw new Error('Esta configuração requer o banco de dados conectado.');
   assertOperationalSupabase();
   const operationalTimezone = requireOperationalTimezone(timezone);
   const { data, error } = await supabase.from('barbershops')
@@ -403,7 +357,7 @@ export const createBarbershopForCurrentOwner = async (
   }
 
   if (!normalizedSlug) {
-    throw new Error('Informe um slug válido.');
+    throw new Error('Informe um endereço de página válido.');
   }
 
   if (shouldUseLocalFallback) {
@@ -440,36 +394,4 @@ export const createBarbershopForCurrentOwner = async (
   }
 
   return mapBarbershopRow(data);
-};
-
-export const uploadBarbershopBrandingImage = async ({
-  barbershopId,
-  file,
-  type
-}: BarbershopBrandingImageUploadInput): Promise<string> => {
-  if (!barbershopId?.trim()) {
-    throw new Error('Barbearia não encontrada para upload.');
-  }
-
-  if (shouldUseLocalFallback) {
-    throw new Error('Supabase Storage não está configurado para upload de imagens.');
-  }
-  assertOperationalSupabase();
-
-  const extension = validateBarbershopBrandingImageFile(file, type);
-  const path = getBarbershopBrandingImagePath(barbershopId, type, extension);
-  const bucket = supabase.storage.from(BRANDING_STORAGE_BUCKET);
-  const { error } = await bucket.upload(path, file, {
-    cacheControl: '3600',
-    upsert: true
-  });
-
-  if (error) throw error;
-
-  const { data } = bucket.getPublicUrl(path);
-  if (!data.publicUrl) {
-    throw new Error('Não foi possível gerar a URL pública da imagem.');
-  }
-
-  return data.publicUrl;
 };
