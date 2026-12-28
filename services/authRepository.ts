@@ -257,7 +257,9 @@ export const onAuthStateChange = (
 ): (() => void) => {
   if (!isSupabaseConfigured || !supabase) return () => undefined;
   const { data } = supabase.auth.onAuthStateChange((event) => {
-    handler(event as AuthStateChangeEvent);
+    // Fora da trava interna de autenticação: quem recebe o evento pode
+    // consultar sessão e perfil sem travar a entrada.
+    window.setTimeout(() => handler(event as AuthStateChangeEvent), 0);
   });
   return () => data.subscription.unsubscribe();
 };

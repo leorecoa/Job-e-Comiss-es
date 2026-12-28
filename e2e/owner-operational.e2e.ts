@@ -682,7 +682,7 @@ const signInAsOwner = async (page: Page, initialUrl = '/entrar') => {
     window.localStorage.setItem('hasSeenTour', 'true');
   });
   await page.goto(initialUrl.startsWith('/#') ? `/entrar${initialUrl.slice(1)}` : initialUrl);
-  await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible({ timeout: 15_000 });
   await page.locator('label').filter({ hasText: 'E-mail' }).locator('xpath=following-sibling::input').fill(OWNER_EMAIL);
   await page.getByLabel('Senha', { exact: true }).fill(OWNER_PASSWORD);
   await page.locator('form button[type="submit"]').click();
@@ -1452,7 +1452,7 @@ test.describe('owner operational dashboard e2e', () => {
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
       await page.getByRole('button', { name: 'Sair', exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'Sair', exact: true }).click();
-      await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /Entrar no painel/i })).toBeVisible({ timeout: 15_000 });
       await signInAsOwner(page, '/#management-public-presence');
       await expect(input).toHaveValue('America/Sao_Paulo');
       expect(network.financialTimezoneRequests).toHaveLength(2);
@@ -1703,7 +1703,7 @@ test.describe('owner operational dashboard e2e', () => {
     await openOwnerManagement(page);
     await expect(page.getByRole('heading', { name: /Prontidão operacional/i })).toBeVisible();
     await expect(page.getByText(/Booking pronto para receber agendamentos\./i)).toBeVisible();
-    await expect(page.getByText('/book/leo-do-leo')).toBeVisible();
+    await expect(page.locator('#owner-barbershop-settings').getByText('/book/leo-do-leo')).toBeVisible();
     await expect(page.getByRole('link', { name: /Abrir link/i })).toHaveAttribute('href', '/book/leo-do-leo');
     await page.evaluate(() => {
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {

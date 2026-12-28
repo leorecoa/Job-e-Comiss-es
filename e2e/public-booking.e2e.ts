@@ -213,6 +213,20 @@ const installSupabaseMocks = async (page: Page, scenario: MockScenario = {}) => 
   const appointmentRequests: CapturedRequest[] = [];
   const appointmentReadRequests: CapturedRequest[] = [];
 
+  // Verificação anti-robô configurada no ambiente de teste: o script
+  // oficial é substituído por um dublê que entrega o token na hora.
+  await page.route('https://challenges.cloudflare.com/**', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/javascript',
+      body: `window.turnstile = {
+        render: (container, options) => { options.callback('e2e-turnstile-token'); return 'e2e-widget'; },
+        reset: () => undefined,
+        remove: () => undefined
+      };`
+    });
+  });
+
   await page.route('**/api/public-booking/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -961,7 +975,7 @@ test.describe('public booking /book/:slug', () => {
     await expect(page.getByRole('heading', { name: /Horário reservado com sucesso/i })).toBeVisible();
     expect(network.appointmentRequests).toHaveLength(1);
     const payload = network.appointmentRequests[0].body as Record<string, unknown>;
-    expect(payload).toMatchObject({ clientPhone: '81987324097', website: '', turnstileToken: null });
+    expect(payload).toMatchObject({ clientPhone: '81987324097', website: '', turnstileToken: 'e2e-turnstile-token' });
     expect(typeof payload.formStartedAt).toBe('number');
     expect(payload.formStartedAt as number).toBeGreaterThan(0);
   });

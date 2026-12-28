@@ -29,7 +29,8 @@ export default defineConfig({
     env: {
       ...process.env,
       VITE_SUPABASE_URL: 'https://e2e.supabase.test',
-      VITE_SUPABASE_ANON_KEY: 'e2e-anon-key'
+      VITE_SUPABASE_ANON_KEY: 'e2e-anon-key',
+      VITE_TURNSTILE_SITE_KEY: 'e2e-turnstile-site-key'
     }
   }
 });
