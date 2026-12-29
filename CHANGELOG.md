@@ -33,6 +33,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Painel de fidelidade por selos na Gestão e no painel do barbeiro: dono configura a regra, dono e barbeiro criam cartão pelo nome e telefone, geram link do cliente, lançam selo do atendimento ou de indicação e resgatam o corte grátis. Lista de retorno com texto pronto para aviso manual por WhatsApp, sem envio automático. Antes da migração 069 ser aplicada com backup e aprovação, o painel mostra indisponível e nenhum selo é gravado.
+
 - Página pública do cartão de selos do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo: marca da barbearia, selos do ciclo, quanto falta para o corte grátis e histórico resumido. O banco guarda só o resumo do token do link, a leitura pública não enumera clientes nem barbearias e o programa nasce desligado por barbearia. A migração 069 acompanha o código e só é aplicada em produção com backup e aprovação; antes dela, a página responde indisponível sem sucesso falso.
 
 - Avaliações do Google na página pública da barbearia (migração 068): na Gestão, em Presença pública, bloco próprio para colar o link oficial das avaliações, ligar ou desligar a exibição e ver a prévia do botão. Ligado com link válido, a primeira página do agendamento mostra "Ver avaliações no Google" e a tela de confirmação mostra "Avaliar no Google"; desligado ou sem link, nada aparece para o cliente. Só domínios oficiais do Google são aceitos na tela e no banco, nenhuma nota é inventada ou armazenada e não há custo de API: o cliente lê e avalia no próprio Google.

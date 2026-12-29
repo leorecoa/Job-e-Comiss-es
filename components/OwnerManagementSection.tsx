@@ -9,6 +9,7 @@ import { GoogleReviewsSettings } from './GoogleReviewsSettings';
 import {
   BarbershopBrandingSettings,
   OwnerBarberProfileLinking,
+  LoyaltyPanel,
   OwnerCatalogManager,
   OwnerSetupChecklist,
   SectionFallback
@@ -164,6 +165,13 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
           onRemoveService={handleRemoveOwnerService}
         />
       )}
+      loyalty={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
+        && authSession?.role === 'owner' && ownerBarbershop ? (
+          <LoyaltyPanel key={`loyalty:${ownerBarbershop.id}`}
+            barbershopId={ownerBarbershop.id} barbershopName={ownerBarbershop.name}
+            active={activeOwnerSection === 'management' && activeManagementSection === '#management-loyalty'}
+            canConfigure />
+        ) : undefined}
       accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
         && authSession?.role === 'owner' ? (
           <AccountDeletionPanel role="owner" />

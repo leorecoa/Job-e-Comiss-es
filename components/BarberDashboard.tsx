@@ -20,6 +20,7 @@ import {
 import { AppointmentModal } from './AppointmentModal';
 import { SubscriptionNoticeBanner } from './SubscriptionNoticeBanner';
 import { AccountDeletionPanel } from './AccountDeletionPanel';
+import { LoyaltyPanel } from './lazyViews';
 import { SUBSCRIPTION_BLOCKED_MESSAGE, isSubscriptionBlocking } from '../utils/subscription';
 import type { SubscriptionAccess } from '../hooks/useTenantSubscription';
 import { Avatar, ConfirmDialog, InlineNotice } from './ui';
@@ -316,6 +317,16 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
           emptyDescription="Próximas reservas feitas pelos clientes ou criadas manualmente aparecerão aqui."
           renderTime={(appointment) => remote ? operationalTimezone ? `${operationalDate(appointment.startAt, operationalTimezone)} às ${operationalTime(appointment.startAt, operationalTimezone)}` : 'Fuso operacional indisponível' : <>{new Date(appointment.startAt).toLocaleDateString('pt-BR')} as{' '}{formatTime(new Date(appointment.startAt).getTime())}</>}
         />
+        {remote && authSession.barbershopId && (
+          <div className="mt-8">
+            <React.Suspense fallback={null}>
+              <LoyaltyPanel key={`loyalty:${authSession.barbershopId}`}
+                barbershopId={authSession.barbershopId}
+                barbershopName={settings.shopName}
+                active canConfigure={false} />
+            </React.Suspense>
+          </div>
+        )}
         {remote && (
           <div className="mt-8">
             <AccountDeletionPanel role="barber" />

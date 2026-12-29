@@ -14,6 +14,7 @@ export const MonthlySummary = React.lazy(() => import('./MonthlySummary').then((
 export const OwnerBarberProfileLinking = React.lazy(() => import('./OwnerBarberProfileLinking').then((module) => ({ default: module.OwnerBarberProfileLinking })));
 export const OwnerBarbershopOnboarding = React.lazy(() => import('./OwnerBarbershopOnboarding').then((module) => ({ default: module.OwnerBarbershopOnboarding })));
 export const OwnerCatalogManager = React.lazy(() => import('./OwnerCatalogManager').then((module) => ({ default: module.OwnerCatalogManager })));
+export const LoyaltyPanel = React.lazy(() => import('./LoyaltyPanel').then((module) => ({ default: module.LoyaltyPanel })));
 export const OwnerCommissions = React.lazy(() => import('./OwnerCommissions').then((module) => ({ default: module.OwnerCommissions })));
 export const OwnerSetupChecklist = React.lazy(() => import('./OwnerSetupChecklist').then((module) => ({ default: module.OwnerSetupChecklist })));
 export const ReportModal = React.lazy(() => import('./ReportModal').then((module) => ({ default: module.ReportModal })));
