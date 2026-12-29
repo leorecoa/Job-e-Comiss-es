@@ -821,12 +821,14 @@ test('owner adds and replaces a barber photo with persistence after refresh', as
   await expect(page.getByText('Foto salva.', { exact: true })).toBeVisible();
   const first = path;
   await page.reload();
+  await expect(page.getByText(/Alterar foto de/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('img', { name: 'Foto de Leo Barber' })).toHaveAttribute('src', `${SUPABASE_URL}/storage/v1/object/public/barbershop-branding/${first}`);
   await input.setInputFiles(fixture);
   await expect(page.getByText('Foto salva.', { exact: true })).toBeVisible();
   expect(path).not.toBe(first);
   expect(removed).toEqual([first]);
   await page.reload();
+  await expect(page.getByText(/Alterar foto de/)).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('img', { name: 'Foto de Leo Barber' })).toHaveAttribute('src', `${SUPABASE_URL}/storage/v1/object/public/barbershop-branding/${path}`);
   expect(uploaded).toHaveLength(2);
 });
