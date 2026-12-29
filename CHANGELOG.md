@@ -20,6 +20,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Compartilhar link de selos a qualquer momento: cada card em "Clientes com selos" na Gestão ganha botão permanente "Compartilhar link", em vez de o compartilhar existir só na criação do cartão. Como o banco guarda só o resumo do token, o link anterior não é recuperável: o botão pede confirmação, gera um link novo para o mesmo cartão (o anterior para de funcionar, os selos continuam) e compartilha pela folha nativa do aparelho ou copia o link com confirmação visível. Teste de contrato barra card sem a ação.
+
 - Prévia de compartilhamento dos selos com a cara da barbearia: o link `/selos/<token>` enviado no WhatsApp mostra nome, capa ou logo da barbearia dona do cartão, igual ao link de agendamento, em vez da prévia genérica da plataforma; sem capa nem logo, nenhuma imagem genérica entra. O token do cliente só vira resumo no servidor, não entra nas meta tags e a página pessoal não usa cache compartilhado. Na Gestão, o botão de subir a foto do barbeiro no catálogo volta a ser um botão explícito ("Subir foto"/"Alterar foto"), no mesmo padrão de Escolher logo/capa, em vez de um campo de arquivo cru que sumia na tela do celular. Testes de contrato barram os dois padrões.
 
 - Confirmação de agendamento por e-mail sem reenvio em repetição: repetir o mesmo envio de reserva devolve a mesma reserva e não manda a confirmação de novo, pois o envio usa chave de idempotência derivada do identificador da reserva (janela de 24 horas do provedor, maior que a validade do formulário público). Sem identificador de reserva, nenhum e-mail é enviado. Falha de envio continua sem desfazer a reserva.

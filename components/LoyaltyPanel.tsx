@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, Gift, MessageCircle, Stamp, UserPlus } from 'lucide-react';
+import { Gift, MessageCircle, Stamp, UserPlus } from 'lucide-react';
 import { Button, EmptyState, Input, Surface } from './ui';
+import { LoyaltyLinkBox, LoyaltyShareLink } from './LoyaltyShareLink';
 import {
   ensureLoyaltyCardLink,
   loadLoyaltyOverview,
@@ -264,39 +265,13 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
           </p>
         ) : null}
         {clientLink ? (
-          <div className="rounded-md border border-border bg-surface p-4 text-sm">
-            <p className="break-all font-bold">{clientLink}</p>
-            <p className="mt-2 text-muted-foreground">
-              Gerar um link novo para o mesmo cliente invalida o anterior.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(clientLink);
-                  setNotice('Link do cliente copiado.');
-                }}
-              >
-                <Copy size={16} aria-hidden /> Copiar link
-              </Button>
-              {getBrazilianWhatsAppUrl(
-                clientPhone,
-                `Olá, ${clientName.trim().split(' ')[0]}! Seus selos da ${barbershopName} estão aqui: ${clientLink}`
-              ) ? (
-                <a
-                  className="inline-flex min-h-11 items-center gap-2 px-4 font-bold text-accent-500 underline"
-                  href={getBrazilianWhatsAppUrl(
-                    clientPhone,
-                    `Olá, ${clientName.trim().split(' ')[0]}! Seus selos da ${barbershopName} estão aqui: ${clientLink}`
-                  ) ?? undefined}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <MessageCircle size={16} aria-hidden /> Enviar no WhatsApp
-                </a>
-              ) : null}
-            </div>
-          </div>
+          <LoyaltyLinkBox
+            link={clientLink}
+            clientName={clientName}
+            clientPhone={clientPhone}
+            barbershopName={barbershopName}
+            onNotice={setNotice}
+          />
         ) : null}
       </fieldset>
 
@@ -350,6 +325,14 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
                     >
                       <Gift size={16} aria-hidden /> Resgatar corte grátis
                     </Button>
+                    <LoyaltyShareLink
+                      clientName={card.clientName}
+                      clientPhoneDigits={card.clientPhoneDigits}
+                      barbershopName={barbershopName}
+                      disabled={busy || !program.enabled}
+                      onNotice={setNotice}
+                      onError={setError}
+                    />
                   </div>
                 </li>
               );
