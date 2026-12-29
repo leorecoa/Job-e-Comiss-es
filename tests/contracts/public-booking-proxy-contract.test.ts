@@ -51,12 +51,13 @@ describe('public booking proxy contract', () => {
     expect(existsSync(resolve(process.cwd(), 'api/public-booking/_catalog.ts'))).toBe(true);
     expect(vercelConfig.rewrites).toEqual([
       { source: '/book/:slug', destination: '/api/public-booking/share?slug=:slug' },
+      { source: '/selos/:token', destination: '/api/public-booking/share?token=:token' },
       { source: '/((?!api/|.well-known/).*)', destination: '/index.html' }
     ]);
     // A reescrita mantém o caminho original (/book/:slug) na requisição:
     // o despachante precisa reconhecer esse caminho como a rota da prévia.
     const dispatcher = read('api/public-booking/[...path].ts');
-    expect(dispatcher).toContain("segments[0] === 'book' ? 'share'");
+    expect(dispatcher).toContain("segments[0] === 'book' || segments[0] === 'selos'");
     expect(createEndpoint).toContain("request.method !== 'POST'");
     expect(slotsEndpoint).toContain("request.method !== 'GET'");
     expect(catalogEndpoint).toContain("request.method !== 'GET'");

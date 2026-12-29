@@ -815,7 +815,7 @@ test('owner adds and replaces a barber photo with persistence after refresh', as
   });
   await signInAsOwner(page, '/#management-catalog');
   const input = page.locator(`#barber-photo-${OWNER_BARBER_ID}`);
-  await expect(input).toBeVisible();
+  await expect(page.getByText(/Subir foto de|Alterar foto de/)).toBeVisible();
   const fixture = { name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3ioAAAAASUVORK5CYII=', 'base64') };
   await input.setInputFiles(fixture);
   await expect(page.getByText('Foto salva.', { exact: true })).toBeVisible();
