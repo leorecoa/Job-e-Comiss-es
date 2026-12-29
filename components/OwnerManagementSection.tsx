@@ -169,7 +169,7 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
         && authSession?.role === 'owner' && ownerBarbershop ? (
           <LoyaltyPanel key={`loyalty:${ownerBarbershop.id}`}
             barbershopId={ownerBarbershop.id} barbershopName={ownerBarbershop.name}
-            active={activeOwnerSection === 'management' && activeManagementSection === '#management-loyalty'}
+            active={activeOwnerSection === 'management'}
             canConfigure />
         ) : undefined}
       accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
