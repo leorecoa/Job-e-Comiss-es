@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Barbershop } from '../types';
-import { Button, InlineNotice, Input, Label, Surface } from './ui';
+import { Button, InlineNotice, Surface } from './ui';
+import { TimezoneSelect } from './TimezoneSelect';
 import { requireFinancialTimezone, suggestFinancialTimezone } from '../utils/financialTimezone';
 
 export const FinancialTimezoneSettings = ({ barbershop, onSave }: {
@@ -37,9 +38,8 @@ export const FinancialTimezoneSettings = ({ barbershop, onSave }: {
       ? `Fuso horário atual: ${barbershop.financialTimezone}` : 'Fuso horário financeiro não configurado: usando America/Sao_Paulo.'}</p>
     <p className="mt-2 text-sm text-muted-foreground">Esta escolha definirá a interpretação dos períodos financeiros. Nesta versão, relatórios, agendamento público e agenda ainda não são alterados.</p>
     <form onSubmit={submit} aria-busy={saving} className="mt-4 space-y-3">
-      <Label htmlFor="financial-timezone">Fuso horário (ex.: America/Sao_Paulo)</Label>
-      <Input id="financial-timezone" value={value} disabled={saving} required
-        onChange={event => { setValue(event.target.value); setSuccess(false); }} />
+      <TimezoneSelect id="financial-timezone" label="Fuso horário" value={value} disabled={saving}
+        onChange={next => { setValue(next); setSuccess(false); }} />
       {!barbershop.financialTimezone && <p className="text-sm text-muted-foreground">A sugestão do navegador só será salva após sua confirmação.</p>}
       <Button type="submit" loading={saving}>Confirmar e salvar fuso horário</Button>
       {error && <InlineNotice tone="error" role="alert">{error}</InlineNotice>}

@@ -1087,9 +1087,9 @@ test.describe('owner operational dashboard e2e', () => {
         await expect(date).toHaveValue(manualBeforeLoad ? '2030-09-25' : '2030-09-30');
         await date.fill('2030-09-24');
         await openOwnerManagement(page);
-        await page.getByLabel('Fuso horário operacional (ex.: America/Sao_Paulo)', { exact: true }).fill('UTC');
+        await page.getByLabel('Fuso horário operacional', { exact: true }).selectOption('America/Recife');
         await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
-        await expect(page.getByText('Fuso horário operacional atual: UTC')).toBeVisible();
+        await expect(page.getByText('Fuso horário operacional atual: America/Recife')).toBeVisible();
         await page.getByRole('navigation', { name: 'Seções do painel', exact: true }).getByRole('button', { name: 'Agenda', exact: true }).click();
         await expect(date).toHaveValue('2030-09-24');
       });
@@ -1377,15 +1377,14 @@ test.describe('owner operational dashboard e2e', () => {
       const network = await installOwnerSupabaseMocks(page, { barbershops: [{ ...ownerBarbershop, financial_timezone: 'UTC' }] });
       await signInAsOwner(page, '/#management-public-presence');
       await expect(page.getByText('Não configurado', { exact: true })).toBeVisible();
-      const input = page.getByLabel('Fuso horário operacional (ex.: America/Sao_Paulo)', { exact: true });
+      const input = page.getByLabel('Fuso horário operacional', { exact: true });
       await expect(input).toHaveValue('America/New_York');
       expect(network.operationalTimezoneRequests).toHaveLength(0);
-      await input.fill('Not/AZone');
-      await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
-      await expect(page.getByText('Informe um fuso horário operacional válido (ex.: America/Sao_Paulo).')).toBeVisible();
+      await expect(input.locator('option[value="America/Recife"]')).toHaveCount(1);
+      await expect(input.locator('option[value="America/Sao_Paulo"]')).toHaveCount(1);
       expect(network.operationalTimezoneRequests).toHaveLength(0);
-      for (const timezone of ['America/Recife', 'America/New_York']) {
-        await input.fill(timezone);
+      for (const timezone of ['America/Recife', 'America/Sao_Paulo']) {
+        await input.selectOption(timezone);
         await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
         await expect(page.getByText(`Fuso horário operacional atual: ${timezone}`)).toBeVisible();
         await page.reload();
@@ -1393,7 +1392,7 @@ test.describe('owner operational dashboard e2e', () => {
         await expect(page.getByText('Fuso horário atual: UTC', { exact: true })).toBeVisible();
       }
       expect(network.operationalTimezoneRequests.map(request => request.body)).toEqual([
-        { operational_timezone: 'America/Recife' }, { operational_timezone: 'America/New_York' }
+        { operational_timezone: 'America/Recife' }, { operational_timezone: 'America/Sao_Paulo' }
       ]);
       expect(network.financialTimezoneRequests).toHaveLength(0);
       expect(duplicateKeys).toEqual([]);
@@ -1438,21 +1437,19 @@ test.describe('owner operational dashboard e2e', () => {
       const network = await installOwnerSupabaseMocks(page);
       await signInAsOwner(page, '/#management-public-presence');
       await expect(page.getByText('Fuso horário financeiro não configurado: usando America/Sao_Paulo.', { exact: true })).toBeVisible();
-      const input = page.getByLabel('Fuso horário (ex.: America/Sao_Paulo)', { exact: true });
+      const input = page.getByLabel('Fuso horário', { exact: true });
       await expect(input).toHaveValue('America/New_York');
       expect(network.financialTimezoneRequests).toHaveLength(0);
-      await input.fill('Not/AZone');
-      await page.getByRole('button', { name: 'Confirmar e salvar fuso horário' }).click();
-      await expect(page.getByText('Informe um fuso horário válido (ex.: America/Sao_Paulo).')).toBeVisible();
+      await expect(input.locator('option[value="America/Recife"]')).toHaveCount(1);
       expect(network.financialTimezoneRequests).toHaveLength(0);
-      await input.fill('America/Recife');
+      await input.selectOption('America/Recife');
       await page.getByRole('button', { name: 'Confirmar e salvar fuso horário' }).click();
       await expect(page.getByText('Fuso horário atual: America/Recife')).toBeVisible();
       expect(network.financialTimezoneRequests[0].body).toEqual({ financial_timezone: 'America/Recife' });
       await page.reload();
       await expect(input).toHaveValue('America/Recife');
       expect(network.financialTimezoneRequests).toHaveLength(1);
-      await input.fill('America/Sao_Paulo');
+      await input.selectOption('America/Sao_Paulo');
       await page.getByRole('button', { name: 'Confirmar e salvar fuso horário' }).click();
       await expect(page.getByText('Fuso horário atual: America/Sao_Paulo')).toBeVisible();
       await page.route(`${SUPABASE_URL}/auth/v1/logout*`, route => route.fulfill({ status: 204, headers: CORS_HEADERS }));
