@@ -33,6 +33,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Coerência visual das telas de fidelidade: espaçamento em grade de 8 pontos e hierarquia clara na página pública e no painel de selos, mantendo a identidade editorial clara e plana, sem sombra, brilho ou gradiente. Teste de contrato protege o padrão.
+
 - Painel de fidelidade por selos na Gestão e no painel do barbeiro: dono configura a regra, dono e barbeiro criam cartão pelo nome e telefone, geram link do cliente, lançam selo do atendimento ou de indicação e resgatam o corte grátis. Lista de retorno com texto pronto para aviso manual por WhatsApp, sem envio automático. Antes da migração 069 ser aplicada com backup e aprovação, o painel mostra indisponível e nenhum selo é gravado.
 
 - Página pública do cartão de selos do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo: marca da barbearia, selos do ciclo, quanto falta para o corte grátis e histórico resumido. O banco guarda só o resumo do token do link, a leitura pública não enumera clientes nem barbearias e o programa nasce desligado por barbearia. A migração 069 acompanha o código e só é aplicada em produção com backup e aprovação; antes dela, a página responde indisponível sem sucesso falso.
