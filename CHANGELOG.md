@@ -33,6 +33,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Página pública do cartão de selos do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo: marca da barbearia, selos do ciclo, quanto falta para o corte grátis e histórico resumido. O banco guarda só o resumo do token do link, a leitura pública não enumera clientes nem barbearias e o programa nasce desligado por barbearia. A migração 069 acompanha o código e só é aplicada em produção com backup e aprovação; antes dela, a página responde indisponível sem sucesso falso.
+
 - Avaliações do Google na página pública da barbearia (migração 068): na Gestão, em Presença pública, bloco próprio para colar o link oficial das avaliações, ligar ou desligar a exibição e ver a prévia do botão. Ligado com link válido, a primeira página do agendamento mostra "Ver avaliações no Google" e a tela de confirmação mostra "Avaliar no Google"; desligado ou sem link, nada aparece para o cliente. Só domínios oficiais do Google são aceitos na tela e no banco, nenhuma nota é inventada ou armazenada e não há custo de API: o cliente lê e avalia no próprio Google.
 
 - Aviso de comunicação no agendamento público: já na primeira página do agendamento e junto ao campo opcional de e-mail, texto claro de que o cliente recebe a confirmação do horário e pode receber avisos de retorno e fidelidade da barbearia, repetido no rodapé do e-mail de confirmação.

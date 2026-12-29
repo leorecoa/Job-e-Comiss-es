@@ -8,6 +8,7 @@ import { GET as catalogGET } from './_catalog.js';
 import { POST as createPOST } from './_create.js';
 import { GET as shareGET } from './_share.js';
 import { GET as slotsGET } from './_slots.js';
+import { POST as loyaltyPOST } from './_loyalty.js';
 
 type Handler = (request: Request) => Promise<Response>;
 const routes: Record<string, Partial<Record<string, Handler>>> = {
@@ -18,6 +19,7 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   create: { POST: createPOST },
   share: { GET: shareGET },
   slots: { GET: slotsGET },
+  loyalty: { POST: loyaltyPOST },
 };
 
 const jsonError = (status: number, code: string): Response => new Response(

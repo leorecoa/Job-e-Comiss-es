@@ -1,5 +1,6 @@
 import React from 'react';
 import { PublicBookingPage } from './PublicBookingPage';
+import { LoyaltyStampsPage } from './LoyaltyStampsPage';
 import { LandingBookingDemo } from './LandingBookingDemo';
 import { ToastContainer } from './Toast';
 import { AuthCallbackScreen } from './AuthCallbackScreen';
@@ -49,6 +50,7 @@ export type AppRouteScreensProps = Pick<
   isResetPasswordRoute: boolean;
   isAdminRoute: boolean;
   isSupportRoute: boolean;
+  isLoyaltyRoute?: boolean;
   publicBookingSlug: string | null;
   settings: AppSettings;
   userProfile: UserProfile | null;
@@ -66,6 +68,7 @@ export const AppRouteScreens: React.FC<AppRouteScreensProps> = ({
   isResetPasswordRoute,
   isAdminRoute,
   isSupportRoute,
+  isLoyaltyRoute,
   publicBookingSlug,
   settings,
   userProfile,
@@ -100,6 +103,10 @@ if (operationalBlockingMessage) {
       </div>
     </>
   );
+}
+
+if (isLoyaltyRoute) {
+  return <LoyaltyStampsPage />;
 }
 
 if (isPublicBookingRoute && !publicBookingSlug) {
