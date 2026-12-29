@@ -18,6 +18,7 @@ const share = readFileSync('api/public-booking/_share.ts', 'utf8');
 const dispatch = readFileSync('api/public-booking/[...path].ts', 'utf8');
 const catalogParts = readFileSync('components/OwnerCatalogParts.tsx', 'utf8');
 const barbersSection = readFileSync('components/OwnerCatalogBarbersSection.tsx', 'utf8');
+const styles = readFileSync('styles.css', 'utf8');
 
 describe('prévia pública com a cara da barbearia', () => {
   it('book e selos são reescritos para a prévia da barbearia', () => {
@@ -45,5 +46,8 @@ describe('botão de foto do barbeiro na Gestão', () => {
     expect(catalogParts).toContain('ui-button ui-button-secondary');
     expect(catalogParts).toContain('htmlFor={`barber-photo-${barber.id}`}');
     expect(barbersSection).toContain('<BarberPhotoControl barber={barber} onUpload={onUploadBarberPhoto} />');
+    // O campo oculto não pode vazar da largura da tela na Gestão.
+    expect(catalogParts).toContain('ui-barber-photo-file');
+    expect(styles).toContain('input[type="file"].ui-barber-photo-file');
   });
 });

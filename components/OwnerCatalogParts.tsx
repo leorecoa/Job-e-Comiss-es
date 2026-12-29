@@ -29,7 +29,7 @@ export const BarberPhotoControl: React.FC<{
         {barber.photoPath ? 'Alterar foto' : 'Subir foto'} de {barber.name}
       </label>
       <input id={`barber-photo-${barber.id}`} type="file" accept="image/png,image/jpeg,image/webp"
-        className="sr-only" disabled={!onUpload || pending}
+        className="ui-barber-photo-file sr-only" disabled={!onUpload || pending}
         onChange={async (event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
