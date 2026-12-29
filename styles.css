@@ -1972,7 +1972,12 @@ textarea {
   color: var(--color-foreground);
 }
 
+.ui-owner-date-control {
+  min-height: 2.75rem;
+}
+
 .ui-owner-date-input {
+  min-width: 0;
   border: 0;
   outline: none;
   background: var(--color-surface);
