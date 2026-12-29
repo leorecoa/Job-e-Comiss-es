@@ -1863,6 +1863,17 @@ textarea {
   color: var(--color-foreground);
 }
 
+/* O seletor de arquivo da foto do barbeiro fica oculto: quem abre é o
+   botão Subir foto. Precisa vencer a regra de largura dos campos de
+   arquivo da Gestão, senão o campo vaza da largura da tela. */
+.ui-settings-group input[type="file"].ui-barber-photo-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+}
+
 /* O seletor de arquivo fica oculto: quem abre é o botão Escolher logo/capa.
    Precisa vencer a regra de largura dos campos de arquivo da Gestão. */
 .ui-branding-upload {

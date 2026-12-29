@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ImagePlus } from 'lucide-react';
 import { BarberOption } from '../types';
 import { BarberPhoto } from './BarberPhoto';
 import { validateBarberPhoto } from '../services/barberPhoto';
@@ -19,11 +19,17 @@ export const BarberPhotoControl: React.FC<{
   return (
     <div className="mb-3 space-y-2">
       <BarberPhoto barber={barber} />
-      <label className="block text-sm font-bold text-foreground" htmlFor={`barber-photo-${barber.id}`}>
-        {barber.photoPath ? 'Alterar foto' : 'Adicionar foto'} de {barber.name}
+      {/* Botão explícito de subir a foto, no mesmo padrão de Escolher
+          logo/capa: o campo de arquivo cru some na tela do celular. */}
+      <label
+        className={`ui-button ui-button-secondary min-h-11 w-full cursor-pointer sm:w-auto ${!onUpload || pending ? 'pointer-events-none opacity-50' : ''}`}
+        htmlFor={`barber-photo-${barber.id}`}
+      >
+        <ImagePlus size={16} aria-hidden="true" />
+        {barber.photoPath ? 'Alterar foto' : 'Subir foto'} de {barber.name}
       </label>
       <input id={`barber-photo-${barber.id}`} type="file" accept="image/png,image/jpeg,image/webp"
-        className="ui-input min-h-11 w-full" disabled={!onUpload || pending}
+        className="ui-barber-photo-file sr-only" disabled={!onUpload || pending}
         onChange={async (event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';

@@ -30,6 +30,7 @@ describe('Vercel defensive security headers', () => {
     expect(() => JSON.parse(configText)).not.toThrow();
     expect(config.rewrites).toEqual([
       { source: '/book/:slug', destination: '/api/public-booking/share?slug=:slug' },
+      { source: '/selos/:token', destination: '/api/public-booking/share?token=:token' },
       { source: '/((?!api/|.well-known/).*)', destination: '/index.html' }
     ]);
   });

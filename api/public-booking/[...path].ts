@@ -29,9 +29,12 @@ const jsonError = (status: number, code: string): Response => new Response(
 
 const dispatch = (request: Request): Promise<Response> => {
   const segments = new URL(request.url).pathname.split('/').filter(Boolean);
-  // A reescrita /book/:slug -> /api/public-booking/share mantém o caminho
-  // original na requisição; nesse caso o destino é sempre a prévia.
-  const name = segments[0] === 'book' ? 'share' : (segments[segments.length - 1] ?? '');
+  // As reescritas /book/:slug e /selos/:token -> /api/public-booking/share
+  // mantêm o caminho original na requisição; nesses casos o destino é
+  // sempre a prévia de compartilhamento da barbearia.
+  const name = segments[0] === 'book' || segments[0] === 'selos'
+    ? 'share'
+    : (segments[segments.length - 1] ?? '');
   const route = routes[name];
   if (!route) return Promise.resolve(jsonError(404, 'NOT_FOUND'));
   const handler = route[request.method];

@@ -104,7 +104,7 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 
 ## Fidelidade por selos (migração 069 aplicada em produção)
 
-- Página pública do cartão do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo e sem cadastro: marca da barbearia, selos do ciclo, quanto falta para o corte grátis, histórico resumido, agendamento e WhatsApp da barbearia.
+- Página pública do cartão do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo e sem cadastro: marca da barbearia, selos do ciclo, quanto falta para o corte grátis, histórico resumido, agendamento e WhatsApp da barbearia. A prévia de compartilhamento do link (WhatsApp e redes sociais) também veste a barbearia — nome, capa ou logo dela, sem imagem genérica da plataforma quando não há capa nem logo — e o token do cliente não entra nas meta tags nem sai do domínio: só o resumo dele consulta o banco.
 - O token do link é aleatório longo e no banco fica só o resumo SHA-256 dele. A leitura pública passa pelo servidor, devolve só o cartão daquele token e não enumera clientes nem barbearias. Token inválido, programa desligado e cartão inexistente têm a mesma resposta de não encontrado.
 - Programa por barbearia nasce desligado, com regra configurável de selos para o grátis e selo extra por indicação. Saldo é derivado do livro de eventos; lançamento repetido com a mesma chave não duplica e resgate exige saldo no servidor.
 - A migração 069 foi aplicada em produção com backup e aprovação; o programa de cada barbearia nasce desligado até o dono ligar na Gestão. Em ambiente sem a migração, a página responde indisponível com aviso claro e nenhum selo é lançado: nenhum sucesso falso e nenhuma barbearia existente muda de comportamento.

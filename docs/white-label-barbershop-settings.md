@@ -21,10 +21,12 @@ logo_url, cover_image_url, primary_color, secondary_color
 - O slug é gerado no cadastro e define o endereço público; ele é
   somente leitura nas configurações para não quebrar links já
   compartilhados.
-- A prévia de compartilhamento do link (`/book/:slug` no WhatsApp e
-  redes sociais) é gerada no servidor por barbearia: título, descrição
-  e imagem (capa, ou logo, ou imagem padrão da plataforma) da própria
-  barbearia. Ver `api/public-booking/_share.ts`.
+- A prévia de compartilhamento dos links públicos da barbearia
+  (`/book/:slug` e `/selos/<token>` no WhatsApp e redes sociais) é gerada
+  no servidor por barbearia: título, descrição e imagem (capa ou logo;
+  sem capa nem logo, nenhuma imagem genérica da plataforma) da própria
+  barbearia. Só a página institucional mantém a prévia da plataforma.
+  Ver `api/public-booking/_share.ts`.
 - Mensagens de WhatsApp de confirmação, lembrete, cancelamento e
   retorno são editáveis pelo dono com marcadores (`{barbearia}`,
   `{nome}`, `{servico}` etc.), sem marca da plataforma.
