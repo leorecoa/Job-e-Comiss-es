@@ -149,11 +149,11 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
 
   return (
     <Surface className="p-6">
-      <div className="flex items-start gap-3">
-        <Stamp className="mt-1 text-accent-500" size={24} aria-hidden />
+      <div className="flex items-start gap-4">
+        <Stamp className="mt-2 text-accent-500" size={24} aria-hidden />
         <div>
           <h2 className="text-lg font-bold">Fidelidade por selos</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             Cliente ganha selo a cada atendimento e vê o saldo no link dele,
             em qualquer celular, sem aplicativo. Você lança pelo nome e
             telefone aqui mesmo, sem depender de QR.
@@ -162,20 +162,20 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
       </div>
 
       {error ? (
-        <p role="alert" className="mt-4 rounded-md border border-border bg-surface p-3 text-sm font-bold text-[#b3261e]">
+        <p role="alert" className="mt-4 rounded-md border border-border bg-surface p-4 text-sm font-bold text-[#b3261e]">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p role="status" className="mt-4 rounded-md border border-border bg-surface p-3 text-sm font-bold text-accent-500">
+        <p role="status" className="mt-4 rounded-md border border-border bg-surface p-4 text-sm font-bold text-accent-500">
           {notice}
         </p>
       ) : null}
 
       {canConfigure ? (
-        <fieldset className="mt-6 space-y-3">
+        <fieldset className="mt-6 space-y-4">
           <legend className="font-bold">Regra da barbearia</legend>
-          <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+          <label className="flex min-h-11 items-center gap-4 text-sm font-bold">
             <input
               type="checkbox"
               checked={program.enabled}
@@ -183,7 +183,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
             />
             Programa de selos ligado
           </label>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label="Selos para um corte grátis"
               type="number"
@@ -213,9 +213,9 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         </fieldset>
       ) : null}
 
-      <fieldset className="mt-8 space-y-3">
+      <fieldset className="mt-8 space-y-4">
         <legend className="font-bold">Cartão e link do cliente</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Input
             label="Nome do cliente"
             value={clientName}
@@ -239,12 +239,12 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
           </p>
         ) : null}
         {clientLink ? (
-          <div className="rounded-md border border-border bg-surface p-3 text-sm">
+          <div className="rounded-md border border-border bg-surface p-4 text-sm">
             <p className="break-all font-bold">{clientLink}</p>
-            <p className="mt-1 text-muted-foreground">
+            <p className="mt-2 text-muted-foreground">
               Gerar um link novo para o mesmo cliente invalida o anterior.
             </p>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               <Button
                 type="button"
                 onClick={() => {
@@ -259,7 +259,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
                 `Olá, ${clientName.trim().split(' ')[0]}! Seus selos da ${barbershopName} estão aqui: ${clientLink}`
               ) ? (
                 <a
-                  className="inline-flex min-h-11 items-center gap-2 px-3 font-bold text-accent-500 underline"
+                  className="inline-flex min-h-11 items-center gap-2 px-4 font-bold text-accent-500 underline"
                   href={getBrazilianWhatsAppUrl(
                     clientPhone,
                     `Olá, ${clientName.trim().split(' ')[0]}! Seus selos da ${barbershopName} estão aqui: ${clientLink}`
@@ -277,7 +277,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
 
       <div className="mt-8">
         <h3 className="font-bold">Clientes com selos</h3>
-        <div className="mt-3">
+        <div className="mt-4">
           <Input
             label="Buscar por nome ou telefone"
             type="search"
@@ -292,7 +292,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
             description="Crie o cartão pelo nome e telefone do cliente para lançar o primeiro selo."
           />
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="mt-4 space-y-4">
             {visibleCards.map((card) => {
               const progress = loyaltyProgress(card.balance, program.stampsRequired);
               return (
@@ -309,7 +309,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
                       </p>
                     </div>
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-4 flex flex-wrap gap-2">
                     <Button type="button" disabled={busy || !program.enabled} onClick={() => record(card, 'earn')}>
                       <Stamp size={16} aria-hidden /> Lançar selo
                     </Button>
@@ -336,11 +336,11 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
       {returnCards.length > 0 ? (
         <div className="mt-8">
           <h3 className="font-bold">Hora de chamar de volta</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             Clientes com selos parados há 21 dias ou mais. O aviso é manual:
             você confere e envia pelo seu WhatsApp, nada sai sozinho.
           </p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <ul className="mt-4 space-y-2 text-sm">
             {returnCards.map((card) => {
               const progress = loyaltyProgress(card.balance, program.stampsRequired);
               const text = progress.canRedeem
@@ -348,7 +348,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
                 : `Olá, ${card.clientName.split(' ')[0]}! Faltam ${progress.missing} selo(s) para seu corte grátis na ${barbershopName}. Quer agendar o próximo?`;
               const url = getBrazilianWhatsAppUrl(card.clientPhoneDigits, text);
               return (
-                <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface p-3">
+                <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface p-4">
                   <span>
                     <strong>{card.clientName}</strong> · {progress.balance} selo(s) ·{' '}
                     {daysSince(card.lastEventAt)} dias sem lançar

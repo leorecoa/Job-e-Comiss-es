@@ -133,15 +133,15 @@ export const LoyaltyStampsPage: React.FC = () => {
               <img
                 src={card.logoUrl}
                 alt={`Logo de ${card.barbershopName}`}
-                className="mx-auto mb-3 h-16 w-16 rounded-md object-contain"
+                className="mx-auto mb-4 h-16 w-16 rounded-md object-contain"
               />
             ) : (
-              <Stamp className="mx-auto mb-3 text-accent-500" size={32} aria-hidden />
+              <Stamp className="mx-auto mb-4 text-accent-500" size={32} aria-hidden />
             )}
             <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
               Cartão de selos
             </p>
-            <h1 className="mt-1 text-2xl font-bold">{card.barbershopName}</h1>
+            <h1 className="mt-2 text-2xl font-bold">{card.barbershopName}</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Olá, {card.clientFirstName}! A cada atendimento você ganha um selo.
               Com {progress.stampsRequired} selos, o próximo corte é grátis.
@@ -177,11 +177,11 @@ export const LoyaltyStampsPage: React.FC = () => {
               ? 'Você já pode resgatar seu corte grátis!'
               : `Falta${progress.missing === 1 ? '' : 'm'} ${progress.missing} selo${progress.missing === 1 ? '' : 's'} para o corte grátis`}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground">
             Saldo atual: {progress.balance} selo{progress.balance === 1 ? '' : 's'}.
             Guarde este link: é ele que mostra seus selos em qualquer celular.
           </p>
-          <div className="mt-5 flex flex-col gap-2">
+          <div className="mt-6 flex flex-col gap-2">
             <a
               href={`/book/${card.barbershopSlug}`}
               className="ui-button-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-bold"
@@ -204,12 +204,12 @@ export const LoyaltyStampsPage: React.FC = () => {
 
         {card.history.length > 0 ? (
           <section className="ui-surface mt-4 p-6" aria-label="Histórico de selos">
-            <h2 className="mb-3 text-base font-bold">Histórico</h2>
+            <h2 className="mb-4 text-base font-bold">Histórico</h2>
             <ul className="space-y-2 text-sm">
               {card.history.map((item, index) => (
                 <li
                   key={`${item.createdAt}-${index}`}
-                  className="flex items-center justify-between gap-3 border-b border-border pb-2 last:border-b-0 last:pb-0"
+                  className="flex items-center justify-between gap-4 border-b border-border pb-2 last:border-b-0 last:pb-0"
                 >
                   <span>{historyLabel(item.kind, item.stamps)}</span>
                   <span className="text-muted-foreground">{formatDate(item.createdAt)}</span>
