@@ -46,6 +46,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   canConfigure
 }) => {
   const [available, setAvailable] = useState<boolean | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [program, setProgram] = useState<LoyaltyProgram>({
     enabled: false, stampsRequired: 10, referralStamps: 1
   });
@@ -59,10 +60,17 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   const [clientLink, setClientLink] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
-    const overview = await loadLoyaltyOverview(barbershopId);
-    setAvailable(overview.available);
-    setProgram(overview.program);
-    setCards(overview.cards);
+    try {
+      const overview = await loadLoyaltyOverview(barbershopId);
+      setAvailable(overview.available);
+      setProgram(overview.program);
+      setCards(overview.cards);
+      setLoadError(null);
+    } catch {
+      // Falha de rede/servidor nunca vira carregamento eterno: o bloco
+      // mostra o erro com saída para tentar de novo.
+      setLoadError('Não foi possível carregar os selos agora. Confira a conexão e tente de novo; nenhum selo foi alterado.');
+    }
   }, [barbershopId]);
 
   useEffect(() => {
@@ -130,7 +138,16 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
     return (
       <Surface className="p-6">
         <h2 className="text-lg font-bold">Fidelidade por selos</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Carregando selos…</p>
+        {loadError ? (
+          <>
+            <p role="alert" className="mt-2 text-sm text-muted-foreground">{loadError}</p>
+            <Button type="button" className="mt-4" onClick={() => void reload()}>
+              Tentar de novo
+            </Button>
+          </>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">Carregando selos…</p>
+        )}
       </Surface>
     );
   }
@@ -165,6 +182,14 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         <p role="alert" className="mt-4 rounded-md border border-border bg-surface p-4 text-sm font-bold text-[#b3261e]">
           {error}
         </p>
+      ) : null}
+      {loadError ? (
+        <div role="alert" className="mt-4 rounded-md border border-border bg-surface p-4 text-sm">
+          <p className="font-bold text-[#b3261e]">{loadError}</p>
+          <Button type="button" className="mt-4" onClick={() => void reload()}>
+            Tentar de novo
+          </Button>
+        </div>
       ) : null}
       {notice ? (
         <p role="status" className="mt-4 rounded-md border border-border bg-surface p-4 text-sm font-bold text-accent-500">
