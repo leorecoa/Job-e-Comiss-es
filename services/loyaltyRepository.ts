@@ -1,0 +1,220 @@
+import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
+import { getBrazilianLocalDigits } from '../utils/brazilianPhone';
+import { createLoyaltyToken, loyaltyCardPath } from '../utils/loyaltyStamps';
+
+/**
+ * Fidelidade por selos no painel.
+ *
+ * Leitura das tabelas da própria barbearia; escrita só pelas funções do
+ * banco, que derivam barbearia, papel e saldo da sessão. Antes da
+ * migração 069, a leitura falha e o estado é indisponível: nenhum selo
+ * é lançado só no aparelho e nenhum sucesso é fingido.
+ */
+
+export interface LoyaltyProgram {
+  enabled: boolean;
+  stampsRequired: number;
+  referralStamps: number;
+}
+
+export interface LoyaltyCard {
+  id: string;
+  clientName: string;
+  clientPhoneDigits: string;
+  balance: number;
+  lastEventAt: string | null;
+}
+
+interface QueryResult {
+  data: unknown;
+  error: { message: string } | null;
+}
+
+export interface LoyaltyClient {
+  from: (table: string) => {
+    select: (columns: string) => {
+      eq: (column: string, value: string) => Promise<QueryResult> & {
+        order: (column: string, options: { ascending: boolean }) => Promise<QueryResult>;
+      };
+    };
+  };
+  rpc: (name: string, args: Record<string, unknown>) => Promise<QueryResult>;
+}
+
+const resolveClient = (client?: LoyaltyClient | null): LoyaltyClient | null => {
+  if (client) return client;
+  if (!isSupabaseConfigured || shouldUseLocalFallback || !supabase) return null;
+  return supabase as unknown as LoyaltyClient;
+};
+
+const ERROR_MESSAGES: Record<string, string> = {
+  LOYALTY_NOT_AUTHENTICATED: 'Sua sessão não permite esta operação de fidelidade. Entre novamente como dono ou barbeiro da barbearia.',
+  LOYALTY_INVALID_INPUT: 'Confira nome, telefone e regra de selos informados.',
+  LOYALTY_PROGRAM_DISABLED: 'O programa de selos está desligado. Ligue a fidelidade antes de lançar selos.',
+  LOYALTY_CARD_NOT_FOUND: 'Cartão de selos não encontrado nesta barbearia.',
+  LOYALTY_REFERRAL_DISABLED: 'Selo por indicação está desligado na regra atual.',
+  LOYALTY_INSUFFICIENT_BALANCE: 'Este cliente ainda não tem selos suficientes para o corte grátis.',
+  BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
+};
+
+export const loyaltyErrorMessage = (
+  error: { message?: string } | null | undefined
+): string => {
+  const message = error?.message ?? '';
+  const known = Object.keys(ERROR_MESSAGES).find((code) => message.includes(code));
+  return known
+    ? ERROR_MESSAGES[known]
+    : 'Não foi possível concluir a operação de selos no servidor. Nada foi gravado; tente novamente.';
+};
+
+const unavailable = (): Error => new Error(
+  'A fidelidade por selos ainda não foi ativada neste ambiente. Nada foi gravado.'
+);
+
+export interface LoyaltyOverview {
+  available: boolean;
+  program: LoyaltyProgram;
+  cards: LoyaltyCard[];
+}
+
+const DEFAULT_PROGRAM: LoyaltyProgram = {
+  enabled: false,
+  stampsRequired: 10,
+  referralStamps: 1
+};
+
+export const loadLoyaltyOverview = async (
+  barbershopId: string,
+  client?: LoyaltyClient | null
+): Promise<LoyaltyOverview> => {
+  const db = resolveClient(client);
+  if (!db || !barbershopId) {
+    return { available: false, program: DEFAULT_PROGRAM, cards: [] };
+  }
+  const [programResult, cardsResult, eventsResult] = await Promise.all([
+    db.from('loyalty_programs')
+      .select('enabled,stamps_required,referral_stamps')
+      .eq('barbershop_id', barbershopId),
+    db.from('loyalty_cards')
+      .select('id,client_name,client_phone_digits')
+      .eq('barbershop_id', barbershopId),
+    db.from('loyalty_stamp_events')
+      .select('card_id,stamps,created_at')
+      .eq('barbershop_id', barbershopId)
+      .order('created_at', { ascending: false })
+  ]);
+  if (programResult.error || cardsResult.error || eventsResult.error
+    || !Array.isArray(cardsResult.data) || !Array.isArray(eventsResult.data)) {
+    return { available: false, program: DEFAULT_PROGRAM, cards: [] };
+  }
+  const programRows = Array.isArray(programResult.data) ? programResult.data : [];
+  const programRow = programRows[0] as {
+    enabled?: boolean; stamps_required?: number; referral_stamps?: number;
+  } | undefined;
+  const balances = new Map<string, { balance: number; lastEventAt: string | null }>();
+  for (const event of eventsResult.data as Array<{
+    card_id: string; stamps: number; created_at: string;
+  }>) {
+    const current = balances.get(event.card_id) ?? { balance: 0, lastEventAt: null };
+    current.balance += Number(event.stamps) || 0;
+    if (!current.lastEventAt) current.lastEventAt = event.created_at;
+    balances.set(event.card_id, current);
+  }
+  return {
+    available: true,
+    program: programRow
+      ? {
+          enabled: Boolean(programRow.enabled),
+          stampsRequired: Number(programRow.stamps_required) || 10,
+          referralStamps: Number(programRow.referral_stamps) || 0
+        }
+      : DEFAULT_PROGRAM,
+    cards: (cardsResult.data as Array<{
+      id: string; client_name: string; client_phone_digits: string;
+    }>).map((row) => ({
+      id: row.id,
+      clientName: row.client_name,
+      clientPhoneDigits: row.client_phone_digits,
+      balance: balances.get(row.id)?.balance ?? 0,
+      lastEventAt: balances.get(row.id)?.lastEventAt ?? null
+    })).sort((a, b) => a.clientName.localeCompare(b.clientName, 'pt-BR'))
+  };
+};
+
+export const saveLoyaltyProgram = async (
+  program: LoyaltyProgram,
+  client?: LoyaltyClient | null
+): Promise<LoyaltyProgram> => {
+  const db = resolveClient(client);
+  if (!db) throw unavailable();
+  const { data, error } = await db.rpc('update_loyalty_program', {
+    p_enabled: program.enabled,
+    p_stamps_required: program.stampsRequired,
+    p_referral_stamps: program.referralStamps
+  });
+  if (error || !data || typeof data !== 'object') {
+    throw new Error(loyaltyErrorMessage(error));
+  }
+  const row = data as Partial<LoyaltyProgram>;
+  return {
+    enabled: Boolean(row.enabled),
+    stampsRequired: Number(row.stampsRequired) || program.stampsRequired,
+    referralStamps: Number(row.referralStamps) || 0
+  };
+};
+
+/**
+ * Cria ou atualiza o cartão pelo nome/telefone e gera link novo do
+ * cliente. Gerar de novo invalida o link anterior.
+ */
+export const ensureLoyaltyCardLink = async (
+  clientName: string,
+  clientPhone: string,
+  client?: LoyaltyClient | null
+): Promise<{ cardId: string; balance: number; path: string }> => {
+  const db = resolveClient(client);
+  if (!db) throw unavailable();
+  const phoneDigits = getBrazilianLocalDigits(clientPhone);
+  const { token, tokenHash } = await createLoyaltyToken();
+  const { data, error } = await db.rpc('ensure_loyalty_card', {
+    p_client_name: clientName.trim(),
+    p_client_phone_digits: phoneDigits,
+    p_public_token_hash: tokenHash
+  });
+  if (error || !data || typeof data !== 'object') {
+    throw new Error(loyaltyErrorMessage(error));
+  }
+  const row = data as { cardId?: string; balance?: number };
+  if (!row.cardId) throw new Error(loyaltyErrorMessage(null));
+  return {
+    cardId: row.cardId,
+    balance: Number(row.balance) || 0,
+    path: loyaltyCardPath(token)
+  };
+};
+
+export type LoyaltyStampKind = 'earn' | 'referral' | 'redeem';
+
+export const recordLoyaltyStamps = async (
+  cardId: string,
+  kind: LoyaltyStampKind,
+  idempotencyKey: string,
+  client?: LoyaltyClient | null
+): Promise<{ balance: number; stampsRequired: number }> => {
+  const db = resolveClient(client);
+  if (!db) throw unavailable();
+  const { data, error } = await db.rpc('record_loyalty_stamps', {
+    p_card_id: cardId,
+    p_kind: kind,
+    p_idempotency_key: idempotencyKey
+  });
+  if (error || !data || typeof data !== 'object') {
+    throw new Error(loyaltyErrorMessage(error));
+  }
+  const row = data as { balance?: number; stampsRequired?: number };
+  return {
+    balance: Number(row.balance) || 0,
+    stampsRequired: Number(row.stampsRequired) || 10
+  };
+};

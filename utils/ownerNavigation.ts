@@ -3,6 +3,7 @@ export const MANAGEMENT_SECTION_HASHES = [
   '#management-readiness',
   '#management-team',
   '#management-catalog',
+  '#management-loyalty',
   '#management-billing',
   '#management-account'
 ] as const;
