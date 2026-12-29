@@ -101,3 +101,10 @@ Confirmações, lembretes, cancelamentos e recuperação de clientes inativos ap
 
 - Na Gestão, em Presença pública, bloco "Avaliações do Google": link oficial da ficha, exibição opt-in e prévia do botão. Ligado com link válido, a primeira página do agendamento mostra "Ver avaliações no Google" e a confirmação mostra "Avaliar no Google"; desligado ou sem link, nada aparece.
 - Só domínios oficiais do Google são aceitos na tela e no banco. Nenhuma nota é inventada ou armazenada e não há chamada de API paga: o cliente lê e avalia no próprio Google.
+
+## Fidelidade por selos (migração 069, aguardando aplicação aprovada)
+
+- Página pública do cartão do cliente em `/selos/<token>`, igual em Android e iPhone, sem aplicativo e sem cadastro: marca da barbearia, selos do ciclo, quanto falta para o corte grátis, histórico resumido, agendamento e WhatsApp da barbearia.
+- O token do link é aleatório longo e no banco fica só o resumo SHA-256 dele. A leitura pública passa pelo servidor, devolve só o cartão daquele token e não enumera clientes nem barbearias. Token inválido, programa desligado e cartão inexistente têm a mesma resposta de não encontrado.
+- Programa por barbearia nasce desligado, com regra configurável de selos para o grátis e selo extra por indicação. Saldo é derivado do livro de eventos; lançamento repetido com a mesma chave não duplica e resgate exige saldo no servidor.
+- Antes da migração 069 ser aplicada com backup e aprovação, a página responde indisponível com aviso claro e nenhum selo é lançado: nenhum sucesso falso e nenhuma barbearia existente muda de comportamento.

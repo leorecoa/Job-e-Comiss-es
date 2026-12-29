@@ -7,7 +7,8 @@
   var hash = window.location.hash || '';
   var isAppSession = /[?&]origem=app-android(?:&|$)/.test(search);
   var hasAuthMarkers = /(access_token|refresh_token|error_code|error_description)/.test(search + hash);
-  if (window.location.pathname === '/' && !isAppSession && !hasAuthMarkers) {
+  var isPublicLoyaltyPage = window.location.pathname.indexOf('/selos/') === 0;
+  if ((window.location.pathname === '/' || isPublicLoyaltyPage) && !isAppSession && !hasAuthMarkers) {
     document.documentElement.classList.add('landing-no-splash');
   }
 })();

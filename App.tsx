@@ -47,6 +47,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isResetPasswordRoute = pathname === RESET_PASSWORD_PATH;
   const isAdminRoute = pathname === '/admin';
   const isSupportRoute = pathname === '/suporte';
+  const isLoyaltyRoute = pathname === '/selos' || pathname.startsWith('/selos/');
 
   useSplashScreen();
 
@@ -108,7 +109,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     ownerOperationalTimezone: ownerBarbershop?.operationalTimezone,
     ownerFinancialTimezone: ownerBarbershop?.financialTimezone
   });
-
   const {
     appointments, isAppointmentsLoading, appointmentsError,
     scheduleBarberOptions, filteredAppointments,
@@ -126,7 +126,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     setAppointmentModalOpen, setAppointmentReadOnly, setSettingsModalOpen,
     addToast
   });
-
   const { activeOwnerSection, handleOwnerNavigation, handleManagementNavigation } = useOwnerNavigation({
     viewMode, setViewMode, activeTab, setActiveTab,
     activeManagementSection, setActiveManagementSection,
@@ -188,7 +187,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
   const operationalBlockingMessage = getOperationalBlockingMessage(isProductionWithoutSupabase);
   const internalAuthView = getInternalAuthView(isAuthLoading, authSession, isSupabaseConfigured);
-  const isRouteScreen = Boolean(operationalBlockingMessage) || isPublicBookingRoute
+  const isRouteScreen = Boolean(operationalBlockingMessage) || isPublicBookingRoute || isLoyaltyRoute
     || isAuthCallbackRoute || isResetPasswordRoute
     || (isAdminRoute && Boolean(authSession)) || (isSupportRoute && Boolean(authSession))
     || internalAuthView !== 'owner-dashboard' || !userProfile;
@@ -200,6 +199,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
       isResetPasswordRoute={isResetPasswordRoute}
       isAdminRoute={isAdminRoute}
       isSupportRoute={isSupportRoute}
+      isLoyaltyRoute={isLoyaltyRoute}
       publicBookingSlug={publicBookingSlug}
       settings={settings}
       userProfile={userProfile}
