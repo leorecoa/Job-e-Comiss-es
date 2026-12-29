@@ -271,11 +271,11 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
             </button>
           </div>
 
-          <div className="ui-owner-date-control flex items-center rounded-md p-0.5 flex-1 justify-between md:flex-none min-w-[140px]">
+          <div className="ui-owner-date-control flex items-center rounded-md p-0.5 w-full justify-between md:w-auto md:flex-none min-w-[232px]">
             <button
               type="button"
               onClick={() => changeDate(-1)}
-              className="p-2"
+              className="grid h-11 w-11 shrink-0 place-items-center"
             >
               <XCircle size={20} />
             </button>
@@ -285,13 +285,13 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
               aria-label="Data da agenda"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="ui-owner-date-input text-sm text-center w-full md:w-32"
+              className="ui-owner-date-input text-sm text-center min-w-0 flex-1 md:w-32 md:flex-none"
             />
 
             <button
               type="button"
               onClick={() => changeDate(1)}
-              className="p-2"
+              className="grid h-11 w-11 shrink-0 place-items-center"
             >
               <CheckCircle size={20} />
             </button>
