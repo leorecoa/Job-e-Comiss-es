@@ -28,6 +28,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Seleção de barbeiro da agenda não volta ao primeiro da lista: a inicialização da seleção rodava depois da primeira pintura e podia sobrescrever a escolha feita nesse intervalo, principalmente com barbeiros homônimos. A correção usa atualização funcional e só ajusta seleção vazia ou fora da lista atual. Fluxo crítico de disponibilidade com homônimos repetido localmente sem falha.
+
 - Monitoramento nomeia a tela que falhou: em produção a minificação trocava o nome do componente e o alerta de erro de renderização chegava com nome como "wI", sem localizar a tela. As telas preguiçosas ganham invólucro com nome de exibição estável, as telas de rota direta declaram o nome de exibição e a tag de componente ignora nomes curtos de minificação, usando o nome estável da tela. Nenhuma regra, tela ou dado muda; a pilha validada continua sem props nem dados pessoais. Testes de unidade e contrato cobrem a pilha real de produção e barram tela nova sem nome estável.
 
 - Cartão de selos na Google Wallet: a chave da conta de serviço colada no painel é normalizada no servidor (PEM com quebras reais, com `\n` escapado, entre aspas ou arquivo JSON inteiro), em vez de a assinatura falhar com carteira indisponível quando o valor é copiado do JSON. Falha de assinatura passa a responder código próprio sem detalhe de segredo. Testes de unidade cobrem os formatos de colagem assinando de verdade.

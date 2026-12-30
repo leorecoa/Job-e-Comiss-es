@@ -253,10 +253,15 @@ export const useAppointments = ({
 
   useEffect(() => {
     if (scheduleBarberOptions.length === 0) return;
-    if (!selectedScheduleBarber || !scheduleBarberOptions.some(barber => barber.id === selectedScheduleBarber)) {
-      setSelectedScheduleBarber(scheduleBarberOptions[0].id);
-    }
-  }, [selectedScheduleBarber, scheduleBarberOptions]);
+    // Atualização funcional: a inicialização roda depois da primeira
+    // pintura e não pode sobrescrever a escolha que o dono já fez nesse
+    // intervalo; só corrige seleção vazia ou fora da lista atual.
+    setSelectedScheduleBarber((current) => (
+      current && scheduleBarberOptions.some(barber => barber.id === current)
+        ? current
+        : scheduleBarberOptions[0].id
+    ));
+  }, [scheduleBarberOptions]);
   const {
     handleOpenAppointment, handleSaveAppointment,
     handleCreateBarberAppointment, handleCreatePublicAppointment,
