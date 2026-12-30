@@ -230,3 +230,7 @@ export const LoyaltyStampsPage: React.FC = () => {
     </main>
   );
 };
+
+// Nome de exibição estável para a pilha de componentes do monitoramento:
+// em produção a minificação troca o nome da função e a tela some do alerta.
+LoyaltyStampsPage.displayName = 'LoyaltyStampsPage';

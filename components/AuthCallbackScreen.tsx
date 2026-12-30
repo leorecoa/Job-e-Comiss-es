@@ -61,3 +61,7 @@ export const AuthCallbackScreen: React.FC<AuthCallbackScreenProps> = ({ loading,
     </AuthLayout>
   );
 };
+
+// Nome de exibição estável para a pilha de componentes do monitoramento:
+// em produção a minificação troca o nome da função e a tela some do alerta.
+AuthCallbackScreen.displayName = 'AuthCallbackScreen';

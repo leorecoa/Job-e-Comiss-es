@@ -301,3 +301,7 @@ export const OwnerDailyView: React.FC<OwnerDailyViewProps> = (props) => {
 </div>
   );
 };
+
+// Nome de exibição estável para a pilha de componentes do monitoramento:
+// em produção a minificação troca o nome da função e a tela some do alerta.
+OwnerDailyView.displayName = 'OwnerDailyView';

@@ -104,6 +104,27 @@ describe('pilha de componentes no monitoramento', () => {
     });
   });
 
+  it('tag ignora nome minificado de produção e usa o nome estável da tela', () => {
+    // Pilha real de produção: o componente que falhou chega com o nome
+    // trocado pela minificação ("wI") e a tela, com o nome de exibição
+    // estável logo acima. A tag precisa nomear a tela, não o código minificado.
+    const event = sanitizeSentryEvent({
+      type: undefined,
+      environment: 'production',
+      tags: { operation: 'react:error-boundary', route: '/' },
+      extra: {
+        correlation_id: 'random-correlation',
+        component_stack: ['wI', 'LoyaltyPanel', 'Suspense', 'OwnerManagementSection']
+      },
+      exception: { values: [{ type: 'TypeError', value: 'Cannot read properties of null' }] }
+    });
+
+    expect(event.tags?.component).toBe('LoyaltyPanel');
+    expect(event.extra?.component_stack).toEqual(
+      ['wI', 'LoyaltyPanel', 'Suspense', 'OwnerManagementSection']
+    );
+  });
+
   it('sanitização descarta tag de componente fora do padrão de identificador', () => {
     const event = sanitizeSentryEvent({
       type: undefined,
