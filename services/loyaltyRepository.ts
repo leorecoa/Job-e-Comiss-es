@@ -2,7 +2,7 @@ import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/s
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 import { getBrazilianLocalDigits } from '../utils/brazilianPhone';
 import { createLoyaltyToken, loyaltyCardPath } from '../utils/loyaltyStamps';
-import { syncLoyaltyWalletPass } from './loyaltyWalletSync';
+import { syncAllLoyaltyWalletPasses, syncLoyaltyWalletPass } from './loyaltyWalletSync';
 
 /**
  * Fidelidade por selos no painel.
@@ -181,6 +181,11 @@ export const saveLoyaltyProgram = async (
     throw new Error(loyaltyErrorMessage(error));
   }
   const row = data as Partial<LoyaltyProgram>;
+  if (!client) {
+    // Regra nova ou programa desligado precisa chegar aos passes já
+    // salvos; falha aqui não desfaz a regra gravada.
+    void syncAllLoyaltyWalletPasses();
+  }
   return {
     enabled: Boolean(row.enabled),
     stampsRequired: Number(row.stampsRequired) || program.stampsRequired,

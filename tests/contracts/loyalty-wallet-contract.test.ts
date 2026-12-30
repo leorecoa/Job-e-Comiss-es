@@ -119,7 +119,7 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
   });
 
   it('sincronização reaplica identidade no objeto, sem tocar a classe', () => {
-    expect(syncHandler).toContain('buildWalletObjectFields(card)');
+    expect(syncHandler).toContain('buildWalletObjectFields(card, { forPatch: true })');
     expect(syncHandler).toContain('/genericObject/');
     expect(syncHandler).not.toContain('genericClass');
     expect(syncHandler).not.toContain('buildWalletClassFields');
@@ -131,5 +131,37 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
     expect(syncHandler).toContain("notSynced('WALLET_UNAVAILABLE')");
     expect(syncHandler).not.toMatch(/console\.(log|error|warn)/);
     expect(syncHandler).not.toMatch(/jsonResponse\(\{[^}]*privateKey/);
+  });
+});
+
+describe('contrato: carteira sem passe mentindo nem rota sem limite', () => {
+  it('rotas públicas de selos têm limite de taxa', () => {
+    const loyalty = readFileSync('api/public-booking/_loyalty.ts', 'utf8');
+    expect(loyalty).toContain('checkRateLimit');
+    expect(handler).toContain('checkRateLimit');
+    expect(syncHandler).toContain('checkRateLimit');
+    expect(syncHandler).toContain('RATE_LIMITED');
+  });
+
+  it('link de salvar expira e token OAuth é reaproveitado', () => {
+    expect(handler).toContain('exp: nowSeconds + 600');
+    expect(syncHandler).toContain('cachedAccessToken');
+  });
+
+  it('programa desligado marca passe pausado e logo removida sai', () => {
+    expect(handler).toContain('buildWalletInactiveFields');
+    expect(handler).toContain("state: 'INACTIVE'");
+    expect(handler).toContain('{ logo: null }');
+    expect(syncHandler).toContain('syncAll');
+  });
+});
+
+describe('contrato: botão da carteira conhece os dois estados', () => {
+  it('sem registro oferece adicionar; salvo neste aparelho, ver cartão', () => {
+    expect(button).toContain('Adicionar à Google Wallet');
+    expect(button).toContain('Ver cartão na carteira');
+    expect(button).toContain('https://wallet.google.com/wallet');
+    expect(button).toContain('selos-wallet-salvo:');
+    expect(button).toContain('Não salvei ainda, quero adicionar');
   });
 });

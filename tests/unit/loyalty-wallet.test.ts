@@ -1,6 +1,8 @@
 import { createHash, createVerify, generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  buildWalletInactiveFields,
+  buildWalletObjectFields,
   buildWalletPassPayload,
   buildWalletSaveUrl,
   normalizePrivateKey,
@@ -257,5 +259,23 @@ describe('cartão Wallet: rota pública', () => {
     await expect(response.json()).resolves.toMatchObject({
       code: 'WALLET_UNAVAILABLE',
     });
+  });
+  it('atualização sem logo remove a logo antiga do passe', () => {
+    const fields = buildWalletObjectFields(
+      { ...card, logoUrl: null },
+      { forPatch: true }
+    );
+    expect(fields.logo).toBeNull();
+    const created = buildWalletObjectFields({ ...card, logoUrl: null });
+    expect(created.logo).toBeUndefined();
+  });
+
+  it('programa pausado marca o passe como inativo com a cara da loja', () => {
+    const fields = buildWalletInactiveFields({
+      name: 'Barbearia Exemplo', logoUrl: null, primaryColor: '#14532d'
+    });
+    expect(fields.state).toBe('INACTIVE');
+    expect(fields.logo).toBeNull();
+    expect(JSON.stringify(fields)).toContain('Programa de selos pausado');
   });
 });
