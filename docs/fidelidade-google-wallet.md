@@ -35,7 +35,7 @@ falso:
 | --- | --- |
 | `GOOGLE_WALLET_ISSUER_ID` | Código do emissor no Google Pay & Wallet Console |
 | `GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL` | E-mail da conta de serviço (`...iam.gserviceaccount.com`) |
-| `GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY` | Chave privada PEM da conta de serviço (aceita `\n` escapado) |
+| `GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY` | Chave privada PEM da conta de serviço (o servidor normaliza `\n` escapado, aspas ao redor e arquivo JSON inteiro colado) |
 
 Passos do responsável:
 
