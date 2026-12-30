@@ -68,8 +68,9 @@ export function LandingBookingDemo({ embedded = false }: { embedded?: boolean })
               <h2>Horário reservado na demonstração.</h2>
               <p>{summary}</p>
               <p className="landing-demo-note">
-                No agendamento real, o cliente recebe a confirmação no
-                WhatsApp e o horário entra direto na agenda da barbearia.
+                No agendamento real, o cliente recebe a confirmação por
+                e-mail, com a cara da barbearia, e o horário entra direto
+                na agenda.
               </p>
               <button
                 type="button"

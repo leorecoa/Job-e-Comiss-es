@@ -64,6 +64,30 @@ describe('public landing page', () => {
     expect(html).toContain('Recarregar');
   });
 
+  it('presents loyalty stamps, Google reviews and email confirmation honestly', () => {
+    const html = renderToStaticMarkup(<LandingPage />);
+
+    expect(html).toContain('CLIENTE QUE VOLTA');
+    expect(html).toContain('Selos de fidelidade');
+    expect(html).toContain('7 de 10');
+    expect(html).toContain('Faltam 3 selos para o corte grátis.');
+    expect(html).toContain('Google Wallet');
+    expect(html).toContain('salva o cartão na Google Wallet');
+    expect(html).toContain('saldo atualiza a cada selo lançado');
+    expect(html).toContain('guarda o link');
+    expect(html).toContain('Avaliações do Google');
+    expect(html).toContain('Ver avaliações no Google');
+    expect(html).toContain('não inventa');
+    expect(html).toContain('Confirmação por e-mail');
+    expect(html).toContain('Horário confirmado');
+    expect(html).toContain('TELAS DE DEMONSTRAÇÃO · DADOS FICTÍCIOS');
+    expect(html).toContain('Selos de fidelidade e avaliações do Google');
+    // Confirmação é por e-mail; WhatsApp é fila manual, sem promessa
+    // de envio automático na vitrine.
+    expect(html).not.toContain('confirmação no WhatsApp');
+    expect(html).toContain('Confirmação por e-mail');
+  });
+
   it('shows only for an unauthenticated visitor at the root', () => {
     const base = {
       pathname: '/',
