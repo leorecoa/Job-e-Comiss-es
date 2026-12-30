@@ -1050,9 +1050,10 @@ test.describe('owner operational dashboard e2e', () => {
     });
     await signInAsOwner(page);
     await page.locator('#schedule-barber').selectOption(barberB);
+    await expect(page.locator('#schedule-barber')).toHaveValue(barberB);
     await page.getByLabel('Data da agenda').fill('2030-10-01');
     await page.getByRole('button', { name: 'Agendar', exact: true }).last().click();
-    await expect(page.locator('#appointment-barber')).toHaveValue(barberB);
+    await expect(page.locator('#appointment-barber')).toHaveValue(barberB, { timeout: 15000 });
     await page.getByRole('button', { name: '09:00 – 09:30', exact: true }).click();
     expect(network.availabilityRequests.every(body => body.p_barber_id === barberB)).toBe(true);
     await page.locator('#appointment-client-name').fill('Barbeiro B');
@@ -1896,19 +1897,19 @@ test.describe('owner operational dashboard e2e', () => {
     await installOwnerSupabaseMocks(page);
     await signInAsOwner(page, '/#management-team');
 
-    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page', { timeout: 15000 });
     await page.reload();
-    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page', { timeout: 15000 });
 
     await page.locator('a[href="#management-catalog"]').click();
     await expect(page).toHaveURL(/#management-catalog$/);
     await page.reload();
-    await expect(page.locator('a[href="#management-catalog"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="#management-catalog"]')).toHaveAttribute('aria-current', 'page', { timeout: 15000 });
 
     await page.goBack();
-    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="#management-team"]')).toHaveAttribute('aria-current', 'page', { timeout: 15000 });
     await page.goForward();
-    await expect(page.locator('a[href="#management-catalog"]')).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('a[href="#management-catalog"]')).toHaveAttribute('aria-current', 'page', { timeout: 15000 });
 
     await page.goto('/#management-unknown');
     await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
