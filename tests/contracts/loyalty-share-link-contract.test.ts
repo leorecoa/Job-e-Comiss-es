@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
  */
 const panel = readFileSync('components/LoyaltyPanel.tsx', 'utf8');
 const share = readFileSync('components/LoyaltyShareLink.tsx', 'utf8');
+const boxes = readFileSync('components/LoyaltyPanelBoxes.tsx', 'utf8');
 
 describe('fidelidade por selos: compartilhar link no card do cliente', () => {
   it('card de clientes com selos tem ação permanente de compartilhar', () => {
@@ -43,10 +44,10 @@ describe('fidelidade por selos: compartilhar link no card do cliente', () => {
 
 describe('fidelidade por selos: cliente existente não perde link em silêncio', () => {
   it('criar cartão de telefone existente exige confirmação antes de gerar', () => {
-    expect(panel).toContain('já tem cartão');
-    expect(panel).toContain('Gerar link novo mesmo assim');
-    expect(panel).toContain('Cancelar, manter o atual');
-    expect(panel).toContain('Google Wallet para de atualizar');
+    expect(boxes).toContain('já tem cartão');
+    expect(boxes).toContain('Gerar link novo mesmo assim');
+    expect(boxes).toContain('Cancelar, manter o atual');
+    expect(boxes).toContain('Google Wallet para de atualizar');
     const existingAt = panel.indexOf('const existing = cards.find');
     const ensureAt = panel.indexOf('ensureLoyaltyCardLink(clientName, clientPhone)');
     expect(existingAt).toBeGreaterThan(-1);
@@ -55,6 +56,6 @@ describe('fidelidade por selos: cliente existente não perde link em silêncio',
 
   it('falha de sincronização avisa a equipe e oferece nova tentativa', () => {
     expect(panel).toContain('o cartão na Google Wallet não acompanhou agora');
-    expect(panel).toContain('Tentar sincronizar carteira de novo');
+    expect(boxes).toContain('Tentar sincronizar carteira de novo');
   });
 });
