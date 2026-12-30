@@ -13,10 +13,14 @@ import { callBookingRpc, getServerCredentials } from './_shared.js';
  * da SPA com as meta tags de compartilhamento trocadas, então o
  * aplicativo abre normalmente para pessoas e robôs de prévia.
  *
- * Sem barbearia encontrada, sem credenciais ou com qualquer falha, a
- * resposta é o `index.html` original (prévia da plataforma) e a SPA
- * mostra o estado de link expirado como antes. Nenhum dado além da
- * identidade pública já exibida na página entra na prévia.
+ * Rota de barbearia nunca devolve o `index.html` original: sem
+ * barbearia encontrada, com token inválido/expirado, sem credenciais ou
+ * com qualquer falha, a prévia é neutra e honesta (sem nome, imagem ou
+ * ícone da plataforma e sem dado de cliente ou de outra barbearia) e a
+ * SPA mostra o estado de link expirado como antes. Sem capa nem logo
+ * cadastrada, a prévia leva nome e cor da barbearia, sem imagem.
+ * Nenhum dado além da identidade pública já exibida na página entra na
+ * prévia.
  */
 
 export type ShareBarbershop = {
@@ -46,14 +50,37 @@ const cleanText = (value: unknown, maxLength: number): string | null => {
   return trimmed ? trimmed.slice(0, maxLength) : null;
 };
 
-const cleanImageUrl = (value: unknown): string | null => {
+// Endereço manual de logo/capa pode vir relativo ao próprio domínio ou
+// sem esquema; a prévia precisa de endereço absoluto para o robô do
+// aplicativo de mensagens buscar a imagem da barbearia.
+const cleanImageUrl = (value: unknown, origin: string): string | null => {
   const url = cleanText(value, 600);
-  return url && /^https:\/\//i.test(url) ? url : null;
+  if (!url) return null;
+  if (/^https:\/\//i.test(url)) return url;
+  if (url.startsWith('//')) return `https:${url}`;
+  if (url.startsWith('/') && !url.startsWith('/api/')) return `${origin}${url}`;
+  return null;
 };
 
-export type ShareMetaOptions = { title?: string; description?: string; url?: string };
+export type ShareMetaOptions = {
+  title?: string;
+  description?: string;
+  url?: string;
+  imageAlt?: string;
+};
 
-export const buildShareMeta = (shop: ShareBarbershop, origin: string, options: ShareMetaOptions = {}) => {
+type ShareMeta = {
+  title: string;
+  description: string;
+  image: string | null;
+  imageAlt: string;
+  url: string | null;
+  siteName: string;
+  themeColor: string | null;
+  iconUrl: string | null;
+};
+
+export const buildShareMeta = (shop: ShareBarbershop, origin: string, options: ShareMetaOptions = {}): ShareMeta => {
   const title = options.title || `${shop.name} | Agendamento online`;
   const description = options.description || shop.description
     || (shop.address ? `${DEFAULT_DESCRIPTION} ${shop.address}.` : DEFAULT_DESCRIPTION);
@@ -64,14 +91,40 @@ export const buildShareMeta = (shop: ShareBarbershop, origin: string, options: S
     title,
     description: description.slice(0, 200),
     image,
-    imageAlt: `${shop.name} — agendamento online`,
+    imageAlt: options.imageAlt || `${shop.name} — agendamento online`,
     url: options.url || `${origin}/book/${shop.slug}`,
     siteName: shop.name,
     themeColor: shop.primaryColor && HEX_COLOR_PATTERN.test(shop.primaryColor)
       ? shop.primaryColor.toLowerCase()
-      : null
+      : null,
+    iconUrl: shop.logoUrl
   };
 };
+
+// Prévia honesta de link de barbearia sem barbearia resolvida: nomeia só
+// a superfície (selos ou agendamento), sem marca, imagem ou ícone da
+// plataforma e sem vazar cliente ou outra barbearia.
+export const buildNeutralShareMeta = (kind: 'selos' | 'agendamento'): ShareMeta => (kind === 'selos'
+  ? {
+    title: 'Cartão de selos',
+    description: 'Acompanhe seus selos de fidelidade e veja quantos faltam para o corte grátis.',
+    image: null,
+    imageAlt: 'Cartão de selos',
+    url: null,
+    siteName: 'Cartão de selos',
+    themeColor: null,
+    iconUrl: null
+  }
+  : {
+    title: 'Agendamento online',
+    description: DEFAULT_DESCRIPTION,
+    image: null,
+    imageAlt: 'Agendamento online',
+    url: null,
+    siteName: 'Agendamento online',
+    themeColor: null,
+    iconUrl: null
+  });
 
 // Substituição por função: nome/descrição com "$&", "$'" ou "$$" entram
 // literais na prévia, sem expandir padrões de substituição do replace.
@@ -79,26 +132,30 @@ const replaceMeta = (html: string, pattern: RegExp, replacement: string): string
   pattern.test(html) ? html.replace(pattern, () => replacement) : html
 );
 
+const removeMeta = (html: string, pattern: RegExp): string => html.replace(pattern, '');
+
 /** Troca as meta tags de compartilhamento do index.html pelas da barbearia. */
-export const injectShareMeta = (html: string, shop: ShareBarbershop, origin: string, options: ShareMetaOptions = {}): string => {
-  const meta = buildShareMeta(shop, origin, options);
+const applyShareMeta = (html: string, meta: ShareMeta): string => {
   const title = escapeAttribute(meta.title);
   const description = escapeAttribute(meta.description);
   const image = meta.image ? escapeAttribute(meta.image) : null;
   const imageAlt = escapeAttribute(meta.imageAlt);
-  const url = escapeAttribute(meta.url);
   const siteName = escapeAttribute(meta.siteName);
 
   let result = html;
   result = replaceMeta(result, /<title>[^<]*<\/title>/, `<title>${title}</title>`);
   result = replaceMeta(result, /<meta name="description" content="[^"]*" \/>/,
     `<meta name="description" content="${description}" />`);
+  result = replaceMeta(result, /<meta name="apple-mobile-web-app-title" content="[^"]*" \/>/,
+    `<meta name="apple-mobile-web-app-title" content="${siteName}" />`);
   result = replaceMeta(result, /<meta property="og:title" content="[^"]*" \/>/,
     `<meta property="og:title" content="${title}" />`);
   result = replaceMeta(result, /<meta property="og:description" content="[^"]*" \/>/,
     `<meta property="og:description" content="${description}" />`);
-  result = replaceMeta(result, /<meta property="og:url" content="[^"]*" \/>/,
-    `<meta property="og:url" content="${url}" />`);
+  result = meta.url
+    ? replaceMeta(result, /<meta property="og:url" content="[^"]*" \/>/,
+      `<meta property="og:url" content="${escapeAttribute(meta.url)}" />`)
+    : removeMeta(result, /\s*<meta property="og:url" content="[^"]*" \/>/);
   result = replaceMeta(result, /<meta property="og:site_name" content="[^"]*" \/>/,
     `<meta property="og:site_name" content="${siteName}" />`);
   if (image) {
@@ -109,6 +166,8 @@ export const injectShareMeta = (html: string, shop: ShareBarbershop, origin: str
     result = replaceMeta(result, /<meta property="og:image:alt" content="[^"]*" \/>/,
       `<meta property="og:image:alt" content="${imageAlt}" />`);
   }
+  result = replaceMeta(result, /<meta name="twitter:card" content="[^"]*" \/>/,
+    `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}" />`);
   result = replaceMeta(result, /<meta name="twitter:title" content="[^"]*" \/>/,
     `<meta name="twitter:title" content="${title}" />`);
   result = replaceMeta(result, /<meta name="twitter:description" content="[^"]*" \/>/,
@@ -119,11 +178,27 @@ export const injectShareMeta = (html: string, shop: ShareBarbershop, origin: str
     result = replaceMeta(result, /<meta name="twitter:image:alt" content="[^"]*" \/>/,
       `<meta name="twitter:image:alt" content="${imageAlt}" />`);
   }
-  result = replaceMeta(result, /<link rel="canonical" href="[^"]*" \/>/,
-    `<link rel="canonical" href="${url}" />`);
+  result = meta.url
+    ? replaceMeta(result, /<link rel="canonical" href="[^"]*" \/>/,
+      `<link rel="canonical" href="${escapeAttribute(meta.url)}" />`)
+    : removeMeta(result, /\s*<link rel="canonical" href="[^"]*" \/>/);
   if (meta.themeColor) {
     result = replaceMeta(result, /<meta name="theme-color" content="[^"]*" \/>/,
       `<meta name="theme-color" content="${meta.themeColor}" />`);
+  }
+  // Ícone e manifesto da plataforma não vestem página de barbearia: com
+  // logo cadastrada, o ícone da aba é a logo dela; sem logo, nenhum
+  // ícone genérico sobra para o aplicativo de mensagens usar de prévia.
+  result = removeMeta(result, /\s*<link rel="manifest" href="[^"]*" \/>/);
+  if (meta.iconUrl) {
+    const icon = escapeAttribute(meta.iconUrl);
+    result = result
+      .replace(/<link rel="icon"[^>]*\/>/g, () => `<link rel="icon" href="${icon}" />`)
+      .replace(/<link rel="apple-touch-icon"[^>]*\/>/g, () => `<link rel="apple-touch-icon" href="${icon}" />`);
+  } else {
+    result = result
+      .replace(/\s*<link rel="icon"[^>]*\/>/g, '')
+      .replace(/\s*<link rel="apple-touch-icon"[^>]*\/>/g, '');
   }
   // Dimensões fixas só valiam para a imagem padrão da plataforma; a imagem
   // da barbearia pode ter qualquer proporção e, sem imagem dela, nenhuma
@@ -143,7 +218,18 @@ export const injectShareMeta = (html: string, shop: ShareBarbershop, origin: str
   return result;
 };
 
-const fetchBarbershop = async (slug: string): Promise<ShareBarbershop | null> => {
+export const injectShareMeta = (
+  html: string,
+  shop: ShareBarbershop,
+  origin: string,
+  options: ShareMetaOptions = {}
+): string => applyShareMeta(html, buildShareMeta(shop, origin, options));
+
+export const injectNeutralShareMeta = (html: string, kind: 'selos' | 'agendamento'): string => (
+  applyShareMeta(html, buildNeutralShareMeta(kind))
+);
+
+const fetchBarbershop = async (slug: string, origin: string): Promise<ShareBarbershop | null> => {
   const credentials = getServerCredentials();
   if (!credentials) return null;
   const query = new URLSearchParams({
@@ -166,8 +252,8 @@ const fetchBarbershop = async (slug: string): Promise<ShareBarbershop | null> =>
     name,
     slug,
     description: cleanText(row.description, 200),
-    logoUrl: cleanImageUrl(row.logo_url),
-    coverImageUrl: cleanImageUrl(row.cover_image_url),
+    logoUrl: cleanImageUrl(row.logo_url, origin),
+    coverImageUrl: cleanImageUrl(row.cover_image_url, origin),
     address: cleanText(row.address, 160),
     primaryColor: cleanText(row.primary_color, 7)
   };
@@ -177,7 +263,7 @@ const fetchBarbershop = async (slug: string): Promise<ShareBarbershop | null> =>
 // o resumo consulta o banco, igual à leitura pública do cartão. A prévia
 // carrega só a identidade pública da barbearia (nome, capa/logo, cor);
 // nenhum dado do cliente e nenhum token entra nas meta tags.
-const fetchLoyaltyBarbershop = async (token: string): Promise<ShareBarbershop | null> => {
+const fetchLoyaltyBarbershop = async (token: string, origin: string): Promise<ShareBarbershop | null> => {
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const result = await callBookingRpc<unknown>(
     'get_loyalty_card_by_token_hash',
@@ -192,8 +278,8 @@ const fetchLoyaltyBarbershop = async (token: string): Promise<ShareBarbershop | 
     name,
     slug,
     description: null,
-    logoUrl: cleanImageUrl(card.logoUrl),
-    coverImageUrl: cleanImageUrl(card.coverImageUrl),
+    logoUrl: cleanImageUrl(card.logoUrl, origin),
+    coverImageUrl: cleanImageUrl(card.coverImageUrl, origin),
     address: null,
     primaryColor: cleanText(card.primaryColor, 7)
   };
@@ -205,7 +291,6 @@ export async function GET(request: Request): Promise<Response> {
   }
   const url = new URL(request.url);
   const origin = url.origin;
-  const slug = url.searchParams.get('slug')?.trim().toLowerCase() || '';
 
   const indexResponse = await fetch(`${origin}/index.html`, {
     signal: AbortSignal.timeout(8_000)
@@ -215,28 +300,37 @@ export async function GET(request: Request): Promise<Response> {
   }
   const html = await indexResponse.text();
 
-  // A reescrita /selos/:token mantém o caminho original; o token também
-  // pode vir no parâmetro da reescrita. Ele nunca sai deste domínio.
+  // As reescritas /book/:slug e /selos/:token mantêm o caminho original;
+  // slug e token também podem vir nos parâmetros da reescrita. O token
+  // nunca sai deste domínio.
   const pathSegments = url.pathname.split('/').filter(Boolean);
   const loyaltyToken = url.searchParams.get('token')?.trim()
     || (pathSegments[0] === 'selos' ? pathSegments[1] || '' : '');
-  const isLoyaltyShare = loyaltyToken.length > 0;
+  const slug = (url.searchParams.get('slug')?.trim().toLowerCase() || '')
+    || (pathSegments[0] === 'book' ? (pathSegments[1] || '').toLowerCase() : '');
+  const isLoyaltyShare = loyaltyToken.length > 0 || pathSegments[0] === 'selos';
+  const isBookingShare = !isLoyaltyShare && (slug.length > 0 || pathSegments[0] === 'book');
 
   let body = html;
-  if (isLoyaltyShare && LOYALTY_TOKEN_PATTERN.test(loyaltyToken)) {
-    const shop = await fetchLoyaltyBarbershop(loyaltyToken).catch(() => null);
-    if (shop) {
-      body = injectShareMeta(html, shop, origin, {
+  if (isLoyaltyShare) {
+    const shop = LOYALTY_TOKEN_PATTERN.test(loyaltyToken)
+      ? await fetchLoyaltyBarbershop(loyaltyToken, origin).catch(() => null)
+      : null;
+    body = shop
+      ? injectShareMeta(html, shop, origin, {
         title: `Seus selos na ${shop.name}`,
         description: `Acompanhe seus selos de fidelidade na ${shop.name}: veja quantos faltam para o corte grátis.`,
+        imageAlt: `${shop.name} — cartão de selos`,
         // Canonical sem o token do cliente: aponta para a página pública
         // da barbearia, nunca para o link pessoal do cartão.
         url: `${origin}/book/${shop.slug}`
-      });
-    }
-  } else if (slug.length >= 3 && slug.length <= 80 && SLUG_PATTERN.test(slug)) {
-    const shop = await fetchBarbershop(slug).catch(() => null);
-    if (shop) body = injectShareMeta(html, shop, origin);
+      })
+      : injectNeutralShareMeta(html, 'selos');
+  } else if (isBookingShare) {
+    const shop = slug.length >= 3 && slug.length <= 80 && SLUG_PATTERN.test(slug)
+      ? await fetchBarbershop(slug, origin).catch(() => null)
+      : null;
+    body = shop ? injectShareMeta(html, shop, origin) : injectNeutralShareMeta(html, 'agendamento');
   }
 
   return new Response(body, {

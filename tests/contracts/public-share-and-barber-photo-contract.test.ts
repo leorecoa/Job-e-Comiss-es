@@ -38,6 +38,23 @@ describe('prévia pública com a cara da barbearia', () => {
     expect(share).not.toContain("|| `${origin}/og-image.png`");
     expect(share).toContain('if (!meta.image)');
   });
+
+  it('rota de barbearia nunca devolve a prévia da plataforma', () => {
+    // Token inválido/expirado, slug inexistente ou falha de consulta
+    // caem na prévia neutra honesta, nunca no index original com a
+    // imagem e a marca do sistema.
+    expect(share).toContain('injectNeutralShareMeta');
+    expect(share).toContain("injectNeutralShareMeta(html, 'selos')");
+    expect(share).toContain("injectNeutralShareMeta(html, 'agendamento')");
+    expect(share).not.toContain('prévia da plataforma) e a SPA');
+  });
+
+  it('ícone e manifesto da plataforma não vestem página de barbearia', () => {
+    expect(share).toContain('rel="manifest"');
+    expect(share).toContain('rel="apple-touch-icon"');
+    expect(share).toContain('apple-mobile-web-app-title');
+    expect(share).toContain("image ? 'summary_large_image' : 'summary'");
+  });
 });
 
 describe('botão de foto do barbeiro na Gestão', () => {
