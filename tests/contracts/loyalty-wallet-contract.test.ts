@@ -18,11 +18,23 @@ describe('contrato: cartão de selos na Google Wallet', () => {
     expect(dispatcher).toContain('loyaltyWalletPOST');
   });
 
-  it('cartão leva nome da barbearia como título e emissor', () => {
-    expect(handler).toContain('issuerName: card.barbershopName');
-    expect(handler).toContain('value: card.barbershopName');
+  it('identidade da barbearia vai no objeto, onde a carteira lê', () => {
+    // Passe genérico: logo, nome e cor são campos do objeto. Na classe
+    // eles são ignorados e o cartão salvo fica cinza, sem logo nem cor.
+    expect(handler).toContain('cardTitle:');
+    expect(handler).toContain('value: shopName');
+    expect(handler).toContain('hexBackgroundColor: safeHexColor(card.primaryColor)');
+    expect(handler).toContain('logo: {');
+    expect(handler).not.toContain('issuerName');
+    expect(handler).not.toContain('buildWalletClassFields');
     expect(handler).not.toContain("value: 'Job");
-    expect(handler).not.toContain('issuerName: \'Job');
+  });
+
+  it('logo discreta, sem capa grande e sem marca da plataforma', () => {
+    expect(handler).not.toContain('heroImage');
+    expect(handler).not.toContain('wideLogo');
+    expect(handler).not.toContain('coverImageUrl)');
+    expect(handler).toContain("|| 'Barbearia'");
   });
 
   it('token só vira resumo para consultar o banco', () => {
@@ -102,6 +114,13 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
     expect(syncHandler).toContain('WALLET_SYNC_UNAUTHORIZED');
     expect(syncHandler).toContain('authorization: `Bearer ${accessToken}`');
     expect(syncHandler).toContain('p_public_token_hash: tokenHash');
+  });
+
+  it('sincronização reaplica identidade no objeto, sem tocar a classe', () => {
+    expect(syncHandler).toContain('buildWalletObjectFields(card)');
+    expect(syncHandler).toContain('/genericObject/');
+    expect(syncHandler).not.toContain('genericClass');
+    expect(syncHandler).not.toContain('buildWalletClassFields');
   });
 
   it('falha da carteira é código claro, nunca sucesso falso', () => {

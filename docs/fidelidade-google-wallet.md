@@ -17,10 +17,14 @@ salvo na Google Wallet do cliente Android. O iPhone continua usando a página we
 - O token vira resumo SHA-256 no servidor e só o resumo consulta o
   banco, igual à leitura pública do cartão. Token inválido, programa
   desligado ou barbearia inativa devolvem o mesmo "não encontrado".
-- O passe é genérico, com a cara da barbearia dona do cartão: nome como
-  título e emissor, logo, capa e cor próprios, saldo e regra atuais
+- O passe é genérico, com a cara da barbearia dona do cartão: logo
+  discreta, nome e cor próprios no objeto do passe (é onde a Google
+  Wallet lê a identidade do cartão genérico; na classe esses campos
+  são ignorados e o cartão fica cinza), saldo e regra atuais
   ("7 de 10 selos"), primeiro nome do cliente e QR para a página de
-  selos. A marca da plataforma não domina o cartão do cliente.
+  selos. A capa não entra no cartão, para não virar imagem grande, e
+  a marca da plataforma não domina o cartão do cliente. Sem logo
+  cadastrada, nome e cor da barbearia sustentam a identidade.
 - A resposta é o link oficial de salvar
   (`https://pay.google.com/gp/v/save/<jwt>`), assinado no servidor com
   a conta de serviço. Nenhum segredo entra em log ou resposta.
@@ -65,9 +69,10 @@ Passos do responsável:
   Gestão → Fidelidade, o painel pede ao servidor
   (`POST /api/public-booking/loyalty-wallet-sync`, com a sessão da
   equipe) para atualizar o passe já salvo na carteira do cliente:
-  saldo, regra e a cara da barbearia (nome, logo, capa e cor) são
-  reaplicados no objeto e na classe do passe pela API da Google
-  Wallet, com a mesma conta de serviço.
+  saldo, regra e a cara da barbearia (logo discreta, nome e cor) são
+  reaplicados no objeto do passe pela API da Google Wallet, com a
+  mesma conta de serviço. O cartão já salvo ganha a identidade da
+  barbearia nessa atualização, sem o cliente salvar de novo.
 - O cartão só é atualizado se a leitura com a sessão enxergar o cartão,
   ou seja, só a equipe da própria barbearia sincroniza os seus cartões.
 - O selo gravado é a verdade e a carteira é o espelho: se a carteira

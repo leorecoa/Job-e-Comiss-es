@@ -5,9 +5,11 @@ import { callBookingRpc, jsonResponse } from './_shared.js';
 //
 // O cliente pede pelo mesmo token do link /selos/<token>: o token vira
 // resumo SHA-256 aqui e só o resumo consulta o banco, igual à leitura
-// pública do cartão. O passe nasce com a cara da barbearia dona (nome,
-// logo e cor), saldo e regra atuais, primeiro nome do cliente e QR para
-// a página de selos. A marca da plataforma não domina o cartão.
+// pública do cartão. O passe nasce com a cara da barbearia dona (logo
+// discreta, nome e cor no objeto do passe, onde a Google Wallet lê a
+// identidade do cartão genérico), saldo e regra atuais, primeiro nome
+// do cliente e QR para a página de selos. A capa não entra no cartão e
+// a marca da plataforma não domina a superfície do cliente.
 //
 // Sem as variáveis da conta de serviço no painel, o recurso nasce
 // desligado com erro claro (503), sem sucesso falso e sem quebrar a
@@ -83,15 +85,28 @@ const safeHexColor = (value: string | null): string =>
     ? value.trim().toLowerCase()
     : '#14532d';
 
-const safeHttpsUrl = (value: string | null): string | null => {
-  if (!value) return null;
+// A logo precisa de endereço público absoluto para a carteira buscar a
+// imagem: endereço relativo ao próprio domínio e sem esquema viram
+// absolutos; qualquer outro formato cai para cartão só com nome e cor.
+const safeLogoUrl = (value: string | null): string | null => {
+  const raw = value?.trim() ?? '';
+  if (!raw) return null;
+  const candidate = raw.startsWith('//')
+    ? `https:${raw}`
+    : raw.startsWith('/') && !raw.startsWith('/api/')
+      ? `${SITE_ORIGIN}${raw}`
+      : raw;
   try {
-    const url = new URL(value);
+    const url = new URL(candidate);
     return url.protocol === 'https:' ? url.toString() : null;
   } catch {
     return null;
   }
 };
+
+/** Nome legível no topo do cartão, mesmo sem nome cadastrado. */
+const shopDisplayName = (card: LoyaltyCardData): string =>
+  card.barbershopName.replace(/\s+/g, ' ').trim() || 'Barbearia';
 
 const clampBalance = (balance: number): number =>
   Number.isFinite(balance) ? Math.max(0, Math.floor(balance)) : 0;
@@ -111,29 +126,15 @@ export const walletObjectId = (
 ): string =>
   `${walletClassId(card, issuerId)}-${tokenHash.slice(0, 24)}`;
 
-/** Cara da barbearia na classe do passe, sem o identificador. */
-export const buildWalletClassFields = (
-  card: LoyaltyCardData
-): Record<string, unknown> => {
-  const logoUrl = safeHttpsUrl(card.logoUrl);
-  const heroUrl = safeHttpsUrl(card.coverImageUrl);
-  return {
-    issuerName: card.barbershopName,
-    reviewStatus: 'UNDER_REVIEW',
-    hexBackgroundColor: safeHexColor(card.primaryColor),
-    ...(logoUrl
-      ? { logo: { sourceUri: { uri: logoUrl }, contentDescription: { defaultValue: { language: 'pt-BR', value: card.barbershopName } } } }
-      : {}),
-    ...(heroUrl
-      ? { heroImage: { sourceUri: { uri: heroUrl }, contentDescription: { defaultValue: { language: 'pt-BR', value: card.barbershopName } } } }
-      : {}),
-  };
-};
-
 /**
- * Saldo e regra do objeto do passe, sem QR nem links: é o trecho que a
- * atualização de saldo reaplica na carteira já salva, sem conhecer o
- * token do cliente (o servidor guarda só o resumo).
+ * Identidade, saldo e regra do objeto do passe, sem QR nem links: é o
+ * trecho que a atualização de saldo reaplica na carteira já salva, sem
+ * conhecer o token do cliente (o servidor guarda só o resumo). No
+ * passe genérico a Google Wallet lê logo, nome e cor do objeto; a
+ * classe não carrega esses campos, então identidade na classe era
+ * ignorada e o cartão salvo ficava cinza, sem logo nem cor. Sem logo
+ * cadastrada, nome e cor sustentam a identidade; a capa não entra,
+ * para o cartão não virar uma imagem grande.
  */
 export const buildWalletObjectFields = (
   card: LoyaltyCardData
@@ -141,11 +142,24 @@ export const buildWalletObjectFields = (
   const balance = clampBalance(card.balance);
   const required = clampRequired(card.stampsRequired);
   const missing = Math.max(0, required - balance);
+  const shopName = shopDisplayName(card);
+  const logoUrl = safeLogoUrl(card.logoUrl);
   return {
     state: 'ACTIVE',
     cardTitle: {
-      defaultValue: { language: 'pt-BR', value: card.barbershopName },
+      defaultValue: { language: 'pt-BR', value: shopName },
     },
+    hexBackgroundColor: safeHexColor(card.primaryColor),
+    ...(logoUrl
+      ? {
+          logo: {
+            sourceUri: { uri: logoUrl },
+            contentDescription: {
+              defaultValue: { language: 'pt-BR', value: shopName },
+            },
+          },
+        }
+      : {}),
     subheader: {
       defaultValue: { language: 'pt-BR', value: 'Cartão de selos' },
     },
@@ -174,9 +188,10 @@ export const buildWalletObjectFields = (
 };
 
 /**
- * Classe e objeto do passe genérico. A classe é por barbearia (a cara
- * dela); o objeto é por cartão, identificado pelo resumo do token —
- * o token em si só aparece no QR/link da página pessoal do cliente.
+ * Classe e objeto do passe genérico. A classe é por barbearia e leva só
+ * o identificador; a cara dela (logo, nome e cor) vai no objeto, por
+ * cartão, identificado pelo resumo do token — o token em si só aparece
+ * no QR/link da página pessoal do cliente.
  */
 export const buildWalletPassPayload = (
   card: LoyaltyCardData,
@@ -189,10 +204,7 @@ export const buildWalletPassPayload = (
   const objectId = walletObjectId(card, tokenHash, issuerId);
   const stampsUrl = `${SITE_ORIGIN}/selos/${token}`;
 
-  const genericClass: Record<string, unknown> = {
-    id: classId,
-    ...buildWalletClassFields(card),
-  };
+  const genericClass: Record<string, unknown> = { id: classId };
 
   const genericObject: Record<string, unknown> = {
     id: objectId,
