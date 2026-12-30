@@ -100,20 +100,35 @@ describe('cartão Wallet: credenciais do painel', () => {
 });
 
 describe('cartão Wallet: passe com a cara da barbearia', () => {
-  it('classe e objeto levam nome, logo, cor e saldo da barbearia', () => {
+  it('objeto leva logo, nome, cor e saldo; classe leva só o identificador', () => {
     const payload = buildWalletPassPayload(card, token, tokenHash, issuerId);
     const [genericClass] = payload.genericClasses as Record<string, unknown>[];
     const [genericObject] = payload.genericObjects as Record<
       string,
       unknown
     >[];
-    expect(genericClass.id).toBe(`${issuerId}.selos-barbearia-exemplo`);
-    expect(genericClass.issuerName).toBe('Barbearia Exemplo');
-    expect(genericClass.hexBackgroundColor).toBe('#14532d');
-    expect(JSON.stringify(genericClass)).toContain(
-      'https://example.com/logo.png'
-    );
+    // No passe genérico a carteira lê a identidade do objeto; campo de
+    // identidade na classe é ignorado e o cartão fica cinza.
+    expect(genericClass).toEqual({
+      id: `${issuerId}.selos-barbearia-exemplo`,
+    });
     expect(genericObject.classId).toBe(genericClass.id);
+    expect(genericObject.cardTitle).toEqual({
+      defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
+    });
+    expect(genericObject.hexBackgroundColor).toBe('#14532d');
+    expect(genericObject.logo).toEqual({
+      sourceUri: { uri: 'https://example.com/logo.png' },
+      contentDescription: {
+        defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
+      },
+    });
+    // Logo discreta no topo, sem capa grande ocupando o cartão.
+    expect(genericObject.heroImage).toBeUndefined();
+    expect(genericObject.wideLogo).toBeUndefined();
+    expect(JSON.stringify(payload)).not.toContain(
+      'https://example.com/capa.png'
+    );
     expect(JSON.stringify(genericObject)).toContain('7 de 10 selos');
     expect(JSON.stringify(genericObject)).toContain('Faltam 3');
     expect(JSON.stringify(genericObject)).toContain('Cliente');
@@ -133,6 +148,25 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
     expect(JSON.stringify(payload)).toContain('próximo corte é grátis');
   });
 
+  it('sem logo cadastrada, nome e cor sustentam o cartão', () => {
+    const payload = buildWalletPassPayload(
+      { ...card, logoUrl: null, coverImageUrl: null, primaryColor: '#7c2d12' },
+      token,
+      tokenHash,
+      issuerId
+    );
+    const [genericObject] = payload.genericObjects as Record<
+      string,
+      unknown
+    >[];
+    expect(genericObject.logo).toBeUndefined();
+    expect(genericObject.cardTitle).toEqual({
+      defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
+    });
+    expect(genericObject.hexBackgroundColor).toBe('#7c2d12');
+    expect(JSON.stringify(payload)).not.toContain('Job');
+  });
+
   it('logo insegura e cor inválida caem para o padrão seguro', () => {
     const payload = buildWalletPassPayload(
       { ...card, logoUrl: 'http://example.com/logo.png', primaryColor: 'red' },
@@ -140,9 +174,31 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
       tokenHash,
       issuerId
     );
-    const [genericClass] = payload.genericClasses as Record<string, unknown>[];
-    expect(genericClass.logo).toBeUndefined();
-    expect(genericClass.hexBackgroundColor).toBe('#14532d');
+    const [genericObject] = payload.genericObjects as Record<
+      string,
+      unknown
+    >[];
+    expect(genericObject.logo).toBeUndefined();
+    expect(genericObject.hexBackgroundColor).toBe('#14532d');
+  });
+
+  it('logo relativa vira endereço absoluto e nome vazio não quebra', () => {
+    const payload = buildWalletPassPayload(
+      { ...card, barbershopName: '  ', logoUrl: '/logo-barbearia.png' },
+      token,
+      tokenHash,
+      issuerId
+    );
+    const [genericObject] = payload.genericObjects as Record<
+      string,
+      unknown
+    >[];
+    expect(genericObject.cardTitle).toEqual({
+      defaultValue: { language: 'pt-BR', value: 'Barbearia' },
+    });
+    expect(JSON.stringify(genericObject.logo)).toContain(
+      'https://www.jobecomissoes.com.br/logo-barbearia.png'
+    );
   });
 });
 

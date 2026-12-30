@@ -1,10 +1,8 @@
 import {
-  buildWalletClassFields,
   buildWalletObjectFields,
   isLoyaltyCardData,
   readWalletCredentials,
   signServiceAccountJwt,
-  walletClassId,
   walletObjectId,
   type WalletCredentials,
 } from './_loyaltyWallet.js';
@@ -17,7 +15,9 @@ import { callBookingRpc, getServerCredentials, jsonResponse } from './_shared.js
 // leitura com a sessão enxergar o cartão (isolamento por barbearia no
 // banco); saldo e regra vêm da mesma leitura pública por resumo de
 // token. O objeto do passe é atualizado na API da Google Wallet com a
-// conta de serviço do painel.
+// conta de serviço do painel, reaplicando saldo, regra e a identidade
+// da barbearia (logo discreta, nome e cor): o cartão já salvo ganha a
+// cara da barbearia sem o cliente precisar salvar de novo.
 //
 // O selo gravado é a verdade e a carteira é o espelho: qualquer falha
 // aqui devolve synced=false com código claro, nunca desfaz nem bloqueia
@@ -109,15 +109,14 @@ const fetchWalletAccessToken = async (
   }
 };
 
-const patchWalletResource = async (
-  resource: 'genericObject' | 'genericClass',
+const patchWalletObject = async (
   id: string,
   fields: Record<string, unknown>,
   accessToken: string
 ): Promise<number> => {
   try {
     const response = await fetch(
-      `${WALLET_API_ORIGIN}/${resource}/${encodeURIComponent(id)}`,
+      `${WALLET_API_ORIGIN}/genericObject/${encodeURIComponent(id)}`,
       {
         method: 'PATCH',
         headers: {
@@ -182,8 +181,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!walletAccessToken) {
     return notSynced('WALLET_SYNC_FAILED');
   }
-  const objectStatus = await patchWalletResource(
-    'genericObject',
+  const objectStatus = await patchWalletObject(
     walletObjectId(card, tokenHash, walletCredentials.issuerId),
     buildWalletObjectFields(card),
     walletAccessToken
@@ -194,20 +192,8 @@ export async function POST(request: Request): Promise<Response> {
   if (objectStatus < 200 || objectStatus >= 300) {
     return notSynced('WALLET_SYNC_FAILED');
   }
-  // A cara da barbearia (nome, logo, capa e cor) acompanha o saldo; se a
-  // classe falhar, o saldo já atualizado continua valendo.
-  const classStatus = await patchWalletResource(
-    'genericClass',
-    walletClassId(card, walletCredentials.issuerId),
-    buildWalletClassFields(card),
-    walletAccessToken
-  );
   return jsonResponse(
-    {
-      synced: true,
-      balance: card.balance,
-      classSynced: classStatus >= 200 && classStatus < 300,
-    },
+    { synced: true, balance: card.balance },
     200,
     'no-store'
   );

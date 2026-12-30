@@ -77,9 +77,6 @@ const stubFetch = (options: {
     if (url.includes('/genericObject/')) {
       return json({}, options.objectStatus ?? 200);
     }
-    if (url.includes('/genericClass/')) {
-      return json({}, 200);
-    }
     return json({}, 500);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -133,15 +130,14 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
     );
   });
 
-  it('atualiza saldo e regra do passe salvo, sem token nem segredo', async () => {
+  it('atualiza saldo, logo, nome e cor do passe salvo, sem token nem segredo', async () => {
     stubWalletEnv();
     const calls = stubFetch();
     const response = await POST(authorized());
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({
+    await expect(response.json()).resolves.toEqual({
       synced: true,
       balance: 1,
-      classSynced: true,
     });
     const objectCall = calls.find((call) =>
       call.url.includes('/genericObject/')
@@ -153,13 +149,18 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
     const objectBody = String(objectCall?.init?.body);
     expect(objectBody).toContain('1 de 10 selos');
     expect(objectBody).toContain('Faltam 9');
+    // O cartão já salvo ganha a cara da barbearia na mesma atualização:
+    // logo, nome e cor vão no objeto, onde a carteira lê a identidade.
+    expect(objectBody).toContain('https://example.com/logo.png');
+    expect(objectBody).toContain('Barbearia Exemplo');
+    expect(objectBody).toContain('#14532d');
+    expect(objectBody).not.toContain('heroImage');
+    expect(calls.some((call) => call.url.includes('/genericClass/'))).toBe(
+      false
+    );
     // Atualização não carrega QR nem link: o token nunca volta ao servidor.
     expect(objectBody).not.toContain('/selos/');
     expect(objectBody).not.toContain(privateKeyPem.slice(30, 80));
-    const classCall = calls.find((call) =>
-      call.url.includes('/genericClass/')
-    );
-    expect(String(classCall?.init?.body)).toContain('Barbearia Exemplo');
   });
 
   it('cliente que ainda não salvou o cartão não finge sincronização', async () => {
