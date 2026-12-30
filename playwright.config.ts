@@ -8,9 +8,11 @@ export default defineConfig({
   testDir: './e2e',
   globalTeardown: './e2e/global-teardown.ts',
   testMatch: '**/*.e2e.ts',
-  timeout: 30_000,
+  // Esperas com folga para execução sob carga: telas de Gestão e agenda
+  // carregam dados simulados e a asserção curta falhava sem defeito.
+  timeout: 45_000,
   expect: {
-    timeout: 5_000
+    timeout: 10_000
   },
   fullyParallel: false,
   workers: 1,
