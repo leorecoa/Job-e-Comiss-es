@@ -286,7 +286,6 @@ export async function POST(request: Request): Promise<Response> {
   } catch {
     // Chave inválida no painel: erro claro e diagnosticável pelo código,
     // sem detalhe de segredo em log ou resposta.
-    console.error('loyalty-wallet: WALLET_SIGNING_FAILED');
     return jsonResponse({ code: 'WALLET_SIGNING_FAILED' }, 503, 'no-store');
   }
 }
