@@ -22,7 +22,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Fechamento que não finge pagamento** — fechar o mês confere os valores; o pagamento é registrado à parte, com valor, data e forma, inclusive parcial.
 - **Avaliações do Google na página** — o dono cola o link oficial, liga a exibição e o cliente vê e avalia sem sair do fluxo de agendamento.
 - **Selos de fidelidade sem custo** — cartão do cliente com a cara da barbearia, link próprio para acompanhar e salvar na carteira do Android, com saldo atualizado a cada lançamento; a equipe lança selo, indicação e resgate na Gestão.
-- **Confirmação no e-mail do cliente** — quem informa o e-mail ao agendar recebe o horário confirmado na hora e fica no canal de retorno e fidelidade da barbearia, sem custo extra.
+- **Confirmação no e-mail do cliente** — quem informa o e-mail ao agendar recebe o horário confirmado na hora, com logo, nome e cor da barbearia no topo da mensagem, e fica no canal de retorno e fidelidade da barbearia, sem custo extra.
 - **Mensagens prontas no seu WhatsApp** — confirmações, lembretes e recuperação de clientes em fila, para conferir e enviar com um toque, sem envio automático.
 
 ![Agendamento público com dados de demonstração](./docs/assets/agendamento-publico.svg)
