@@ -25,7 +25,7 @@ export const LoyaltyLinkBox: React.FC<LoyaltyLinkBoxProps> = ({
     <div className="rounded-md border border-border bg-surface p-4 text-sm">
       <p className="break-all font-bold">{link}</p>
       <p className="mt-2 text-muted-foreground">
-        Gerar um link novo para o mesmo cliente invalida o anterior.
+        Gerar um link novo para o mesmo cliente invalida o anterior e o cartão já salvo na Google Wallet para de atualizar; o cliente salva de novo pelo link novo.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
@@ -91,11 +91,11 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
         navigator
       );
       if (outcome === 'shared') {
-        onNotice(`Link novo de ${clientName} gerado e compartilhado. O link anterior não funciona mais.`);
+        onNotice(`Link novo de ${clientName} gerado e compartilhado. O link anterior não funciona mais e a Wallet antiga não atualiza; peça para salvar pelo link novo.`);
       } else if (outcome === 'copied') {
-        onNotice('Link copiado. O link anterior de selos não funciona mais.');
+        onNotice('Link copiado. O link anterior não funciona mais e a Wallet antiga não atualiza; peça para salvar pelo link novo.');
       } else {
-        onNotice('Link novo gerado. Copie abaixo para enviar; o link anterior não funciona mais.');
+        onNotice('Link novo gerado. Copie abaixo para enviar; o link anterior não funciona mais e a Wallet antiga não atualiza.');
       }
     } catch (caught) {
       onError(
@@ -121,7 +121,9 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
         <div className="mt-4 w-full rounded-md border border-border bg-surface p-4 text-sm">
           <p className="font-bold">Gerar um link novo para {clientName}?</p>
           <p className="mt-2 text-muted-foreground">
-            O link anterior de selos para de funcionar. Os selos do cliente
+            O link anterior de selos para de funcionar e o cartão já salvo
+            na Google Wallet para de atualizar, com o QR dele morto; o
+            cliente precisa salvar de novo pelo link novo. Os selos
             continuam os mesmos; só o endereço muda.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">

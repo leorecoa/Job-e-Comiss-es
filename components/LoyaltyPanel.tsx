@@ -11,8 +11,10 @@ import {
   type LoyaltyProgram,
   type LoyaltyStampKind
 } from '../services/loyaltyRepository';
+import { syncLoyaltyWalletPass } from '../services/loyaltyWalletSync';
 import {
   formatBrazilianWhatsApp,
+  getBrazilianLocalDigits,
   getBrazilianWhatsAppError,
   getBrazilianWhatsAppUrl
 } from '../utils/brazilianPhone';
@@ -59,6 +61,10 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [clientLink, setClientLink] = useState<string | null>(null);
+  // Cliente já cadastrado aguardando confirmação: sem o sim explícito,
+  // nada muda no banco e link/Wallet atuais continuam valendo.
+  const [existingCard, setExistingCard] = useState<LoyaltyCard | null>(null);
+  const [pendingSyncCard, setPendingSyncCard] = useState<LoyaltyCard | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -101,23 +107,52 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
       : 'Fidelidade desligada. Os selos já registrados continuam guardados.';
   });
 
-  const createCardAndLink = () => run(async () => {
+  const createCardAndLink = (replaceExisting = false) => run(async () => {
     if (clientName.trim().length < 2) throw new Error('Informe o nome do cliente.');
     const phoneError = getBrazilianWhatsAppError(clientPhone);
     if (!clientPhone.trim() || phoneError) {
       throw new Error(phoneError || 'Informe o telefone do cliente com DDD.');
     }
+    if (!replaceExisting) {
+      const digits = getBrazilianLocalDigits(clientPhone);
+      const existing = cards.find((card) => card.clientPhoneDigits === digits);
+      if (existing) {
+        // Telefone já tem cartão: mostrar o existente e parar. Gerar
+        // link novo sem confirmação mataria o link atual e congelaria
+        // o cartão salvo na Google Wallet do cliente.
+        setExistingCard(existing);
+        return `${existing.clientName} já tem cartão com ${existing.balance} selo(s). Nada foi alterado: confirme abaixo só se quiser gerar um link novo.`;
+      }
+    }
     const result = await ensureLoyaltyCardLink(clientName, clientPhone);
+    setExistingCard(null);
     setClientLink(`${window.location.origin}${result.path}`);
     return `Cartão de ${clientName.trim()} pronto, com ${result.balance} selo(s). Envie o link abaixo para o cliente guardar.`;
   });
 
   const record = (card: LoyaltyCard, kind: LoyaltyStampKind) => run(async () => {
     const result = await recordLoyaltyStamps(card.id, kind, newIdempotencyKey());
-    if (kind === 'redeem') return `Corte grátis resgatado para ${card.clientName}. Saldo: ${result.balance} selo(s).`;
-    if (kind === 'referral') return `Selo de indicação lançado para ${card.clientName}. Saldo: ${result.balance} selo(s).`;
-    return `Selo lançado para ${card.clientName}. Saldo: ${result.balance} de ${result.stampsRequired}.`;
+    const walletWarning = result.walletSynced === false
+      ? ' Atenção: o cartão na Google Wallet não acompanhou agora; o selo está gravado e a página de selos mostra o saldo certo. Tente sincronizar de novo abaixo.'
+      : '';
+    setPendingSyncCard(result.walletSynced === false ? card : null);
+    if (kind === 'redeem') return `Corte grátis resgatado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
+    if (kind === 'referral') return `Selo de indicação lançado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
+    return `Selo lançado para ${card.clientName}. Saldo: ${result.balance} de ${result.stampsRequired}.${walletWarning}`;
   });
+
+  const retryWalletSync = () => {
+    if (!pendingSyncCard || busy) return;
+    const card = pendingSyncCard;
+    void run(async () => {
+      const synced = await syncLoyaltyWalletPass(card.id);
+      if (!synced) {
+        throw new Error(`A carteira de ${card.clientName} ainda não sincronizou. O selo continua gravado e a página de selos está certa; tente de novo em instantes.`);
+      }
+      setPendingSyncCard(null);
+      return `Carteira de ${card.clientName} sincronizada com o saldo atual.`;
+    });
+  };
 
   const visibleCards = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('pt-BR');
@@ -197,6 +232,16 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
           {notice}
         </p>
       ) : null}
+      {pendingSyncCard ? (
+        <div className="mt-4 rounded-md border border-border bg-surface p-4 text-sm">
+          <p className="font-bold">
+            Carteira de {pendingSyncCard.clientName} aguardando sincronização.
+          </p>
+          <Button type="button" className="mt-4" disabled={busy} onClick={retryWalletSync}>
+            Tentar sincronizar carteira de novo
+          </Button>
+        </div>
+      ) : null}
 
       {canConfigure ? (
         <fieldset className="mt-6 space-y-4">
@@ -256,13 +301,34 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
             inputMode="tel"
           />
         </div>
-        <Button type="button" disabled={busy || !program.enabled} onClick={createCardAndLink}>
+        <Button type="button" disabled={busy || !program.enabled} onClick={() => createCardAndLink()}>
           <UserPlus size={17} aria-hidden /> Criar cartão e gerar link
         </Button>
         {!program.enabled ? (
           <p className="text-sm text-muted-foreground">
             Ligue o programa de selos para criar cartões e lançar selos.
           </p>
+        ) : null}
+        {existingCard ? (
+          <div className="rounded-md border border-border bg-surface p-4 text-sm">
+            <p className="font-bold">
+              {existingCard.clientName} já tem cartão, com {existingCard.balance} selo(s).
+            </p>
+            <p className="mt-2 text-muted-foreground">
+              Gerar um link novo faz o link anterior parar de funcionar e o
+              cartão já salvo na Google Wallet para de atualizar (o QR dele
+              morre); o cliente precisaria salvar de novo pelo link novo.
+              Sem confirmar, nada muda.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button type="button" disabled={busy} onClick={() => createCardAndLink(true)}>
+                Gerar link novo mesmo assim
+              </Button>
+              <Button type="button" disabled={busy} onClick={() => setExistingCard(null)}>
+                Cancelar, manter o atual
+              </Button>
+            </div>
+          </div>
         ) : null}
         {clientLink ? (
           <LoyaltyLinkBox

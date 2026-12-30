@@ -103,9 +103,11 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
     expect(dispatcher).toContain('loyaltyWalletSyncPOST');
   });
 
-  it('lançamento não espera nem depende da carteira', () => {
-    expect(repository).toContain('void syncLoyaltyWalletPass(cardId)');
-    expect(repository).not.toContain('await syncLoyaltyWalletPass');
+  it('lançamento aguarda o espelho para avisar, sem depender dele', () => {
+    // O selo já gravado nunca é desfeito pela carteira, mas a falha de
+    // sincronização não é mais silenciosa: o resultado volta ao painel.
+    expect(repository).toContain('await syncLoyaltyWalletPass(cardId)');
+    expect(repository).toContain('walletSynced');
     expect(syncService).toContain('catch');
     expect(syncService).not.toMatch(/throw new Error/);
   });
