@@ -56,7 +56,7 @@ export function BookingPhonePreview() {
         <span>10:30</span><span>11:15</span>
       </div>
       <span className="landing-phone-button">Confirmar agendamento</span>
-      <p className="landing-phone-note">Você recebe a confirmação no WhatsApp.</p>
+      <p className="landing-phone-note">Você recebe a confirmação por e-mail.</p>
     </div>
   );
 }

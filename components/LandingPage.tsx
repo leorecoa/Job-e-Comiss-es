@@ -5,6 +5,7 @@ import {
   CommissionCrop,
   DashboardPreview
 } from './LandingProductPreview';
+import { LandingReturnSection } from './LandingReturnSection';
 import './LandingPage.css';
 
 const SUPPORT_EMAIL = 'suporte@jobecomissoes.com.br';
@@ -19,6 +20,7 @@ const plans = [
       'Agenda e agendamento público',
       'Serviços, preços e profissionais',
       'Comissões e vales por barbeiro',
+      'Selos de fidelidade e avaliações do Google',
       'Fechamento mensal conferido'
     ]
   },
@@ -144,6 +146,8 @@ export function LandingPage() {
           </figure>
         </section>
 
+        <LandingReturnSection />
+
         <section id="planos" className="landing-container landing-pricing" aria-labelledby="pricing-title">
           <div className="landing-section-head">
             <p className="landing-eyebrow">PLANOS E TESTE GRÁTIS</p>
@@ -221,7 +225,7 @@ export function LandingPage() {
       <footer className="landing-footer landing-container">
         <div>
           <strong>Job &amp; Comissões</strong>
-          <p>Agenda, equipe e comissões para barbearias.</p>
+          <p>Agenda, equipe, comissões e fidelidade para barbearias.</p>
         </div>
         <nav aria-label="Links públicos">
           <a href="/privacidade">Privacidade</a>
