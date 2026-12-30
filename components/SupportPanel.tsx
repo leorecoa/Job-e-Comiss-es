@@ -396,3 +396,4 @@ export const SupportPanel: React.FC = () => {
     />
   );
 };
+SupportPanel.displayName = 'SupportPanel'; // nome estável no monitoramento

@@ -175,3 +175,7 @@ export const ResetPasswordScreen: React.FC<ResetPasswordScreenProps> = ({ loadin
     </AuthShell>
   );
 };
+
+// Nome de exibição estável para a pilha de componentes do monitoramento:
+// em produção a minificação troca o nome da função e a tela some do alerta.
+ResetPasswordScreen.displayName = 'ResetPasswordScreen';

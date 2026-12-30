@@ -120,16 +120,23 @@ const sanitizeComponentNames = (value: unknown): string[] => {
 };
 
 // A primeira entrada da pilha costuma ser genérica (Lazy, Suspense ou uma
-// tag HTML) e não localiza a tela. A tag de componente usa o primeiro nome
-// significativo; a pilha completa validada segue no extra do evento.
+// tag HTML) e não localiza a tela. Em produção, o nome do componente que
+// falhou também chega minificado (ex.: "wI"), porque a minificação troca o
+// nome da função; as telas carregam nome de exibição estável justamente
+// para aparecerem na pilha. A tag de componente usa o primeiro nome
+// significativo, ignorando genéricos e nomes curtos de minificação; a
+// pilha completa validada segue no extra do evento.
 const GENERIC_COMPONENT_NAMES = new Set([
   'Lazy', 'Suspense', 'Fragment', 'StrictMode', 'Profiler', 'div', 'span',
   'main', 'section', 'article', 'header', 'footer', 'nav', 'form', 'button',
   'input', 'label', 'ul', 'ol', 'li', 'p', 'a', 'img'
 ]);
 
+const MIN_MEANINGFUL_COMPONENT_NAME_LENGTH = 4;
+
 const pickComponentTag = (names: string[]): string | undefined =>
-  names.find((name) => !GENERIC_COMPONENT_NAMES.has(name)) || names[0];
+  names.find((name) => !GENERIC_COMPONENT_NAMES.has(name)
+    && name.length >= MIN_MEANINGFUL_COMPONENT_NAME_LENGTH) || names[0];
 
 export const extractComponentStackNames = (componentStack: string | null | undefined): string[] => {
   if (!componentStack) return [];

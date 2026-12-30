@@ -69,3 +69,7 @@ export const OwnerReportsView: React.FC<OwnerReportsViewProps> = ({
   </React.Suspense>
 </>
 );
+
+// Nome de exibição estável para a pilha de componentes do monitoramento:
+// em produção a minificação troca o nome da função e a tela some do alerta.
+OwnerReportsView.displayName = 'OwnerReportsView';

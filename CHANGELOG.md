@@ -28,6 +28,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Monitoramento nomeia a tela que falhou: em produção a minificação trocava o nome do componente e o alerta de erro de renderização chegava com nome como "wI", sem localizar a tela. As telas preguiçosas ganham invólucro com nome de exibição estável, as telas de rota direta declaram o nome de exibição e a tag de componente ignora nomes curtos de minificação, usando o nome estável da tela. Nenhuma regra, tela ou dado muda; a pilha validada continua sem props nem dados pessoais. Testes de unidade e contrato cobrem a pilha real de produção e barram tela nova sem nome estável.
+
 - Cartão de selos na Google Wallet: a chave da conta de serviço colada no painel é normalizada no servidor (PEM com quebras reais, com `\n` escapado, entre aspas ou arquivo JSON inteiro), em vez de a assinatura falhar com carteira indisponível quando o valor é copiado do JSON. Falha de assinatura passa a responder código próprio sem detalhe de segredo. Testes de unidade cobrem os formatos de colagem assinando de verdade.
 
 - Barra de filtros da agenda sem sobreposição no celular: a data e o filtro de barbeiros não montam mais um sobre o outro nem espremem o ícone de calendário entre os campos. A barra quebra em linhas em vez de rolar na horizontal, o controle de data tem largura mínima real com o campo encolhível, o filtro ocupa a própria largura e as setas de dia têm alvo de toque de 44px; o mesmo controle de data do painel do barbeiro segue o padrão. Somente apresentação: nenhuma regra ou fluxo muda. Teste de contrato barra o padrão corrigido.
