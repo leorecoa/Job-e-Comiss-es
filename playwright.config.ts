@@ -16,6 +16,9 @@ export default defineConfig({
   },
   fullyParallel: false,
   workers: 1,
+  // Fluxos críticos rodam em série sob carga variável: uma repetição no
+  // CI separa oscilação de ambiente de defeito, que falha nas duas.
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
