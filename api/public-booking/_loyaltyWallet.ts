@@ -1,5 +1,6 @@
 import { createHash, createSign } from 'node:crypto';
 import { callBookingRpc, jsonResponse } from './_shared.js';
+import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 
 // Cartão de selos na Google Wallet (Android), gerado no servidor.
 //
@@ -137,7 +138,8 @@ export const walletObjectId = (
  * para o cartão não virar uma imagem grande.
  */
 export const buildWalletObjectFields = (
-  card: LoyaltyCardData
+  card: LoyaltyCardData,
+  options: { forPatch?: boolean } = {}
 ): Record<string, unknown> => {
   const balance = clampBalance(card.balance);
   const required = clampRequired(card.stampsRequired);
@@ -150,6 +152,9 @@ export const buildWalletObjectFields = (
       defaultValue: { language: 'pt-BR', value: shopName },
     },
     hexBackgroundColor: safeHexColor(card.primaryColor),
+    // Na atualização, sem logo o campo vai nulo: omitir preservaria a
+    // logo antiga no passe salvo. Na criação, o campo simplesmente
+    // não entra.
     ...(logoUrl
       ? {
           logo: {
@@ -159,7 +164,9 @@ export const buildWalletObjectFields = (
             },
           },
         }
-      : {}),
+      : options.forPatch
+        ? { logo: null }
+        : {}),
     subheader: {
       defaultValue: { language: 'pt-BR', value: 'Cartão de selos' },
     },
@@ -182,6 +189,42 @@ export const buildWalletObjectFields = (
           missing === 0
             ? `Você completou ${required} selos: o próximo corte é grátis. Mostre este cartão na barbearia.`
             : `Junte ${required} selos e ganhe um corte grátis. Faltam ${missing}.`,
+      },
+    ],
+  };
+};
+
+/**
+ * Campos do passe quando o programa é desligado: o cartão salvo para de
+ * anunciar corte grátis e fica marcado como pausado, com a cara da
+ * barbearia, até o programa voltar.
+ */
+export const buildWalletInactiveFields = (
+  shop: { name: string; logoUrl: string | null; primaryColor: string | null }
+): Record<string, unknown> => {
+  const shopName = shop.name.replace(/\s+/g, ' ').trim() || 'Barbearia';
+  const logoUrl = safeLogoUrl(shop.logoUrl);
+  return {
+    state: 'INACTIVE',
+    cardTitle: { defaultValue: { language: 'pt-BR', value: shopName } },
+    hexBackgroundColor: safeHexColor(shop.primaryColor),
+    logo: logoUrl
+      ? {
+          sourceUri: { uri: logoUrl },
+          contentDescription: {
+            defaultValue: { language: 'pt-BR', value: shopName },
+          },
+        }
+      : null,
+    subheader: { defaultValue: { language: 'pt-BR', value: 'Cartão de selos' } },
+    header: {
+      defaultValue: { language: 'pt-BR', value: 'Programa de selos pausado' },
+    },
+    textModulesData: [
+      {
+        id: 'regra',
+        header: 'Como funciona',
+        body: 'O programa de selos está pausado no momento. Seus selos continuam guardados na barbearia.',
       },
     ],
   };
@@ -266,6 +309,9 @@ export const signWalletSaveJwt = (
       aud: 'google',
       typ: 'savetowallet',
       iat: nowSeconds,
+      // Link de salvar expira em 10 minutos: passe não nasce com saldo
+      // velho de um link gerado muito antes do salvamento concluir.
+      exp: nowSeconds + 600,
       payload,
     },
     credentials
@@ -307,6 +353,9 @@ export async function POST(request: Request): Promise<Response> {
     }
   } catch {
     token = '';
+  }
+  if (!checkRateLimit(clientRateKey(request, 'loyalty-wallet'), 20, 60_000)) {
+    return jsonResponse({ code: 'RATE_LIMITED' }, 429, 'no-store');
   }
   if (!TOKEN_PATTERN.test(token)) {
     return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { callBookingRpc, jsonResponse } from './_shared.js';
+import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 
 // Leitura pública do cartão de selos pelo token do link do cliente.
 // O token chega no corpo da requisição, vira resumo SHA-256 aqui e só o
@@ -21,6 +22,9 @@ export async function POST(request: Request): Promise<Response> {
     }
   } catch {
     token = '';
+  }
+  if (!checkRateLimit(clientRateKey(request, 'loyalty'), 60, 60_000)) {
+    return jsonResponse({ code: 'RATE_LIMITED' }, 429, 'no-store');
   }
   if (!TOKEN_PATTERN.test(token)) {
     return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');

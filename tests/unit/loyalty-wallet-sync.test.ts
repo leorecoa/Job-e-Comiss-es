@@ -1,6 +1,7 @@
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { POST } from '../../api/public-booking/_loyaltyWalletSync';
+import { POST, resetWalletAccessTokenCache } from '../../api/public-booking/_loyaltyWalletSync';
+import { resetRateLimits } from '../../api/public-booking/_rateLimit';
 import { syncLoyaltyWalletPass } from '../../services/loyaltyWalletSync';
 
 const issuerId = '3388000000023281549';
@@ -84,6 +85,8 @@ const stubFetch = (options: {
 };
 
 afterEach(() => {
+  resetWalletAccessTokenCache();
+  resetRateLimits();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

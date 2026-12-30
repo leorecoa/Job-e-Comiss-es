@@ -92,3 +92,16 @@ Passos do responsável:
 - Gerar um link de selos novo troca o resumo do token e o passe salvo
   antigo deixa de receber atualização; o cliente salva de novo pelo
   link novo.
+
+
+## Atualização de todos os passes e limites
+
+- Salvar a regra de selos ou a identidade da barbearia reaplica regra,
+  logo, nome e cor em todos os passes já salvos. Programa desligado
+  marca o passe como pausado; logo removida sai do cartão.
+- O link de salvar expira em dez minutos. As rotas públicas de selos
+  têm limite de taxa por origem.
+- O link do cliente continua sendo a credencial do cartão: quem tem o
+  link ou a foto do QR vê saldo e primeiro nome. Expirar ou rotacionar
+  esse token quebraria o passe salvo; qualquer mudança nesse desenho
+  exige decisão explícita do responsável.

@@ -30,6 +30,11 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Botão da carteira coerente com o aparelho: depois de salvar o cartão neste aparelho, a página de selos mostra "Ver cartão na carteira" em vez de pedir para adicionar de novo, com saída para adicionar caso o salvamento não tenha concluído; aparelho sem registro mantém "Adicionar à Google Wallet". O registro local guarda só o resumo do token.
+
+- Carteira de selos sem passe desatualizado nem rota sem limite: salvar regra ou identidade reaplica regra, logo, nome e cor em todos os passes salvos, programa desligado marca o passe como pausado e logo removida sai do cartão. Sincronização relê o saldo depois de gravar e converge quando lançamentos simultâneos chegam fora de ordem; link de salvar expira em dez minutos para o passe não nascer com saldo velho. Rotas públicas de selos ganham limite de taxa por origem e o token de acesso ao Google é reaproveitado até perto de expirar. Sem migração. Testes de unidade e contrato cobrem limite, expiração, passe pausado, remoção de logo e os dois estados do botão.
+
+
 - Painel de selos sem truncamento nem duplicidade: cartões e eventos são lidos em todas as páginas, sem o limite de linhas por resposta esconder saldo com o uso acumulado. Cada intenção de lançamento mantém a mesma chave de idempotência ao repetir depois de erro, e erro ambíguo não afirma que nada gravou. Botão de desfazer o último lançamento registra ajuste no histórico sem apagar eventos; antes da migração que cria a função, responde indisponível claro. Testes de unidade cobrem paginação acima de mil eventos, erro ambíguo e degradação do desfazer.
 
 

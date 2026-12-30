@@ -28,7 +28,7 @@ const defaultDeps: LoyaltyWalletSyncDeps = {
 };
 
 const syncOnce = async (
-  cardId: string,
+  cardId: string | null,
   deps: LoyaltyWalletSyncDeps
 ): Promise<boolean> => {
   try {
@@ -42,7 +42,7 @@ const syncOnce = async (
           authorization: `Bearer ${accessToken}`,
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ cardId }),
+        body: JSON.stringify(cardId ? { cardId } : { all: true }),
         keepalive: true,
       }
     );
@@ -63,7 +63,7 @@ const syncOnce = async (
  * false para o painel avisar a equipe.
  */
 export const syncLoyaltyWalletPass = async (
-  cardId: string,
+  cardId: string | null,
   deps: LoyaltyWalletSyncDeps = defaultDeps
 ): Promise<boolean> => {
   if (await syncOnce(cardId, deps)) return true;
@@ -72,3 +72,11 @@ export const syncLoyaltyWalletPass = async (
   await wait(1500);
   return syncOnce(cardId, deps);
 };
+
+/**
+ * Reaplica regra e identidade em todos os passes salvos depois de
+ * salvar a regra de selos ou a identidade da barbearia.
+ */
+export const syncAllLoyaltyWalletPasses = async (
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<boolean> => syncLoyaltyWalletPass(null, deps);

@@ -1,4 +1,5 @@
 import { assertOperationalSupabase, shouldUseLocalFallback, supabase } from '../lib/supabase';
+import { syncAllLoyaltyWalletPasses } from './loyaltyWalletSync';
 import { Barbershop, BarbershopBusinessHours } from '../types';
 import { FINANCIAL_TIMEZONE_ERROR, requireFinancialTimezone } from '../utils/financialTimezone';
 import { OPERATIONAL_TIMEZONE_ERROR, requireOperationalTimezone } from '../utils/operationalTimezone';
@@ -204,6 +205,9 @@ export const updateCurrentBarbershopBranding = async (
 
   if (error) throw error;
 
+  // Logo, nome ou cor novos precisam chegar aos passes de selos já
+  // salvos na carteira dos clientes; falha não desfaz a identidade.
+  void syncAllLoyaltyWalletPasses();
   return mapBarbershopRow(data);
 };
 
