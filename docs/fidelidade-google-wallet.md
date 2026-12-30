@@ -5,6 +5,13 @@ salvo na Google Wallet do cliente Android. O iPhone continua usando a página we
 
 ## Como funciona
 
+- Na página pública de selos, o cliente Android vê o botão
+  "Adicionar à Google Wallet" (alvo de toque de 44px), com estado de
+  carregando e erro claro com tentar de novo se a carteira estiver
+  indisponível. No iPhone o botão não aparece, porque a carteira do
+  Google não salva lá: uma explicação curta orienta guardar o link,
+  que continua mostrando os selos atualizados.
+
 - Rota do servidor: `POST /api/public-booking/loyalty-wallet`, com o
   mesmo token do link de selos no corpo da requisição.
 - O token vira resumo SHA-256 no servidor e só o resumo consulta o
