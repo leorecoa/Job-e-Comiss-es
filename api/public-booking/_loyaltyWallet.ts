@@ -1,0 +1,268 @@
+import { createHash, createSign } from 'node:crypto';
+import { callBookingRpc, jsonResponse } from './_shared.js';
+
+// Cartão de selos na Google Wallet (Android), gerado no servidor.
+//
+// O cliente pede pelo mesmo token do link /selos/<token>: o token vira
+// resumo SHA-256 aqui e só o resumo consulta o banco, igual à leitura
+// pública do cartão. O passe nasce com a cara da barbearia dona (nome,
+// logo e cor), saldo e regra atuais, primeiro nome do cliente e QR para
+// a página de selos. A marca da plataforma não domina o cartão.
+//
+// Sem as variáveis da conta de serviço no painel, o recurso nasce
+// desligado com erro claro (503), sem sucesso falso e sem quebrar a
+// página de selos, que continua valendo para Android e iPhone.
+// Nenhum segredo entra em log ou resposta.
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const SAVE_URL = 'https://pay.google.com/gp/v/save/';
+const SITE_ORIGIN = 'https://www.jobecomissoes.com.br';
+
+export type LoyaltyCardData = {
+  barbershopName: string;
+  barbershopSlug: string;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
+  primaryColor: string | null;
+  clientFirstName: string;
+  balance: number;
+  stampsRequired: number;
+};
+
+export type WalletCredentials = {
+  issuerId: string;
+  serviceAccountEmail: string;
+  privateKeyPem: string;
+};
+
+export const readWalletCredentials = (
+  env: Record<string, string | undefined> = process.env
+): WalletCredentials | null => {
+  const issuerId = env.GOOGLE_WALLET_ISSUER_ID?.trim() ?? '';
+  const serviceAccountEmail =
+    env.GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL?.trim() ?? '';
+  // A chave colada no painel costuma vir com \n escapado; normaliza aqui
+  // para o clique no painel não depender de formato manual.
+  const privateKeyPem = (env.GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY ?? '')
+    .replace(/\\n/g, '\n')
+    .trim();
+  if (!/^\d{10,25}$/.test(issuerId)) return null;
+  if (!/^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/.test(serviceAccountEmail)) {
+    return null;
+  }
+  if (!privateKeyPem.includes('BEGIN PRIVATE KEY')) return null;
+  return { issuerId, serviceAccountEmail, privateKeyPem };
+};
+
+const sanitizeIdPart = (value: string): string =>
+  value.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60) || 'barbearia';
+
+const safeHexColor = (value: string | null): string =>
+  value && /^#[0-9a-fA-F]{6}$/.test(value.trim())
+    ? value.trim().toLowerCase()
+    : '#14532d';
+
+const safeHttpsUrl = (value: string | null): string | null => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+const clampBalance = (balance: number): number =>
+  Number.isFinite(balance) ? Math.max(0, Math.floor(balance)) : 0;
+
+const clampRequired = (required: number): number =>
+  Number.isFinite(required)
+    ? Math.min(50, Math.max(2, Math.floor(required)))
+    : 10;
+
+/**
+ * Classe e objeto do passe genérico. A classe é por barbearia (a cara
+ * dela); o objeto é por cartão, identificado pelo resumo do token —
+ * o token em si só aparece no QR/link da página pessoal do cliente.
+ */
+export const buildWalletPassPayload = (
+  card: LoyaltyCardData,
+  token: string,
+  tokenHash: string,
+  issuerId: string
+): Record<string, unknown> => {
+  const slug = sanitizeIdPart(card.barbershopSlug);
+  const classId = `${issuerId}.selos-${slug}`;
+  const objectId = `${issuerId}.selos-${slug}-${tokenHash.slice(0, 24)}`;
+  const balance = clampBalance(card.balance);
+  const required = clampRequired(card.stampsRequired);
+  const missing = Math.max(0, required - balance);
+  const stampsUrl = `${SITE_ORIGIN}/selos/${token}`;
+  const logoUrl = safeHttpsUrl(card.logoUrl);
+  const heroUrl = safeHttpsUrl(card.coverImageUrl);
+
+  const genericClass: Record<string, unknown> = {
+    id: classId,
+    issuerName: card.barbershopName,
+    reviewStatus: 'UNDER_REVIEW',
+    hexBackgroundColor: safeHexColor(card.primaryColor),
+    ...(logoUrl
+      ? { logo: { sourceUri: { uri: logoUrl }, contentDescription: { defaultValue: { language: 'pt-BR', value: card.barbershopName } } } }
+      : {}),
+    ...(heroUrl
+      ? { heroImage: { sourceUri: { uri: heroUrl }, contentDescription: { defaultValue: { language: 'pt-BR', value: card.barbershopName } } } }
+      : {}),
+  };
+
+  const genericObject: Record<string, unknown> = {
+    id: objectId,
+    classId,
+    state: 'ACTIVE',
+    cardTitle: {
+      defaultValue: { language: 'pt-BR', value: card.barbershopName },
+    },
+    subheader: {
+      defaultValue: { language: 'pt-BR', value: 'Cartão de selos' },
+    },
+    header: {
+      defaultValue: {
+        language: 'pt-BR',
+        value: `${balance} de ${required} selos`,
+      },
+    },
+    barcode: {
+      type: 'QR_CODE',
+      value: stampsUrl,
+      alternateText: 'Meus selos',
+    },
+    textModulesData: [
+      {
+        id: 'cliente',
+        header: 'Cliente',
+        body: card.clientFirstName,
+      },
+      {
+        id: 'regra',
+        header: 'Como funciona',
+        body:
+          missing === 0
+            ? `Você completou ${required} selos: o próximo corte é grátis. Mostre este cartão na barbearia.`
+            : `Junte ${required} selos e ganhe um corte grátis. Faltam ${missing}.`,
+      },
+    ],
+    linksModuleData: {
+      uris: [
+        {
+          uri: stampsUrl,
+          description: 'Ver meus selos',
+          id: 'selos',
+        },
+        {
+          uri: `${SITE_ORIGIN}/book/${slug}`,
+          description: 'Agendar horário',
+          id: 'agendar',
+        },
+      ],
+    },
+  };
+
+  return {
+    genericClasses: [genericClass],
+    genericObjects: [genericObject],
+  };
+};
+
+const base64Url = (value: string): string =>
+  Buffer.from(value, 'utf8').toString('base64url');
+
+/** JWT assinado (RS256) do link "Salvar na Google Wallet". */
+export const signWalletSaveJwt = (
+  payload: Record<string, unknown>,
+  credentials: WalletCredentials,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): string => {
+  const header = { alg: 'RS256', typ: 'JWT' };
+  const claims = {
+    iss: credentials.serviceAccountEmail,
+    aud: 'google',
+    typ: 'savetowallet',
+    iat: nowSeconds,
+    payload,
+  };
+  const unsigned = `${base64Url(JSON.stringify(header))}.${base64Url(JSON.stringify(claims))}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsigned);
+  signer.end();
+  const signature = signer.sign(credentials.privateKeyPem, 'base64url');
+  return `${unsigned}.${signature}`;
+};
+
+export const buildWalletSaveUrl = (
+  card: LoyaltyCardData,
+  token: string,
+  tokenHash: string,
+  credentials: WalletCredentials
+): string =>
+  `${SAVE_URL}${signWalletSaveJwt(
+    buildWalletPassPayload(card, token, tokenHash, credentials.issuerId),
+    credentials
+  )}`;
+
+const isCardData = (value: unknown): value is LoyaltyCardData => {
+  if (!value || typeof value !== 'object') return false;
+  const card = value as Record<string, unknown>;
+  return (
+    typeof card.barbershopName === 'string' &&
+    typeof card.barbershopSlug === 'string' &&
+    typeof card.clientFirstName === 'string' &&
+    typeof card.balance === 'number' &&
+    typeof card.stampsRequired === 'number'
+  );
+};
+
+export async function POST(request: Request): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ code: 'METHOD_NOT_ALLOWED' }, 405, 'no-store');
+  }
+  let token = '';
+  try {
+    const body: unknown = await request.json();
+    if (body && typeof body === 'object' && 'token' in body) {
+      const value = (body as { token?: unknown }).token;
+      token = typeof value === 'string' ? value : '';
+    }
+  } catch {
+    token = '';
+  }
+  if (!TOKEN_PATTERN.test(token)) {
+    return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');
+  }
+  const credentials = readWalletCredentials();
+  if (!credentials) {
+    // Conta de serviço ainda não configurada no painel: indisponível
+    // claro, a página de selos continua sendo o cartão do cliente.
+    return jsonResponse({ code: 'WALLET_UNAVAILABLE' }, 503, 'no-store');
+  }
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const result = await callBookingRpc<unknown>(
+    'get_loyalty_card_by_token_hash',
+    { p_public_token_hash: tokenHash }
+  );
+  if (result.errorCode) {
+    return jsonResponse({ code: 'LOYALTY_UNAVAILABLE' }, 503, 'no-store');
+  }
+  if (!isCardData(result.data)) {
+    return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');
+  }
+  try {
+    const saveUrl = buildWalletSaveUrl(
+      result.data,
+      token,
+      tokenHash,
+      credentials
+    );
+    return jsonResponse({ saveUrl }, 200, 'no-store');
+  } catch {
+    // Chave inválida no painel: erro claro, sem detalhe de segredo.
+    return jsonResponse({ code: 'WALLET_UNAVAILABLE' }, 503, 'no-store');
+  }
+}
