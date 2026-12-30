@@ -30,6 +30,9 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Painel de selos sem truncamento nem duplicidade: cartões e eventos são lidos em todas as páginas, sem o limite de linhas por resposta esconder saldo com o uso acumulado. Cada intenção de lançamento mantém a mesma chave de idempotência ao repetir depois de erro, e erro ambíguo não afirma que nada gravou. Botão de desfazer o último lançamento registra ajuste no histórico sem apagar eventos; antes da migração que cria a função, responde indisponível claro. Testes de unidade cobrem paginação acima de mil eventos, erro ambíguo e degradação do desfazer.
+
+
 - Fidelidade sem quebra silenciosa de link e carteira: criar cartão de telefone que já tem cartão mostra o cartão existente e só gera link novo com confirmação explícita de que o link anterior para e o cartão salvo na Google Wallet deixa de atualizar; sem confirmar, nada muda. A confirmação de compartilhar link passa a mencionar a carteira e a necessidade de salvar de novo. Falha de sincronização do saldo deixa de ser silenciosa: há nova tentativa curta, aviso claro à equipe de que o selo está gravado e a página está certa, e botão para sincronizar de novo. Sem migração. Testes de unidade e contrato cobrem confirmação, aviso e nova tentativa.
 
 

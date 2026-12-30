@@ -5,6 +5,7 @@ import {
   loadLoyaltyOverview,
   recordLoyaltyStamps,
   saveLoyaltyProgram,
+  undoLastLoyaltyStamp,
   type LoyaltyClient
 } from '../../services/loyaltyRepository';
 import { LoyaltyPanel } from '../../components/LoyaltyPanel';
@@ -21,10 +22,16 @@ const fakeClient = (overrides: Partial<LoyaltyClient> = {}): LoyaltyClient => ({
                 { card_id: 'card-1', stamps: 1, created_at: '2026-12-20T12:00:00Z' },
                 { card_id: 'card-1', stamps: 1, created_at: '2026-12-13T12:00:00Z' }
               ];
-        const result = Promise.resolve({ data: rows, error: null });
-        return Object.assign(result, {
-          order: () => Promise.resolve({ data: rows, error: null })
-        });
+        const query = Object.assign(
+          Promise.resolve({ data: rows, error: null }),
+          {
+            order: () => query,
+            range: (from: number, to: number) => Promise.resolve({
+              data: rows.slice(from, to + 1), error: null
+            })
+          }
+        );
+        return query;
       }
     })
   }),
@@ -47,10 +54,18 @@ describe('fidelidade por selos: repositório do painel', () => {
     const client = fakeClient({
       from: () => ({
         select: () => ({
-          eq: () => Object.assign(
-            Promise.resolve({ data: null, error: { message: 'relation does not exist' } }),
-            { order: () => Promise.resolve({ data: null, error: { message: 'relation does not exist' } }) }
-          )
+          eq: () => {
+            const query = Object.assign(
+              Promise.resolve({ data: null, error: { message: 'relation does not exist' } }),
+              {
+                order: () => query,
+                range: () => Promise.resolve({
+                  data: null, error: { message: 'relation does not exist' }
+                })
+              }
+            );
+            return query;
+          }
         })
       })
     });
@@ -83,6 +98,59 @@ describe('fidelidade por selos: repositório do painel', () => {
     await expect(
       recordLoyaltyStamps('card-1', 'redeem', 'selos-teste-456', client)
     ).rejects.toThrow('ainda não tem selos suficientes');
+  });
+
+  it('lê todas as páginas de eventos sem truncar o saldo', async () => {
+    const manyEvents = Array.from({ length: 1200 }, (_, index) => ({
+      card_id: 'card-1', stamps: 1,
+      created_at: `2026-12-${String(1 + (index % 28)).padStart(2, '0')}T12:00:00Z`
+    }));
+    const client = fakeClient({
+      from: (table: string) => ({
+        select: () => ({
+          eq: () => {
+            const rows = table === 'loyalty_programs'
+              ? [{ enabled: true, stamps_required: 10, referral_stamps: 1 }]
+              : table === 'loyalty_cards'
+                ? [{ id: 'card-1', client_name: 'Cliente Exemplo', client_phone_digits: '81999999999' }]
+                : manyEvents;
+            const query = Object.assign(
+              Promise.resolve({ data: rows, error: null }),
+              {
+                order: () => query,
+                range: (from: number, to: number) => Promise.resolve({
+                  data: rows.slice(from, to + 1), error: null
+                })
+              }
+            );
+            return query;
+          }
+        })
+      })
+    });
+    const overview = await loadLoyaltyOverview('shop-1', client);
+    expect(overview.cards[0].balance).toBe(1200);
+  });
+
+  it('erro ambíguo não afirma que nada gravou', async () => {
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({ data: null, error: { message: 'network lost' } }))
+    });
+    await expect(
+      recordLoyaltyStamps('card-1', 'earn', 'selos-teste-789', client)
+    ).rejects.toThrow('Confira o saldo do cliente antes de tentar de novo');
+  });
+
+  it('desfazer antes da migração responde indisponível claro', async () => {
+    const client = fakeClient({
+      rpc: vi.fn(async () => ({
+        data: null,
+        error: { message: 'function undo_last_loyalty_stamp does not exist' }
+      }))
+    });
+    await expect(
+      undoLastLoyaltyStamp('card-1', 'selos-teste-undo', client)
+    ).rejects.toThrow('ainda não foi ativado');
   });
 
   it('salva a regra pela função do dono', async () => {
