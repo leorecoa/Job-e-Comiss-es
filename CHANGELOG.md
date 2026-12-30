@@ -30,6 +30,9 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Fidelidade preparada para equipe ativa e ajuste: migração 070 restringe a leitura de programa, cartões e eventos a membro ativo da barbearia, faz o servidor recusar troca silenciosa de link de cliente existente sem confirmação explícita e cria o desfazer do último lançamento com evento de ajuste, sem apagar histórico. A migração só é aplicada em produção com backup e aprovação explícita; antes dela, o código degrada com segurança. Contrato cobre leitura ativa, confirmação no servidor e ajuste.
+
+
 - Botão da carteira coerente com o aparelho: depois de salvar o cartão neste aparelho, a página de selos mostra "Ver cartão na carteira" em vez de pedir para adicionar de novo, com saída para adicionar caso o salvamento não tenha concluído; aparelho sem registro mantém "Adicionar à Google Wallet". O registro local guarda só o resumo do token.
 
 - Carteira de selos sem passe desatualizado nem rota sem limite: salvar regra ou identidade reaplica regra, logo, nome e cor em todos os passes salvos, programa desligado marca o passe como pausado e logo removida sai do cartão. Sincronização relê o saldo depois de gravar e converge quando lançamentos simultâneos chegam fora de ordem; link de salvar expira em dez minutos para o passe não nascer com saldo velho. Rotas públicas de selos ganham limite de taxa por origem e o token de acesso ao Google é reaproveitado até perto de expirar. Sem migração. Testes de unidade e contrato cobrem limite, expiração, passe pausado, remoção de logo e os dois estados do botão.

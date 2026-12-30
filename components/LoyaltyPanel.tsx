@@ -132,7 +132,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         return `${existing.clientName} já tem cartão com ${existing.balance} selo(s). Nada foi alterado: confirme abaixo só se quiser gerar um link novo.`;
       }
     }
-    const result = await ensureLoyaltyCardLink(clientName, clientPhone);
+    const result = await ensureLoyaltyCardLink(clientName, clientPhone, replaceExisting);
     setExistingCard(null);
     setClientLink(`${window.location.origin}${result.path}`);
     return `Cartão de ${clientName.trim()} pronto, com ${result.balance} selo(s). Envie o link abaixo para o cliente guardar.`;

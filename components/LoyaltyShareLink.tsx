@@ -78,7 +78,7 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
     if (busy) return;
     setBusy(true);
     try {
-      const result = await ensureLoyaltyCardLink(clientName, clientPhoneDigits);
+      const result = await ensureLoyaltyCardLink(clientName, clientPhoneDigits, true);
       const url = `${window.location.origin}${result.path}`;
       setLink(url);
       setConfirming(false);
