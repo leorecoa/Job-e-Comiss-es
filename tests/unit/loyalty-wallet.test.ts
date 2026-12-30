@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildWalletPassPayload,
   buildWalletSaveUrl,
+  normalizePrivateKey,
   POST,
   readWalletCredentials,
   signWalletSaveJwt,
@@ -58,6 +59,26 @@ describe('cartão Wallet: credenciais do painel', () => {
     });
     expect(parsed?.privateKeyPem).toContain('BEGIN PRIVATE KEY');
     expect(parsed?.privateKeyPem).not.toContain('\\n');
+  });
+
+  it('aceita chave entre aspas e arquivo JSON inteiro colado no painel', () => {
+    const escaped = privateKeyPem.replace(/\n/g, '\\n');
+    for (const pasted of [
+      `"${escaped}"`,
+      JSON.stringify({ private_key: privateKeyPem }),
+    ]) {
+      const parsed = readWalletCredentials({
+        GOOGLE_WALLET_ISSUER_ID: issuerId,
+        GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL: credentials.serviceAccountEmail,
+        GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY: pasted,
+      });
+      expect(parsed?.privateKeyPem).toBe(privateKeyPem.trim());
+      // A chave normalizada assina de verdade, não só passa no formato.
+      expect(() =>
+        signWalletSaveJwt({ genericObjects: [] }, parsed!)
+      ).not.toThrow();
+    }
+    expect(normalizePrivateKey('sem chave')).toBe('sem chave');
   });
 
   it('recusa emissor ou e-mail fora do formato', () => {

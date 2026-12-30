@@ -34,17 +34,39 @@ export type WalletCredentials = {
   privateKeyPem: string;
 };
 
+/**
+ * A chave colada no painel chega em formatos variados: PEM com quebras
+ * reais, com \n escapado, entre aspas (valor copiado do JSON) ou o
+ * arquivo JSON inteiro da conta de serviço. Extrai só o bloco PEM para
+ * o clique no painel não depender de formato manual. Nenhum trecho da
+ * chave entra em log ou resposta.
+ */
+export const normalizePrivateKey = (raw: string): string => {
+  let value = raw.trim();
+  if (value.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(value) as { private_key?: unknown };
+      if (typeof parsed.private_key === 'string') value = parsed.private_key;
+    } catch {
+      // Não é JSON válido: segue para a extração do bloco PEM abaixo.
+    }
+  }
+  value = value.replace(/\\n/g, '\n').trim();
+  const pem = value.match(
+    /-----BEGIN PRIVATE KEY-----[\s\S]*?-----END PRIVATE KEY-----/
+  );
+  return pem ? pem[0] : value.replace(/^["']|["']$/g, '').trim();
+};
+
 export const readWalletCredentials = (
   env: Record<string, string | undefined> = process.env
 ): WalletCredentials | null => {
   const issuerId = env.GOOGLE_WALLET_ISSUER_ID?.trim() ?? '';
   const serviceAccountEmail =
     env.GOOGLE_WALLET_SERVICE_ACCOUNT_EMAIL?.trim() ?? '';
-  // A chave colada no painel costuma vir com \n escapado; normaliza aqui
-  // para o clique no painel não depender de formato manual.
-  const privateKeyPem = (env.GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY ?? '')
-    .replace(/\\n/g, '\n')
-    .trim();
+  const privateKeyPem = normalizePrivateKey(
+    env.GOOGLE_WALLET_SERVICE_ACCOUNT_PRIVATE_KEY ?? ''
+  );
   if (!/^\d{10,25}$/.test(issuerId)) return null;
   if (!/^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/.test(serviceAccountEmail)) {
     return null;
@@ -262,7 +284,9 @@ export async function POST(request: Request): Promise<Response> {
     );
     return jsonResponse({ saveUrl }, 200, 'no-store');
   } catch {
-    // Chave inválida no painel: erro claro, sem detalhe de segredo.
-    return jsonResponse({ code: 'WALLET_UNAVAILABLE' }, 503, 'no-store');
+    // Chave inválida no painel: erro claro e diagnosticável pelo código,
+    // sem detalhe de segredo em log ou resposta.
+    console.error('loyalty-wallet: WALLET_SIGNING_FAILED');
+    return jsonResponse({ code: 'WALLET_SIGNING_FAILED' }, 503, 'no-store');
   }
 }
