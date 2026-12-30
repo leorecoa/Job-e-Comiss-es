@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Gift, Stamp, UserPlus } from 'lucide-react';
-import { Button, EmptyState, Input, Surface } from './ui';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Stamp, UserPlus } from 'lucide-react';
+import { Button, Input, Surface } from './ui';
 import { LoyaltyLinkBox, LoyaltyShareLink } from './LoyaltyShareLink';
 import { LoyaltyReturnList } from './LoyaltyReturnList';
+import { LoyaltyCardList } from './LoyaltyCardList';
 import { LoyaltyExistingCardBox, LoyaltyPendingSyncBox } from './LoyaltyPanelBoxes';
 import {
   ensureLoyaltyCardLink,
   loadLoyaltyOverview,
   recordLoyaltyStamps,
   saveLoyaltyProgram,
+  undoLastLoyaltyStamp,
   type LoyaltyCard,
   type LoyaltyProgram,
   type LoyaltyStampKind
@@ -19,7 +21,6 @@ import {
   getBrazilianLocalDigits,
   getBrazilianWhatsAppError
 } from '../utils/brazilianPhone';
-import { loyaltyProgress } from '../utils/loyaltyStamps';
 
 interface LoyaltyPanelProps {
   barbershopId: string;
@@ -61,6 +62,17 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   // Cliente existente aguardando confirmação: sem o sim, nada muda.
   const [existingCard, setExistingCard] = useState<LoyaltyCard | null>(null);
   const [pendingSyncCard, setPendingSyncCard] = useState<LoyaltyCard | null>(null);
+  // Uma chave por intenção: repetir depois de erro ambíguo reusa a
+  // mesma chave e o servidor não duplica o selo.
+  const pendingKeys = useRef(new Map<string, string>());
+  const intentionKey = (cardId: string, kind: string): string => {
+    const intention = `${cardId}:${kind}`;
+    const existing = pendingKeys.current.get(intention);
+    if (existing) return existing;
+    const key = newIdempotencyKey();
+    pendingKeys.current.set(intention, key);
+    return key;
+  };
 
   const reload = useCallback(async () => {
     try {
@@ -127,7 +139,8 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   });
 
   const record = (card: LoyaltyCard, kind: LoyaltyStampKind) => run(async () => {
-    const result = await recordLoyaltyStamps(card.id, kind, newIdempotencyKey());
+    const result = await recordLoyaltyStamps(card.id, kind, intentionKey(card.id, kind));
+    pendingKeys.current.delete(`${card.id}:${kind}`);
     const walletWarning = result.walletSynced === false
       ? ' Atenção: o cartão na Google Wallet não acompanhou agora; o selo está gravado e a página de selos mostra o saldo certo. Tente sincronizar de novo abaixo.'
       : '';
@@ -135,6 +148,12 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
     if (kind === 'redeem') return `Corte grátis resgatado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
     if (kind === 'referral') return `Selo de indicação lançado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
     return `Selo lançado para ${card.clientName}. Saldo: ${result.balance} de ${result.stampsRequired}.${walletWarning}`;
+  });
+
+  const undoLast = (card: LoyaltyCard) => run(async () => {
+    const result = await undoLastLoyaltyStamp(card.id, intentionKey(card.id, 'undo'));
+    pendingKeys.current.delete(`${card.id}:undo`);
+    return `Último lançamento de ${card.clientName} desfeito com ajuste no histórico. Saldo: ${result.balance} selo(s).`;
   });
 
   const retryWalletSync = () => {
@@ -320,72 +339,18 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         ) : null}
       </fieldset>
 
-      <div className="mt-8">
-        <h3 className="font-bold">Clientes com selos</h3>
-        <div className="mt-4">
-          <Input
-            label="Buscar por nome ou telefone"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Nome ou telefone"
-          />
-        </div>
-        {visibleCards.length === 0 ? (
-          <EmptyState
-            title="Nenhum cartão de selos ainda"
-            description="Crie o cartão pelo nome e telefone do cliente para lançar o primeiro selo."
-          />
-        ) : (
-          <ul className="mt-4 space-y-4">
-            {visibleCards.map((card) => {
-              const progress = loyaltyProgress(card.balance, program.stampsRequired);
-              return (
-                <li key={card.id} className="rounded-md border border-border bg-surface p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-bold">{card.clientName}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatBrazilianWhatsApp(card.clientPhoneDigits)} ·{' '}
-                        {progress.balance} de {progress.stampsRequired} selos
-                        {progress.canRedeem
-                          ? ' · corte grátis disponível'
-                          : ` · faltam ${progress.missing}`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    <Button type="button" disabled={busy || !program.enabled} onClick={() => record(card, 'earn')}>
-                      <Stamp size={16} aria-hidden /> Lançar selo
-                    </Button>
-                    {program.referralStamps > 0 ? (
-                      <Button type="button" disabled={busy || !program.enabled} onClick={() => record(card, 'referral')}>
-                        <UserPlus size={16} aria-hidden /> Selo por indicação
-                      </Button>
-                    ) : null}
-                    <Button
-                      type="button"
-                      disabled={busy || !program.enabled || !progress.canRedeem}
-                      onClick={() => record(card, 'redeem')}
-                    >
-                      <Gift size={16} aria-hidden /> Resgatar corte grátis
-                    </Button>
-                    <LoyaltyShareLink
-                      clientName={card.clientName}
-                      clientPhoneDigits={card.clientPhoneDigits}
-                      barbershopName={barbershopName}
-                      disabled={busy || !program.enabled}
-                      onNotice={setNotice}
-                      onError={setError}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
+      <LoyaltyCardList
+        cards={visibleCards}
+        program={program}
+        barbershopName={barbershopName}
+        busy={busy}
+        search={search}
+        onSearch={setSearch}
+        onRecord={record}
+        onUndo={undoLast}
+        onNotice={setNotice}
+        onError={setError}
+      />
       <LoyaltyReturnList
         cards={returnCards}
         stampsRequired={program.stampsRequired}

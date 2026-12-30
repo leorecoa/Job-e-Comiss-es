@@ -13,12 +13,14 @@ import { readFileSync } from 'node:fs';
 const panel = readFileSync('components/LoyaltyPanel.tsx', 'utf8');
 const share = readFileSync('components/LoyaltyShareLink.tsx', 'utf8');
 const boxes = readFileSync('components/LoyaltyPanelBoxes.tsx', 'utf8');
+const cardList = readFileSync('components/LoyaltyCardList.tsx', 'utf8');
 
 describe('fidelidade por selos: compartilhar link no card do cliente', () => {
   it('card de clientes com selos tem ação permanente de compartilhar', () => {
-    const listStart = panel.indexOf('Clientes com selos');
+    expect(panel).toContain('<LoyaltyCardList');
+    const listStart = cardList.indexOf('Clientes com selos');
     expect(listStart).toBeGreaterThan(-1);
-    const list = panel.slice(listStart);
+    const list = cardList.slice(listStart);
     expect(list).toContain('<LoyaltyShareLink');
     expect(list).toContain('clientPhoneDigits={card.clientPhoneDigits}');
     expect(share).toContain('Compartilhar link');

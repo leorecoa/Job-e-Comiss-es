@@ -32,16 +32,38 @@ interface QueryResult {
   error: { message: string } | null;
 }
 
+interface LoyaltyQuery extends Promise<QueryResult> {
+  order: (column: string, options: { ascending: boolean }) => LoyaltyQuery;
+  range: (from: number, to: number) => Promise<QueryResult>;
+}
+
 export interface LoyaltyClient {
   from: (table: string) => {
     select: (columns: string) => {
-      eq: (column: string, value: string) => Promise<QueryResult> & {
-        order: (column: string, options: { ascending: boolean }) => Promise<QueryResult>;
-      };
+      eq: (column: string, value: string) => LoyaltyQuery;
     };
   };
   rpc: (name: string, args: Record<string, unknown>) => Promise<QueryResult>;
 }
+
+const PAGE_SIZE = 500;
+
+/**
+ * Lê todas as páginas de uma consulta. Sem paginação, o limite de
+ * linhas por resposta truncava cartões/eventos em silêncio e o saldo
+ * do painel passava a mentir com o uso acumulado.
+ */
+const fetchAllPages = async (
+  query: () => LoyaltyQuery
+): Promise<QueryResult> => {
+  const rows: unknown[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const page = await query().range(from, from + PAGE_SIZE - 1);
+    if (page.error || !Array.isArray(page.data)) return page;
+    rows.push(...page.data);
+    if (page.data.length < PAGE_SIZE) return { data: rows, error: null };
+  }
+};
 
 const resolveClient = (client?: LoyaltyClient | null): LoyaltyClient | null => {
   if (client) return client;
@@ -97,13 +119,14 @@ export const loadLoyaltyOverview = async (
     db.from('loyalty_programs')
       .select('enabled,stamps_required,referral_stamps')
       .eq('barbershop_id', barbershopId),
-    db.from('loyalty_cards')
+    fetchAllPages(() => db.from('loyalty_cards')
       .select('id,client_name,client_phone_digits')
-      .eq('barbershop_id', barbershopId),
-    db.from('loyalty_stamp_events')
+      .eq('barbershop_id', barbershopId)
+      .order('client_name', { ascending: true })),
+    fetchAllPages(() => db.from('loyalty_stamp_events')
       .select('card_id,stamps,created_at')
       .eq('barbershop_id', barbershopId)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }))
   ]);
   if (programResult.error || cardsResult.error || eventsResult.error
     || !Array.isArray(cardsResult.data) || !Array.isArray(eventsResult.data)) {
@@ -213,7 +236,14 @@ export const recordLoyaltyStamps = async (
     p_idempotency_key: idempotencyKey
   });
   if (error || !data || typeof data !== 'object') {
-    throw new Error(loyaltyErrorMessage(error));
+    // Erro sem código conhecido é ambíguo: o lançamento pode ter
+    // gravado e a resposta se perdido. Nunca afirmar que nada gravou;
+    // repetir com a mesma chave de idempotência não duplica.
+    const known = error?.message
+      && Object.keys(ERROR_MESSAGES).some((code) => error.message.includes(code));
+    throw new Error(known
+      ? loyaltyErrorMessage(error)
+      : 'Não foi possível confirmar o lançamento. Confira o saldo do cliente antes de tentar de novo: repetir a mesma ação não duplica o selo.');
   }
   const row = data as { balance?: number; stampsRequired?: number };
   // Selo gravado é a verdade; a carteira é o espelho. A sincronização
@@ -225,4 +255,32 @@ export const recordLoyaltyStamps = async (
     stampsRequired: Number(row.stampsRequired) || 10,
     walletSynced
   };
+};
+
+/**
+ * Desfaz o último lançamento do cartão com evento de ajuste no livro,
+ * sem apagar histórico. Antes da migração que cria a função, responde
+ * indisponível claro, sem sucesso falso.
+ */
+export const undoLastLoyaltyStamp = async (
+  cardId: string,
+  idempotencyKey: string,
+  client?: LoyaltyClient | null
+): Promise<{ balance: number }> => {
+  const db = resolveClient(client);
+  if (!db) throw unavailable();
+  const { data, error } = await db.rpc('undo_last_loyalty_stamp', {
+    p_card_id: cardId,
+    p_idempotency_key: idempotencyKey
+  });
+  if (error || !data || typeof data !== 'object') {
+    const message = error?.message ?? '';
+    if (/undo_last_loyalty_stamp|does not exist|schema cache/i.test(message)) {
+      throw new Error('Desfazer lançamento ainda não foi ativado neste ambiente. Nenhum selo foi alterado.');
+    }
+    throw new Error(loyaltyErrorMessage(error));
+  }
+  const row = data as { balance?: number };
+  if (!client) void syncLoyaltyWalletPass(cardId);
+  return { balance: Number(row.balance) || 0 };
 };
