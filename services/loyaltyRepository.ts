@@ -78,6 +78,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   LOYALTY_CARD_NOT_FOUND: 'Cartão de selos não encontrado nesta barbearia.',
   LOYALTY_REFERRAL_DISABLED: 'Selo por indicação está desligado na regra atual.',
   LOYALTY_INSUFFICIENT_BALANCE: 'Este cliente ainda não tem selos suficientes para o corte grátis.',
+  LOYALTY_CARD_EXISTS: 'Este telefone já tem cartão de selos. Nada foi alterado: confirme a geração de um link novo para substituir o atual.',
+  LOYALTY_NOTHING_TO_UNDO: 'Não há lançamento para desfazer neste cartão.',
   BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
 
@@ -202,17 +204,29 @@ export const saveLoyaltyProgram = async (
 export const ensureLoyaltyCardLink = async (
   clientName: string,
   clientPhone: string,
+  replaceExisting = false,
   client?: LoyaltyClient | null
 ): Promise<{ cardId: string; balance: number; path: string }> => {
   const db = resolveClient(client);
   if (!db) throw unavailable();
   const phoneDigits = getBrazilianLocalDigits(clientPhone);
   const { token, tokenHash } = await createLoyaltyToken();
-  const { data, error } = await db.rpc('ensure_loyalty_card', {
+  let { data, error } = await db.rpc('ensure_loyalty_card', {
     p_client_name: clientName.trim(),
     p_client_phone_digits: phoneDigits,
-    p_public_token_hash: tokenHash
+    p_public_token_hash: tokenHash,
+    p_replace_existing: replaceExisting
   });
+  if (error && /ensure_loyalty_card|does not exist|schema cache/i.test(error.message)) {
+    // Antes da migração 070 a assinatura com confirmação não existe.
+    // A confirmação da equipe no painel continua valendo e o caminho
+    // antigo só é usado nesse intervalo, sem sucesso falso.
+    ({ data, error } = await db.rpc('ensure_loyalty_card', {
+      p_client_name: clientName.trim(),
+      p_client_phone_digits: phoneDigits,
+      p_public_token_hash: tokenHash
+    }));
+  }
   if (error || !data || typeof data !== 'object') {
     throw new Error(loyaltyErrorMessage(error));
   }

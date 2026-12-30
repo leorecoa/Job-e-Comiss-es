@@ -33,7 +33,7 @@ describe('fidelidade por selos: compartilhar link no card do cliente', () => {
     expect(share).toContain('Gerar link novo');
     expect(share).toContain('Cancelar');
     const confirmAt = share.indexOf('Gerar um link novo para');
-    const generateAt = share.indexOf('ensureLoyaltyCardLink(clientName, clientPhoneDigits)');
+    const generateAt = share.indexOf('ensureLoyaltyCardLink(clientName, clientPhoneDigits, true)');
     expect(confirmAt).toBeGreaterThan(-1);
     expect(generateAt).toBeGreaterThan(confirmAt);
   });
@@ -51,7 +51,7 @@ describe('fidelidade por selos: cliente existente não perde link em silêncio',
     expect(boxes).toContain('Cancelar, manter o atual');
     expect(boxes).toContain('Google Wallet para de atualizar');
     const existingAt = panel.indexOf('const existing = cards.find');
-    const ensureAt = panel.indexOf('ensureLoyaltyCardLink(clientName, clientPhone)');
+    const ensureAt = panel.indexOf('ensureLoyaltyCardLink(clientName, clientPhone, replaceExisting)');
     expect(existingAt).toBeGreaterThan(-1);
     expect(ensureAt).toBeGreaterThan(existingAt);
   });
