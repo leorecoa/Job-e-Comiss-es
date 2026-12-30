@@ -53,9 +53,31 @@ Passos do responsável:
 - O emissor nasce em modo demo: só contas de teste listadas salvam o
   cartão. Cliente real só depois do perfil comercial aprovado e do
   acesso de publicação concedido pelo Google.
-- O saldo do cartão é o do momento em que o link de salvar é gerado.
-  Atualizar o saldo já salvo quando um selo é lançado ou resgatado é a
-  etapa seguinte, pela API da Google Wallet com a mesma conta de
-  serviço.
+- O saldo do cartão nasce com o valor do momento em que o link de
+  salvar é gerado e acompanha os lançamentos seguintes pela
+  sincronização descrita abaixo.
 - Nenhuma migração é necessária: o passe deriva do cartão e do programa
   já existentes.
+
+## Atualização de saldo
+
+- Ao lançar selo, selo de indicação ou resgatar o corte grátis em
+  Gestão → Fidelidade, o painel pede ao servidor
+  (`POST /api/public-booking/loyalty-wallet-sync`, com a sessão da
+  equipe) para atualizar o passe já salvo na carteira do cliente:
+  saldo, regra e a cara da barbearia (nome, logo, capa e cor) são
+  reaplicados no objeto e na classe do passe pela API da Google
+  Wallet, com a mesma conta de serviço.
+- O cartão só é atualizado se a leitura com a sessão enxergar o cartão,
+  ou seja, só a equipe da própria barbearia sincroniza os seus cartões.
+- O selo gravado é a verdade e a carteira é o espelho: se a carteira
+  estiver indisponível, o lançamento continua valendo, a página de
+  selos mostra o saldo atualizado e a sincronização responde
+  `synced: false` com código claro (`WALLET_UNAVAILABLE`,
+  `WALLET_PASS_NOT_SAVED` para cliente que ainda não salvou o cartão,
+  `WALLET_SYNC_FAILED` em falha do Google), sem sucesso falso.
+- Repetir a sincronização com o mesmo saldo só reaplica os mesmos
+  campos: nada duplica.
+- Gerar um link de selos novo troca o resumo do token e o passe salvo
+  antigo deixa de receber atualização; o cliente salva de novo pelo
+  link novo.

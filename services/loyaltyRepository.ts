@@ -2,6 +2,7 @@ import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/s
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 import { getBrazilianLocalDigits } from '../utils/brazilianPhone';
 import { createLoyaltyToken, loyaltyCardPath } from '../utils/loyaltyStamps';
+import { syncLoyaltyWalletPass } from './loyaltyWalletSync';
 
 /**
  * Fidelidade por selos no painel.
@@ -213,6 +214,12 @@ export const recordLoyaltyStamps = async (
     throw new Error(loyaltyErrorMessage(error));
   }
   const row = data as { balance?: number; stampsRequired?: number };
+  if (!client) {
+    // Selo gravado é a verdade; a carteira é o espelho. A sincronização
+    // roda sem travar o painel e qualquer falha dela é ignorada aqui:
+    // nunca desfaz nem bloqueia o lançamento.
+    void syncLoyaltyWalletPass(cardId);
+  }
   return {
     balance: Number(row.balance) || 0,
     stampsRequired: Number(row.stampsRequired) || 10
