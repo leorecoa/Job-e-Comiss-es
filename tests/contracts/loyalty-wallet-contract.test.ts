@@ -74,3 +74,41 @@ describe('contrato: botão de salvar selos na Google Wallet', () => {
     expect(button).not.toContain('brand-mark');
   });
 });
+
+// Contrato da atualização de saldo: lançar ou resgatar selo espelha o
+// novo saldo na carteira já salva, mas falha da carteira nunca bloqueia
+// nem desfaz o lançamento, e a sincronização exige a sessão da equipe.
+const syncHandler = readFileSync(
+  'api/public-booking/_loyaltyWalletSync.ts',
+  'utf8'
+);
+const repository = readFileSync('services/loyaltyRepository.ts', 'utf8');
+const syncService = readFileSync('services/loyaltyWalletSync.ts', 'utf8');
+
+describe('contrato: atualização de saldo na Google Wallet', () => {
+  it('rota de sincronização registrada no despachante existente', () => {
+    expect(dispatcher).toContain("'loyalty-wallet-sync'");
+    expect(dispatcher).toContain('loyaltyWalletSyncPOST');
+  });
+
+  it('lançamento não espera nem depende da carteira', () => {
+    expect(repository).toContain('void syncLoyaltyWalletPass(cardId)');
+    expect(repository).not.toContain('await syncLoyaltyWalletPass');
+    expect(syncService).toContain('catch');
+    expect(syncService).not.toMatch(/throw new Error/);
+  });
+
+  it('sincronização exige sessão e isolamento por barbearia', () => {
+    expect(syncHandler).toContain('WALLET_SYNC_UNAUTHORIZED');
+    expect(syncHandler).toContain('authorization: `Bearer ${accessToken}`');
+    expect(syncHandler).toContain('p_public_token_hash: tokenHash');
+  });
+
+  it('falha da carteira é código claro, nunca sucesso falso', () => {
+    expect(syncHandler).toContain("notSynced('WALLET_PASS_NOT_SAVED')");
+    expect(syncHandler).toContain("notSynced('WALLET_SYNC_FAILED')");
+    expect(syncHandler).toContain("notSynced('WALLET_UNAVAILABLE')");
+    expect(syncHandler).not.toMatch(/console\.(log|error|warn)/);
+    expect(syncHandler).not.toMatch(/jsonResponse\(\{[^}]*privateKey/);
+  });
+});

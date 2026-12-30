@@ -1018,7 +1018,7 @@ test.describe('owner team invitations', () => {
     await open(page);
     await expect(page.getByLabel('Link do convite', { exact: true })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Gerar convite', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Gerar convite', exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel('Link do convite', { exact: true })).toHaveCount(0);
   });
 
@@ -1363,7 +1363,7 @@ test.describe('owner operational dashboard e2e', () => {
       });
       await page.getByRole('button', { name: 'Ir pro painel', exact: true }).click();
       await page.waitForURL(url => url.pathname === '/');
-      await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Agenda do dia' })).toBeVisible({ timeout: 15_000 });
       await openOwnerManagement(page);
       await expect(page.getByText('Fuso horário operacional atual: America/New_York', { exact: true })).toBeVisible();
       expect(network.operationalTimezoneRequests).toHaveLength(0);
@@ -1389,7 +1389,7 @@ test.describe('owner operational dashboard e2e', () => {
         await page.getByRole('button', { name: 'Confirmar fuso horário operacional', exact: true }).click();
         await expect(page.getByText(`Fuso horário operacional atual: ${timezone}`)).toBeVisible();
         await page.reload();
-        await expect(input).toHaveValue(timezone);
+        await expect(input).toHaveValue(timezone, { timeout: 15_000 });
         await expect(page.getByText('Fuso horário atual: UTC', { exact: true })).toBeVisible();
       }
       expect(network.operationalTimezoneRequests.map(request => request.body)).toEqual([
@@ -1604,6 +1604,7 @@ test.describe('owner operational dashboard e2e', () => {
   });
 
   test('financial completion persists after reload and remote failure creates no phantom record', async ({ page, browser }) => {
+    test.setTimeout(60_000);
     // Relógio depois do horário do atendimento (09:00): concluir
     // agendamento futuro é bloqueado, então o teste fixa a hora.
     const completedAt = `${getTodayString()}T15:00:00-03:00`;

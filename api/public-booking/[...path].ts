@@ -10,6 +10,7 @@ import { GET as shareGET } from './_share.js';
 import { GET as slotsGET } from './_slots.js';
 import { POST as loyaltyPOST } from './_loyalty.js';
 import { POST as loyaltyWalletPOST } from './_loyaltyWallet.js';
+import { POST as loyaltyWalletSyncPOST } from './_loyaltyWalletSync.js';
 
 type Handler = (request: Request) => Promise<Response>;
 const routes: Record<string, Partial<Record<string, Handler>>> = {
@@ -22,6 +23,7 @@ const routes: Record<string, Partial<Record<string, Handler>>> = {
   slots: { GET: slotsGET },
   loyalty: { POST: loyaltyPOST },
   'loyalty-wallet': { POST: loyaltyWalletPOST },
+  'loyalty-wallet-sync': { POST: loyaltyWalletSyncPOST },
 };
 
 const jsonError = (status: number, code: string): Response => new Response(

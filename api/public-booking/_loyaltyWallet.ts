@@ -101,29 +101,23 @@ const clampRequired = (required: number): number =>
     ? Math.min(50, Math.max(2, Math.floor(required)))
     : 10;
 
-/**
- * Classe e objeto do passe genérico. A classe é por barbearia (a cara
- * dela); o objeto é por cartão, identificado pelo resumo do token —
- * o token em si só aparece no QR/link da página pessoal do cliente.
- */
-export const buildWalletPassPayload = (
+export const walletClassId = (card: LoyaltyCardData, issuerId: string): string =>
+  `${issuerId}.selos-${sanitizeIdPart(card.barbershopSlug)}`;
+
+export const walletObjectId = (
   card: LoyaltyCardData,
-  token: string,
   tokenHash: string,
   issuerId: string
+): string =>
+  `${walletClassId(card, issuerId)}-${tokenHash.slice(0, 24)}`;
+
+/** Cara da barbearia na classe do passe, sem o identificador. */
+export const buildWalletClassFields = (
+  card: LoyaltyCardData
 ): Record<string, unknown> => {
-  const slug = sanitizeIdPart(card.barbershopSlug);
-  const classId = `${issuerId}.selos-${slug}`;
-  const objectId = `${issuerId}.selos-${slug}-${tokenHash.slice(0, 24)}`;
-  const balance = clampBalance(card.balance);
-  const required = clampRequired(card.stampsRequired);
-  const missing = Math.max(0, required - balance);
-  const stampsUrl = `${SITE_ORIGIN}/selos/${token}`;
   const logoUrl = safeHttpsUrl(card.logoUrl);
   const heroUrl = safeHttpsUrl(card.coverImageUrl);
-
-  const genericClass: Record<string, unknown> = {
-    id: classId,
+  return {
     issuerName: card.barbershopName,
     reviewStatus: 'UNDER_REVIEW',
     hexBackgroundColor: safeHexColor(card.primaryColor),
@@ -134,10 +128,20 @@ export const buildWalletPassPayload = (
       ? { heroImage: { sourceUri: { uri: heroUrl }, contentDescription: { defaultValue: { language: 'pt-BR', value: card.barbershopName } } } }
       : {}),
   };
+};
 
-  const genericObject: Record<string, unknown> = {
-    id: objectId,
-    classId,
+/**
+ * Saldo e regra do objeto do passe, sem QR nem links: é o trecho que a
+ * atualização de saldo reaplica na carteira já salva, sem conhecer o
+ * token do cliente (o servidor guarda só o resumo).
+ */
+export const buildWalletObjectFields = (
+  card: LoyaltyCardData
+): Record<string, unknown> => {
+  const balance = clampBalance(card.balance);
+  const required = clampRequired(card.stampsRequired);
+  const missing = Math.max(0, required - balance);
+  return {
     state: 'ACTIVE',
     cardTitle: {
       defaultValue: { language: 'pt-BR', value: card.barbershopName },
@@ -150,11 +154,6 @@ export const buildWalletPassPayload = (
         language: 'pt-BR',
         value: `${balance} de ${required} selos`,
       },
-    },
-    barcode: {
-      type: 'QR_CODE',
-      value: stampsUrl,
-      alternateText: 'Meus selos',
     },
     textModulesData: [
       {
@@ -171,6 +170,39 @@ export const buildWalletPassPayload = (
             : `Junte ${required} selos e ganhe um corte grátis. Faltam ${missing}.`,
       },
     ],
+  };
+};
+
+/**
+ * Classe e objeto do passe genérico. A classe é por barbearia (a cara
+ * dela); o objeto é por cartão, identificado pelo resumo do token —
+ * o token em si só aparece no QR/link da página pessoal do cliente.
+ */
+export const buildWalletPassPayload = (
+  card: LoyaltyCardData,
+  token: string,
+  tokenHash: string,
+  issuerId: string
+): Record<string, unknown> => {
+  const slug = sanitizeIdPart(card.barbershopSlug);
+  const classId = walletClassId(card, issuerId);
+  const objectId = walletObjectId(card, tokenHash, issuerId);
+  const stampsUrl = `${SITE_ORIGIN}/selos/${token}`;
+
+  const genericClass: Record<string, unknown> = {
+    id: classId,
+    ...buildWalletClassFields(card),
+  };
+
+  const genericObject: Record<string, unknown> = {
+    id: objectId,
+    classId,
+    ...buildWalletObjectFields(card),
+    barcode: {
+      type: 'QR_CODE',
+      value: stampsUrl,
+      alternateText: 'Meus selos',
+    },
     linksModuleData: {
       uris: [
         {
@@ -196,20 +228,12 @@ export const buildWalletPassPayload = (
 const base64Url = (value: string): string =>
   Buffer.from(value, 'utf8').toString('base64url');
 
-/** JWT assinado (RS256) do link "Salvar na Google Wallet". */
-export const signWalletSaveJwt = (
-  payload: Record<string, unknown>,
-  credentials: WalletCredentials,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+/** JWT assinado (RS256) com a chave da conta de serviço. */
+export const signServiceAccountJwt = (
+  claims: Record<string, unknown>,
+  credentials: WalletCredentials
 ): string => {
   const header = { alg: 'RS256', typ: 'JWT' };
-  const claims = {
-    iss: credentials.serviceAccountEmail,
-    aud: 'google',
-    typ: 'savetowallet',
-    iat: nowSeconds,
-    payload,
-  };
   const unsigned = `${base64Url(JSON.stringify(header))}.${base64Url(JSON.stringify(claims))}`;
   const signer = createSign('RSA-SHA256');
   signer.update(unsigned);
@@ -217,6 +241,23 @@ export const signWalletSaveJwt = (
   const signature = signer.sign(credentials.privateKeyPem, 'base64url');
   return `${unsigned}.${signature}`;
 };
+
+/** JWT assinado (RS256) do link "Salvar na Google Wallet". */
+export const signWalletSaveJwt = (
+  payload: Record<string, unknown>,
+  credentials: WalletCredentials,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): string =>
+  signServiceAccountJwt(
+    {
+      iss: credentials.serviceAccountEmail,
+      aud: 'google',
+      typ: 'savetowallet',
+      iat: nowSeconds,
+      payload,
+    },
+    credentials
+  );
 
 export const buildWalletSaveUrl = (
   card: LoyaltyCardData,
@@ -229,7 +270,7 @@ export const buildWalletSaveUrl = (
     credentials
   )}`;
 
-const isCardData = (value: unknown): value is LoyaltyCardData => {
+export const isLoyaltyCardData = (value: unknown): value is LoyaltyCardData => {
   if (!value || typeof value !== 'object') return false;
   const card = value as Record<string, unknown>;
   return (
@@ -272,7 +313,7 @@ export async function POST(request: Request): Promise<Response> {
   if (result.errorCode) {
     return jsonResponse({ code: 'LOYALTY_UNAVAILABLE' }, 503, 'no-store');
   }
-  if (!isCardData(result.data)) {
+  if (!isLoyaltyCardData(result.data)) {
     return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');
   }
   try {

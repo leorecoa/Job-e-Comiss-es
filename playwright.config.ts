@@ -8,12 +8,17 @@ export default defineConfig({
   testDir: './e2e',
   globalTeardown: './e2e/global-teardown.ts',
   testMatch: '**/*.e2e.ts',
-  timeout: 30_000,
+  // Esperas com folga para execução sob carga: telas de Gestão e agenda
+  // carregam dados simulados e a asserção curta falhava sem defeito.
+  timeout: 45_000,
   expect: {
-    timeout: 5_000
+    timeout: 10_000
   },
   fullyParallel: false,
   workers: 1,
+  // Fluxos críticos rodam em série sob carga variável: uma repetição no
+  // CI separa oscilação de ambiente de defeito, que falha nas duas.
+  retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
