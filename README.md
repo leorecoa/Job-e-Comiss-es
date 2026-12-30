@@ -16,7 +16,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 ## O que resolve
 
 - **Cliente marcando sozinho, a qualquer hora** — link público próprio de cada barbearia, em 4 passos no celular, sem login e sem conflito de horário.
-- **Página com a cara da barbearia** — nome, logo, capa e cores próprios, com QR code para imprimir e compartilhar.
+- **Página com a cara da barbearia** — nome, logo, capa e cores próprios, com QR code para imprimir e compartilhar; a prévia do link de agendamento e do cartão de selos compartilhados também veste a barbearia, nunca a plataforma.
 - **Comissão sem conta de cabeça** — calculada por profissional a partir dos atendimentos registrados, com percentual por serviço.
 - **Vale descontado do saldo** — adiantamento registrado, vinculado ao profissional e abatido automaticamente.
 - **Fechamento que não finge pagamento** — fechar o mês confere os valores; o pagamento é registrado à parte, com valor, data e forma, inclusive parcial.

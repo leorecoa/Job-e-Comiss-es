@@ -3,6 +3,7 @@ import { GET as shareHandler, injectShareMeta } from '../../api/public-booking/_
 
 const INDEX_HTML = `<!DOCTYPE html><html lang="pt-BR"><head>
 <meta name="theme-color" content="#f3f1eb" />
+<meta name="apple-mobile-web-app-title" content="Job & Comissões" />
 <meta name="description" content="Descrição da plataforma" />
 <meta property="og:title" content="Job &amp; Comissões — sistema para barbearias" />
 <meta property="og:description" content="Descrição da plataforma" />
@@ -14,12 +15,17 @@ const INDEX_HTML = `<!DOCTYPE html><html lang="pt-BR"><head>
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="Job" />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Job" />
 <meta name="twitter:description" content="Descrição da plataforma" />
 <meta name="twitter:image" content="https://www.jobecomissoes.com.br/og-image.png" />
 <meta name="twitter:image:alt" content="Job" />
 <title>Job e Comissões | Agenda e comissões para barbearias</title>
 <link rel="canonical" href="https://www.jobecomissoes.com.br/" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+<link rel="manifest" href="/site.webmanifest" />
 </head><body><div id="root"></div></body></html>`;
 
 const shop = {
@@ -60,6 +66,22 @@ describe('prévia de compartilhamento por barbearia', () => {
     expect(withoutImage).not.toContain('og-image.png');
     expect(withoutImage).toContain('Agende seu horário online');
     expect(withoutImage).toContain('Rua A, 100');
+    // Sem logo, ícone/manifesto da plataforma também não sobram para o
+    // aplicativo de mensagens usar como imagem da prévia.
+    expect(withoutImage).not.toContain('favicon.svg');
+    expect(withoutImage).not.toContain('apple-touch-icon');
+    expect(withoutImage).not.toContain('site.webmanifest');
+    expect(withoutImage).toContain('name="twitter:card" content="summary"');
+    expect(withoutImage).toContain('property="og:site_name" content="Barbearia Norte"');
+    expect(withoutImage).toContain('name="theme-color" content="#7a1f1f"');
+  });
+
+  it('com logo, o ícone da página é a logo da barbearia', () => {
+    const html = injectShareMeta(INDEX_HTML, shop, 'https://www.jobecomissoes.com.br');
+    expect(html).toContain('<link rel="icon" href="https://cdn.exemplo.com/logo.png" />');
+    expect(html).not.toContain('favicon.svg');
+    expect(html).not.toContain('site.webmanifest');
+    expect(html).toContain('name="apple-mobile-web-app-title" content="Barbearia Norte"');
   });
 
   it('escapa HTML vindo do cadastro da barbearia', () => {
@@ -118,7 +140,7 @@ describe('prévia de compartilhamento por barbearia', () => {
       expect(body).toContain('<div id="root"></div>');
     });
 
-    it('slug inexistente devolve o index original para a SPA tratar', async () => {
+    it('slug inexistente devolve prévia neutra, sem a cara da plataforma', async () => {
       vi.mocked(fetch).mockImplementation(async (input) => {
         const url = String(input);
         if (url.endsWith('/index.html')) return new Response(INDEX_HTML, { status: 200 });
@@ -129,7 +151,12 @@ describe('prévia de compartilhamento por barbearia', () => {
         new Request('https://www.jobecomissoes.com.br/api/public-booking/share?slug=nao-existe')
       );
       expect(response.status).toBe(200);
-      expect(await response.text()).toBe(INDEX_HTML);
+      const body = await response.text();
+      expect(body).toContain('property="og:title" content="Agendamento online"');
+      expect(body).not.toContain('og-image.png');
+      expect(body).not.toContain('Job &amp; Comissões');
+      expect(body).not.toContain('favicon.svg');
+      expect(body).toContain('<div id="root"></div>');
     });
 
     it('link de selos mostra a barbearia na prévia, sem token nas meta tags', async () => {
@@ -162,7 +189,7 @@ describe('prévia de compartilhamento por barbearia', () => {
       expect(body).not.toContain('Cliente');
     });
 
-    it('token de selos inválido devolve o index original para a SPA tratar', async () => {
+    it('token de selos inválido devolve prévia neutra, sem vazar dado', async () => {
       vi.mocked(fetch).mockImplementation(async (input) => {
         const url = String(input);
         if (url.endsWith('/index.html')) return new Response(INDEX_HTML, { status: 200 });
@@ -172,7 +199,45 @@ describe('prévia de compartilhamento por barbearia', () => {
         new Request('https://www.jobecomissoes.com.br/selos/curto')
       );
       expect(response.status).toBe(200);
-      expect(await response.text()).toBe(INDEX_HTML);
+      const body = await response.text();
+      expect(body).toContain('property="og:title" content="Cartão de selos"');
+      expect(body).not.toContain('og-image.png');
+      expect(body).not.toContain('Job &amp; Comissões');
+      expect(body).not.toContain('favicon.svg');
+      expect(body).toContain('<div id="root"></div>');
+    });
+
+    it('token de selos expirado ou programa desligado não mostra a plataforma', async () => {
+      const token = 'b'.repeat(43);
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith('/index.html')) return new Response(INDEX_HTML, { status: 200 });
+        return new Response('null', { status: 200 });
+      });
+      const response = await shareHandler(
+        new Request(`https://www.jobecomissoes.com.br/selos/${token}`)
+      );
+      const body = await response.text();
+      expect(body).toContain('property="og:title" content="Cartão de selos"');
+      expect(body).not.toContain('og-image.png');
+      expect(body).not.toContain(token);
+    });
+
+    it('logo em endereço relativo vira endereço absoluto na prévia', async () => {
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith('/index.html')) return new Response(INDEX_HTML, { status: 200 });
+        return new Response(JSON.stringify([{
+          name: 'Barbearia Norte', slug: 'barbearia-norte', description: null,
+          logo_url: '/logo-da-loja.png', cover_image_url: null,
+          address: null, primary_color: '#1f4a38'
+        }]), { status: 200 });
+      });
+      const response = await shareHandler(
+        new Request('https://www.jobecomissoes.com.br/book/barbearia-norte')
+      );
+      const body = await response.text();
+      expect(body).toContain('property="og:image" content="https://www.jobecomissoes.com.br/logo-da-loja.png"');
     });
   });
 });
