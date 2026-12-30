@@ -83,6 +83,12 @@ Passos do responsável:
   `WALLET_SYNC_FAILED` em falha do Google), sem sucesso falso.
 - Repetir a sincronização com o mesmo saldo só reaplica os mesmos
   campos: nada duplica.
+- Criar cartão de telefone que já tem cartão não troca nada em
+  silêncio: o painel mostra o cartão existente e só gera link novo com
+  confirmação explícita.
+- Falha de sincronização do saldo tem nova tentativa curta e aviso
+  claro à equipe, com botão para sincronizar de novo; o selo gravado
+  nunca é desfeito pela carteira.
 - Gerar um link de selos novo troca o resumo do token e o passe salvo
   antigo deixa de receber atualização; o cliente salva de novo pelo
   link novo.

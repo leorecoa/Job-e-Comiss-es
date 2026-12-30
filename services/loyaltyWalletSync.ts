@@ -4,14 +4,18 @@ import { supabase } from '../lib/supabase';
  * Espelho do saldo na Google Wallet depois de lançar ou resgatar selo.
  *
  * O selo gravado no banco é a verdade; a carteira do cliente é só o
- * espelho. Esta sincronização nunca lança erro nem bloqueia o painel:
- * sem sessão, sem rede ou com a carteira indisponível, o lançamento
- * continua valendo e a página de selos mostra o saldo atualizado.
+ * espelho. Esta sincronização nunca lança erro nem desfaz o lançamento,
+ * mas o resultado volta para o painel: sem sessão, sem rede ou com a
+ * carteira indisponível, a equipe vê aviso claro de que o espelho não
+ * acompanhou, em vez de silêncio. Uma segunda tentativa curta cobre
+ * falha passageira de rede sem fila pesada.
  */
 
 export interface LoyaltyWalletSyncDeps {
   getAccessToken: () => Promise<string | null>;
   fetchFn: typeof fetch;
+  /** Espera entre tentativas; injetável para teste sem relógio real. */
+  waitFn?: (ms: number) => Promise<void>;
 }
 
 const defaultDeps: LoyaltyWalletSyncDeps = {
@@ -23,9 +27,9 @@ const defaultDeps: LoyaltyWalletSyncDeps = {
   fetchFn: (input, init) => fetch(input, init),
 };
 
-export const syncLoyaltyWalletPass = async (
+const syncOnce = async (
   cardId: string,
-  deps: LoyaltyWalletSyncDeps = defaultDeps
+  deps: LoyaltyWalletSyncDeps
 ): Promise<boolean> => {
   try {
     const accessToken = await deps.getAccessToken();
@@ -51,4 +55,20 @@ export const syncLoyaltyWalletPass = async (
   } catch {
     return false;
   }
+};
+
+/**
+ * Sincroniza com uma nova tentativa curta: falha passageira não deixa o
+ * cartão da carteira com saldo velho, e falha persistente volta como
+ * false para o painel avisar a equipe.
+ */
+export const syncLoyaltyWalletPass = async (
+  cardId: string,
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<boolean> => {
+  if (await syncOnce(cardId, deps)) return true;
+  const wait = deps.waitFn
+    ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  await wait(1500);
+  return syncOnce(cardId, deps);
 };

@@ -193,6 +193,7 @@ describe('sincronização de saldo na Google Wallet: painel', () => {
       fetchFn: async () => {
         throw new Error('sem rede');
       },
+      waitFn: async () => undefined,
     });
     expect(synced).toBe(false);
   });
@@ -202,6 +203,7 @@ describe('sincronização de saldo na Google Wallet: painel', () => {
     const synced = await syncLoyaltyWalletPass(cardId, {
       getAccessToken: async () => null,
       fetchFn: fetchFn as unknown as typeof fetch,
+      waitFn: async () => undefined,
     });
     expect(synced).toBe(false);
     expect(fetchFn).not.toHaveBeenCalled();
@@ -223,5 +225,19 @@ describe('sincronização de saldo na Google Wallet: painel', () => {
     expect(
       (init.headers as Record<string, string>).authorization
     ).toBe('Bearer sessao-equipe');
+  });
+  it('nova tentativa curta recupera falha passageira', async () => {
+    let calls = 0;
+    const synced = await syncLoyaltyWalletPass(cardId, {
+      getAccessToken: async () => 'sessao-equipe',
+      fetchFn: (async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('rede caiu');
+        return json({ synced: true, balance: 1 });
+      }) as unknown as typeof fetch,
+      waitFn: async () => undefined,
+    });
+    expect(synced).toBe(true);
+    expect(calls).toBe(2);
   });
 });

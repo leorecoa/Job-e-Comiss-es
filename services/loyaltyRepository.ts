@@ -166,8 +166,10 @@ export const saveLoyaltyProgram = async (
 };
 
 /**
- * Cria ou atualiza o cartão pelo nome/telefone e gera link novo do
- * cliente. Gerar de novo invalida o link anterior.
+ * Cria o cartão pelo nome/telefone e gera o link do cliente. Para
+ * cliente que já tem cartão, gerar link novo invalida o anterior e o
+ * cartão salvo na Google Wallet para de atualizar: quem chama só chega
+ * aqui depois de confirmação explícita da equipe.
  */
 export const ensureLoyaltyCardLink = async (
   clientName: string,
@@ -202,7 +204,7 @@ export const recordLoyaltyStamps = async (
   kind: LoyaltyStampKind,
   idempotencyKey: string,
   client?: LoyaltyClient | null
-): Promise<{ balance: number; stampsRequired: number }> => {
+): Promise<{ balance: number; stampsRequired: number; walletSynced: boolean | null }> => {
   const db = resolveClient(client);
   if (!db) throw unavailable();
   const { data, error } = await db.rpc('record_loyalty_stamps', {
@@ -214,14 +216,13 @@ export const recordLoyaltyStamps = async (
     throw new Error(loyaltyErrorMessage(error));
   }
   const row = data as { balance?: number; stampsRequired?: number };
-  if (!client) {
-    // Selo gravado é a verdade; a carteira é o espelho. A sincronização
-    // roda sem travar o painel e qualquer falha dela é ignorada aqui:
-    // nunca desfaz nem bloqueia o lançamento.
-    void syncLoyaltyWalletPass(cardId);
-  }
+  // Selo gravado é a verdade; a carteira é o espelho. A sincronização
+  // é aguardada para o painel avisar quando o espelho não acompanhou,
+  // mas a falha dela nunca desfaz nem bloqueia o lançamento já gravado.
+  const walletSynced = client ? null : await syncLoyaltyWalletPass(cardId);
   return {
     balance: Number(row.balance) || 0,
-    stampsRequired: Number(row.stampsRequired) || 10
+    stampsRequired: Number(row.stampsRequired) || 10,
+    walletSynced
   };
 };

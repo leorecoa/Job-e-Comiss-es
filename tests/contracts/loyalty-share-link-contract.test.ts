@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
  */
 const panel = readFileSync('components/LoyaltyPanel.tsx', 'utf8');
 const share = readFileSync('components/LoyaltyShareLink.tsx', 'utf8');
+const boxes = readFileSync('components/LoyaltyPanelBoxes.tsx', 'utf8');
 
 describe('fidelidade por selos: compartilhar link no card do cliente', () => {
   it('card de clientes com selos tem ação permanente de compartilhar', () => {
@@ -25,6 +26,8 @@ describe('fidelidade por selos: compartilhar link no card do cliente', () => {
 
   it('confirma antes de invalidar e só então gera o link novo', () => {
     expect(share).toContain('O link anterior de selos para de funcionar');
+    expect(share).toContain('cartão já salvo');
+    expect(share).toContain('Google Wallet para de atualizar');
     expect(share).toContain('Gerar link novo');
     expect(share).toContain('Cancelar');
     const confirmAt = share.indexOf('Gerar um link novo para');
@@ -36,5 +39,23 @@ describe('fidelidade por selos: compartilhar link no card do cliente', () => {
   it('compartilha pela folha nativa ou copia com confirmação visível', () => {
     expect(share).toContain('shareOrCopyLoyaltyLink');
     expect(share).toContain('Link copiado.');
+  });
+});
+
+describe('fidelidade por selos: cliente existente não perde link em silêncio', () => {
+  it('criar cartão de telefone existente exige confirmação antes de gerar', () => {
+    expect(boxes).toContain('já tem cartão');
+    expect(boxes).toContain('Gerar link novo mesmo assim');
+    expect(boxes).toContain('Cancelar, manter o atual');
+    expect(boxes).toContain('Google Wallet para de atualizar');
+    const existingAt = panel.indexOf('const existing = cards.find');
+    const ensureAt = panel.indexOf('ensureLoyaltyCardLink(clientName, clientPhone)');
+    expect(existingAt).toBeGreaterThan(-1);
+    expect(ensureAt).toBeGreaterThan(existingAt);
+  });
+
+  it('falha de sincronização avisa a equipe e oferece nova tentativa', () => {
+    expect(panel).toContain('o cartão na Google Wallet não acompanhou agora');
+    expect(boxes).toContain('Tentar sincronizar carteira de novo');
   });
 });

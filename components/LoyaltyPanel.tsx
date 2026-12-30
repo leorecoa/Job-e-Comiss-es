@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Gift, MessageCircle, Stamp, UserPlus } from 'lucide-react';
+import { Gift, Stamp, UserPlus } from 'lucide-react';
 import { Button, EmptyState, Input, Surface } from './ui';
 import { LoyaltyLinkBox, LoyaltyShareLink } from './LoyaltyShareLink';
+import { LoyaltyReturnList } from './LoyaltyReturnList';
+import { LoyaltyExistingCardBox, LoyaltyPendingSyncBox } from './LoyaltyPanelBoxes';
 import {
   ensureLoyaltyCardLink,
   loadLoyaltyOverview,
@@ -11,10 +13,11 @@ import {
   type LoyaltyProgram,
   type LoyaltyStampKind
 } from '../services/loyaltyRepository';
+import { syncLoyaltyWalletPass } from '../services/loyaltyWalletSync';
 import {
   formatBrazilianWhatsApp,
-  getBrazilianWhatsAppError,
-  getBrazilianWhatsAppUrl
+  getBrazilianLocalDigits,
+  getBrazilianWhatsAppError
 } from '../utils/brazilianPhone';
 import { loyaltyProgress } from '../utils/loyaltyStamps';
 
@@ -26,8 +29,7 @@ interface LoyaltyPanelProps {
   canConfigure: boolean;
 }
 
-const newIdempotencyKey = (): string =>
-  `selos-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+const newIdempotencyKey = (): string => `selos-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 
 const daysSince = (value: string | null): number | null => {
   if (!value) return null;
@@ -41,10 +43,7 @@ const daysSince = (value: string | null): number | null => {
  * de retorno para aviso manual por WhatsApp. Sem envio automático.
  */
 export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
-  barbershopId,
-  barbershopName,
-  active,
-  canConfigure
+  barbershopId, barbershopName, active, canConfigure
 }) => {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -59,6 +58,9 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [clientLink, setClientLink] = useState<string | null>(null);
+  // Cliente existente aguardando confirmação: sem o sim, nada muda.
+  const [existingCard, setExistingCard] = useState<LoyaltyCard | null>(null);
+  const [pendingSyncCard, setPendingSyncCard] = useState<LoyaltyCard | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -101,23 +103,52 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
       : 'Fidelidade desligada. Os selos já registrados continuam guardados.';
   });
 
-  const createCardAndLink = () => run(async () => {
+  const createCardAndLink = (replaceExisting = false) => run(async () => {
     if (clientName.trim().length < 2) throw new Error('Informe o nome do cliente.');
     const phoneError = getBrazilianWhatsAppError(clientPhone);
     if (!clientPhone.trim() || phoneError) {
       throw new Error(phoneError || 'Informe o telefone do cliente com DDD.');
     }
+    if (!replaceExisting) {
+      const digits = getBrazilianLocalDigits(clientPhone);
+      const existing = cards.find((card) => card.clientPhoneDigits === digits);
+      if (existing) {
+        // Telefone já tem cartão: mostrar o existente e parar. Gerar
+        // link novo sem confirmação mataria o link atual e congelaria
+        // o cartão salvo na Google Wallet do cliente.
+        setExistingCard(existing);
+        return `${existing.clientName} já tem cartão com ${existing.balance} selo(s). Nada foi alterado: confirme abaixo só se quiser gerar um link novo.`;
+      }
+    }
     const result = await ensureLoyaltyCardLink(clientName, clientPhone);
+    setExistingCard(null);
     setClientLink(`${window.location.origin}${result.path}`);
     return `Cartão de ${clientName.trim()} pronto, com ${result.balance} selo(s). Envie o link abaixo para o cliente guardar.`;
   });
 
   const record = (card: LoyaltyCard, kind: LoyaltyStampKind) => run(async () => {
     const result = await recordLoyaltyStamps(card.id, kind, newIdempotencyKey());
-    if (kind === 'redeem') return `Corte grátis resgatado para ${card.clientName}. Saldo: ${result.balance} selo(s).`;
-    if (kind === 'referral') return `Selo de indicação lançado para ${card.clientName}. Saldo: ${result.balance} selo(s).`;
-    return `Selo lançado para ${card.clientName}. Saldo: ${result.balance} de ${result.stampsRequired}.`;
+    const walletWarning = result.walletSynced === false
+      ? ' Atenção: o cartão na Google Wallet não acompanhou agora; o selo está gravado e a página de selos mostra o saldo certo. Tente sincronizar de novo abaixo.'
+      : '';
+    setPendingSyncCard(result.walletSynced === false ? card : null);
+    if (kind === 'redeem') return `Corte grátis resgatado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
+    if (kind === 'referral') return `Selo de indicação lançado para ${card.clientName}. Saldo: ${result.balance} selo(s).${walletWarning}`;
+    return `Selo lançado para ${card.clientName}. Saldo: ${result.balance} de ${result.stampsRequired}.${walletWarning}`;
   });
+
+  const retryWalletSync = () => {
+    if (!pendingSyncCard || busy) return;
+    const card = pendingSyncCard;
+    void run(async () => {
+      const synced = await syncLoyaltyWalletPass(card.id);
+      if (!synced) {
+        throw new Error(`A carteira de ${card.clientName} ainda não sincronizou. O selo continua gravado e a página de selos está certa; tente de novo em instantes.`);
+      }
+      setPendingSyncCard(null);
+      return `Carteira de ${card.clientName} sincronizada com o saldo atual.`;
+    });
+  };
 
   const visibleCards = useMemo(() => {
     const term = search.trim().toLocaleLowerCase('pt-BR');
@@ -197,7 +228,13 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
           {notice}
         </p>
       ) : null}
-
+      {pendingSyncCard ? (
+        <LoyaltyPendingSyncBox
+          clientName={pendingSyncCard.clientName}
+          busy={busy}
+          onRetry={retryWalletSync}
+        />
+      ) : null}
       {canConfigure ? (
         <fieldset className="mt-6 space-y-4">
           <legend className="font-bold">Regra da barbearia</legend>
@@ -256,13 +293,21 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
             inputMode="tel"
           />
         </div>
-        <Button type="button" disabled={busy || !program.enabled} onClick={createCardAndLink}>
+        <Button type="button" disabled={busy || !program.enabled} onClick={() => createCardAndLink()}>
           <UserPlus size={17} aria-hidden /> Criar cartão e gerar link
         </Button>
         {!program.enabled ? (
           <p className="text-sm text-muted-foreground">
             Ligue o programa de selos para criar cartões e lançar selos.
           </p>
+        ) : null}
+        {existingCard ? (
+          <LoyaltyExistingCardBox
+            card={existingCard}
+            busy={busy}
+            onConfirm={() => createCardAndLink(true)}
+            onCancel={() => setExistingCard(null)}
+          />
         ) : null}
         {clientLink ? (
           <LoyaltyLinkBox
@@ -341,37 +386,12 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         )}
       </div>
 
-      {returnCards.length > 0 ? (
-        <div className="mt-8">
-          <h3 className="font-bold">Hora de chamar de volta</h3>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Clientes com selos parados há 21 dias ou mais. O aviso é manual:
-            você confere e envia pelo seu WhatsApp, nada sai sozinho.
-          </p>
-          <ul className="mt-4 space-y-2 text-sm">
-            {returnCards.map((card) => {
-              const progress = loyaltyProgress(card.balance, program.stampsRequired);
-              const text = progress.canRedeem
-                ? `Olá, ${card.clientName.split(' ')[0]}! Seu corte grátis na ${barbershopName} está esperando. Quer agendar?`
-                : `Olá, ${card.clientName.split(' ')[0]}! Faltam ${progress.missing} selo(s) para seu corte grátis na ${barbershopName}. Quer agendar o próximo?`;
-              const url = getBrazilianWhatsAppUrl(card.clientPhoneDigits, text);
-              return (
-                <li key={card.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-surface p-4">
-                  <span>
-                    <strong>{card.clientName}</strong> · {progress.balance} selo(s) ·{' '}
-                    {daysSince(card.lastEventAt)} dias sem lançar
-                  </span>
-                  {url ? (
-                    <a className="inline-flex min-h-11 items-center gap-2 font-bold text-accent-500 underline" href={url} target="_blank" rel="noreferrer">
-                      <MessageCircle size={16} aria-hidden /> Avisar no WhatsApp
-                    </a>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
+      <LoyaltyReturnList
+        cards={returnCards}
+        stampsRequired={program.stampsRequired}
+        barbershopName={barbershopName}
+        daysSince={daysSince}
+      />
     </Surface>
   );
 };
