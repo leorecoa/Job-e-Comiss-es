@@ -5,6 +5,7 @@ import {
   loyaltyProgress
 } from '../utils/loyaltyStamps';
 import { getBrazilianWhatsAppUrl } from '../utils/brazilianPhone';
+import { LoyaltyWalletButton } from './LoyaltyWalletButton';
 
 interface LoyaltyCardData {
   barbershopName: string;
@@ -21,7 +22,7 @@ interface LoyaltyCardData {
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; card: LoyaltyCardData }
+  | { status: 'ready'; card: LoyaltyCardData; token: string }
   | { status: 'not-found' }
   | { status: 'unavailable' };
 
@@ -70,7 +71,9 @@ export const LoyaltyStampsPage: React.FC = () => {
           return;
         }
         const body = (await response.json()) as { card?: LoyaltyCardData };
-        setState(body.card ? { status: 'ready', card: body.card } : { status: 'not-found' });
+        setState(
+          body.card ? { status: 'ready', card: body.card, token } : { status: 'not-found' }
+        );
       })
       .catch(() => {
         if (!cancelled) setState({ status: 'unavailable' });
@@ -182,6 +185,7 @@ export const LoyaltyStampsPage: React.FC = () => {
             Guarde este link: é ele que mostra seus selos em qualquer celular.
           </p>
           <div className="mt-6 flex flex-col gap-2">
+            <LoyaltyWalletButton token={state.token} />
             <a
               href={`/book/${card.barbershopSlug}`}
               className="ui-button-primary inline-flex min-h-11 items-center justify-center gap-2 px-4 py-2 font-bold"

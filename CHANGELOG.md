@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Added
 
+- Botão "Adicionar à Google Wallet" na página pública de selos: cliente Android salva o cartão de selos na carteira do celular tocando no botão, com estado de carregando e erro claro com tentar de novo quando a carteira está indisponível, sem quebrar a página de selos. No iPhone o botão não aparece e uma explicação curta orienta guardar o link, que continua valendo como cartão. Só o link oficial de salvar do Google é aberto. Testes de unidade e contrato cobrem Android/iPhone, alvo de toque de 44px e degradação sem sucesso falso.
+
 - Cartão de selos na Google Wallet (servidor): rota pública gera o passe do cartão pelo mesmo token do link de selos, com nome, logo, capa e cor da barbearia dona, saldo e regra atuais, primeiro nome do cliente e QR para a página de selos, assinado com conta de serviço configurada só por variáveis de ambiente no painel. Sem a conta de serviço configurada, a rota responde indisponível claro e a página de selos continua valendo para Android e iPhone. Emissor em modo demo: cliente real só após aprovação de publicação do Google. Sem migração. Testes de unidade e contrato cobrem assinatura, cara da barbearia e degradação sem credencial.
 
 ### Changed
