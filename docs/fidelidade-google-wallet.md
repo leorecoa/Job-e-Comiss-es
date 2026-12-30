@@ -1,8 +1,7 @@
 # Fidelidade: cartão de selos na Google Wallet
 
 O cartão de selos da página pública (`/selos/<token>`) também pode ser
-salvo na Google Wallet do cliente Android. O iPhone continua usando a
-página web, sem custo de plataforma.
+salvo na Google Wallet do cliente Android. O iPhone continua usando a página web, sem custo de plataforma.
 
 ## Como funciona
 
