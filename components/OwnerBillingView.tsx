@@ -56,9 +56,6 @@ export type OwnerBillingPanelViewProps = {
   invoiceUrl: string | null;
   /** Alerta humano quando a cobrança falta configuração no servidor. */
   healthAlert?: string | null;
-  /** Plano interno de validação liberado pelo servidor (071). */
-  testPlanAvailable?: boolean;
-  onSubscribeTestPlan?: () => void;
   /** Histórico de cobranças da própria assinatura (null = não mostrar). */
   charges?: BillingCharge[] | null;
   onSelectPlan: (plan: PlanCode) => void;
@@ -97,8 +94,6 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const selected = SUBSCRIPTION_PLANS[selectedPlan];
   const selectedTooSmall = activeBarberCount > selected.maxBarbers;
   const busy = busyAction !== null;
-  const showTestPlan = Boolean(props.testPlanAvailable && props.onSubscribeTestPlan)
-    && !(props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const hidePurchaseFlow = isFoundingPartner || (props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
   const cancellationScheduled = Boolean(state?.cancelAtPeriodEnd
@@ -328,55 +323,6 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
           )}
         </div>
         </>
-      )}
-
-      {showTestPlan && (
-        <div className="mt-6 border-t border-border pt-5">
-          <p className="text-sm font-bold text-foreground">Validação de cobrança</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Assinatura interna de R$ 5,00 para validar a cobrança real de ponta a ponta.
-            Pague a fatura em Pix logo em seguida; depois cancele aqui mesmo.
-          </p>
-          <div className="mt-4">
-            <label htmlFor="billing-test-cpf-cnpj" className="text-sm font-bold text-foreground">
-              CPF ou CNPJ do responsável
-            </label>
-            <input
-              id="billing-test-cpf-cnpj"
-              className="ui-input mt-2 w-full max-w-sm"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder="000.000.000-00"
-              value={cpfCnpj}
-              disabled={busy}
-              onChange={(event) => props.onCpfCnpjChange(event.target.value)}
-            />
-            <p className="mt-2 text-sm text-muted-foreground">
-              O Asaas pede esse dado para emitir a cobrança. Ele é enviado só agora e não
-              fica gravado aqui no painel.
-            </p>
-          </div>
-          {feedback && (
-            <InlineNotice tone={feedback.tone} className="mt-4">{feedback.message}</InlineNotice>
-          )}
-          {invoiceUrl && (
-            <p className="mt-4">
-              <a href={invoiceUrl} target="_blank" rel="noreferrer"
-                className="ui-button ui-button-secondary inline-flex">
-                Abrir fatura para pagar
-              </a>
-            </p>
-          )}
-          <Button
-            type="button"
-            className="mt-4"
-            loading={busyAction === 'subscribe'}
-            disabled={busy}
-            onClick={props.onSubscribeTestPlan}
-          >
-            Assinar validação de cobrança — R$ 5,00
-          </Button>
-        </div>
       )}
 
       <OwnerBillingCharges

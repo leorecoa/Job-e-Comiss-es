@@ -16,8 +16,7 @@ export type BillingAction = 'subscribe' | 'change_plan' | 'cancel' | 'undo_cance
 
 export type BillingActionInput = {
   action: BillingAction;
-  /** Plano público ou o interno de validação, quando o servidor libera. */
-  planCode?: PlanCode | 'validacao_cobranca';
+  planCode?: PlanCode;
   paymentMethod?: SubscriptionPaymentMethod;
   /** Só no ato de assinar; vai direto ao endpoint, nunca é persistido aqui. */
   cpfCnpj?: string;
@@ -174,8 +173,6 @@ export type BillingHealth = {
   environment: 'sandbox' | 'production' | null;
   supabaseServerConfigured: boolean;
   billingRpcResponding: boolean;
-  /** Plano interno de validação liberado para esta barbearia (071). */
-  testPlanAvailable: boolean;
 };
 
 const asBoolean = (value: unknown): boolean => value === true;
@@ -194,8 +191,7 @@ export const parseBillingHealth = (value: unknown): BillingHealth | null => {
       ? body.environment
       : null,
     supabaseServerConfigured: asBoolean(body.supabaseServerConfigured),
-    billingRpcResponding: asBoolean(body.billingRpcResponding),
-    testPlanAvailable: asBoolean(body.testPlanAvailable)
+    billingRpcResponding: asBoolean(body.billingRpcResponding)
   };
 };
 
