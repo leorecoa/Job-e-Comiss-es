@@ -1,5 +1,9 @@
 import { callBillingRpc, jsonResponse } from './_shared.js';
 import {
+  deleteOrphanPayment,
+  recordCleanupDivergence
+} from './_providerCleanup.js';
+import {
   billingRpcFailure as rpcFailure,
   billingTypeFor,
   isoDate,
@@ -15,7 +19,21 @@ import {
  * Troca de plano em ciclo pago (migração 059): upgrade cobra a
  * diferença proporcional e só vale após o pagamento; downgrade vale
  * na renovação, sem crédito e sem perder o teto atual no ciclo pago.
+ * Troca de valor atualiza também a fatura de renovação já emitida
+ * (updatePendingPayments, migração 074) e limpeza que falha gera
+ * pendência de órfão em vez de sumir em silêncio.
  */
+
+/** Desfaz o agendamento no banco; falha vira pendência de órfão. */
+const clearPendingOrRecord = async (
+  barbershopId: string,
+  subscriptionId: string | null
+): Promise<void> => {
+  const cleared = await callBillingRpc('billing_clear_pending_plan_change', {
+    p_barbershop_id: barbershopId
+  });
+  if (cleared.errorCode) await recordCleanupDivergence(subscriptionId);
+};
 
 export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }): Promise<Response> => {
   const { client, context, current, plan, paymentMethod: requestedMethod } = input;
@@ -83,7 +101,8 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     if (plan.code === pendingCode) {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value
+        value,
+        updatePendingPayments: true
       });
       return jsonResponse({
         status: current.status,
@@ -108,15 +127,20 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     try {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value
+        value,
+        updatePendingPayments: true
       });
     } catch (error) {
       // Restaura o agendamento para não cobrar o plano maior com o
-      // downgrade já desfeito no banco.
-      await callBillingRpc('billing_schedule_plan_change', {
+      // downgrade já desfeito no banco; se nem restaurar der, a
+      // divergência vira pendência de órfão (074).
+      const restored = await callBillingRpc('billing_schedule_plan_change', {
         p_barbershop_id: context.barbershop_id,
         p_plan_code: pendingCode
-      }).catch(() => undefined);
+      });
+      if (restored.errorCode) {
+        await recordCleanupDivergence(current.asaas_subscription_id);
+      }
       throw error;
     }
     return jsonResponse({
@@ -177,12 +201,13 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     try {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value
+        value,
+        updatePendingPayments: true
       });
     } catch (error) {
-      await callBillingRpc('billing_clear_pending_plan_change', {
-        p_barbershop_id: context.barbershop_id
-      }).catch(() => undefined);
+      await clearPendingOrRecord(
+        context.barbershop_id, current.asaas_subscription_id
+      );
       throw error;
     }
     return jsonResponse({
@@ -214,9 +239,9 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   }
   if (!change.proration_amount_cents || change.proration_amount_cents <= 0
     || !change.pending_plan_effective_at) {
-    await callBillingRpc('billing_clear_pending_plan_change', {
-      p_barbershop_id: context.barbershop_id
-    }).catch(() => undefined);
+    await clearPendingOrRecord(
+      context.barbershop_id, current.asaas_subscription_id
+    );
     return jsonResponse({ code: 'BILLING_UNAVAILABLE' }, 503);
   }
   // Reserva atômica antes de criar a cobrança avulsa (migração 061):
@@ -239,9 +264,9 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     });
   } catch (error) {
     await releaseProviderOperation(context.barbershop_id);
-    await callBillingRpc('billing_clear_pending_plan_change', {
-      p_barbershop_id: context.barbershop_id
-    }).catch(() => undefined);
+    await clearPendingOrRecord(
+      context.barbershop_id, current.asaas_subscription_id
+    );
     throw error;
   }
   const attached = await callBillingRpc<ScheduledPlanChange>(
@@ -253,11 +278,11 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     }
   );
   if (attached.errorCode || !attached.data) {
-    await client.deletePayment(payment.id).catch(() => undefined);
+    await deleteOrphanPayment(client, current.asaas_subscription_id, payment.id);
     await releaseProviderOperation(context.barbershop_id);
-    await callBillingRpc('billing_clear_pending_plan_change', {
-      p_barbershop_id: context.barbershop_id
-    }).catch(() => undefined);
+    await clearPendingOrRecord(
+      context.barbershop_id, current.asaas_subscription_id
+    );
     return rpcFailure(attached.errorCode || 'BILLING_UNAVAILABLE');
   }
   return jsonResponse({

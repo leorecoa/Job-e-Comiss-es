@@ -1,5 +1,10 @@
 import { callBillingRpc, jsonResponse } from './_shared.js';
 import {
+  cancelOrphanSubscription,
+  closeProviderSubscription,
+  deleteOrphanPayment
+} from './_providerCleanup.js';
+import {
   billingRpcFailure as rpcFailure,
   billingTypeFor,
   isoDate,
@@ -10,12 +15,22 @@ import {
   type ScheduledCancellation
 } from './_billingTypes.js';
 
-/** Cancelamento no fim do período pago/teste e desfazer (migração 059). */
+/** Cancelamento no fim do período pago/teste e desfazer (059/074). */
 
 export const handleCancelSubscription = async (input: PlanChangeInput): Promise<Response> => {
   const { client, context, current } = input;
   if (!current) return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
   if (current.status === 'canceled') {
+    // Repetir o cancelamento não é sucesso automático: sem a
+    // confirmação de encerramento no provedor (provider_canceled_at,
+    // migração 074), a recorrência antiga pode estar viva cobrando.
+    // Tenta encerrar e marcar de novo; falha responde erro do
+    // provedor com pendência registrada, nunca sucesso falso.
+    if (current.asaas_subscription_id && !current.provider_canceled_at) {
+      await closeProviderSubscription(
+        client, context.barbershop_id, current.asaas_subscription_id
+      );
+    }
     return jsonResponse({ status: 'canceled', planCode: current.plan_code }, 200);
   }
   // Agenda primeiro no banco (fim do teste/período pago) e só depois
@@ -33,11 +48,14 @@ export const handleCancelSubscription = async (input: PlanChangeInput): Promise<
   // Falha aqui não desfaz o agendamento: repetir o cancelamento
   // tenta encerrar de novo, sem perder o período já pago.
   if (current.proration_payment_id) {
-    await client.deletePayment(current.proration_payment_id)
-      .catch(() => undefined);
+    await deleteOrphanPayment(
+      client, current.asaas_subscription_id, current.proration_payment_id
+    );
   }
   if (current.asaas_subscription_id) {
-    await client.cancelSubscription(current.asaas_subscription_id);
+    await closeProviderSubscription(
+      client, context.barbershop_id, current.asaas_subscription_id
+    );
   }
   return jsonResponse({
     status: scheduled.data.status,
@@ -85,6 +103,21 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
     context.barbershop_id, 'undo_cancel', current.plan_code, paymentMethod
   );
   if (reserveError) return rpcFailure(reserveError);
+  // Sem confirmação de que a recorrência antiga foi excluída no
+  // provedor (074), encerra a antiga primeiro (404 = já encerrada):
+  // recriar sem isso pode deixar duas recorrências cobrando juntas.
+  // Falha aborta o desfazer sem recriar, com pendência registrada.
+  // Com a confirmação gravada, o fluxo segue como antes.
+  if (current.asaas_subscription_id && !current.provider_canceled_at) {
+    try {
+      await closeProviderSubscription(
+        client, context.barbershop_id, current.asaas_subscription_id
+      );
+    } catch (error) {
+      await releaseProviderOperation(context.barbershop_id);
+      throw error;
+    }
+  }
   let recreated: { id: string };
   try {
     recreated = await client.createSubscription({
@@ -115,7 +148,7 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
     }
   );
   if (saved.errorCode || !saved.data) {
-    await client.cancelSubscription(recreated.id).catch(() => undefined);
+    await cancelOrphanSubscription(client, recreated.id);
     await releaseProviderOperation(context.barbershop_id);
     return rpcFailure(saved.errorCode || 'BILLING_UNAVAILABLE');
   }

@@ -13,13 +13,16 @@ O app inclui:
   (conferência, não é registro de pagamento), registro de pagamento efetivo
   de comissões e relatórios PDF/CSV.
 - Supabase (PostgreSQL com RLS) como fonte confiável dos dados;
-  `localStorage` não é persistência de dado financeiro. Migrações 001–073
+  `localStorage` não é persistência de dado financeiro. Migrações 001–074
   aplicadas em produção (068: avaliações do Google, colunas novas com
   exibição desligada por padrão; 069: fidelidade por selos, programa
   desligado por padrão; 070: selos restritos à equipe ativa; 071–072:
   validação de cobrança real concluída e plano interno removido; 073:
   conferência de valor do webhook pendente, estorno de ciclo antigo
-  sem rebaixar período pago e livro da cobrança proporcional).
+  sem rebaixar período pago e livro da cobrança proporcional; 074:
+  encerramento confirmado no provedor sem duplicar recorrência,
+  pendência de órfão e fatura de renovação já emitida na troca de
+  valor).
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
 - Cobrança recorrente com Asaas validada em produção em 2026-12-31

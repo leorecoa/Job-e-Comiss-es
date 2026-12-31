@@ -22,6 +22,10 @@ import {
   handleUndoCancelSubscription
 } from './_cancellation.js';
 import { handleChangePlan } from './_planChange.js';
+import {
+  cancelOrphanSubscription,
+  closeProviderSubscription
+} from './_providerCleanup.js';
 
 /**
  * Assinatura do dono (etapa E2): assinar, trocar de plano e cancelar.
@@ -66,6 +70,10 @@ import { handleChangePlan } from './_planChange.js';
  *   falha e apagada na gravação da assinatura. Antes da migração 057 a
  *   reserva não existe e assinar responde indisponível (falha fechada),
  *   sem criar assinatura no provedor sem registro nosso.
+ * - Reassinar com recorrência antiga sem encerramento confirmado no
+ *   provedor (provider_canceled_at, migração 074) encerra a antiga
+ *   antes de criar a nova, dentro da reserva; falha aborta sem
+ *   criar segunda recorrência e registra pendência de órfão.
  */
 
 const MAX_BODY_BYTES = 4_096;
@@ -140,9 +148,11 @@ export async function POST(request: Request): Promise<Response> {
   const releaseReservation = async (): Promise<void> => {
     if (!subscribeReserved) return;
     subscribeReserved = false;
+    // Falha aqui não mascara o erro principal: a reserva expira
+    // sozinha em 15 minutos (057).
     await callBillingRpc('billing_release_subscription_reservation', {
       p_barbershop_id: context.barbershop_id
-    }).catch(() => undefined);
+    });
   };
   if (current?.plan_code === 'founding_partner') {
     return jsonResponse({ code: 'BILLING_FOUNDING_PARTNER' }, 409);
@@ -233,6 +243,16 @@ export async function POST(request: Request): Promise<Response> {
     }
     subscribeReserved = true;
 
+    // Recorrência antiga sem encerramento confirmado (074): encerra
+    // antes de criar a nova para nunca deixar duas cobrando juntas.
+    // Falha aborta a reassinatura (reserva liberada no catch) com
+    // pendência registrada, sem criar a segunda recorrência.
+    if (current?.asaas_subscription_id && !current.provider_canceled_at) {
+      await closeProviderSubscription(
+        client, context.barbershop_id, current.asaas_subscription_id
+      );
+    }
+
     if (!customerId) {
       // Dentro da reserva (nada toca o provedor antes dela): tentativa
       // anterior pode ter criado o cliente e falhado antes de gravar o
@@ -296,7 +316,7 @@ export async function POST(request: Request): Promise<Response> {
     );
     if (saved.errorCode || !saved.data) {
       // Não deixa assinatura órfã cobrando no Asaas sem registro nosso.
-      await client.cancelSubscription(subscription.id).catch(() => undefined);
+      await cancelOrphanSubscription(client, subscription.id);
       await releaseReservation();
       return rpcFailure(saved.errorCode || 'BILLING_UNAVAILABLE');
     }
