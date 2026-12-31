@@ -110,7 +110,10 @@ const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
     const payload = JSON.parse(String(init?.body));
     return json({ reserved: true, operation: payload.p_operation });
   },
-  'billing_release_subscription_reservation': () => json({ released: true })
+  'billing_release_subscription_reservation': () => json({ released: true }),
+  'billing_mark_provider_canceled_for_barbershop': () => json({ result: 'marked' }),
+  'billing_record_reconciliation_pending': () => json({ result: 'recorded' }),
+  'billing_resolve_reconciliation_pending': () => json({ resolved: 0 })
 });
 
 const subscribeRequest = (body: unknown, headers: Record<string, string> = {}) => new Request(
@@ -589,7 +592,10 @@ describe('billing subscription endpoint', () => {
 
     vi.mocked(fetch).mockClear();
     routeFetch({
-      ...supabaseRoutes(ownerContext({ ...existingSubscription, status: 'canceled' }))
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'canceled',
+        provider_canceled_at: '2026-12-31T00:00:00.000Z'
+      }))
     });
     const again = await subscriptionHandler(subscribeRequest({ action: 'cancel' }));
     expect(again.status).toBe(200);

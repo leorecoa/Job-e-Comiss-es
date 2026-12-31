@@ -48,6 +48,8 @@ export type OwnerContext = {
     proration_amount_cents?: number | null;
     proration_payment_id?: string | null;
     proration_invoice_url?: string | null;
+    /** Encerramento da recorrência confirmado no provedor (074). */
+    provider_canceled_at?: string | null;
   } | null;
 };
 
@@ -144,7 +146,15 @@ export const reserveProviderOperation = async (
 export const releaseProviderOperation = async (
   barbershopId: string
 ): Promise<void> => {
-  await callBillingRpc('billing_release_subscription_reservation', {
-    p_barbershop_id: barbershopId
-  }).catch(() => undefined);
+  const released = await callBillingRpc(
+    'billing_release_subscription_reservation',
+    { p_barbershop_id: barbershopId }
+  );
+  if (released.errorCode) {
+    // A reserva expira sozinha em 15 minutos (061); a falha fica em
+    // log em vez de sumir, sem mascarar o erro principal.
+    console.warn(JSON.stringify({
+      code: 'BILLING_RESERVATION_RELEASE_FAILED'
+    }));
+  }
 };

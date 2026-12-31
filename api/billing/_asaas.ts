@@ -15,7 +15,10 @@
  *   https://docs.asaas.com/docs/creating-customers
  * - Assinatura: `POST /v3/subscriptions` (customer, billingType, value,
  *   nextDueDate = primeira cobrança, cycle MONTHLY, externalReference);
- *   `PUT /v3/subscriptions/{id}` troca valor/forma; `DELETE
+ *   `PUT /v3/subscriptions/{id}` troca valor/forma e, com
+ *   `updatePendingPayments: true`, também atualiza a cobrança de
+ *   renovação já emitida e ainda pendente (sem isso o PUT só afeta
+ *   as cobranças futuras); `DELETE
  *   /v3/subscriptions/{id}` encerra a recorrência;
  *   `GET /v3/subscriptions/{id}/payments` lista as cobranças (invoiceUrl).
  *   https://docs.asaas.com/docs/creating-a-subscription
@@ -101,6 +104,11 @@ export type AsaasSubscriptionInput = {
 export type AsaasSubscriptionUpdate = {
   billingType: AsaasBillingType;
   value: number;
+  /**
+   * Troca de valor: atualiza também a cobrança pendente já emitida
+   * (renovação gerada antes da troca), não só as futuras.
+   */
+  updatePendingPayments?: boolean;
 };
 
 export type AsaasPaymentInput = {
@@ -271,7 +279,10 @@ export const createAsaasClient = (
       const body = await request('PUT', `/subscriptions/${encodeURIComponent(id)}`, {
         billingType: input.billingType,
         value: input.value,
-        cycle: 'MONTHLY'
+        cycle: 'MONTHLY',
+        ...(input.updatePendingPayments
+          ? { updatePendingPayments: true }
+          : {})
       });
       return { id: readId(body) };
     },

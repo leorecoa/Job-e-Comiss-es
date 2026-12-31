@@ -121,7 +121,9 @@ export const handleProrationWebhook = async (
       await createAsaasClient(config).updateSubscription(subscriptionId, {
         billingType: proration.data.payment_method === 'credit_card'
           ? 'CREDIT_CARD' : 'PIX',
-        value: proration.data.price_cents / 100
+        value: proration.data.price_cents / 100,
+        // Renovação já emitida no valor antigo passa ao plano maior.
+        updatePendingPayments: true
       });
     } catch {
       // Plano maior já liberado no banco: registra a pendência e
