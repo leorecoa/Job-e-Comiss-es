@@ -21,7 +21,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Vale descontado do saldo** — adiantamento registrado, vinculado ao profissional e abatido automaticamente.
 - **Fechamento que não finge pagamento** — fechar o mês confere os valores; o pagamento é registrado à parte, com valor, data e forma, inclusive parcial.
 - **Avaliações do Google na página** — o dono cola o link oficial, liga a exibição e o cliente vê e avalia sem sair do fluxo de agendamento.
-- **Selos de fidelidade sem custo** — cartão do cliente com logo, nome e cor da barbearia, link próprio para acompanhar e salvar na carteira do Android, com saldo e identidade atualizados a cada lançamento; a equipe lança selo, indicação e resgate na Gestão.
+- **Selos de fidelidade sem custo** — cartão do cliente com logo, nome e cor da barbearia, link próprio para acompanhar e salvar na Google Wallet no Android (no iPhone, o cliente acompanha pelo link), com saldo e identidade atualizados a cada lançamento; a equipe lança selo, indicação e resgate na Gestão.
 - **Confirmação no e-mail do cliente** — quem informa o e-mail ao agendar recebe o horário confirmado na hora, com logo, nome e cor da barbearia no topo da mensagem, e fica no canal de retorno e fidelidade da barbearia, sem custo extra.
 - **Mensagens prontas no seu WhatsApp** — confirmações, lembretes e recuperação de clientes em fila, para conferir e enviar com um toque, sem envio automático.
 
@@ -56,7 +56,7 @@ O detalhe de cada comportamento — cobrança, presença pública, convite, apli
 
 ## Estado atual
 
-Produto em **piloto controlado** com barbearias reais. A cobrança por assinatura foi validada de ponta a ponta em produção em 31 de dezembro de 2026, com pagamento real de baixo valor via Pix (R$ 5,00 brutos, R$ 4,01 líquidos após a taxa do provedor), webhook processado uma única vez e assinatura ativada; o plano interno usado na validação foi removido em seguida e o histórico da cobrança, preservado. Abrir a cobrança para novos clientes é decisão comercial do piloto, não etapa técnica pendente. O histórico de versões está no [changelog](./CHANGELOG.md).
+Produto em **piloto controlado** com barbearias reais, na identidade editorial clara com verde-garrafa e migrações 001–076 aplicadas em produção. A cobrança por assinatura foi validada de ponta a ponta em produção em 31 de dezembro de 2026, com pagamento real de baixo valor via Pix (R$ 5,00 brutos, R$ 4,01 líquidos após a taxa do provedor), webhook processado uma única vez e assinatura ativada; o plano interno usado na validação foi removido em seguida e o histórico da cobrança, preservado. Abrir a cobrança para novos clientes é decisão comercial do piloto, não etapa técnica pendente. O histórico de versões está no [changelog](./CHANGELOG.md).
 
 ## Desenvolvimento
 
