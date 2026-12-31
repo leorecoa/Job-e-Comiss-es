@@ -17,8 +17,13 @@ select is(has_table_privilege('authenticated', 'public.default_privileges_probe'
     'select,insert,update,delete'), false,
   'tabela nova sem concessao para authenticated');
 select is(has_table_privilege('service_role', 'public.default_privileges_probe',
-    'select,insert,update,delete'), true,
-  'tabela nova mantem concessao do servidor');
+    'select') and not has_table_privilege('service_role',
+    'public.default_privileges_probe', 'insert')
+    and not has_table_privilege('service_role',
+    'public.default_privileges_probe', 'update')
+    and not has_table_privilege('service_role',
+    'public.default_privileges_probe', 'delete'), true,
+  'tabela nova nasce somente leitura para o servidor (077)');
 select is(has_sequence_privilege('anon', 'public.default_privileges_probe_seq',
     'usage,select,update'), false,
   'sequencia nova sem concessao para anon');

@@ -1,5 +1,10 @@
 -- =====================================================================
--- PROPOSTA — NÃO APLICAR. NÃO É MIGRATION.
+-- PROPOSTA SUBSTITUÍDA — NÃO APLICAR. NÃO É MIGRATION.
+-- A fase A desta proposta virou a migração numerada
+-- 20260809007700_service_role_read_only_tables.sql (escopo ampliado
+-- para toda escrita direta de service_role, provado no portão pgTAP
+-- da CI), aguardando backup e aprovação explícita para aplicar em
+-- produção. Este arquivo fica só como registro histórico.
 -- Etapa 7 (hardening service_role), 18/12/2026.
 --
 -- Este arquivo fica em docs/proposals/ de propósito: fora de
