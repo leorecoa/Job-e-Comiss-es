@@ -261,6 +261,9 @@ describe('preço contratado da assinatura (075)', () => {
     expect(migration).toContain('s.pending_plan_price_cents');
     // Upgrade pago e virada de downgrade promovem o retrato pendente.
     expect(migration).toContain('contracted_price_cents = coalesce(');
+    expect(migration).toContain(
+      'grant execute on function public.billing_clear_pending_plan_change(uuid)\n  to service_role;'
+    );
     expect(migration).not.toMatch(
       /grant execute on function public\.billing_(apply_webhook_event|upsert_subscription|schedule_plan_change)\([^)]*\)\s+to (anon|authenticated)/
     );
