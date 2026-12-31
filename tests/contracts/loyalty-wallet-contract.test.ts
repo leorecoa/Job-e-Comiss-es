@@ -165,3 +165,48 @@ describe('contrato: botão da carteira conhece os dois estados', () => {
     expect(button).toContain('Não salvei ainda, quero adicionar');
   });
 });
+
+describe('contrato: link novo inativa passe antigo', () => {
+  const retired = readFileSync(
+    'api/public-booking/_loyaltyWalletRetired.ts',
+    'utf8'
+  );
+  const migration = readFileSync(
+    'supabase/migrations/20260809007800_fidelidade_wallet_passe_antigo.sql',
+    'utf8'
+  );
+  const walletDoc = readFileSync('docs/fidelidade-google-wallet.md', 'utf8');
+  const roadmap = readFileSync('docs/ROADMAP.md', 'utf8');
+
+  it('inativa antes da rotação e pelo histórico, com nova tentativa', () => {
+    expect(retired).toContain('inactivateCurrentWalletPass');
+    expect(retired).toContain('inactivateRetiredWalletPasses');
+    expect(retired).toContain('loyalty_wallet_retired_passes');
+    expect(retired).toContain('mark_loyalty_wallet_retired_inactivated');
+    expect(syncHandler).toContain('respondRetireWalletRequest');
+    expect(repository).toContain('retireCurrentLoyaltyWalletPass(phoneDigits)');
+    expect(repository).toContain('retireLoyaltyWalletPasses(row.cardId)');
+  });
+
+  it('passe inativado mantém cara da barbearia e avisa do link novo', () => {
+    expect(retired).toContain('buildWalletInactiveFields(shop)');
+    expect(retired).toContain('Cartão substituído');
+    expect(retired).not.toContain("value: 'Job");
+    expect(retired).not.toMatch(/console\.(log|error|warn)/);
+  });
+
+  it('rotação grava histórico na mesma transação, sem escrita direta', () => {
+    expect(migration).toContain('loyalty_wallet_retired_passes');
+    expect(migration).toContain('insert into public.loyalty_wallet_retired_passes');
+    expect(migration).toContain('enable row level security');
+    expect(migration).toContain('current_user_active_barbershop_id()');
+  });
+
+  it('publicação aprovada documentada, sem tratar aprovação como pendente', () => {
+    expect(walletDoc).toContain('foi aprovada pelo Google');
+    expect(roadmap).toContain('aprovada pelo Google');
+    expect(walletDoc).not.toContain('em modo demo');
+    expect(roadmap).not.toContain('em análise pelo Google');
+    expect(roadmap).not.toContain('Acompanhar a aprovação de publicação');
+  });
+});

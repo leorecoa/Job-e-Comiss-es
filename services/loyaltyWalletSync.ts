@@ -28,7 +28,7 @@ const defaultDeps: LoyaltyWalletSyncDeps = {
 };
 
 const syncOnce = async (
-  cardId: string | null,
+  payload: Record<string, unknown>,
   deps: LoyaltyWalletSyncDeps
 ): Promise<boolean> => {
   try {
@@ -42,7 +42,7 @@ const syncOnce = async (
           authorization: `Bearer ${accessToken}`,
           'content-type': 'application/json',
         },
-        body: JSON.stringify(cardId ? { cardId } : { all: true }),
+        body: JSON.stringify(payload),
         keepalive: true,
       }
     );
@@ -62,16 +62,41 @@ const syncOnce = async (
  * cartão da carteira com saldo velho, e falha persistente volta como
  * false para o painel avisar a equipe.
  */
-export const syncLoyaltyWalletPass = async (
-  cardId: string | null,
-  deps: LoyaltyWalletSyncDeps = defaultDeps
+const syncWithRetry = async (
+  payload: Record<string, unknown>,
+  deps: LoyaltyWalletSyncDeps
 ): Promise<boolean> => {
-  if (await syncOnce(cardId, deps)) return true;
+  if (await syncOnce(payload, deps)) return true;
   const wait = deps.waitFn
     ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   await wait(1500);
-  return syncOnce(cardId, deps);
+  return syncOnce(payload, deps);
 };
+
+export const syncLoyaltyWalletPass = async (
+  cardId: string | null,
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<boolean> => syncWithRetry(cardId ? { cardId } : { all: true }, deps);
+
+/**
+ * Antes de gerar link novo: inativa o passe atual do cartão do
+ * telefone, para ele não ficar ativo com QR morto depois da rotação.
+ * Falha volta como false e nunca impede gerar o link: o histórico de
+ * aposentados tenta de novo nas sincronizações seguintes.
+ */
+export const retireCurrentLoyaltyWalletPass = async (
+  phoneDigits: string,
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<boolean> => syncWithRetry({ retirePhoneDigits: phoneDigits }, deps);
+
+/**
+ * Depois de gerar link novo: confirma a inativação dos passes
+ * aposentados do cartão pelo histórico, sem exigir passe novo salvo.
+ */
+export const retireLoyaltyWalletPasses = async (
+  cardId: string,
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<boolean> => syncWithRetry({ cardId, retireOnly: true }, deps);
 
 /**
  * Reaplica regra e identidade em todos os passes salvos depois de

@@ -20,7 +20,7 @@ export const LoyaltyPendingSyncBox: React.FC<{
 
 /**
  * Cliente que já tem cartão: gerar link novo só com confirmação
- * explícita de que link anterior e Wallet atual param de funcionar.
+ * explícita de que o link anterior para de funcionar e a Wallet atual é inativada.
  */
 export const LoyaltyExistingCardBox: React.FC<{
   card: LoyaltyCard;
@@ -33,9 +33,9 @@ export const LoyaltyExistingCardBox: React.FC<{
       {card.clientName} já tem cartão, com {card.balance} selo(s).
     </p>
     <p className="mt-2 text-muted-foreground">
-      Gerar um link novo faz o link anterior parar de funcionar e o
-      cartão já salvo na Google Wallet para de atualizar (o QR dele
-      morre); o cliente precisaria salvar de novo pelo link novo.
+      Gerar um link novo faz o link anterior parar de funcionar e
+      inativa o cartão já salvo na Google Wallet; o cliente
+      precisaria salvar de novo pelo link novo.
       Sem confirmar, nada muda.
     </p>
     <div className="mt-4 flex flex-wrap gap-2">

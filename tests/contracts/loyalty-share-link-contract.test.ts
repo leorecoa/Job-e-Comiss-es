@@ -29,7 +29,7 @@ describe('fidelidade por selos: compartilhar link no card do cliente', () => {
   it('confirma antes de invalidar e só então gera o link novo', () => {
     expect(share).toContain('O link anterior de selos para de funcionar');
     expect(share).toContain('cartão já salvo');
-    expect(share).toContain('Google Wallet para de atualizar');
+    expect(share).toContain('Google Wallet é inativado');
     expect(share).toContain('Gerar link novo');
     expect(share).toContain('Cancelar');
     const confirmAt = share.indexOf('Gerar um link novo para');
@@ -49,7 +49,7 @@ describe('fidelidade por selos: cliente existente não perde link em silêncio',
     expect(boxes).toContain('já tem cartão');
     expect(boxes).toContain('Gerar link novo mesmo assim');
     expect(boxes).toContain('Cancelar, manter o atual');
-    expect(boxes).toContain('Google Wallet para de atualizar');
+    expect(boxes).toContain('inativa o cartão já salvo na Google Wallet');
     const existingAt = panel.indexOf('const existing = cards.find');
     const ensureAt = panel.indexOf('ensureLoyaltyCardLink(clientName, clientPhone, replaceExisting)');
     expect(existingAt).toBeGreaterThan(-1);
@@ -59,5 +59,13 @@ describe('fidelidade por selos: cliente existente não perde link em silêncio',
   it('falha de sincronização avisa a equipe e oferece nova tentativa', () => {
     expect(panel).toContain('o cartão na Google Wallet não acompanhou agora');
     expect(boxes).toContain('Tentar sincronizar carteira de novo');
+  });
+});
+
+describe('fidelidade por selos: link novo inativa passe antigo', () => {
+  it('painel avisa quando a inativação não confirma, sem sucesso falso', () => {
+    expect(share).toContain('walletRetired === false');
+    expect(share).toContain('apagar o cartão antigo');
+    expect(panel).toContain('walletRetired === false');
   });
 });

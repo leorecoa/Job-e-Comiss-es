@@ -54,14 +54,17 @@ Passos do responsável:
 
 ## Estado e limites
 
-- O emissor nasce em modo demo: só contas de teste listadas salvam o
-  cartão. Cliente real só depois do perfil comercial aprovado e do
-  acesso de publicação concedido pelo Google.
+- A publicação do emissor foi aprovada pelo Google em 31 de dezembro
+  de 2026 (perfil comercial e acesso de publicação concedidos). O
+  salvamento por cliente real ainda precisa ser confirmado em tela
+  real antes de divulgar amplamente.
 - O saldo do cartão nasce com o valor do momento em que o link de
   salvar é gerado e acompanha os lançamentos seguintes pela
   sincronização descrita abaixo.
-- Nenhuma migração é necessária: o passe deriva do cartão e do programa
-  já existentes.
+- O passe deriva do cartão e do programa já existentes. A migração
+  078, preparada e ainda não aplicada em produção, cria o histórico
+  de passes aposentados descrito abaixo; aplicar somente com backup
+  antes e aprovação explícita.
 
 ## Atualização de saldo
 
@@ -89,9 +92,16 @@ Passos do responsável:
 - Falha de sincronização do saldo tem nova tentativa curta e aviso
   claro à equipe, com botão para sincronizar de novo; o selo gravado
   nunca é desfeito pela carteira.
-- Gerar um link de selos novo troca o resumo do token e o passe salvo
-  antigo deixa de receber atualização; o cliente salva de novo pelo
-  link novo.
+- Gerar um link de selos novo troca o resumo do token e inativa o
+  passe salvo antigo, para ele não ficar ativo com QR morto e saldo
+  congelado: antes da rotação o servidor inativa o passe atual do
+  cartão e, com a migração 078 aplicada, a rotação registra o passe
+  anterior no histórico de aposentados para nova tentativa nas
+  sincronizações seguintes até confirmar. Passe que o cliente nunca
+  salvou conta como resolvido. O passe inativado mantém logo, nome e
+  cor da barbearia e avisa para salvar pelo link novo; se a inativação
+  não confirmar, o painel avisa a equipe sem sucesso falso e o link
+  novo continua valendo.
 
 
 ## Atualização de todos os passes e limites

@@ -25,7 +25,7 @@ export const LoyaltyLinkBox: React.FC<LoyaltyLinkBoxProps> = ({
     <div className="rounded-md border border-border bg-surface p-4 text-sm">
       <p className="break-all font-bold">{link}</p>
       <p className="mt-2 text-muted-foreground">
-        Gerar um link novo para o mesmo cliente invalida o anterior e o cartão já salvo na Google Wallet para de atualizar; o cliente salva de novo pelo link novo.
+        Gerar um link novo para o mesmo cliente invalida o anterior e inativa o cartão já salvo na Google Wallet; o cliente salva de novo pelo link novo.
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
@@ -79,6 +79,9 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
     setBusy(true);
     try {
       const result = await ensureLoyaltyCardLink(clientName, clientPhoneDigits, true);
+      const walletWarning = result.walletRetired === false
+        ? ' Atenção: não foi possível inativar o cartão antigo da Google Wallet agora; peça para o cliente apagar o cartão antigo e salvar pelo link novo.'
+        : ' Se havia cartão salvo na Google Wallet, ele foi inativado.';
       const url = `${window.location.origin}${result.path}`;
       setLink(url);
       setConfirming(false);
@@ -91,11 +94,11 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
         navigator
       );
       if (outcome === 'shared') {
-        onNotice(`Link novo de ${clientName} gerado e compartilhado. O link anterior não funciona mais e a Wallet antiga não atualiza; peça para salvar pelo link novo.`);
+        onNotice(`Link novo de ${clientName} gerado e compartilhado. O link anterior não funciona mais; peça para salvar pelo link novo.${walletWarning}`);
       } else if (outcome === 'copied') {
-        onNotice('Link copiado. O link anterior não funciona mais e a Wallet antiga não atualiza; peça para salvar pelo link novo.');
+        onNotice(`Link copiado. O link anterior não funciona mais; peça para salvar pelo link novo.${walletWarning}`);
       } else {
-        onNotice('Link novo gerado. Copie abaixo para enviar; o link anterior não funciona mais e a Wallet antiga não atualiza.');
+        onNotice(`Link novo gerado. Copie abaixo para enviar; o link anterior não funciona mais.${walletWarning}`);
       }
     } catch (caught) {
       onError(
@@ -122,9 +125,9 @@ export const LoyaltyShareLink: React.FC<LoyaltyShareLinkProps> = ({
           <p className="font-bold">Gerar um link novo para {clientName}?</p>
           <p className="mt-2 text-muted-foreground">
             O link anterior de selos para de funcionar e o cartão já salvo
-            na Google Wallet para de atualizar, com o QR dele morto; o
-            cliente precisa salvar de novo pelo link novo. Os selos
-            continuam os mesmos; só o endereço muda.
+            na Google Wallet é inativado; o cliente precisa salvar de
+            novo pelo link novo. Os selos continuam os mesmos; só o
+            endereço muda.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" disabled={busy} onClick={() => void generateAndShare()}>
