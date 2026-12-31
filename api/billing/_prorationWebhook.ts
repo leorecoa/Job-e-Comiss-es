@@ -88,7 +88,10 @@ export const handleProrationWebhook = async (
   const charge = chargeFromWebhookPayment(normalizedEventId, input.payment);
   if (charge) {
     const recorded = await recordCharge(charge);
-    if (!recorded) {
+    // Cobrança ainda desconhecida (evento antes da ligação no
+    // agendamento): fica pendente para o reenvio gravar no livro,
+    // sem pendência espúria de falha de gravação.
+    if (!recorded && proration.data.result !== 'pending_unknown_subscription') {
       const pendingRecorded = await recordReconciliationPending({
         kind: 'charge_record_failed',
         eventId: normalizedEventId,

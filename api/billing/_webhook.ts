@@ -35,13 +35,19 @@ import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
  *   reconciliação é registrada no banco (migração 063) e o evento
  *   responde 200 sem aplicar a transição. Valor acima (multa/juros de
  *   atraso) ativa normalmente. Payload sem valor também não ativa e
- *   gera pendência registrada. Se a leitura do plano da assinatura
- *   estiver indisponível, vale o piso do menor plano vendável; se nem
- *   o piso lê, responde 503 para o provedor reenviar, sem ativar sem
- *   conferência. O preço vem da RPC
- *   billing_subscription_plan_price (migração 057): a leitura direta da
- *   tabela pelo servidor é negada por desenho, e sem a RPC a conferência
- *   degrada para o piso, sem sucesso falso.
+ *   gera pendência registrada. Se a leitura do preço esperado estiver
+ *   indisponível, responde 503 para o provedor reenviar, sem ativar
+ *   sem conferência e sem piso de outro plano: plano maior nunca
+ *   renova pagando o menor durante falha de leitura. O preço vem da
+ *   RPC billing_subscription_expected_price (migração 059, com o
+ *   downgrade agendado) e, antes dela, da
+ *   billing_subscription_plan_price (057).
+ * - Evento ativador que chega antes de a assinatura ser gravada fica
+ *   pendente com cobrança e valor bruto gravados (migração 073) e a
+ *   reaplicação confere o valor contra o preço do plano antes de
+ *   ativar: abaixo do preço não ativa e gera pendência; sem valor
+ *   gravado também não ativa. Antes da migração, o servidor degrada
+ *   para a chamada antiga da RPC, sem sucesso falso de conferência.
  * - Troca de plano e cancelamento agendados (migração 059): com
  *   downgrade agendado, a cobrança da renovação espera o preço do plano
  *   menor (RPC `billing_subscription_expected_price` pelo vencimento);
@@ -55,7 +61,9 @@ import { callBillingRpc, jsonResponse, readJsonBody } from './_shared.js';
  * - Estorno e chargeback (PAYMENT_REFUNDED, PAYMENT_CHARGEBACK_* e
  *   afins, migração 063): a assinatura volta a inadimplente com
  *   tolerância de 3 dias e a pendência de reconciliação fica
- *   registrada. Habilitar esses eventos no painel do provedor é
+ *   registrada. Estorno de ciclo antigo, com o período vigente já
+ *   pago cobrindo, só gera a pendência e não rebaixa quem já pagou a
+ *   renovação (migração 073). Habilitar esses eventos no painel do provedor é
  *   configuração da conta; o código trata quando eles chegam.
  * - Falha ao gravar no livro de cobranças gera pendência registrada;
  *   se nem a pendência grava, responde 503 para reenvio (063).
@@ -100,9 +108,6 @@ const asString = (value: unknown, pattern: RegExp): string | null => (
 /** Eventos que ativam/renovam a assinatura: só neles o valor é conferido. */
 const ACTIVATING_EVENTS = new Set(['PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED']);
 
-/** Planos vendáveis usados como piso quando o plano da assinatura não lê. */
-const SELLABLE_PLAN_CODES = ['essencial', 'equipe'] as const;
-
 /**
  * Valor bruto da cobrança em centavos. Com multa/juros o Asaas informa
  * originalValue (valor sem o acréscimo); sem acréscimo, vale o value.
@@ -127,9 +132,9 @@ type ExpectedPrice =
  * Preço do plano da assinatura gravada, lido pela RPC
  * billing_subscription_plan_price (migração 057) pelo id do provedor.
  * Assinatura ainda não gravada é 'not_found' (o evento segue para a fila
- * de pendentes da RPC de transição); falha de leitura, incluindo a RPC
- * ainda não aplicada, é 'unavailable' e quem chama aplica o piso dos
- * planos vendáveis.
+ * de pendentes da RPC de transição, com o valor gravado para a
+ * reaplicação conferir); falha de leitura é 'unavailable' e quem
+ * chama responde 503 sem ativar, sem piso de outro plano.
  */
 const expectedPriceForSubscription = async (
   asaasSubscriptionId: string,
@@ -164,22 +169,6 @@ const expectedPriceForSubscription = async (
     planCode: typeof result.data.plan_code === 'string' ? result.data.plan_code : null,
     priceCents
   };
-};
-
-/** Menor preço entre os planos vendáveis, lido do banco (billing_get_plan). */
-const sellableFloorCents = async (): Promise<number | null> => {
-  const prices: number[] = [];
-  for (const code of SELLABLE_PLAN_CODES) {
-    const result = await callBillingRpc<{ price_cents: number | null }>(
-      'billing_get_plan',
-      { p_plan_code: code }
-    );
-    const price = result.data?.price_cents;
-    if (typeof price === 'number' && Number.isInteger(price) && price > 0) {
-      prices.push(price);
-    }
-  }
-  return prices.length ? Math.min(...prices) : null;
 };
 
 export async function POST(request: Request): Promise<Response> {
@@ -253,16 +242,14 @@ export async function POST(request: Request): Promise<Response> {
       expectedCents = expected.priceCents;
       expectedPlanCode = expected.planCode;
     } else if (expected.kind === 'unavailable') {
+      // Sem como conferir o valor, não ativa nem usa piso de outro
+      // plano: 503 para o provedor reenviar quando a leitura voltar.
       console.warn(JSON.stringify({
         code: 'BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE',
         eventId: event.id,
         eventType: event.event
       }));
-      expectedCents = await sellableFloorCents();
-      if (expectedCents === null) {
-        // Sem como conferir o valor, não ativa: 503 para reenvio.
-        return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
-      }
+      return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
     }
     if (expectedCents !== null && receivedCents < expectedCents) {
       console.warn(JSON.stringify({
@@ -317,22 +304,38 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
-  const result = await callBillingRpc<{
-    result: string;
-    status: string | null;
-    attempts?: number;
-  }>(
+  // Cobrança e valor bruto acompanham o evento (migração 073): se a
+  // assinatura ainda não foi gravada, o pendente guarda os dois e a
+  // reaplicação confere o valor antes de ativar. Antes da migração a
+  // RPC nova não existe e a chamada degrada para a forma antiga, com
+  // o comportamento atual, sem sucesso falso de conferência; a RPC é
+  // transacional, então repetir na forma antiga após erro não duplica.
+  const applyPayload = {
+    // Separador do formato real do Asaas normalizado para o alfabeto
+    // aceito pela tabela/RPC de eventos (ver cabeçalho do arquivo).
+    p_event_id: normalizedEventId,
+    p_event_type: event.event,
+    p_asaas_subscription_id: asaasSubscriptionId,
+    p_external_reference: externalReference,
+    p_due_date: dueDate
+  };
+  type ApplyResult = { result: string; status: string | null; attempts?: number };
+  let result = await callBillingRpc<ApplyResult>(
     'billing_apply_webhook_event',
     {
-      // Separador do formato real do Asaas normalizado para o alfabeto
-      // aceito pela tabela/RPC de eventos (ver cabeçalho do arquivo).
-      p_event_id: event.id.replace(/&/g, '_'),
-      p_event_type: event.event,
-      p_asaas_subscription_id: asaasSubscriptionId,
-      p_external_reference: externalReference,
-      p_due_date: dueDate
+      ...applyPayload,
+      p_payment_id: paymentId,
+      p_amount_cents: payment
+        ? paymentGrossCents(payment as Record<string, unknown>)
+        : null
     }
   );
+  if (result.errorCode || !result.data) {
+    result = await callBillingRpc<ApplyResult>(
+      'billing_apply_webhook_event',
+      applyPayload
+    );
+  }
   if (result.errorCode || !result.data) {
     // Falha nossa (banco fora etc.): 503 para o Asaas reenviar depois.
     return jsonResponse({ code: 'BILLING_WEBHOOK_UNAVAILABLE' }, 503);
@@ -361,7 +364,11 @@ export async function POST(request: Request): Promise<Response> {
   const charge = chargeFromWebhookPayment(normalizedEventId, payment);
   if (charge) {
     const recorded = await recordCharge(charge);
-    if (!recorded) {
+    // Assinatura ainda não gravada: o livro não tem tenant para a
+    // cobrança e o evento fica pendente para reaplicação/reenvio; a
+    // reconciliação pelo histórico completa o livro depois da
+    // gravação, sem pendência espúria de falha de gravação.
+    if (!recorded && result.data.result !== 'pending_unknown_subscription') {
       const pendingRecorded = await recordReconciliationPending({
         kind: 'charge_record_failed',
         eventId: normalizedEventId,
