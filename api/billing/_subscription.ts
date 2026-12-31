@@ -22,6 +22,10 @@ import {
   handleUndoCancelSubscription
 } from './_cancellation.js';
 import { handleChangePlan } from './_planChange.js';
+import {
+  BILLING_TEST_PLAN_CODE,
+  canSubscribeBillingTestPlan
+} from './_testPlan.js';
 
 /**
  * Assinatura do dono (etapa E2): assinar, trocar de plano e cancelar.
@@ -45,7 +49,10 @@ import { handleChangePlan } from './_planChange.js';
  *   o pagamento.
  * - Barbearia parceira fundadora (plano founding_partner) usa sem cobrança
  *   por decisão comercial explícita: assinar, trocar de plano e cancelar
- *   são recusados aqui; conversão só por ato administrativo.
+ *   são recusados aqui; conversão só por ato administrativo. Única
+ *   exceção: o plano interno de validação de cobrança (071), assinável
+ *   só com BILLING_TEST_PLAN_ENABLED=1 e pela barbearia fundadora
+ *   autorizada (_testPlan.ts); para qualquer outra, plano não vendável.
  * - Troca de plano em ciclo pago (migração 059): upgrade agenda no
  *   banco, cobra a diferença proporcional ao tempo restante em
  *   cobrança avulsa e o plano maior só vale após a confirmação do
@@ -144,7 +151,10 @@ export async function POST(request: Request): Promise<Response> {
       p_barbershop_id: context.barbershop_id
     }).catch(() => undefined);
   };
-  if (current?.plan_code === 'founding_partner') {
+  const subscribingTestPlan = payload.action === 'subscribe'
+    && payload.planCode === BILLING_TEST_PLAN_CODE
+    && canSubscribeBillingTestPlan(context);
+  if (current?.plan_code === 'founding_partner' && !subscribingTestPlan) {
     return jsonResponse({ code: 'BILLING_FOUNDING_PARTNER' }, 409);
   }
 
@@ -164,6 +174,12 @@ export async function POST(request: Request): Promise<Response> {
     if (planResult.errorCode) return rpcFailure(planResult.errorCode);
     const plan = planResult.data;
     if (!plan || plan.price_cents === null || plan.price_cents <= 0) {
+      return jsonResponse({ code: 'BILLING_PLAN_NOT_SELLABLE' }, 422);
+    }
+    // Plano interno de validação nunca é vendável fora da exceção acima
+    // (nem por troca de plano, nem para outra barbearia, nem sem a
+    // variável ligada no servidor).
+    if (plan.code === BILLING_TEST_PLAN_CODE && !subscribingTestPlan) {
       return jsonResponse({ code: 'BILLING_PLAN_NOT_SELLABLE' }, 422);
     }
     if (plan.max_barbers !== null && context.active_barbers > plan.max_barbers) {
@@ -193,7 +209,7 @@ export async function POST(request: Request): Promise<Response> {
       && !current.asaas_subscription_id
       && !current.cancel_at_period_end;
     if (current && current.status !== 'canceled' && !convertingTrial
-      && !cancellationEffective) {
+      && !cancellationEffective && !subscribingTestPlan) {
       return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
     }
     const paymentMethod = payload.paymentMethod as PaymentMethod;
