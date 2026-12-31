@@ -17,14 +17,16 @@ salvo na Google Wallet do cliente Android. O iPhone continua usando a página we
 - O token vira resumo SHA-256 no servidor e só o resumo consulta o
   banco, igual à leitura pública do cartão. Token inválido, programa
   desligado ou barbearia inativa devolvem o mesmo "não encontrado".
-- O passe é genérico, com a cara da barbearia dona do cartão: logo
-  discreta, nome e cor próprios no objeto do passe (é onde a Google
-  Wallet lê a identidade do cartão genérico; na classe esses campos
-  são ignorados e o cartão fica cinza), saldo e regra atuais
-  ("7 de 10 selos"), primeiro nome do cliente e QR para a página de
-  selos. A capa não entra no cartão, para não virar imagem grande, e
-  a marca da plataforma não domina o cartão do cliente. Sem logo
-  cadastrada, nome e cor da barbearia sustentam a identidade.
+- O passe é genérico e claro, no editorial do sistema (fundo claro
+  `#fbfaf6`, texto escuro legível), com a cara da barbearia dona do
+  cartão no objeto do passe (é onde a Google Wallet lê a identidade
+  do cartão genérico; na classe esses campos são ignorados e o cartão
+  fica cinza): logo discreta, nome e a capa da barbearia como faixa
+  fotográfica, saldo e regra atuais ("7 de 10 selos"), primeiro nome
+  do cliente e QR para a página de selos. A cor da barbearia não é
+  mais o fundo do cartão; ela aparece na logo e na capa da loja. Sem
+  capa cadastrada nenhuma imagem da plataforma substitui a foto da
+  loja, e sem logo o nome sustenta a identidade sobre o fundo claro.
 - A resposta é o link oficial de salvar
   (`https://pay.google.com/gp/v/save/<jwt>`), assinado no servidor com
   a conta de serviço. Nenhum segredo entra em log ou resposta.
@@ -72,10 +74,12 @@ Passos do responsável:
   Gestão → Fidelidade, o painel pede ao servidor
   (`POST /api/public-booking/loyalty-wallet-sync`, com a sessão da
   equipe) para atualizar o passe já salvo na carteira do cliente:
-  saldo, regra e a cara da barbearia (logo discreta, nome e cor) são
+  saldo, regra e a aparência clara com a cara da barbearia (fundo
+  claro editorial, logo discreta, nome e capa como faixa) são
   reaplicados no objeto do passe pela API da Google Wallet, com a
-  mesma conta de serviço. O cartão já salvo ganha a identidade da
-  barbearia nessa atualização, sem o cliente salvar de novo.
+  mesma conta de serviço. O cartão já salvo ganha a aparência nova
+  nessa atualização, sem o cliente salvar de novo; capa ou logo
+  removidas saem do passe na mesma sincronização.
 - O cartão só é atualizado se a leitura com a sessão enxergar o cartão,
   ou seja, só a equipe da própria barbearia sincroniza os seus cartões.
 - O selo gravado é a verdade e a carteira é o espelho: se a carteira
@@ -98,8 +102,9 @@ Passos do responsável:
   cartão e, com a migração 078 aplicada, a rotação registra o passe
   anterior no histórico de aposentados para nova tentativa nas
   sincronizações seguintes até confirmar. Passe que o cliente nunca
-  salvou conta como resolvido. O passe inativado mantém logo, nome e
-  cor da barbearia e avisa para salvar pelo link novo; se a inativação
+  salvou conta como resolvido. O passe inativado mantém fundo claro,
+  logo e nome da barbearia e avisa para salvar pelo link novo; se a
+  inativação
   não confirmar, o painel avisa a equipe sem sucesso falso e o link
   novo continua valendo.
 
@@ -107,8 +112,10 @@ Passos do responsável:
 ## Atualização de todos os passes e limites
 
 - Salvar a regra de selos ou a identidade da barbearia reaplica regra,
-  logo, nome e cor em todos os passes já salvos. Programa desligado
-  marca o passe como pausado; logo removida sai do cartão.
+  fundo claro, logo, nome e capa em todos os passes já salvos.
+  Programa desligado marca o passe como pausado, mantendo logo, nome
+  e capa da barbearia sobre o fundo claro; logo ou capa removidas
+  saem do cartão.
 - O link de salvar expira em dez minutos. As rotas públicas de selos
   têm limite de taxa por origem.
 - Excluir a conta do proprietário encerra a fidelidade: antes de
