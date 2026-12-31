@@ -20,6 +20,7 @@ In Vercel project settings, open **Environment Variables** and enable **Automati
 - Automatic PII collection is disabled.
 - Session Replay, tracing and profiling are not enabled.
 - Request bodies, headers, cookies, query strings, users, breadcrumbs and arbitrary contexts are discarded.
+- The loyalty-stamps link token is a credential and is never reported: the route tag for the public stamps page is sent only as `/selos/:token` (with or without query string or trailing slash), and the token is masked wherever it could appear in tags, text or stack frames. The public booking route keeps reporting only `/book/:tenant`, and UUID-shaped identifiers keep reporting as `:id`.
 - Raw exception messages are replaced before transmission; stack structure is retained for diagnosis.
 - React Error Boundary failures include only component names validated as identifiers, capped in count and length, as the `component` tag and `component_stack` extra. Props, paths and free text from the raw component stack are discarded, and sanitization revalidates the names before transmission. Production minification renames component functions, so screens carry a stable display name (lazy screens through a named wrapper, direct route screens by declaration) and the `component` tag skips generic entries and short minified names, naming the screen instead of a minified identifier.
 - No Supabase payload, localStorage or sessionStorage content is reported.
