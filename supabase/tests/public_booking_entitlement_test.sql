@@ -71,7 +71,7 @@ select ok(has_function_privilege('service_role','public.create_public_appointmen
 select ok(not has_function_privilege(r,'public.create_public_appointment(uuid,uuid,uuid,text,text,timestamptz,timestamptz,text,uuid)','EXECUTE'),r||' cannot execute public writer') from unnest(array['anon','authenticated']) r;
 select ok(not exists(select 1 from pg_proc p cross join lateral aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a where p.oid='public.create_public_appointment(uuid,uuid,uuid,text,text,timestamptz,timestamptz,text,uuid)'::regprocedure and a.grantee=0 and a.privilege_type='EXECUTE'),'PUBLIC has no EXECUTE');
 select ok((select prosecdef and provolatile='v' and proconfig=array['search_path=pg_catalog'] from pg_proc where oid='public.create_public_appointment(uuid,uuid,uuid,text,text,timestamptz,timestamptz,text,uuid)'::regprocedure),'writer security metadata unchanged');
-select ok(has_table_privilege('service_role','public.appointments','INSERT'),'known privileged direct INSERT intentionally unchanged');
+select ok(not has_table_privilege('service_role','public.appointments','INSERT'),'direct INSERT closed for service_role (077)');
 select ok(not has_table_privilege('authenticated','public.appointments','SELECT,INSERT,UPDATE,DELETE'),'browser CRUD remains closed');
 select ok(not has_function_privilege(r,'private.resolve_tenant_entitlements(uuid)','EXECUTE'),r||' has no direct resolver authority') from unnest(array['anon','authenticated','service_role']) r;
 select is((select count(*) from public.appointments where barbershop_id=pg_temp.entitlement_id(4)),1::bigint,'failed operational requests leave no rows');

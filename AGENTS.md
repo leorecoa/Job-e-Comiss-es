@@ -25,7 +25,11 @@ O app inclui:
   valor; 075: preço contratado por assinatura, sem reajuste
   automático ao mudar o preço público; 076: upgrade com diferença
   proporcional abaixo de R$ 5,00, mínimo do provedor, agendado para
-  a renovação sem cobrança extra).
+  a renovação sem cobrança extra). Migração 077 preparada, ainda não
+  aplicada em produção: revoga a escrita direta da credencial de
+  servidor (`service_role`) em todas as tabelas, mantendo leitura
+  direta e RPCs; aplicar somente com backup antes e aprovação
+  explícita, como as demais.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
 - Cobrança recorrente com Asaas validada em produção em 2026-12-31

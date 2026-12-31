@@ -56,7 +56,7 @@ O detalhe de cada comportamento — cobrança, presença pública, convite, apli
 
 ## Estado atual
 
-Produto em **piloto controlado** com barbearias reais, na identidade editorial clara com verde-garrafa e migrações 001–076 aplicadas em produção. A cobrança por assinatura foi validada de ponta a ponta em produção em 31 de dezembro de 2026, com pagamento real de baixo valor via Pix (R$ 5,00 brutos, R$ 4,01 líquidos após a taxa do provedor), webhook processado uma única vez e assinatura ativada; o plano interno usado na validação foi removido em seguida e o histórico da cobrança, preservado. Abrir a cobrança para novos clientes é decisão comercial do piloto, não etapa técnica pendente. O histórico de versões está no [changelog](./CHANGELOG.md).
+Produto em **piloto controlado** com barbearias reais, na identidade editorial clara com verde-garrafa e migrações 001–076 aplicadas em produção. A migração 077, que torna a credencial de servidor somente leitura nas tabelas do banco, está preparada e provada no portão de testes SQL da CI, aguardando backup e aprovação explícita para ser aplicada em produção. A cobrança por assinatura foi validada de ponta a ponta em produção em 31 de dezembro de 2026, com pagamento real de baixo valor via Pix (R$ 5,00 brutos, R$ 4,01 líquidos após a taxa do provedor), webhook processado uma única vez e assinatura ativada; o plano interno usado na validação foi removido em seguida e o histórico da cobrança, preservado. Abrir a cobrança para novos clientes é decisão comercial do piloto, não etapa técnica pendente. O histórico de versões está no [changelog](./CHANGELOG.md).
 
 ## Desenvolvimento
 
