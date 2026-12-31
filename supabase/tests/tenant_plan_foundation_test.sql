@@ -51,8 +51,19 @@ select throws_ok($$update public.tenant_subscriptions set current_period_started
 select throws_ok($$update public.tenant_subscriptions set current_period_started_at='-infinity',current_period_ends_at=now() where barbershop_id=pg_temp.plan_id(1)$$,'23514',null,'rejects infinite cycle');
 select throws_ok($$update public.tenant_subscriptions set created_at='infinity' where barbershop_id=pg_temp.plan_id(1)$$,'23514',null,'rejects infinite creation');
 select throws_ok($$update public.tenant_subscriptions set created_at=now()+interval '1 day' where barbershop_id=pg_temp.plan_id(1)$$,'23514',null,'rejects updated before created');
-select throws_ok($$delete from public.commercial_plans where code='fixture_v1'$$,'23503',null,'referenced plan cannot be deleted');
-select throws_ok($$update public.commercial_plans set code='renamed' where code='fixture_v1'$$,'23503',null,'referenced identity cannot be renamed');
+-- FK RESTRICT: 23503 até o PostgreSQL 16, 23001 do 17 em diante.
+create function pg_temp.sqlstate_of(q text) returns text language plpgsql as $$
+begin
+  execute q;
+  return null;
+exception when others then
+  return sqlstate;
+end;
+$$;
+select is(pg_temp.sqlstate_of($$delete from public.commercial_plans where code='fixture_v1'$$)
+  in ('23503','23001'), true, 'referenced plan cannot be deleted');
+select is(pg_temp.sqlstate_of($$update public.commercial_plans set code='renamed' where code='fixture_v1'$$)
+  in ('23503','23001'), true, 'referenced identity cannot be renamed');
 select lives_ok($$update public.tenant_subscriptions set status='trialing',trial_started_at=now(),trial_ends_at=now()+interval '7 days' where barbershop_id=pg_temp.plan_id(1)$$,'explicit finite trial works without a fixed commercial duration');
 select lives_ok($$update public.tenant_subscriptions set current_period_started_at=now(),current_period_ends_at=now()+interval '15 days' where barbershop_id=pg_temp.plan_id(1)$$,'explicit period works without assuming monthly recurrence');
 select lives_ok($$update public.tenant_subscriptions set status='pending' where barbershop_id=pg_temp.plan_id(1)$$,'pending is an allowed commercial state');
