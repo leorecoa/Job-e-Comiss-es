@@ -27,11 +27,13 @@ values
   (pg_temp.deletion_id(11), 'authenticated', 'authenticated', 'dono-exclusao@example.test', now(), now()),
   (pg_temp.deletion_id(12), 'authenticated', 'authenticated', 'dono-outra-exclusao@example.test', now(), now()),
   (pg_temp.deletion_id(13), 'authenticated', 'authenticated', 'profissional-exclusao@example.test', now(), now());
+insert into public.barbers (id, name, barbershop_id)
+values (pg_temp.deletion_id(31), 'Profissional Exclusão', pg_temp.deletion_id(2));
 insert into public.profiles (id, display_name, role, active, barbershop_id, barber_id)
 values
   (pg_temp.deletion_id(11), 'Dono Exclusão', 'owner', true, pg_temp.deletion_id(1), null),
   (pg_temp.deletion_id(12), 'Dono Outra', 'owner', true, pg_temp.deletion_id(2), null),
-  (pg_temp.deletion_id(13), 'Profissional Exclusão', 'barber', true, pg_temp.deletion_id(2), null);
+  (pg_temp.deletion_id(13), 'Profissional Exclusão', 'barber', true, pg_temp.deletion_id(2), pg_temp.deletion_id(31));
 insert into public.loyalty_programs (barbershop_id, enabled, stamps_required, referral_stamps)
 values (pg_temp.deletion_id(1), true, 10, 1),
        (pg_temp.deletion_id(2), true, 10, 1);
