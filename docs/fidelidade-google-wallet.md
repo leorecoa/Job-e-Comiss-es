@@ -111,6 +111,14 @@ Passos do responsável:
   marca o passe como pausado; logo removida sai do cartão.
 - O link de salvar expira em dez minutos. As rotas públicas de selos
   têm limite de taxa por origem.
+- Excluir a conta do proprietário encerra a fidelidade: antes de
+  apagar qualquer dado, o servidor inativa todos os passes salvos da
+  barbearia (atuais e aposentados pendentes) com a cara da barbearia
+  dona e o aviso de encerramento; falha da carteira impede a
+  exclusão sem apagar nada, com código claro e nova tentativa. A
+  migração 079, preparada e ainda não aplicada em produção, faz a
+  exclusão apagar programa, cartões, eventos e histórico no banco.
+  Ver [exclusao-de-conta.md](exclusao-de-conta.md).
 - O link do cliente continua sendo a credencial do cartão: quem tem o
   link ou a foto do QR vê saldo e primeiro nome. Expirar ou rotacionar
   esse token quebraria o passe salvo; qualquer mudança nesse desenho

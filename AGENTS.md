@@ -25,14 +25,16 @@ O app inclui:
   valor; 075: preço contratado por assinatura, sem reajuste
   automático ao mudar o preço público; 076: upgrade com diferença
   proporcional abaixo de R$ 5,00, mínimo do provedor, agendado para
-  a renovação sem cobrança extra). Migrações 077 e 078 preparadas,
+  a renovação sem cobrança extra). Migrações 077, 078 e 079 preparadas,
   ainda não aplicadas em produção: a 077 revoga a escrita direta da
   credencial de servidor (`service_role`) em todas as tabelas,
   mantendo leitura direta e RPCs; a 078 cria o histórico de passes
   aposentados da Google Wallet para inativar o passe antigo ao gerar
   link novo de selos (a inativação antes da rotação já funciona sem
-  ela). Aplicar somente com backup antes e aprovação explícita, como
-  as demais.
+  ela) e a 079 faz a exclusão da conta apagar a fidelidade do
+  proprietário no banco (a inativação dos passes ao excluir já
+  funciona sem ela). Aplicar somente com backup antes e aprovação
+  explícita, como as demais.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
 - Cobrança recorrente com Asaas validada em produção em 2026-12-31

@@ -7,9 +7,12 @@
  * qualquer exclusão. A senha nunca é gravada nem registrada.
  *
  * Sequência: freio de tentativas de senha, conferência da senha,
+ * inativação dos passes de selos na Google Wallet (falha da carteira
+ * impede a exclusão, sem passe ativo de barbearia encerrada),
  * cancelamento da recorrência no provedor de cobrança (falha do
  * provedor impede a exclusão, sem cobrança órfã), função
- * transacional no banco (apaga/anonimiza), purga dos arquivos de
+ * transacional no banco (apaga/anonimiza, incluindo os cartões de
+ * selos do proprietário), purga dos arquivos de
  * imagem e exclusão do usuário de autenticação. Quem já cancelou
  * com agendamento é liberado sem esperar a data efetiva. Sem a
  * migração 063, responde 503 sem apagar nada nem tocar no provedor.
@@ -34,6 +37,8 @@ import {
   loadDeletionSubscriptionContext,
   recordDeletionPasswordFailure
 } from './_deletionSupport.js';
+import { inactivateLoyaltyWalletPassesForDeletion }
+  from './_loyaltyDeletion.js';
 
 export async function POST(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
@@ -95,6 +100,15 @@ export async function POST(request: Request): Promise<Response> {
   if (!context) {
     return jsonResponse({ code: 'ACCOUNT_DELETION_UNAVAILABLE' }, 503);
   }
+  const walletInactivated =
+    await inactivateLoyaltyWalletPassesForDeletion(user.id);
+  if (!walletInactivated) {
+    return jsonResponse(
+      { code: 'ACCOUNT_DELETION_WALLET_INACTIVATION_FAILED' },
+      502
+    );
+  }
+
   const providerCanceled = await cancelProviderRecurrenceForDeletion(
     user.id,
     context

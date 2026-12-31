@@ -45,6 +45,9 @@ const gateRoute = {
   }),
   'account_deletion_password_failed': () => json({ result: 'recorded' }),
   'account_deletion_password_succeeded': () => json({ result: 'cleared' }),
+  '/rest/v1/profiles': () => json([{
+    role: 'owner', barbershop_id: null
+  }]),
   'billing_account_deletion_context': () => json({
     role: 'owner',
     status: 'trialing',

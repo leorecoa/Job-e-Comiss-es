@@ -15,6 +15,7 @@ const OWNER_WARNINGS = [
   'Sua conta e o acesso de toda a equipe a esta barbearia são encerrados. As contas dos profissionais não são apagadas, mas eles perdem o vínculo com a barbearia.',
   'Agendamentos futuros são apagados e o link público de agendamento deixa de funcionar. Avise seus clientes antes.',
   'Nome, telefones, endereço, imagens e dados dos clientes são apagados ou anonimizados.',
+  'O programa de selos é encerrado: cartões, saldos e links dos clientes são apagados e os passes salvos na Google Wallet são inativados.',
   'Valores de atendimentos, comissões, vales, pagamentos e cobranças da assinatura são mantidos sem identificação, pelo prazo exigido por obrigações fiscais e trabalhistas.',
   'Se houver assinatura ativa, cancele antes em Gestão → Plano.',
   'Não há como desfazer nem recuperar os dados depois.'

@@ -83,7 +83,7 @@ export const resetWalletAccessTokenCache = (): void => {
 };
 
 /** Token de acesso OAuth2 da conta de serviço, só para a API da carteira. */
-const fetchWalletAccessToken = async (
+export const fetchWalletAccessToken = async (
   credentials: WalletCredentials
 ): Promise<string | null> => {
   if (cachedAccessToken && cachedAccessToken.expiresAt > Date.now() + 60_000) {
@@ -135,7 +135,7 @@ const fetchWalletAccessToken = async (
   }
 };
 
-const patchWalletObject = async (
+export const patchWalletObject = async (
   id: string,
   fields: Record<string, unknown>,
   accessToken: string

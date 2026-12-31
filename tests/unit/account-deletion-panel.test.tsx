@@ -5,7 +5,10 @@ import {
   AccountDeletionPanel,
   accountDeletionWarnings
 } from '../../components/AccountDeletionPanel';
-import { canSubmitAccountDeletion } from '../../services/accountDeletionRepository';
+import {
+  accountDeletionErrorMessage,
+  canSubmitAccountDeletion
+} from '../../services/accountDeletionRepository';
 
 describe('painel de exclusão da própria conta', () => {
   it('começa recolhido, com caminho para privacidade e página pública', () => {
@@ -23,6 +26,8 @@ describe('painel de exclusão da própria conta', () => {
     expect(warnings).toContain('Agendamentos futuros são apagados');
     expect(warnings).toContain('obrigações fiscais e trabalhistas');
     expect(warnings).toContain('assinatura ativa');
+    expect(warnings).toContain('programa de selos é encerrado');
+    expect(warnings).toContain('Google Wallet são inativados');
     expect(warnings).toContain('Não há como desfazer');
   });
 
@@ -31,6 +36,12 @@ describe('painel de exclusão da própria conta', () => {
     expect(warnings).toContain('Sua conta');
     expect(warnings).toContain('permanecem com a barbearia');
     expect(warnings).toContain('Não há como desfazer');
+  });
+
+  it('falha da carteira avisa claro que nada foi apagado', () => {
+    expect(accountDeletionErrorMessage(
+      'ACCOUNT_DELETION_WALLET_INACTIVATION_FAILED'
+    )).toContain('nada foi apagado');
   });
 
   it('botão só libera com EXCLUIR exato e senha preenchida', () => {
