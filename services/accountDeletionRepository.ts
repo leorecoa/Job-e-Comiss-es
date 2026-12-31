@@ -38,6 +38,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Muitas tentativas de senha incorreta. Aguarde alguns minutos e tente de novo. Nada foi apagado.',
   ACCOUNT_DELETION_PROVIDER_CANCEL_FAILED:
     'Não foi possível cancelar sua assinatura no provedor de cobrança agora, então nada foi apagado. Tente novamente em alguns minutos.',
+  ACCOUNT_DELETION_WALLET_INACTIVATION_FAILED:
+    'Não foi possível inativar os cartões de selos na Google Wallet agora, então nada foi apagado. Tente novamente em alguns minutos.',
   ACCOUNT_DELETION_OTHER_OWNER:
     'Há outro proprietário vinculado a esta barbearia. Resolva esse vínculo antes de excluir a conta. Nada foi apagado.',
   ACCOUNT_DELETION_UNAUTHORIZED:
