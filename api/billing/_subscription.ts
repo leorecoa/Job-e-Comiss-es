@@ -148,17 +148,11 @@ export async function POST(request: Request): Promise<Response> {
   const releaseReservation = async (): Promise<void> => {
     if (!subscribeReserved) return;
     subscribeReserved = false;
-    const released = await callBillingRpc(
-      'billing_release_subscription_reservation',
-      { p_barbershop_id: context.barbershop_id }
-    );
-    if (released.errorCode) {
-      // A reserva expira sozinha em 15 minutos (057); a falha fica
-      // em log em vez de sumir, sem mascarar o erro principal.
-      console.warn(JSON.stringify({
-        code: 'BILLING_RESERVATION_RELEASE_FAILED'
-      }));
-    }
+    // Falha aqui não mascara o erro principal: a reserva expira
+    // sozinha em 15 minutos (057).
+    await callBillingRpc('billing_release_subscription_reservation', {
+      p_barbershop_id: context.barbershop_id
+    });
   };
   if (current?.plan_code === 'founding_partner') {
     return jsonResponse({ code: 'BILLING_FOUNDING_PARTNER' }, 409);
