@@ -13,7 +13,7 @@
 - [owner-operational-settings.md](owner-operational-settings.md) — configurações operacionais.
 - [team-invitations.md](team-invitations.md) — convite de barbeiro com aceite explícito.
 - [onboarding.md](onboarding.md) — fluxo de entrada/ativação (fase 5): cadastro, plano, teste de 14 dias, equipe, serviços, horários, publicação do link, assinatura, convite por e-mail e Redirect URLs.
-- [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup e restauração.
+- [BACKUP_RESTORE.md](BACKUP_RESTORE.md) — backup manual gratuito, validação e ensaio de restauração.
 - [pilot-release-checklist.md](pilot-release-checklist.md) — checklist do piloto controlado.
 - [checklist-producao.md](checklist-producao.md) — ordem final de liberação (fase 7): backup, super admin, sandbox e cobrança real.
 - [checklist-operacao-producao.md](checklist-operacao-producao.md) — operação contínua de produção: backup antes de migração, merge só com CI verde, Sentry, segredos só em painel e o que nunca fazer.
@@ -62,7 +62,7 @@
 - [service-role-hardening.md](service-role-hardening.md) — plano de endurecimento da credencial de serviço.
 - [atomic-owner-onboarding.md](atomic-owner-onboarding.md) — onboarding atômico do dono.
 - [profile-mutation-security.md](profile-mutation-security.md) — segurança de mutação de perfis.
-- [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação.
+- [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação: rotina manual gratuita, ensaio em PostgreSQL descartável pelo contrato na CI e portões de Auth/Storage.
 - [barbershop-business-hours.md](barbershop-business-hours.md) — horários de funcionamento por barbearia.
 - [barbershop-financial-timezone-rollout.md](barbershop-financial-timezone-rollout.md) — fuso horário financeiro.
 - [transactional-financial-completion.md](transactional-financial-completion.md) — conclusão financeira transacional.
