@@ -193,7 +193,7 @@ export async function POST(request: Request): Promise<Response> {
       && !current.asaas_subscription_id
       && !current.cancel_at_period_end;
     if (current && current.status !== 'canceled' && !convertingTrial
-      && !cancellationEffective && !subscribingTestPlan) {
+      && !cancellationEffective) {
       return jsonResponse({ code: 'BILLING_SUBSCRIPTION_EXISTS' }, 409);
     }
     const paymentMethod = payload.paymentMethod as PaymentMethod;
