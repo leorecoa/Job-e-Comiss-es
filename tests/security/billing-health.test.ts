@@ -67,7 +67,6 @@ describe('billing health endpoint (etapa 4)', () => {
       environment: 'sandbox',
       supabaseServerConfigured: true,
       billingRpcResponding: true,
-      testPlanAvailable: false
     });
     // Anti-vazamento: nenhum valor configurado aparece na resposta.
     expect(text).not.toContain(FAKE_API_KEY);
@@ -162,7 +161,6 @@ describe('alerta humano de saúde da cobrança (painel do dono)', () => {
     environment: 'sandbox' as const,
     supabaseServerConfigured: true,
     billingRpcResponding: true,
-    testPlanAvailable: false
   };
 
   it('parse aceita só o formato esperado e descarta o resto', () => {

@@ -5,8 +5,6 @@ import {
   getSupabaseServerCredentials,
   jsonResponse
 } from './_shared.js';
-import type { OwnerContext } from './_billingTypes.js';
-import { canSubscribeBillingTestPlan } from './_testPlan.js';
 
 /**
  * Saúde da cobrança (etapa 4 das pendências): diagnóstico para o dono sem
@@ -38,8 +36,6 @@ export type BillingHealth = {
   environment: 'sandbox' | 'production' | null;
   supabaseServerConfigured: boolean;
   billingRpcResponding: boolean;
-  /** Plano interno de validação liberado para esta barbearia (071). */
-  testPlanAvailable: boolean;
 };
 
 export async function GET(request: Request): Promise<Response> {
@@ -50,7 +46,7 @@ export async function GET(request: Request): Promise<Response> {
   const user = await authenticateOwner(request);
   if (!user) return jsonResponse({ code: 'BILLING_UNAUTHORIZED' }, 401);
 
-  const contextResult = await callBillingRpc<OwnerContext>(
+  const contextResult = await callBillingRpc<{ barbershop_id: string }>(
     'billing_owner_context',
     { p_user_id: user.id }
   );
@@ -74,9 +70,7 @@ export async function GET(request: Request): Promise<Response> {
       ? (rawEnvironment === 'production' ? 'production' : 'sandbox')
       : null,
     supabaseServerConfigured: getSupabaseServerCredentials() !== null,
-    billingRpcResponding,
-    testPlanAvailable: Boolean(contextResult.data
-      && canSubscribeBillingTestPlan(contextResult.data))
+    billingRpcResponding
   };
   health.ready = getAsaasConfig() !== null
     && health.asaasWebhookTokenConfigured
