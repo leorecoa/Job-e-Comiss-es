@@ -22,6 +22,7 @@ import {
   reportUnexpectedError,
   resetObservabilityForTests,
   beforeSendSentryEvent,
+  sanitizeRoutePath,
   sanitizeSentryEvent
 } from '../../utils/observability';
 
@@ -388,5 +389,76 @@ describe('privacy-safe production observability', () => {
 
     expect(html).toContain('Não foi possível carregar esta tela.');
     expect(html).not.toContain('Error:');
+  });
+});
+
+describe('sanitização do token de selos no monitoramento', () => {
+  it('mascara o token na rota de selos', () => {
+    expect(sanitizeRoutePath('/selos/abc123')).toBe('/selos/:token');
+    expect(sanitizeRoutePath('/selos/abc123')).not.toContain('abc123');
+  });
+
+  it('mascara o token na rota de selos com consulta', () => {
+    expect(sanitizeRoutePath('/selos/abc123?origem=qr')).toBe('/selos/:token');
+    expect(sanitizeRoutePath('/selos/abc123?origem=qr')).not.toContain('abc123');
+  });
+
+  it('mascara o token na rota de selos com barra final', () => {
+    expect(sanitizeRoutePath('/selos/abc123/')).toBe('/selos/:token');
+    expect(sanitizeRoutePath('/selos/abc123/')).not.toContain('abc123');
+  });
+
+  it('mantém a máscara da rota pública de agendamento', () => {
+    expect(sanitizeRoutePath('/book/minha-barbearia')).toBe('/book/:tenant');
+    expect(sanitizeRoutePath('/book/minha-barbearia')).not.toContain('minha-barbearia');
+  });
+
+  it('mascara identificador no formato UUID', () => {
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    expect(sanitizeRoutePath(`/painel/${uuid}`)).toBe('/painel/:id');
+    expect(sanitizeRoutePath(`/painel/${uuid}`)).not.toContain(uuid);
+  });
+
+  it('mantém rotas administrativas sem credencial na consulta', () => {
+    expect(sanitizeRoutePath('/gestao/fidelidade')).toBe('/gestao/fidelidade');
+    expect(sanitizeRoutePath('/admin/barbearias')).toBe('/admin/barbearias');
+    expect(sanitizeRoutePath('/selos')).toBe('/selos');
+    expect(sanitizeRoutePath('/gestao/fidelidade?access_token=segredo')).toBe('/gestao/fidelidade');
+  });
+
+  it('não envia o token original em nenhum dado do evento', () => {
+    const token = 'A'.repeat(43);
+    const event = sanitizeSentryEvent({
+      type: undefined,
+      environment: 'production',
+      message: `falha em /selos/${token}`,
+      request: { url: `https://www.jobecomissoes.com.br/selos/${token}?origem=qr` },
+      breadcrumbs: [{ message: `/selos/${token}` }],
+      contexts: { rota: { caminho: `/selos/${token}` } },
+      tags: {
+        operation: `loyalty:load /selos/${token}`,
+        route: `/selos/${token}?origem=qr`
+      },
+      extra: { correlation_id: token, payload: { token } },
+      exception: {
+        values: [{
+          type: `Error /selos/${token}`,
+          value: `falha ao abrir /selos/${token}`,
+          stacktrace: {
+            frames: [{
+              filename: `https://www.jobecomissoes.com.br/selos/${token}?origem=qr`,
+              function: `abrir /selos/${token}`,
+              module: `/selos/${token}`
+            }]
+          }
+        }]
+      }
+    } as never);
+
+    expect(event.tags?.route).toBe('/selos/:token');
+    expect(event.request).toBeUndefined();
+    expect(event.breadcrumbs).toBeUndefined();
+    expect(event.contexts).toBeUndefined();
+    expect(JSON.stringify(event)).not.toContain(token);
   });
 });

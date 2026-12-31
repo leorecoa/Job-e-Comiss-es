@@ -64,14 +64,25 @@ const getMonitoringConfig = (): MonitoringConfig => ({
   release: import.meta.env.VITE_VERCEL_GIT_COMMIT_SHA
 });
 
-const sanitizeText = (value: string): string => value.replace(SENSITIVE_TEXT_PATTERN, '[redacted]');
+// O token de selos é a credencial do link público e nunca pode sair em rota,
+// tag, texto ou pilha ao monitoramento, solto (43 caracteres) ou em URL.
+const sanitizeText = (value: string): string => value
+  .replace(/\/selos\/[^\s/?#]+(?:[/?#][^\s]*)?/gi, '/selos/:token')
+  .replace(/\b[A-Za-z0-9_-]{43}\b/g, '[redacted]')
+  .replace(SENSITIVE_TEXT_PATTERN, '[redacted]');
 
-const sanitizeRoute = (): string => {
-  if (typeof window === 'undefined') return '/';
-  return window.location.pathname
+export const sanitizeRoutePath = (pathname: string): string => {
+  let path = String(pathname || '/');
+  if (path.includes('://')) { try { path = new URL(path).pathname; } catch { path = '/'; } }
+  path = path.split(/[?#]/)[0] || '/';
+  if (/^\/selos\/.+/i.test(path)) return '/selos/:token';
+  return path
     .replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, ':id')
     .replace(/\/book\/[^/]+/i, '/book/:tenant');
 };
+
+const sanitizeRoute = (): string =>
+  typeof window === 'undefined' ? '/' : sanitizeRoutePath(window.location.pathname);
 
 // A mensagem original nunca é enviada (pode conter dado pessoal), mas sem
 // nenhuma pista da causa o alerta vira ruído não acionável. A classificação
@@ -111,7 +122,7 @@ const sanitizeComponentNames = (value: unknown): string[] => {
   for (const candidate of candidates) {
     if (typeof candidate !== 'string') continue;
     const name = candidate.trim();
-    if (!COMPONENT_NAME_PATTERN.test(name) || name.length > MAX_COMPONENT_NAME_LENGTH) continue;
+    if (!COMPONENT_NAME_PATTERN.test(name) || name.length > MAX_COMPONENT_NAME_LENGTH || name.length === 43) continue;
     if (names.length >= MAX_COMPONENT_NAMES || totalLength + name.length > MAX_COMPONENT_STACK_LENGTH) break;
     names.push(name);
     totalLength += name.length;
@@ -156,9 +167,9 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
     stacktrace: value.stacktrace
       ? {
           frames: (value.stacktrace.frames || []).map((frame) => ({
-            filename: frame.filename,
-            function: frame.function,
-            module: frame.module,
+            filename: frame.filename ? sanitizeText(frame.filename) : frame.filename,
+            function: frame.function ? sanitizeText(frame.function) : frame.function,
+            module: frame.module ? sanitizeText(frame.module) : frame.module,
             lineno: frame.lineno,
             colno: frame.colno,
             in_app: frame.in_app
@@ -170,7 +181,7 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
   const tags = Object.fromEntries(
     Object.entries(event.tags || {})
       .filter(([key]) => allowedTagNames.has(key))
-      .map(([key, value]) => [key, sanitizeText(String(value))])
+      .map(([key, value]) => [key, key === 'route' ? sanitizeRoutePath(String(value)) : sanitizeText(String(value))])
   );
   // Erros de objeto simples do provedor (sem instância de Error) são
   // classificados na captura e chegam aqui com error_kind no escopo; a
@@ -183,8 +194,9 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
   if (componentNames.length > 0) tags.component = pickComponentTag(componentNames);
   else if (tagComponent) tags.component = tagComponent;
   else delete tags.component;
-  const correlationId = typeof event.extra?.correlation_id === 'string'
-    ? event.extra.correlation_id
+  const rawCorrelationId = typeof event.extra?.correlation_id === 'string' ? event.extra.correlation_id : '';
+  const correlationId = rawCorrelationId && sanitizeText(rawCorrelationId) === rawCorrelationId
+    ? rawCorrelationId
     : createCorrelationId();
 
   return {
@@ -193,8 +205,8 @@ export const sanitizeSentryEvent = (event: ErrorEvent, _hint?: EventHint): Error
     timestamp: event.timestamp,
     platform: event.platform,
     level: event.level,
-    environment: event.environment,
-    release: event.release || FALLBACK_RELEASE,
+    environment: event.environment ? sanitizeText(event.environment) : event.environment,
+    release: sanitizeText(event.release || FALLBACK_RELEASE),
     exception: exception ? { values: exception } : undefined,
     tags,
     extra: {
@@ -355,7 +367,7 @@ export const reportUnexpectedError = (
 
   try {
     Sentry.withScope((scope) => {
-      scope.setTag('operation', operation);
+      scope.setTag('operation', sanitizeText(operation));
       scope.setTag('route', sanitizeRoute());
       if (publicCode) scope.setTag('public_code', publicCode);
       if (providerCode) scope.setTag('provider_code', providerCode);
