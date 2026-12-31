@@ -1,4 +1,4 @@
-# AGENTS.md - Job e Comissões
+# AGENTS.md - Job & Comissões
 
 ## Contexto
 
@@ -117,7 +117,13 @@ Se algum comando não puder ser executado, explique o motivo.
 - Commits pequenos e com escopo claro; branch curta e descritiva
   (`fix/`, `feat/`, `docs/`, `test/`).
 - README e documentação afetada são atualizados no mesmo PR da
-  implementação, dizendo o mesmo estado da produção.
+  implementação, dizendo o mesmo estado da produção. Toda entrega que
+  muda fato público atualiza o README no mesmo PR, conferindo a lista:
+  preços dos planos, estado do piloto, estado da cobrança, selos de
+  fidelidade e Google Wallet, migrações vigentes e identidade visual.
+  O contrato `tests/contracts/readme-fatos-publicos.test.ts` barra
+  frase desatualizada e exige os fatos vigentes; ao mudar um fato,
+  atualize README e contrato juntos, nunca só um dos dois.
 - Merge somente com CI totalmente verde, em squash com título e mensagem
   explícitos. Depois do merge, confira também os checks de push da `main`
   e a produção antes de considerar a entrega pronta.
