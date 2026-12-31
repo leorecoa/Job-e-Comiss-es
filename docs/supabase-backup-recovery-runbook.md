@@ -6,6 +6,54 @@ This runbook covers manual logical backups for the Supabase Free plan. Free proj
 
 Database dumps contain sensitive and personal data. They must stay outside this repository in private, encrypted off-site storage. Never commit a dump, manifest containing operational identifiers, database URL, or password.
 
+## Rotina gratuita vigente: exportação manual periódica
+
+Decisão registrada em 2026-12-31: permanecer no plano gratuito, sem
+backup automático pago nem PITR. A proteção é a exportação manual
+periódica somada à prova de restauração em ambiente isolado:
+
+- Exportar em rotina fixa semanal e sempre antes de migração em
+  produção, guardando o arquivo fora do Supabase, em mais de um lugar
+  privado, com data, hora e SHA-256 anotados. Sem automação, o RPO real
+  é o intervalo desde a última exportação bem-sucedida — a meta de 24
+  horas só vale se a rotina for diária; com rotina semanal, assuma até
+  7 dias de perda potencial e registre a escolha.
+- O formato praticado antes de cada migração é um JSON das tabelas
+  públicas com manifesto (`tables`, `columns`, `counts`) e o campo
+  `excluded: "auth passwords, storage, secrets"`. Ele **não** contém
+  senhas nem identidades do Auth, objetos físicos do Storage nem
+  segredos de ambiente: restaurar o JSON recupera os dados das tabelas
+  públicas; contas de acesso precisam ser recriadas/convidadas de novo
+  e os arquivos de marca, reenviados a partir da cópia separada do
+  Storage (seção "Storage backup").
+- Validar cada exportação logo após gerar, sem tocar banco:
+
+```bash
+node scripts/backup-restore-rehearsal.mjs <backup.json> --validate-only
+```
+
+  A validação confere manifesto, contagens, colunas por linha, ids
+  únicos e integridade referencial entre as tabelas conhecidas, e
+  imprime só contagens e o SHA-256 do arquivo — nunca valores.
+- Provar a restauração em PostgreSQL descartável local (nunca remoto:
+  o script recusa qualquer host fora de `localhost`, `127.0.0.1`, `::1`
+  e do serviço descartável da CI):
+
+```bash
+RESTORE_REHEARSAL_DATABASE_URL='postgres://<usuario>@localhost:5432/<banco-descartavel>' \
+  node scripts/backup-restore-rehearsal.mjs <backup.json>
+```
+
+  O ensaio restaura todas as tabelas em esquema próprio
+  (`restore_rehearsal`), em uma transação, e confere contagem e resumo
+  dos valores de cada tabela contra o arquivo. As colunas são
+  restauradas como texto JSON: isso prova arquivo íntegro e completo;
+  tipos, RLS, funções e políticas vêm das migrações versionadas
+  aplicadas no projeto novo, conforme as seções seguintes. A CI roda o
+  mesmo ensaio a cada PR e push na `main`, com o backup fictício de
+  `tests/fixtures/backup-ficticio.json` em PostgreSQL 16 descartável,
+  sem custo e sem dado real.
+
 ## Create a logical backup
 
 Prerequisites: Docker Desktop, repository dependencies installed from the lockfile, and a database connection URL obtained manually from the Supabase Connect panel. Stop if a new credential must be created or reset. Do not use `link`, `--linked`, `db pull`, `db push`, or any restore command.
@@ -99,7 +147,7 @@ Keep the original backup intact. This runbook intentionally does not automate re
 
 ## Restore validation
 
-- Confirm migrations `001` through `012` are represented and the restored schema matches the versioned migrations.
+- Confirm the current migrations (`001` through `076` as of 2026-12-31) are represented and the restored schema matches the versioned migrations.
 - Inventory expected tables, functions, triggers, indexes, foreign keys, unique constraints, and check constraints.
 - Confirm RLS is enabled where versioned and compare policies, grants, and RPC execution privileges with the canonical migrations.
 - Compare per-table row counts with a separately recorded, access-controlled backup inventory; include `appointments`, `profiles`, `barbers`, `services`, and `financial_records`.
@@ -133,6 +181,29 @@ The dump did not contain `supabase_migrations`, which is expected, and no repair
 Auth users were restored, but the final `auth.identities` evidence was not recorded before cleanup. Treat both aggregate Auth results as mandatory gates in every future rehearsal; this rehearsal does not claim they passed. Metadata for six Storage objects was restored, but physical bytes are outside the logical dump and remain an open recovery dependency.
 
 The stack was stopped with `--no-backup`, the temporary environment and derived file were deleted, the retained backup remained intact, and no remote connection was configured. Store only sanitized outcomes like these; never record dump contents or personal data.
+
+## Ensaio verificado: 2026-12-31 (backup JSON vigente)
+
+O backup manual mais recente então existente (gerado em
+2026-12-31T08:31:52Z, antes da migração 076) foi validado e restaurado
+em PostgreSQL 16 descartável local, sem conexão com produção:
+30 tabelas públicas e 180 linhas restauradas em transação única, com
+contagem e resumo de valores de cada tabela conferindo contra o
+arquivo, integridade referencial íntegra e SHA-256 do arquivo
+`bedd5eb8fc11bb281d9620b3c17e29dcf679ecc65f6f6072cf4d20a4d134e39f`.
+O ambiente descartável foi encerrado e apagado ao fim; nenhum valor de
+linha foi impresso ou registrado. A CI repete o ensaio com dado
+fictício a cada PR e push na `main`.
+
+Limites que este ensaio **não** cobre e que seguem como portões
+obrigatórios de uma recuperação completa: identidades e senhas do Auth
+(fora do JSON; recriar contas e conferir `users_without_identity = 0`
+e `orphan_identities = 0` no projeto novo), objetos físicos do Storage
+com hash conferido, segredos de ambiente recriados nos painéis e o
+ensaio completo do dump lógico (roles/schema/data) no estado vigente
+das migrações, que exige as credenciais do operador e ambiente local
+com Docker. Sem esses portões, a recuperação é parcial e deve ser
+declarada como parcial.
 
 ## Storage backup
 

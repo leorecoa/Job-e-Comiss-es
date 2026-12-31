@@ -13,7 +13,8 @@
     "validate": "node scripts/check.mjs",
     "preview": "vite preview",
     "validate:ps1": "powershell -ExecutionPolicy Bypass -File scripts/check.ps1",
-    "check:sizes": "node scripts/check-file-sizes.mjs"
+    "check:sizes": "node scripts/check-file-sizes.mjs",
+    "backup:ensaio": "node scripts/backup-restore-rehearsal.mjs"
   },
   "dependencies": {
     "@sentry/react": "10.69.0",
