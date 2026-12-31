@@ -58,12 +58,31 @@ describe('Backup: ensaio de restauração', () => {
     expect(fixture).not.toMatch(/[\w.]+@[\w.]+\.\w+/);
   });
 
-  it('CI restaura a fixture em PostgreSQL descartável', () => {
-    const ci = read('.github/workflows/ci.yml');
-    expect(ci).toContain('backup-restore-rehearsal');
-    expect(ci).toContain('image: postgres:16');
-    expect(ci).toContain('tests/fixtures/backup-ficticio.json');
-  });
+  it(
+    'restaura a fixture em PostgreSQL descartável local',
+    (ctx) => {
+      const result = runRehearsal([
+        'tests/fixtures/backup-ficticio.json',
+        '--disposable-local',
+      ]);
+      if (result.status === 2) {
+        // Sem PostgreSQL local o ensaio completo não roda: fora da CI é
+        // limitação declarada do ambiente; na CI é falha, para a prova
+        // nunca sumir em silêncio.
+        if (process.env.CI) {
+          throw new Error(
+            `PostgreSQL local ausente na CI: ${result.output}`,
+          );
+        }
+        ctx.skip();
+      }
+      expect(result.status).toBe(0);
+      expect(result.output).toContain(
+        '6 tabelas e 5 linhas restauradas e conferidas',
+      );
+    },
+    60_000,
+  );
 
   it('runbook declara cadência gratuita e limites do arquivo', () => {
     const runbook = read('docs/supabase-backup-recovery-runbook.md');

@@ -31,8 +31,8 @@ completo, com comandos e ensaio de restauração, está em
 
 - Ensaio e validação: `scripts/backup-restore-rehearsal.mjs` restaura o
   JSON em PostgreSQL descartável local e confere contagens e valores
-  (recusa destino remoto); a CI repete o ensaio com dado fictício a
-  cada PR. O ensaio completo do dump lógico segue as seções "Restore
+  (recusa destino remoto); o contrato executado na CI repete o ensaio
+  completo com dado fictício a cada PR. O ensaio completo do dump lógico segue as seções "Restore
   rehearsal: local only" e "Restore validation" do runbook — restaure
   primeiro em ambiente local, nunca direto em produção sem conferir.
 - O JSON não contém senhas/identidades do Auth, objetos físicos do

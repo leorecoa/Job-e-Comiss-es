@@ -13,6 +13,9 @@
 //   node scripts/backup-restore-rehearsal.mjs <backup.json> --validate-only
 //   RESTORE_REHEARSAL_DATABASE_URL=postgres://... \
 //     node scripts/backup-restore-rehearsal.mjs <backup.json>
+//   node scripts/backup-restore-rehearsal.mjs <backup.json> --disposable-local
+//     (sobe um PostgreSQL temporário só em socket local, restaura,
+//     confere, encerra e apaga; é o modo executado pelo contrato na CI)
 //
 // Limite honesto: as colunas são restauradas como texto JSON para provar
 // que o arquivo está íntegro e completo; o esquema real (tipos, RLS,
@@ -20,7 +23,15 @@
 // o runbook em docs/supabase-backup-recovery-runbook.md.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -186,7 +197,10 @@ function runPsql(databaseUrl, args, label) {
   if (result.error) fail(`${label}: psql indisponível (${result.error.message}).`);
   if (result.status !== 0) {
     const detail = (result.stderr || "").trim().split("\n").slice(-3).join(" ");
-    fail(`${label} falhou. ${detail}`);
+    const hint = detail.includes("cannot be run as root")
+      ? " Execute como usuário sem privilégios (o PostgreSQL recusa root)."
+      : "";
+    fail(`${label} falhou. ${detail}${hint}`);
   }
   return result.stdout;
 }
@@ -231,14 +245,30 @@ function main() {
     console.log("✔ Validação concluída (--validate-only): nenhum banco tocado.");
     return;
   }
+  if (flags.includes("--disposable-local")) {
+    withDisposableCluster((databaseUrl) => restoreAndVerify(backup, databaseUrl));
+    console.log(
+      `✔ Ensaio concluído em PostgreSQL descartável local: ${tables} tabelas ` +
+        `e ${totalRows} linhas restauradas e conferidas.`,
+    );
+    return;
+  }
   const databaseUrl = (process.env.RESTORE_REHEARSAL_DATABASE_URL || "").trim();
   if (!databaseUrl) {
     fail(
       "Defina RESTORE_REHEARSAL_DATABASE_URL apontando para um PostgreSQL " +
-        "descartável local, ou use --validate-only.",
+        "descartável local, use --disposable-local ou --validate-only.",
     );
   }
   const host = assertDisposableTarget(databaseUrl);
+  restoreAndVerify(backup, databaseUrl);
+  console.log(
+    `✔ Ensaio concluído em destino descartável (${host}): ${tables} tabelas ` +
+      `e ${totalRows} linhas restauradas e conferidas.`,
+  );
+}
+
+function restoreAndVerify(backup, databaseUrl) {
   const workDir = mkdtempSync(join(tmpdir(), "restore-rehearsal-"));
   try {
     const sqlPath = join(workDir, "restore.sql");
@@ -268,10 +298,81 @@ function main() {
   } finally {
     rmSync(workDir, { recursive: true, force: true });
   }
-  console.log(
-    `✔ Ensaio concluído em destino descartável (${host}): ${tables} tabelas ` +
-      `e ${totalRows} linhas restauradas e conferidas.`,
-  );
+}
+
+// Localiza os binários do PostgreSQL no PATH ou na instalação padrão do
+// Ubuntu (/usr/lib/postgresql/<versão>/bin), como na imagem da CI.
+function postgresBinDir() {
+  const fromPath = spawnSync("sh", ["-c", "command -v initdb"], {
+    encoding: "utf8",
+  });
+  if (fromPath.status === 0 && fromPath.stdout.trim()) {
+    return fromPath.stdout.trim().replace(/\/initdb$/, "");
+  }
+  const base = "/usr/lib/postgresql";
+  if (existsSync(base)) {
+    const versions = readdirSync(base).sort().reverse();
+    for (const version of versions) {
+      const dir = join(base, version, "bin");
+      if (existsSync(join(dir, "initdb"))) return dir;
+    }
+  }
+  return null;
+}
+
+function runBin(binDir, name, args, label) {
+  const result = spawnSync(join(binDir, name), args, {
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  if (result.error || result.status !== 0) {
+    const detail = (result.stderr || result.error?.message || "")
+      .trim().split("\n").slice(-2).join(" ");
+    const hint = detail.includes("cannot be run as root")
+      ? " Execute como usuário sem privilégios (o PostgreSQL recusa root)."
+      : "";
+    fail(`${label} falhou. ${detail}${hint}`);
+  }
+  return result.stdout;
+}
+
+// Sobe um cluster temporário ouvindo só em socket local (sem rede),
+// entrega a URL ao ensaio e sempre encerra e apaga o diretório.
+function withDisposableCluster(run) {
+  const binDir = postgresBinDir();
+  if (!binDir) {
+    console.error(
+      "PostgreSQL local não encontrado: instale o PostgreSQL ou use " +
+        "--validate-only.",
+    );
+    process.exit(2);
+  }
+  process.env.PATH = `${binDir}:${process.env.PATH || ""}`;
+  const root = mkdtempSync(join(tmpdir(), "restore-rehearsal-pg-"));
+  const dataDir = join(root, "data");
+  const socketDir = join(root, "sock");
+  mkdirSync(socketDir);
+  const port = 55432 + (process.pid % 500);
+  let started = false;
+  try {
+    runBin(binDir, "initdb", ["-D", dataDir, "-U", "rehearsal", "--auth=trust"],
+      "Inicialização do PostgreSQL descartável");
+    runBin(binDir, "pg_ctl", [
+      "-D", dataDir, "-l", join(root, "server.log"),
+      "-o", `-k ${socketDir} -p ${port} -c listen_addresses=''`,
+      "start",
+    ], "Partida do PostgreSQL descartável");
+    started = true;
+    runBin(binDir, "createdb", ["-h", socketDir, "-p", String(port),
+      "-U", "rehearsal", "rehearsal"], "Criação do banco descartável");
+    run(`postgres://rehearsal@localhost:${port}/rehearsal?host=${socketDir}`);
+  } finally {
+    if (started) {
+      spawnSync(join(binDir, "pg_ctl"),
+        ["-D", dataDir, "stop", "-m", "immediate"], { encoding: "utf8" });
+    }
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 main();

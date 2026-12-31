@@ -62,7 +62,7 @@
 - [service-role-hardening.md](service-role-hardening.md) — plano de endurecimento da credencial de serviço.
 - [atomic-owner-onboarding.md](atomic-owner-onboarding.md) — onboarding atômico do dono.
 - [profile-mutation-security.md](profile-mutation-security.md) — segurança de mutação de perfis.
-- [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação: rotina manual gratuita, ensaio em PostgreSQL descartável na CI e portões de Auth/Storage.
+- [supabase-backup-recovery-runbook.md](supabase-backup-recovery-runbook.md) — runbook de backup e recuperação: rotina manual gratuita, ensaio em PostgreSQL descartável pelo contrato na CI e portões de Auth/Storage.
 - [barbershop-business-hours.md](barbershop-business-hours.md) — horários de funcionamento por barbearia.
 - [barbershop-financial-timezone-rollout.md](barbershop-financial-timezone-rollout.md) — fuso horário financeiro.
 - [transactional-financial-completion.md](transactional-financial-completion.md) — conclusão financeira transacional.

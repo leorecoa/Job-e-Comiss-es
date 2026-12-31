@@ -49,10 +49,14 @@ RESTORE_REHEARSAL_DATABASE_URL='postgres://<usuario>@localhost:5432/<banco-desca
   dos valores de cada tabela contra o arquivo. As colunas são
   restauradas como texto JSON: isso prova arquivo íntegro e completo;
   tipos, RLS, funções e políticas vêm das migrações versionadas
-  aplicadas no projeto novo, conforme as seções seguintes. A CI roda o
-  mesmo ensaio a cada PR e push na `main`, com o backup fictício de
-  `tests/fixtures/backup-ficticio.json` em PostgreSQL 16 descartável,
-  sem custo e sem dado real.
+  aplicadas no projeto novo, conforme as seções seguintes. O modo
+  `--disposable-local` sobe um PostgreSQL temporário só em socket
+  local, restaura, confere, encerra e apaga — sem custo e sem dado
+  real; o contrato `tests/contracts/backup-restauracao.test.ts`,
+  executado pelo job de verificação existente da CI a cada PR e push
+  na `main`, roda esse modo com o backup fictício de
+  `tests/fixtures/backup-ficticio.json` e falha se o PostgreSQL local
+  não estiver disponível na CI.
 
 ## Create a logical backup
 
@@ -192,8 +196,8 @@ contagem e resumo de valores de cada tabela conferindo contra o
 arquivo, integridade referencial íntegra e SHA-256 do arquivo
 `bedd5eb8fc11bb281d9620b3c17e29dcf679ecc65f6f6072cf4d20a4d134e39f`.
 O ambiente descartável foi encerrado e apagado ao fim; nenhum valor de
-linha foi impresso ou registrado. A CI repete o ensaio com dado
-fictício a cada PR e push na `main`.
+linha foi impresso ou registrado. O contrato na CI repete o ensaio
+com dado fictício a cada PR e push na `main`.
 
 Limites que este ensaio **não** cobre e que seguem como portões
 obrigatórios de uma recuperação completa: identidades e senhas do Auth
