@@ -317,6 +317,11 @@ end;
 $$;
 
 
+revoke all on function public.billing_schedule_plan_change(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.billing_schedule_plan_change(uuid, text)
+  to service_role;
+
 -- Desfazer a troca limpa também o retrato pendente (075).
 create or replace function public.billing_clear_pending_plan_change(p_barbershop_id uuid)
 returns jsonb
@@ -368,6 +373,7 @@ $$;
 revoke all on function public.billing_clear_pending_plan_change(uuid)
   from public, anon, authenticated;
 grant execute on function public.billing_clear_pending_plan_change(uuid)
+  to service_role;
 
 -- Cancelar limpa a troca agendada e o retrato pendente (075).
 create or replace function public.billing_schedule_cancellation(p_barbershop_id uuid)
@@ -461,6 +467,11 @@ end;
 $$;
 
 -- Desfaz o cancelamento agendado quando ainda não há recorrência nova
+
+revoke all on function public.billing_schedule_cancellation(uuid)
+  from public, anon, authenticated;
+grant execute on function public.billing_schedule_cancellation(uuid)
+  to service_role;
 
 -- Preço esperado da próxima cobrança: retrato contratado; com
 -- downgrade agendado, a renovação (vencimento na data efetiva ou
