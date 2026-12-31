@@ -1,12 +1,18 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 /**
- * Tela de abertura (splash): na primeira abertura da sessão, mantém a
- * animação da marca visível até a formação do nome e o brilho final concluírem; nas navegações e
- * recarregamentos seguintes da mesma sessão, esconde de imediato para não
- * atrasar o uso. Com prefers-reduced-motion, esconde de imediato.
+ * Abertura do aplicativo: um gesto só, sem texto. O monograma oficial
+ * surge e a tesoura fecha exatamente uma vez (animação no index.html,
+ * 180ms + 150ms); a cortina — duas metades com costura de 1px — só abre
+ * quando o aplicativo está pronto, nunca por tempo cego: se o
+ * carregamento demorar mais, a cortina espera fechada. Com o aplicativo
+ * pronto de imediato, o gesto inteiro dura cerca de 550ms (330ms de
+ * surgimento e fechamento da tesoura + 220ms de abertura da cortina).
+ * Nas aberturas seguintes da mesma sessão e com prefers-reduced-motion,
+ * a abertura some de imediato para não atrasar o uso.
  */
-const SPLASH_MIN_VISIBLE_MS = 2600;
+const SPLASH_GESTURE_MS = 330;
+const SPLASH_CURTAIN_MS = 240;
 const SPLASH_SESSION_KEY = 'job-splash-shown';
 
 const splashAlreadyShown = (): boolean => {
@@ -21,42 +27,50 @@ const markSplashShown = () => {
   try {
     window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
   } catch {
-    // Armazenamento indisponível: o splash apenas volta a aparecer.
+    // Armazenamento indisponível: a abertura apenas volta a aparecer.
   }
 };
 
-export const useSplashScreen = () => {
+export const useSplashScreen = (isAppReady: boolean) => {
+  const openingRef = useRef(false);
+
   useEffect(() => {
     const splash = document.getElementById('splash-screen');
-    if (!splash) return;
+    if (!splash || openingRef.current) return;
     if (document.documentElement.classList.contains('landing-no-splash')) {
       splash.remove();
       return;
     }
 
-    let hidden = false;
-    let removeTimeout: number | undefined;
-    const hideSplash = () => {
-      if (hidden) return;
-      hidden = true;
-      markSplashShown();
-      splash.classList.add('splash-hidden');
-      removeTimeout = window.setTimeout(() => {
-        splash.remove();
-      }, 240);
-    };
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const alreadyShown = splashAlreadyShown();
-    const elapsedMs = typeof performance !== 'undefined' ? performance.now() : SPLASH_MIN_VISIBLE_MS;
-    const delayMs = reducedMotion || alreadyShown
-      ? 0
-      : Math.max(0, SPLASH_MIN_VISIBLE_MS - elapsedMs);
-    const hideTimeout = window.setTimeout(hideSplash, delayMs);
+    if (reducedMotion || splashAlreadyShown()) {
+      openingRef.current = true;
+      markSplashShown();
+      splash.remove();
+      return;
+    }
+
+    // Sem o aplicativo pronto, a cortina fica fechada: nenhum prazo
+    // abre a abertura por cima de uma tela ainda carregando.
+    if (!isAppReady) return;
+
+    const elapsedMs = typeof performance !== 'undefined' ? performance.now() : SPLASH_GESTURE_MS;
+    const delayMs = Math.max(0, SPLASH_GESTURE_MS - elapsedMs);
+    const openTimeout = window.setTimeout(() => {
+      if (openingRef.current) return;
+      openingRef.current = true;
+      markSplashShown();
+      splash.classList.add('splash-opening');
+      // A remoção não é cancelada pela limpeza do efeito: se o estado de
+      // prontidão oscilar durante a abertura, a cortina aberta ainda sai
+      // do documento ao fim da transição.
+      window.setTimeout(() => {
+        splash.remove();
+      }, SPLASH_CURTAIN_MS);
+    }, delayMs);
 
     return () => {
-      window.clearTimeout(hideTimeout);
-      if (removeTimeout !== undefined) window.clearTimeout(removeTimeout);
+      window.clearTimeout(openTimeout);
     };
-  }, []);
+  }, [isAppReady]);
 };

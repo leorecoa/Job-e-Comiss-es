@@ -34,11 +34,12 @@ describe('brand assets', () => {
     ]);
   });
 
-  it('renders the motion splash with reduced-motion support', () => {
+  it('renders the opening gesture with reduced-motion support and no text', () => {
     const indexHtml = read('index.html');
-    expect(indexHtml).toContain('id="splash-screen"');
-    expect(indexHtml).toContain('/navalha.svg');
-    expect(indexHtml).toContain('SISTEMA PARA BARBEARIAS');
+    expect(indexHtml).toContain('id="splash-screen" aria-hidden="true"');
+    expect(indexHtml).toContain('splash-curtain-top');
+    expect(indexHtml).toContain('splash-curtain-bottom');
+    expect(indexHtml).not.toContain('SISTEMA PARA BARBEARIAS');
     expect(indexHtml).toContain('@media (prefers-reduced-motion: reduce)');
     expect(indexHtml).not.toContain('Gestao Maxima');
     expect(indexHtml).not.toContain('id="splash-screen" role="status"');

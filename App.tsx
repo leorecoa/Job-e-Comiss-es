@@ -49,8 +49,6 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
   const isSupportRoute = pathname === '/suporte';
   const isLoyaltyRoute = pathname === '/selos' || pathname.startsWith('/selos/');
 
-  useSplashScreen();
-
   const { userProfile, setUserProfile, clients, setClients, vales, setVales, settings, setSettings } = useAppDataState();
 
   const {
@@ -72,6 +70,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     authSession, setAuthSession, isAuthLoading, authError,
     handleLogin, handleAuthProfile, handleAuthSignIn, handleAuthSignUp, handleRequestPasswordReset, handleLogout
   } = useAuthSession({ initialAuthSession, setUserProfile, setSettings, addToast });
+  // A cortina da abertura só abre com a sessão inicial resolvida.
+  useSplashScreen(!isAuthLoading);
   const {
     ownerBarbershop, setOwnerBarbershop, isOwnerBarbershopLoading,
     ownerBarbershopError, setOwnerBarbershopError,
