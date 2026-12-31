@@ -29,8 +29,9 @@ const existingSubscription = {
   payment_method: 'pix',
   asaas_customer_id: 'cus_123',
   asaas_subscription_id: 'sub_123',
-  trial_started_at: '2026-12-17T00:00:00.000Z',
-  trial_ends_at: '2026-12-31T00:00:00.000Z',
+  // Datas relativas: o teste em andamento não pode vencer com o calendário.
+  trial_started_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+  trial_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
   current_period_started_at: null,
   current_period_ends_at: null
 };
