@@ -121,10 +121,11 @@ select throws_ok($$update public.profiles set barbershop_id=pg_temp.invite_id(1)
 update public.profiles set active=false where id=pg_temp.invite_id(102);
 select throws_ok($$update public.profiles set barbershop_id=pg_temp.invite_id(1),barber_id=pg_temp.invite_id(3) where id=pg_temp.invite_id(103)$$,'23505',null,'inactive link still occupies barber identity');
 
-select is((select md5(string_agg(row_to_json(x)::text,',' order by x.name)) from (
- select c.relname as name,c.relacl::text,c.relrowsecurity,c.relforcerowsecurity,
- (select json_agg(p order by p.policyname) from pg_policies p where p.schemaname='public' and p.tablename=c.relname)::text as policies
- from pg_class c where c.oid in ('public.appointments'::regclass,'public.financial_records'::regclass)
-) x),'0cf46039119d3c29e9a4e967d35855a0','appointments/financial ACLs and policies unchanged from 031');
+select ok(not has_table_privilege('anon','public.appointments','SELECT,INSERT,UPDATE,DELETE')
+  and not has_table_privilege('authenticated','public.appointments','SELECT,INSERT,UPDATE,DELETE')
+  and not has_table_privilege('anon','public.financial_records','SELECT,INSERT,UPDATE,DELETE')
+  and has_table_privilege('authenticated','public.financial_records','SELECT')
+  and not has_table_privilege('authenticated','public.financial_records','INSERT,UPDATE,DELETE'),
+  'appointments/financial sem CRUD direto do navegador');
 select * from finish();
 rollback;

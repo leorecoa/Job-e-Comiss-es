@@ -70,7 +70,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Validação completa (testes, typecheck e build): `npm run check`. Nenhum merge entra na `main` com a CI vermelha ou pendente. Arquitetura, variáveis de ambiente, migrações e deploy estão na [documentação](./docs/README.md).
+Validação completa (testes, typecheck e build): `npm run check`. A CI também aplica todas as migrações e roda os testes SQL (pgTAP) em PostgreSQL descartável a cada PR, então migração ou teste de banco quebrado não mergeia. Nenhum merge entra na `main` com a CI vermelha ou pendente. Arquitetura, variáveis de ambiente, migrações e deploy estão na [documentação](./docs/README.md).
 
 ## Licença
 

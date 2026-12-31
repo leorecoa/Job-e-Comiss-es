@@ -18,6 +18,7 @@ update public.profiles set barbershop_id=pg_temp.pilot_id(2) where id=pg_temp.pi
 update public.profiles set barbershop_id=pg_temp.pilot_id(3) where id=pg_temp.pilot_id(103);
 insert into public.commercial_plans(code,name) values('pilot_other','Other fixture');
 select private.set_tenant_subscription(pg_temp.pilot_id(2),'pilot_other','paused',null,null,null,null);
+delete from public.tenant_subscriptions where plan_code='founding_partner';
 create temp table before_subscriptions as select * from public.tenant_subscriptions;
 create temp table before_tenants as select * from public.barbershops;
 create temp table before_other_plans as select * from public.commercial_plans where code<>'founding_partner';

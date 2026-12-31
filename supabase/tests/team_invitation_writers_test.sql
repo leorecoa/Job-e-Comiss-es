@@ -5,6 +5,7 @@ create function pg_temp.i(n integer) returns uuid language sql immutable as $$
 $$;
 insert into public.barbershops(id,name,slug) values
   (pg_temp.i(1),'Writers A','writers-033-a'),(pg_temp.i(2),'Writers B','writers-033-b');
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values(pg_temp.i(1),'founding_partner','active'),(pg_temp.i(2),'founding_partner','active');
 insert into public.barbers(id,name,barbershop_id,active)
   select pg_temp.i(n),'Writer fixture '||n,pg_temp.i(case when n=20 then 2 else 1 end),n<>19
   from generate_series(10,20) n;
@@ -70,7 +71,7 @@ select is(pg_temp.accept(104,(select result#>>'{result,token}' from issued where
 select is(pg_temp.accept(104,'bad')->>'error','TEAM_INVITATION_UNAVAILABLE','invalid format denied');
 select is(pg_temp.accept(104,repeat('a',64))->>'error','TEAM_INVITATION_UNAVAILABLE','unknown token denied');
 select is(pg_temp.accept(108,(select result#>>'{result,token}' from issued where label='second'))->>'error',
-  'TEAM_INVITATION_UNAVAILABLE','wrong recipient denied');
+  'TEAM_INVITATION_EMAIL_MISMATCH','wrong recipient denied');
 select is(pg_temp.accept(101,(select result#>>'{result,token}' from issued where label='second'))->>'error',
   'TEAM_INVITATION_UNAVAILABLE','owner never repurposed');
 select ok((select barber_id is null from public.profiles where id=pg_temp.i(108))

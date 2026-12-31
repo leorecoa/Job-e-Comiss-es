@@ -174,7 +174,7 @@ select is(
 select throws_ok(
   $$update public.tenant_subscriptions set contracted_price_cents = -1
     where barbershop_id='eeee0075-0000-4000-8000-000000000004'$$,
-  '23514','retrato negativo recusado');
+  '23514',null,'retrato negativo recusado');
 
 select * from finish();
 rollback;

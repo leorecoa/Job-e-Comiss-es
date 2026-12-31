@@ -2,7 +2,7 @@
 -- Rodar manualmente contra banco local descartável com migrações 001-056.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(11);
 create function pg_temp.trial_id(n integer) returns uuid language sql immutable as $$
   select ('eeee0056-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid
 $$;

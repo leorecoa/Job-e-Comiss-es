@@ -1,6 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(33);
+-- Funções pg_temp chamadas após troca de role: a migração 060 retirou o
+-- execute público padrão de funções novas de postgres.
+alter default privileges for role postgres
+  grant execute on functions to anon, authenticated, service_role;
 create function pg_temp.coordination_id(n integer) returns uuid language sql immutable as $$
   select ('eeee0041-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid
 $$;
@@ -42,16 +46,16 @@ select is((select commercial_condition from private.resolve_tenant_entitlements(
 select ok((select not can_create_internal_appointment and not can_accept_public_booking from private.resolve_tenant_entitlements(pg_temp.coordination_id(1))),'resolver remains observationally restrictive');
 select set_config('request.jwt.claim.sub',pg_temp.coordination_id(101)::text,true);
 set local role authenticated;
-select lives_ok($$select public.create_owner_appointment(pg_temp.coordination_id(20),pg_temp.coordination_id(10),'Owner fixture','11999999999','2035-01-08T09:00Z')$$,'owner creation is NOT commercially blocked');
+select throws_ok($$select public.create_owner_appointment(pg_temp.coordination_id(20),pg_temp.coordination_id(10),'Owner fixture','11999999999','2035-01-08T09:00Z')$$,'P0001','BILLING_SUBSCRIPTION_BLOCKED','owner creation blocked in canceled state');
 reset role;
 select set_config('request.jwt.claim.sub',pg_temp.coordination_id(102)::text,true);
 set local role authenticated;
-select lives_ok($$select * from public.create_barber_appointment(pg_temp.coordination_id(20),'Barber fixture','11999999998','2035-01-08T10:00Z')$$,'barber creation is NOT commercially blocked');
+select throws_ok($$select * from public.create_barber_appointment(pg_temp.coordination_id(20),'Barber fixture','11999999998','2035-01-08T10:00Z')$$,'P0001','BILLING_SUBSCRIPTION_BLOCKED','barber creation blocked in canceled state');
 reset role;
 set local role service_role;
-select throws_ok($$select public.create_public_appointment('eeee0041-0000-4000-8000-000000000001','eeee0041-0000-4000-8000-000000000010','eeee0041-0000-4000-8000-000000000020','Public fixture','11999999997','2035-01-08T11:00Z','2035-01-08T11:30Z')$$,'P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','042 denies public creation in canceled state');
+select throws_ok($$select public.create_public_appointment('eeee0041-0000-4000-8000-000000000001','eeee0041-0000-4000-8000-000000000010','eeee0041-0000-4000-8000-000000000020','Public fixture','11999999997',(date_trunc('day',now()) + interval '7 days 11 hours'),(date_trunc('day',now()) + interval '7 days 11 hours 30 minutes'))$$,'P0001','PUBLIC_APPOINTMENT_COMMERCIAL_UNAVAILABLE','042 denies public creation in canceled state');
 reset role;
-select is((select count(*) from public.appointments where barbershop_id=pg_temp.coordination_id(1)),2::bigint,'owner and barber still create despite canceled state; denied public write inserts nothing');
+select is((select count(*) from public.appointments where barbershop_id=pg_temp.coordination_id(1)),0::bigint,'canceled state blocks owner, barber and public creation');
 set local role anon;
 select throws_ok($$select private.set_tenant_subscription('eeee0041-0000-4000-8000-000000000001','coordination_041','active',null,null,null,null)$$,'42501',null,'anon actual write denied');
 reset role;

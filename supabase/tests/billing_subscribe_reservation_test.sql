@@ -6,7 +6,7 @@
 -- vigente; aqui a sequência é exercitada na mesma transação.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 create function pg_temp.reserva_id(n integer) returns uuid language sql immutable as $$
   select ('eeee0057-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid
 $$;

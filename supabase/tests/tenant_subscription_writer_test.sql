@@ -92,6 +92,8 @@ select results_eq($$select status,plan_code from public.get_tenant_commercial_st
 select throws_ok($$select private.set_tenant_subscription('eeee0038-0000-4000-8000-000000000002','writer_a','active',null,null,null,null)$$,'42501',null,'owner cannot write even with another tenant ID');
 reset role;
 select is((select count(*) from public.tenant_subscriptions where barbershop_id=pg_temp.writer_id(3)),0::bigint,'unassigned tenant remains without subscription');
+select set_config('request.jwt.claims','',true);
+select set_config('request.jwt.claim.sub','',true);
 insert into public.barbers(id,name,barbershop_id) values(pg_temp.writer_id(10),'Writer barber',pg_temp.writer_id(3));
 update public.profiles set role='barber',barber_id=pg_temp.writer_id(10) where id=pg_temp.writer_id(103);
 set local role authenticated;

@@ -46,7 +46,8 @@ values (pg_temp.admin47_id(1),'dono do SaaS (teste)');
 select is(public.platform_admin_check(pg_temp.admin47_id(1)), true,
   'concessão manual torna super admin');
 select is(jsonb_array_length(
-  public.platform_admin_overview(pg_temp.admin47_id(1)) -> 'barbershops'), 2,
+  public.platform_admin_overview(pg_temp.admin47_id(1)) -> 'barbershops'),
+  (select count(*)::integer from public.barbershops),
   'visão global lista todas as barbearias');
 select is((public.platform_admin_overview(pg_temp.admin47_id(1), 'norte')
   -> 'admin' ->> 'email'), 'super@example.test',

@@ -81,7 +81,8 @@ select ok((select count(*) from public.platform_admin_audit_log
 select is(public.platform_support_overview(pg_temp.sup48_id(2)) ->> 'status',
   'ok', 'suporte lista barbearias');
 select is(jsonb_array_length(
-  public.platform_support_overview(pg_temp.sup48_id(2)) -> 'barbershops'), 2,
+  public.platform_support_overview(pg_temp.sup48_id(2)) -> 'barbershops'),
+  (select count(*)::integer from public.barbershops),
   'lista traz todas as barbearias para atendimento');
 select ok(position('price' in
   public.platform_support_overview(pg_temp.sup48_id(2))::text) = 0,
