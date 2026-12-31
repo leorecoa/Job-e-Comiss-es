@@ -5,8 +5,11 @@ import {
   readWalletCredentials,
   signServiceAccountJwt,
   walletObjectId,
+  walletObjectIdForSlug,
   type WalletCredentials,
 } from './_loyaltyWallet.js';
+import { inactivateRetiredWalletPasses, respondRetireWalletRequest }
+  from './_loyaltyWalletRetired.js';
 import { callBookingRpc, getServerCredentials, jsonResponse } from './_shared.js';
 import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 
@@ -26,7 +29,8 @@ import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 // o lançamento, e nenhum segredo ou token entra em log ou resposta.
 // Cliente que ainda não salvou o cartão não tem objeto para atualizar:
 // synced=false com WALLET_PASS_NOT_SAVED, sem sucesso falso. Repetir a
-// sincronização com o mesmo saldo só reaplica os mesmos campos.
+// sincronização com o mesmo saldo só reaplica os mesmos campos. Link
+// regenerado inativa o passe antigo; ver _loyaltyWalletRetired.
 const CARD_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_HASH_PATTERN = /^[0-9a-f]{64}$/;
@@ -289,6 +293,8 @@ export async function POST(request: Request): Promise<Response> {
   }
   let cardId = '';
   let syncAll = false;
+  let retirePhoneDigits = '';
+  let retireOnly = false;
   try {
     const body: unknown = await request.json();
     if (body && typeof body === 'object') {
@@ -297,6 +303,9 @@ export async function POST(request: Request): Promise<Response> {
         cardId = typeof value === 'string' ? value : '';
       }
       syncAll = (body as { all?: unknown }).all === true;
+      const phone = (body as { retirePhoneDigits?: unknown }).retirePhoneDigits;
+      retirePhoneDigits = typeof phone === 'string' ? phone : '';
+      retireOnly = (body as { retireOnly?: unknown }).retireOnly === true;
     }
   } catch {
     cardId = '';
@@ -310,6 +319,13 @@ export async function POST(request: Request): Promise<Response> {
     return notSynced('WALLET_SYNC_FAILED');
   }
 
+  const retireResponse = await respondRetireWalletRequest({
+    retirePhoneDigits, retireOnly, cardId, accessToken,
+    issuerId: walletCredentials.issuerId, walletAccessToken,
+    patch: patchWalletObject,
+  });
+  if (retireResponse) return retireResponse;
+
   if (syncAll) {
     // Regra, logo ou cor mudaram (ou o programa desligou): reaplica a
     // identidade e o estado em todos os passes salvos da barbearia.
@@ -320,9 +336,9 @@ export async function POST(request: Request): Promise<Response> {
     let failed = 0;
     for (const { tokenHash } of shopCards.cards) {
       if (!shopCards.shop.programEnabled) {
-        const objectId = `${walletCredentials.issuerId}.selos-${
-          shopCards.shop.slug.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60) || 'barbearia'
-        }-${tokenHash.slice(0, 24)}`;
+        const objectId = walletObjectIdForSlug(
+          shopCards.shop.slug, tokenHash, walletCredentials.issuerId
+        );
         const status = await patchWalletObject(
           objectId,
           buildWalletInactiveFields(shopCards.shop),
@@ -340,11 +356,14 @@ export async function POST(request: Request): Promise<Response> {
       else if (outcome === 'not-saved') notSaved += 1;
       else failed += 1;
     }
-    return jsonResponse(
-      { synced: failed === 0, updated: synced, notSaved, failed },
-      200,
-      'no-store'
+    const retired = await inactivateRetiredWalletPasses(
+      null, accessToken, walletCredentials.issuerId, walletAccessToken, patchWalletObject
     );
+    return jsonResponse({
+      synced: failed === 0 && retired.pending === 0, updated: synced,
+      notSaved, failed, retiredInactivated: retired.inactivated,
+      retiredPending: retired.pending,
+    }, 200, 'no-store');
   }
 
   if (!CARD_ID_PATTERN.test(cardId)) {
@@ -357,8 +376,18 @@ export async function POST(request: Request): Promise<Response> {
   const { outcome, balance } = await syncOnePass(
     tokenHash, walletCredentials, walletAccessToken
   );
+  // Nova tentativa dos passes aposentados pendentes deste cartão, sem
+  // bloquear o selo: pendência restante volta como não sincronizado
+  // para o painel avisar e oferecer sincronizar de novo.
+  const retired = await inactivateRetiredWalletPasses(
+    cardId, accessToken, walletCredentials.issuerId, walletAccessToken, patchWalletObject
+  );
   if (outcome === 'not-saved') return notSynced('WALLET_PASS_NOT_SAVED');
   if (outcome === 'unavailable') return notSynced('LOYALTY_UNAVAILABLE');
   if (outcome === 'failed') return notSynced('WALLET_SYNC_FAILED');
-  return jsonResponse({ synced: true, balance }, 200, 'no-store');
+  if (retired.pending > 0) return notSynced('WALLET_RETIRED_PENDING');
+  return jsonResponse(
+    { synced: true, balance, retiredInactivated: retired.inactivated },
+    200, 'no-store'
+  );
 }

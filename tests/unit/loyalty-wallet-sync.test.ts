@@ -41,28 +41,52 @@ const stubWalletEnv = () => {
   vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'chave-servidor');
 };
 
-const request = (headers: Record<string, string> = {}) =>
+const request = (
+  headers: Record<string, string> = {},
+  body: Record<string, unknown> = { cardId }
+) =>
   new Request(
     'https://www.jobecomissoes.com.br/api/public-booking/loyalty-wallet-sync',
     {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
-      body: JSON.stringify({ cardId }),
+      body: JSON.stringify(body),
     }
   );
 
-const authorized = () => request({ authorization: 'Bearer sessao-equipe' });
+const authorized = (body?: Record<string, unknown>) =>
+  request({ authorization: 'Bearer sessao-equipe' }, body);
 
 /** Banco e Google simulados; registra as chamadas para conferência. */
+const shopRow = {
+  slug: 'barbearia-exemplo',
+  name: 'Barbearia Exemplo',
+  logo_url: 'https://example.com/logo.png',
+  primary_color: '#14532d',
+};
+const retiredId = '223e4567-e89b-12d3-a456-426614174000';
+const oldTokenHash = createHash('sha256').update('b'.repeat(43)).digest('hex');
+
 const stubFetch = (options: {
   cardRows?: unknown;
-  objectStatus?: number;
+  objectStatus?: number | ((url: string) => number);
   tokenStatus?: number;
+  retiredRows?: unknown;
+  retiredStatus?: number;
 } = {}) => {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   const fetchMock = vi.fn(async (input: unknown, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, init });
+    if (url.includes('/rest/v1/loyalty_wallet_retired_passes')) {
+      return json(options.retiredRows ?? [], options.retiredStatus ?? 200);
+    }
+    if (url.includes('/rest/v1/rpc/mark_loyalty_wallet_retired_inactivated')) {
+      return json({ retiredId, inactivatedAt: '2026-12-31T00:00:00Z' });
+    }
+    if (url.includes('/rest/v1/barbershops')) {
+      return json([shopRow]);
+    }
     if (url.includes('/rest/v1/loyalty_cards')) {
       return json(options.cardRows ?? [{ public_token_hash: tokenHash }]);
     }
@@ -76,7 +100,10 @@ const stubFetch = (options: {
       );
     }
     if (url.includes('/genericObject/')) {
-      return json({}, options.objectStatus ?? 200);
+      const status = typeof options.objectStatus === 'function'
+        ? options.objectStatus(url)
+        : options.objectStatus ?? 200;
+      return json({}, status);
     }
     return json({}, 500);
   });
@@ -141,6 +168,7 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
     await expect(response.json()).resolves.toEqual({
       synced: true,
       balance: 1,
+      retiredInactivated: 0,
     });
     const objectCall = calls.find((call) =>
       call.url.includes('/genericObject/')
@@ -187,6 +215,7 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
       code: 'WALLET_SYNC_FAILED',
     });
   });
+
 });
 
 describe('sincronização de saldo na Google Wallet: painel', () => {

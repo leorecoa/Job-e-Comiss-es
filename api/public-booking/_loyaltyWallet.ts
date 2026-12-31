@@ -120,12 +120,17 @@ const clampRequired = (required: number): number =>
 export const walletClassId = (card: LoyaltyCardData, issuerId: string): string =>
   `${issuerId}.selos-${sanitizeIdPart(card.barbershopSlug)}`;
 
+export const walletObjectIdForSlug = (
+  slug: string,
+  tokenHash: string,
+  issuerId: string
+): string => `${issuerId}.selos-${sanitizeIdPart(slug)}-${tokenHash.slice(0, 24)}`;
+
 export const walletObjectId = (
   card: LoyaltyCardData,
   tokenHash: string,
   issuerId: string
-): string =>
-  `${walletClassId(card, issuerId)}-${tokenHash.slice(0, 24)}`;
+): string => walletObjectIdForSlug(card.barbershopSlug, tokenHash, issuerId);
 
 /**
  * Identidade, saldo e regra do objeto do passe, sem QR nem links: é o

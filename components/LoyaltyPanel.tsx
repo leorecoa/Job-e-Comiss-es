@@ -126,7 +126,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
       const existing = cards.find((card) => card.clientPhoneDigits === digits);
       if (existing) {
         // Telefone já tem cartão: mostrar o existente e parar. Gerar
-        // link novo sem confirmação mataria o link atual e congelaria
+        // link novo sem confirmação mataria o link atual e inativaria
         // o cartão salvo na Google Wallet do cliente.
         setExistingCard(existing);
         return `${existing.clientName} já tem cartão com ${existing.balance} selo(s). Nada foi alterado: confirme abaixo só se quiser gerar um link novo.`;
@@ -135,7 +135,10 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
     const result = await ensureLoyaltyCardLink(clientName, clientPhone, replaceExisting);
     setExistingCard(null);
     setClientLink(`${window.location.origin}${result.path}`);
-    return `Cartão de ${clientName.trim()} pronto, com ${result.balance} selo(s). Envie o link abaixo para o cliente guardar.`;
+    const walletWarning = result.walletRetired === false
+      ? ' Atenção: não foi possível inativar o cartão antigo da Google Wallet agora; peça para o cliente apagar o cartão antigo e salvar pelo link novo.'
+      : '';
+    return `Cartão de ${clientName.trim()} pronto, com ${result.balance} selo(s). Envie o link abaixo para o cliente guardar.${walletWarning}`;
   });
 
   const record = (card: LoyaltyCard, kind: LoyaltyStampKind) => run(async () => {

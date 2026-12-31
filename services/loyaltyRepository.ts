@@ -2,7 +2,12 @@ import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/s
 import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
 import { getBrazilianLocalDigits } from '../utils/brazilianPhone';
 import { createLoyaltyToken, loyaltyCardPath } from '../utils/loyaltyStamps';
-import { syncAllLoyaltyWalletPasses, syncLoyaltyWalletPass } from './loyaltyWalletSync';
+import {
+  retireCurrentLoyaltyWalletPass,
+  retireLoyaltyWalletPasses,
+  syncAllLoyaltyWalletPasses,
+  syncLoyaltyWalletPass
+} from './loyaltyWalletSync';
 
 /**
  * Fidelidade por selos no painel.
@@ -197,20 +202,26 @@ export const saveLoyaltyProgram = async (
 
 /**
  * Cria o cartão pelo nome/telefone e gera o link do cliente. Para
- * cliente que já tem cartão, gerar link novo invalida o anterior e o
- * cartão salvo na Google Wallet para de atualizar: quem chama só chega
- * aqui depois de confirmação explícita da equipe.
+ * cliente que já tem cartão, gerar link novo invalida o anterior e
+ * inativa o passe já salvo na Google Wallet (antes da rotação e, pelo
+ * histórico de aposentados, depois dela), para ele não ficar ativo com
+ * QR morto: quem chama só chega aqui depois de confirmação explícita
+ * da equipe. Falha da carteira nunca impede gerar o link; o resultado
+ * volta em walletRetired para o painel avisar sem sucesso falso.
  */
 export const ensureLoyaltyCardLink = async (
   clientName: string,
   clientPhone: string,
   replaceExisting = false,
   client?: LoyaltyClient | null
-): Promise<{ cardId: string; balance: number; path: string }> => {
+): Promise<{ cardId: string; balance: number; path: string; walletRetired: boolean | null }> => {
   const db = resolveClient(client);
   if (!db) throw unavailable();
   const phoneDigits = getBrazilianLocalDigits(clientPhone);
   const { token, tokenHash } = await createLoyaltyToken();
+  const retiredBefore = replaceExisting && !client
+    ? await retireCurrentLoyaltyWalletPass(phoneDigits)
+    : null;
   let { data, error } = await db.rpc('ensure_loyalty_card', {
     p_client_name: clientName.trim(),
     p_client_phone_digits: phoneDigits,
@@ -232,10 +243,16 @@ export const ensureLoyaltyCardLink = async (
   }
   const row = data as { cardId?: string; balance?: number };
   if (!row.cardId) throw new Error(loyaltyErrorMessage(null));
+  const retiredAfter = replaceExisting && !client
+    ? await retireLoyaltyWalletPasses(row.cardId)
+    : null;
   return {
     cardId: row.cardId,
     balance: Number(row.balance) || 0,
-    path: loyaltyCardPath(token)
+    path: loyaltyCardPath(token),
+    walletRetired: retiredBefore === null && retiredAfter === null
+      ? null
+      : retiredBefore === true || retiredAfter === true
   };
 };
 
