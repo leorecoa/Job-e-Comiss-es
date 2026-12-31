@@ -129,9 +129,11 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
           : action === 'change_plan'
             ? result.pendingPlanKind === 'upgrade_proration'
               ? `Diferença proporcional${result.prorationAmountCents ? ` de ${formatPlanPrice(result.prorationAmountCents)}` : ''} gerada. Pague a fatura para liberar o plano maior; até lá vale o plano atual.`
-              : result.pendingPlanKind === 'downgrade_renewal'
-                ? 'Troca agendada para a renovação. Até lá vale o plano atual, sem crédito pelo tempo restante.'
-                : 'Plano atualizado. O novo valor vale para as próximas cobranças.'
+              : result.pendingPlanKind === 'upgrade_renewal'
+                ? 'Upgrade agendado para a renovação, sem cobrança extra agora: a diferença do tempo restante é menor que R$ 5,00. Até a renovação vale o plano atual; nela, o plano novo passa a valer e a cobrança já vem pelo valor dele.'
+                : result.pendingPlanKind === 'downgrade_renewal'
+                  ? 'Troca agendada para a renovação. Até lá vale o plano atual, sem crédito pelo tempo restante.'
+                  : 'Plano atualizado. O novo valor vale para as próximas cobranças.'
             : action === 'undo_cancel'
               ? 'Cancelamento desfeito. A assinatura segue ativa e a próxima cobrança continua na data prevista.'
               : result.cancelAtPeriodEnd

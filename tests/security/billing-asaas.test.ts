@@ -541,6 +541,96 @@ describe('billing subscription endpoint', () => {
     )).toBe(false);
   });
 
+  it('upgrade com diferença abaixo de R$ 5 agenda para a renovação sem cobrança avulsa', async () => {
+    const periodEnd = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_started_at: new Date(Date.now() - 26 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: periodEnd
+      }), {
+        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+      }),
+      // Banco (076): diferença de R$ 4,99 agenda para a renovação.
+      'billing_schedule_plan_change': () => json({
+        status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
+        pending_plan_kind: 'upgrade_renewal',
+        pending_plan_effective_at: periodEnd,
+        proration_amount_cents: null, proration_payment_id: null,
+        proration_invoice_url: null, pending_plan_price_cents: 7990,
+        already_scheduled: false
+      }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'equipe'
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      status: 'active', planCode: 'essencial', priceCents: 7990,
+      pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_renewal',
+      pendingPlanEffectiveAt: periodEnd
+    });
+    // Nenhuma cobrança avulsa abaixo do mínimo do provedor.
+    expect(vi.mocked(fetch).mock.calls.some(([url, init]) =>
+      String(url).endsWith('/v3/payments') && init?.method === 'POST'
+    )).toBe(false);
+    // Renovação passa ao valor do plano novo, fatura emitida incluída.
+    const updateCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
+    expect(updateCall?.[1]?.method).toBe('PUT');
+    expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({
+      billingType: 'PIX', value: 79.9, updatePendingPayments: true
+    });
+  });
+
+  it('upgrade com diferença de exatamente R$ 5 mantém a cobrança proporcional', async () => {
+    const periodEnd = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+    routeFetch({
+      ...supabaseRoutes(ownerContext({
+        ...existingSubscription, status: 'active',
+        current_period_started_at: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(),
+        current_period_ends_at: periodEnd
+      }), {
+        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+      }),
+      'billing_schedule_plan_change': () => json({
+        status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
+        pending_plan_kind: 'upgrade_proration',
+        pending_plan_effective_at: periodEnd,
+        proration_amount_cents: 500, proration_payment_id: null,
+        proration_invoice_url: null, pending_plan_price_cents: 7990,
+        already_scheduled: false
+      }),
+      'billing_attach_proration_payment': (init?: RequestInit) => {
+        const payload = JSON.parse(String(init?.body));
+        return json({
+          status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
+          pending_plan_kind: 'upgrade_proration',
+          pending_plan_effective_at: periodEnd,
+          proration_amount_cents: 500,
+          proration_payment_id: payload.p_payment_id,
+          proration_invoice_url: payload.p_invoice_url,
+          pending_plan_price_cents: 7990
+        });
+      },
+      'api-sandbox.asaas.com/v3/payments': () => json({
+        id: 'pay_proration_500', invoiceUrl: 'https://www.asaas.com/i/diferenca-5'
+      })
+    });
+    const response = await subscriptionHandler(subscribeRequest({
+      action: 'change_plan', planCode: 'equipe'
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      pendingPlanKind: 'upgrade_proration', prorationAmountCents: 500,
+      invoiceUrl: 'https://www.asaas.com/i/diferenca-5'
+    });
+    const paymentCall = vi.mocked(fetch).mock.calls
+      .find(([url]) => String(url).endsWith('/v3/payments'));
+    expect(JSON.parse(String(paymentCall?.[1]?.body))).toMatchObject({ value: 5 });
+  });
+
   it('downgrade agenda para a renovação e baixa o valor da recorrência', async () => {
     const periodEnd = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
     routeFetch({

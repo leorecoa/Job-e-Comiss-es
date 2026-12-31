@@ -100,6 +100,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
     && state.cancellationEffectiveAt
     && new Date(state.cancellationEffectiveAt) > (now ?? new Date()));
   const pendingDowngrade = state?.pendingPlanKind === 'downgrade_renewal';
+  const pendingUpgradeRenewal = state?.pendingPlanKind === 'upgrade_renewal';
   const pendingUpgrade = state?.pendingPlanKind === 'upgrade_proration';
   const prorationInvoiceUrl = !hidePurchaseFlow && pendingUpgrade
     ? state?.prorationInvoiceUrl ?? null : null;
@@ -277,10 +278,12 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                 disabled={busy || selectedTooSmall || cancellationScheduled
                   || (selectedPlan === currentPlan
                     && paymentMethod === state?.paymentMethod
-                    && !pendingDowngrade && !pendingUpgrade)}
+                    && !pendingDowngrade && !pendingUpgrade
+                    && !pendingUpgradeRenewal)}
                 onClick={props.onChangePlan}
               >
-                {pendingDowngrade && selectedPlan === currentPlan
+                {(pendingDowngrade || pendingUpgradeRenewal)
+                  && selectedPlan === currentPlan
                   ? `Manter plano ${selected.name}`
                   : pendingUpgrade && selectedPlan === state?.pendingPlanCode
                     ? 'Ver fatura da diferença proporcional'

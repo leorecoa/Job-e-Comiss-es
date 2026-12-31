@@ -122,6 +122,16 @@ export const subscriptionStateSummary = (
         : `Troca para o plano ${pendingName} agendada${when ? ` para a renovação em ${when}` : ' para a renovação'}: até lá vale o plano atual, sem crédito pelo tempo restante.`
     };
   }
+  if (state.pendingPlanKind === 'upgrade_renewal' && state.pendingPlanCode) {
+    const pendingName = getSubscriptionPlan(state.pendingPlanCode)?.name || state.pendingPlanCode;
+    const when = formatBillingDate(state.pendingPlanEffectiveAt ?? null);
+    return {
+      title: base.title,
+      detail: hidePurchaseFlow
+        ? `Upgrade para o plano ${pendingName} agendado${when ? ` para ${when}` : ''}. Até lá vale o plano atual.`
+        : `Upgrade para o plano ${pendingName} agendado${when ? ` para a renovação em ${when}` : ' para a renovação'}, sem cobrança extra agora: a diferença do tempo restante é menor que R$ 5,00. Até a renovação vale o plano atual; nela, o plano novo passa a valer e a cobrança já vem pelo valor dele.`
+    };
+  }
   if (state.pendingPlanKind === 'upgrade_proration' && state.pendingPlanCode) {
     const pendingName = getSubscriptionPlan(state.pendingPlanCode)?.name || state.pendingPlanCode;
     const amount = state.prorationAmountCents

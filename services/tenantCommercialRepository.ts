@@ -78,7 +78,7 @@ export type TenantSubscriptionState = {
   cancellationEffectiveAt?: string | null;
   /** Troca agendada: upgrade aguardando diferença ou downgrade na renovação. */
   pendingPlanCode?: string | null;
-  pendingPlanKind?: 'upgrade_proration' | 'downgrade_renewal' | null;
+  pendingPlanKind?: 'upgrade_proration' | 'upgrade_renewal' | 'downgrade_renewal' | null;
   pendingPlanEffectiveAt?: string | null;
   /** Preço do plano alvo da troca agendada (075). */
   pendingPlanPriceCents?: number | null;
@@ -113,6 +113,7 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
     // Campos da migração 059: antes dela o banco não os devolve e a
     // leitura degrada para sem agendamento, sem sucesso falso.
     const pendingKind = pending_plan_kind === 'upgrade_proration'
+      || pending_plan_kind === 'upgrade_renewal'
       || pending_plan_kind === 'downgrade_renewal' ? pending_plan_kind : null;
     if ((cancel_at_period_end !== undefined
         && typeof cancel_at_period_end !== 'boolean')

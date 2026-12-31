@@ -17,8 +17,12 @@ import {
 
 /**
  * Troca de plano em ciclo pago (migração 059): upgrade cobra a
- * diferença proporcional e só vale após o pagamento; downgrade vale
- * na renovação, sem crédito e sem perder o teto atual no ciclo pago.
+ * diferença proporcional e só vale após o pagamento; diferença abaixo
+ * de R$ 5,00, mínimo do provedor, agenda o upgrade para a renovação
+ * sem cobrança extra agora (migração 076), com o valor da recorrência
+ * e da fatura já emitida passando ao plano novo para a renovação.
+ * Downgrade vale na renovação, sem crédito e sem perder o teto atual
+ * no ciclo pago.
  * Troca de valor atualiza também a fatura de renovação já emitida
  * (updatePendingPayments, migração 074) e limpeza que falha gera
  * pendência de órfão em vez de sumir em silêncio. O valor da
@@ -110,10 +114,12 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     }, 200);
   }
 
-  // Downgrade agendado para a renovação: repetir mantém o
-  // agendamento; escolher o plano atual desfaz e restaura o valor
-  // da renovação no provedor.
-  if (pendingKind === 'downgrade_renewal' && pendingCode) {
+  // Troca agendada para a renovação (downgrade ou upgrade com
+  // diferença abaixo do mínimo): repetir mantém o agendamento;
+  // escolher o plano atual desfaz e restaura o valor da renovação
+  // no provedor.
+  if ((pendingKind === 'downgrade_renewal'
+    || pendingKind === 'upgrade_renewal') && pendingCode) {
     if (plan.code === pendingCode) {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
@@ -215,7 +221,8 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
 
   const scheduledCents = validCents(change.pending_plan_price_cents)
     ?? (plan.price_cents as number);
-  if (change.pending_plan_kind === 'downgrade_renewal') {
+  if (change.pending_plan_kind === 'downgrade_renewal'
+    || change.pending_plan_kind === 'upgrade_renewal') {
     try {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
@@ -255,7 +262,10 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       invoiceUrl: change.proration_invoice_url
     }, 200);
   }
-  if (!change.proration_amount_cents || change.proration_amount_cents <= 0
+  // Abaixo de R$ 5,00 o provedor recusa a cobrança avulsa: sem a
+  // migração 076 o banco ainda devolve esse valor como proporcional,
+  // e a troca degrada indisponível sem cobrar nem sucesso falso.
+  if (!change.proration_amount_cents || change.proration_amount_cents < 500
     || !change.pending_plan_effective_at) {
     await clearPendingOrRecord(
       context.barbershop_id, current.asaas_subscription_id
