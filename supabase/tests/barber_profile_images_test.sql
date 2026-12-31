@@ -1,6 +1,10 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(25);
+-- Funções pg_temp chamadas após troca de role: a migração 060 retirou o
+-- execute público padrão de funções novas de postgres.
+alter default privileges for role postgres
+  grant execute on functions to anon, authenticated, service_role;
 create function pg_temp.photo_id(n integer) returns uuid language sql immutable as $$
   select ('eeee0036-0000-4000-8000-' || lpad(n::text,12,'0'))::uuid
 $$;
@@ -9,6 +13,7 @@ create function pg_temp.photo_path(tenant integer, barber integer) returns text 
 $$;
 insert into public.barbershops(id,name,slug) values
 (pg_temp.photo_id(1),'Photo A','photo-fixture-a'),(pg_temp.photo_id(2),'Photo B','photo-fixture-b');
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values(pg_temp.photo_id(1),'founding_partner','active'),(pg_temp.photo_id(2),'founding_partner','active');
 insert into public.barbers(id,barbershop_id,name) values
 (pg_temp.photo_id(3),pg_temp.photo_id(1),'Same name'),(pg_temp.photo_id(4),pg_temp.photo_id(2),'Same name');
 insert into auth.users(id,aud,role,email,raw_user_meta_data) values
@@ -46,7 +51,9 @@ select is_empty($$update public.barbers set photo_path=null where id=pg_temp.pho
 reset role;
 set local role anon;
 select throws_ok($$update public.barbers set photo_path=null where id=pg_temp.photo_id(3)$$,'42501',null,'anon cannot update photo');
-select is((select photo_path from public.barbers where id=pg_temp.photo_id(3)),pg_temp.photo_path(1,3),'public reads only the saved path');
+reset role;
+select is((select photo_path from public.barbers where id=pg_temp.photo_id(3)),pg_temp.photo_path(1,3),'saved path persists after anon attempt');
+set local role anon;
 select is_empty($$select name from storage.objects where bucket_id='barbershop-branding'$$,'anon cannot list bucket');
 reset role;
 select is((select photo_path from public.barbers where id=pg_temp.photo_id(4)),null::text,'other tenant remains unchanged');

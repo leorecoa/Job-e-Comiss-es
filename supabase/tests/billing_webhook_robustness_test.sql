@@ -13,6 +13,9 @@ $$;
 insert into public.barbershops(id,name,slug)
 select pg_temp.billing46_id(n),'Billing fase 2 fixture','billing-046-'||n
 from generate_series(1,4) n;
+insert into auth.users(id,aud,role,email) values
+  (pg_temp.billing46_id(11),'authenticated','authenticated','dono-046-a@example.test'),
+  (pg_temp.billing46_id(12),'authenticated','authenticated','dono-046-b@example.test');
 insert into public.profiles(id,display_name,role,active,barbershop_id) values
   (pg_temp.billing46_id(11),'Dono 046 A','owner',true,pg_temp.billing46_id(1)),
   (pg_temp.billing46_id(12),'Dono 046 B','owner',true,pg_temp.billing46_id(2));
@@ -21,7 +24,7 @@ insert into public.profiles(id,display_name,role,active,barbershop_id) values
 -- (não é consumido) e o upsert reaplica, ativando sem reenvio manual.
 select is((public.billing_apply_webhook_event(
   'evt_046_pend_paid','PAYMENT_CONFIRMED','sub_046a',pg_temp.billing46_id(1)::text,
-  (now()+interval '14 days')::date)->>'result'),'pending_unknown_subscription',
+  (now()+interval '14 days')::date,'pay_046a',4990)->>'result'),'pending_unknown_subscription',
   'evento antes da gravação fica pendente, não ignorado para sempre');
 select is((public.billing_upsert_subscription(
   pg_temp.billing46_id(1),'essencial','trialing',now(),now()+interval '14 days',
@@ -32,7 +35,7 @@ select is((select result from public.billing_webhook_events
   'pendente reaplicado vira processed no registro');
 select is((public.billing_apply_webhook_event(
   'evt_046_pend_paid','PAYMENT_CONFIRMED','sub_046a',pg_temp.billing46_id(1)::text,
-  (now()+interval '14 days')::date)->>'result'),'duplicate',
+  (now()+interval '14 days')::date,'pay_046a',4990)->>'result'),'duplicate',
   'reenvio de resultado final continua duplicado sem efeito');
 
 -- 5-8: fora de ordem não regride; excluir cobrança não cancela assinatura.
@@ -63,7 +66,7 @@ select ok((select status='past_due' and grace_until > current_period_ends_at
 select is((public.billing_apply_webhook_event(
   'evt_046_reactivate','PAYMENT_CONFIRMED','sub_046a',pg_temp.billing46_id(1)::text,
   (select current_period_ends_at::date from public.tenant_subscriptions
-    where barbershop_id=pg_temp.billing46_id(1)))->>'result'),'processed',
+    where barbershop_id=pg_temp.billing46_id(1)),'pay_046r',4990)->>'result'),'processed',
   'pagamento na tolerância processa');
 select ok((select status='active' and grace_until is null
   from public.tenant_subscriptions where barbershop_id=pg_temp.billing46_id(1)),
@@ -79,7 +82,7 @@ insert into public.billing_webhook_events(event_id,event_type,asaas_subscription
 values('evt_046_legacy','PAYMENT_CONFIRMED','sub_046b','ignored_unknown_subscription');
 select is((public.billing_apply_webhook_event(
   'evt_046_legacy','PAYMENT_CONFIRMED','sub_046b',pg_temp.billing46_id(2)::text,
-  (now()+interval '14 days')::date)->>'result'),'processed',
+  (now()+interval '14 days')::date,'pay_046b',4990)->>'result'),'processed',
   'ignorado legado reprocessa no reenvio');
 select is((select status from public.tenant_subscriptions
   where barbershop_id=pg_temp.billing46_id(2)),'active',
@@ -116,7 +119,7 @@ select is((public.billing_apply_webhook_event(
   'vencimento de ciclo mais novo processa');
 select is((public.billing_apply_webhook_event(
   'evt_046_paid_old','PAYMENT_CONFIRMED','sub_046c',pg_temp.billing46_id(3)::text,
-  now()::date)->>'result'),'ignored_stale_event',
+  now()::date,'pay_046old',4990)->>'result'),'ignored_stale_event',
   'pagamento de ciclo antigo não libera ciclo mais novo vencido');
 select is((select status from public.tenant_subscriptions
   where barbershop_id=pg_temp.billing46_id(3)),'past_due',
@@ -140,9 +143,9 @@ select is((select status from public.tenant_subscriptions
 
 -- 29-30: ACL continua só do servidor.
 select ok(has_function_privilege('service_role',
-    'public.billing_apply_webhook_event(text,text,text,text,date)','EXECUTE')
+    'public.billing_apply_webhook_event(text,text,text,text,date,text,integer)','EXECUTE')
   and not has_function_privilege('authenticated',
-    'public.billing_apply_webhook_event(text,text,text,text,date)','EXECUTE')
+    'public.billing_apply_webhook_event(text,text,text,text,date,text,integer)','EXECUTE')
   and not has_function_privilege('anon',
     'public.billing_upsert_subscription(uuid,text,text,timestamptz,timestamptz,timestamptz,timestamptz,text,text,text)','EXECUTE'),
   'RPCs de cobrança continuam só do servidor (service_role)');

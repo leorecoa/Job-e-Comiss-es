@@ -9,10 +9,13 @@ $$;
 insert into public.barbershops(id,name,slug)
 select pg_temp.billing44_id(n),'Billing E2 fixture','billing-044-'||n
 from generate_series(1,3) n;
+insert into auth.users(id,aud,role,email) values(pg_temp.billing44_id(11),'authenticated','authenticated','dono-e2@example.test');
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values(pg_temp.billing44_id(1),'equipe','active');
 insert into public.profiles(id,display_name,role,active,barbershop_id)
 values(pg_temp.billing44_id(11),'Dono E2','owner',true,pg_temp.billing44_id(1));
 insert into public.barbers(name,active,barbershop_id)
 select 'Barbeiro '||n,true,pg_temp.billing44_id(1) from generate_series(1,3) n;
+delete from public.tenant_subscriptions where barbershop_id=pg_temp.billing44_id(1);
 
 -- Contexto do dono e plano vêm do banco; desconhecido retorna nulo.
 select is((public.billing_owner_context(pg_temp.billing44_id(11))->>'active_barbers'),'3',
@@ -37,7 +40,7 @@ select is((public.billing_upsert_subscription(
 -- Webhook: pago ativa com novo período; repetido não reaplica.
 select is((public.billing_apply_webhook_event(
   'evt_044_paid','PAYMENT_CONFIRMED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date)->>'result'),'processed','pagamento confirmado processa');
+  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'processed','pagamento confirmado processa');
 select is((select status from public.tenant_subscriptions
   where barbershop_id=pg_temp.billing44_id(1)),'active','pago vira active');
 select ok((select current_period_ends_at > current_period_started_at + interval '27 days'
@@ -45,17 +48,18 @@ select ok((select current_period_ends_at > current_period_started_at + interval 
   'pago abre novo período mensal');
 select is((public.billing_apply_webhook_event(
   'evt_044_paid','PAYMENT_CONFIRMED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date)->>'result'),'duplicate','evento repetido é duplicado sem efeito');
+  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'duplicate','evento repetido é duplicado sem efeito');
 select is((public.billing_apply_webhook_event(
   'evt_044_received','PAYMENT_RECEIVED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date)->>'result'),'processed_noop',
+  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'processed_noop',
   'RECEIVED da mesma cobrança não estende o período de novo');
 
 -- Vencido entra em tolerância de 3 dias; tenant divergente é ignorado.
 select is((public.billing_apply_webhook_event(
   'evt_044_overdue','PAYMENT_OVERDUE','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '44 days')::date)->>'result'),'processed','vencido processa');
-select is((select status||'/'||(grace_until::date - (now()+interval '44 days')::date)::text
+  (select current_period_ends_at::date from public.tenant_subscriptions
+    where barbershop_id=pg_temp.billing44_id(1)))->>'result'),'processed','vencido processa');
+select is((select status||'/'||(grace_until::date - current_period_ends_at::date)::text
   from public.tenant_subscriptions where barbershop_id=pg_temp.billing44_id(1)),
   'past_due/3','vencido vira past_due com grace_until de +3 dias');
 select is((public.billing_apply_webhook_event(
@@ -64,8 +68,8 @@ select is((public.billing_apply_webhook_event(
   'externalReference de outro tenant nunca aplica');
 select is((public.billing_apply_webhook_event(
   'evt_044_unknown','PAYMENT_CONFIRMED','sub_desconhecida',null,
-  now()::date)->>'result'),'ignored_unknown_subscription',
-  'assinatura desconhecida é ignorada e registrada');
+  now()::date)->>'result'),'pending_unknown_subscription',
+  'assinatura desconhecida fica pendente e registrada');
 
 -- Excluído cancela com retenção de 30 dias; pagamento depois não ressuscita.
 select is((public.billing_apply_webhook_event(
@@ -84,9 +88,9 @@ select throws_ok($$select public.billing_cancel_subscription(pg_temp.billing44_i
 
 -- ACL: só service_role executa as RPCs; tabela de eventos fechada.
 select ok(has_function_privilege('service_role',
-    'public.billing_apply_webhook_event(text,text,text,text,date)','EXECUTE')
+    'public.billing_apply_webhook_event(text,text,text,text,date,text,integer)','EXECUTE')
   and not has_function_privilege('authenticated',
-    'public.billing_apply_webhook_event(text,text,text,text,date)','EXECUTE')
+    'public.billing_apply_webhook_event(text,text,text,text,date,text,integer)','EXECUTE')
   and not has_function_privilege('anon',
     'public.billing_owner_context(uuid)','EXECUTE'),
   'RPCs de cobrança são só do servidor (service_role)');

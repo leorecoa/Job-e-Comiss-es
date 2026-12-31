@@ -25,7 +25,7 @@ npx supabase stop
 
 A configuração local versionada fica em `supabase/config.toml`. As
 migrations são aplicadas em ordem numérica (sequência completa em
-`supabase/migrations/`, hoje 001–055, aplicadas em produção; não reaplicar em produção).
+`supabase/migrations/`, hoje 001–076, aplicadas em produção; não reaplicar em produção).
 
 O `supabase/seed.sql` é exclusivamente local/staging e cria dois tenants
 fictícios, cada um com um barbeiro e um serviço ativos. Ele não cria
@@ -64,7 +64,57 @@ novas migrations, nunca editando migrations já aplicadas.
 O procedimento revisável para reconciliar o histórico de produção está em
 `docs/supabase-production-migration-history-rollout.md`.
 
-## Integração opcional no CI (etapa 5)
+## Portão de banco na CI (pgTAP descartável)
+
+A cada PR e push na `main`, o job de verificação existente da CI roda
+o contrato `tests/contracts/pgtap-ci.test.ts`, que executa
+`npm run test:db:descartavel` (`scripts/test-db-disposable.mjs`):
+
+1. sobe um PostgreSQL descartável local, ouvindo só em socket, sem
+   rede, sem Docker e sem tocar staging ou produção;
+2. aplica o bootstrap mínimo da plataforma Supabase versionado em
+   `scripts/sql/supabase-platform-bootstrap.sql` (roles
+   `anon`/`authenticated`/`service_role`, schemas
+   `auth`/`storage`/`extensions`, `auth.users`,
+   `auth.uid()`/`role()`/`jwt()`, `storage.buckets`/`objects` e os
+   privilégios padrão de objetos novos do schema `public`);
+3. instala a extensão pgTAP nesse banco (na CI, se o pacote
+   `postgresql-<versão>-pgtap` faltar, o script o instala via apt;
+   fora da CI nada é instalado na máquina de quem roda);
+4. aplica todas as migrações de `supabase/migrations/` em ordem, cada
+   uma em sua transação, e o seed fictício;
+5. roda cada arquivo de `supabase/tests/` e confere a saída TAP
+   (plano e `ok`/`not ok`); qualquer falha reprova o PR.
+
+Sem PostgreSQL ou sem a extensão pgTAP, o script sai com código 2:
+fora da CI o contrato pula como limitação declarada do ambiente; na
+CI é falha, para o portão nunca sumir em silêncio. Para rodar
+manualmente é preciso PostgreSQL local com pgTAP instalado e usuário
+sem privilégios (o PostgreSQL recusa root):
+
+```bash
+npm run test:db:descartavel
+npm run test:db:descartavel -- --only tenant_isolation
+```
+
+Limites declarados do portão:
+
+- O bootstrap reproduz só o que migrações e testes pressupõem da
+  plataforma; ele não substitui a stack local do Supabase
+  (`supabase start`) nem prova Auth/Storage reais.
+- A migração 072 restaura a barbearia da validação de cobrança e para
+  sem alterar nada se ela não estiver no estado esperado de produção.
+  Num banco novo esse estado não existe, então o portão reproduz o
+  estado mínimo esperado antes da 072 e remove a fixture logo após as
+  migrações, sem editar migração já aplicada. Pelo mesmo motivo,
+  `supabase db reset` num banco vazio para na 072: corrigir isso exige
+  decisão própria sobre a migração, fora deste portão.
+- O seed fictício cria os dois tenants como parceiras fundadoras:
+  sem assinatura a escrita operacional pausa (migrações 056/058) e os
+  testes de agenda/catálogo sobre o seed não exercitariam o caminho
+  liberado.
+
+## Integração opcional de staging no CI (etapa 5)
 
 O workflow `.github/workflows/supabase-integration.yml` roda em PRs para a
 `main` e manualmente (`workflow_dispatch`). Ele é **opcional**: sem a

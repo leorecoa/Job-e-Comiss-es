@@ -10,6 +10,17 @@ on conflict (id) do update set
   slug = excluded.slug,
   active = excluded.active;
 
+-- Tenants fictícios como parceiras fundadoras: sem assinatura a escrita
+-- operacional pausa (migrações 056/058) e os testes de agenda/catálogo
+-- sobre o seed não exercitariam o caminho liberado.
+insert into public.tenant_subscriptions (barbershop_id, plan_code, status)
+values
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'founding_partner', 'active'),
+  ('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2', 'founding_partner', 'active')
+on conflict (barbershop_id) do update set
+  plan_code = excluded.plan_code,
+  status = excluded.status;
+
 insert into public.barbers (id, name, active, barbershop_id)
 values
   ('11111111-1111-4111-8111-111111111111', 'Barber Alpha', true, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'),

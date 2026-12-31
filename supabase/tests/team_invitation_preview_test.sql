@@ -5,6 +5,7 @@ create function pg_temp.i(n integer) returns uuid language sql immutable as $$
 $$;
 insert into public.barbershops(id,name,slug) values
   (pg_temp.i(1),'Preview A','preview-064-a'),(pg_temp.i(2),'Preview B','preview-064-b');
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values(pg_temp.i(1),'founding_partner','active'),(pg_temp.i(2),'founding_partner','active');
 insert into public.barbers(id,name,barbershop_id,active) values
   (pg_temp.i(10),'Profissional Preview',pg_temp.i(1),true),
   (pg_temp.i(11),'Outro Profissional',pg_temp.i(2),true);
@@ -50,13 +51,16 @@ select is((select count(*) from public.preview_team_invitation('bad')),
 select is((select count(*) from public.preview_team_invitation(null)),
   0::bigint, 'null token returns empty');
 
-update public.team_invitations set expires_at = now() - interval '1 minute'
+update public.team_invitations
+  set created_at = now() - interval '49 hours',
+      expires_at = now() - interval '1 hour'
   where id = (select (result->>'invitation_id')::uuid from issued);
 select is((select count(*) from public.preview_team_invitation(
     (select result->>'token' from issued))),
   0::bigint, 'expired invitation returns empty');
 update public.team_invitations
-  set expires_at = now() + interval '1 hour', revoked_at = now()
+  set created_at = now() - interval '47 hours',
+      expires_at = now() + interval '1 hour', revoked_at = now()
   where id = (select (result->>'invitation_id')::uuid from issued);
 select is((select count(*) from public.preview_team_invitation(
     (select result->>'token' from issued))),

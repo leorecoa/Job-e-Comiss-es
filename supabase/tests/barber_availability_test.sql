@@ -2,10 +2,16 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
+alter default privileges for role postgres
+  grant execute on functions to anon, authenticated, service_role;
+-- Dia dinâmico dentro do horizonte público de 60 dias (migração 066).
+create function pg_temp.test_day() returns date language sql stable as $$
+  select current_date + ((8 - extract(isodow from current_date)::integer) % 7) + 7
+$$;
 create function pg_temp.fixture_id(n integer) returns uuid language sql immutable as $$
   select ('eeee0029-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid
 $$;
-create function pg_temp.slots(p_service uuid default pg_temp.fixture_id(5), p_day date default date '2030-01-07')
+create function pg_temp.slots(p_service uuid default pg_temp.fixture_id(5), p_day date default pg_temp.test_day())
 returns table(start_at timestamptz,end_at timestamptz) language sql stable security invoker as $$
   select * from public.get_barber_availability(p_service,p_day)
 $$;
@@ -14,6 +20,7 @@ select pg_temp.fixture_id(n),'Barber reader fixture','barber-reader-'||n,'UTC',3
  (select jsonb_object_agg(d,jsonb_build_object('active',true,'open','09:00','close','12:00'))
  from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d)
 from generate_series(1,2) n;
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values(pg_temp.fixture_id(1),'founding_partner','active'),(pg_temp.fixture_id(2),'founding_partner','active');
 insert into public.barbers(id,name,barbershop_id) values
 (pg_temp.fixture_id(3),'Same name',pg_temp.fixture_id(1)),
 (pg_temp.fixture_id(4),'Same name',pg_temp.fixture_id(2)),
@@ -88,12 +95,12 @@ update public.barbers set active=true where id=pg_temp.fixture_id(3);
 
 insert into public.appointments(id,barbershop_id,barber_id,barber_name,service_id,service_type,service_value,client_name,client_phone,start_at,end_at,status)
 select pg_temp.fixture_id(n),pg_temp.fixture_id(1),pg_temp.fixture_id(b),'Same name',pg_temp.fixture_id(5),'Service',50,'Fixture','11999999999',t,t+interval '30 minutes',s
-from (values(20,3,timestamptz '2030-01-07T09:00Z','scheduled'),(21,3,timestamptz '2030-01-07T10:00Z','confirmed'),
- (22,3,timestamptz '2030-01-07T11:00Z','completed'),(23,7,timestamptz '2030-01-07T09:30Z','scheduled')) v(n,b,t,s);
+from (values(20,3,((pg_temp.test_day() + time '09:00') at time zone 'UTC'),'scheduled'),(21,3,((pg_temp.test_day() + time '10:00') at time zone 'UTC'),'confirmed'),
+ (22,3,((pg_temp.test_day() + time '11:00') at time zone 'UTC'),'cancelled'),(23,7,((pg_temp.test_day() + time '09:30') at time zone 'UTC'),'scheduled')) v(n,b,t,s);
 set local role authenticated;
 select results_eq($$select start_at from pg_temp.slots()$$,
- $$select unnest(array[timestamptz '2030-01-07T09:30Z',timestamptz '2030-01-07T10:30Z',timestamptz '2030-01-07T11:00Z',timestamptz '2030-01-07T11:30Z'])$$,
- 'own scheduled and confirmed block; completed and homonymous other barber do not');
+ $$select unnest(array[((pg_temp.test_day() + time '09:30') at time zone 'UTC'),((pg_temp.test_day() + time '10:30') at time zone 'UTC'),((pg_temp.test_day() + time '11:00') at time zone 'UTC'),((pg_temp.test_day() + time '11:30') at time zone 'UTC')])$$,
+ 'own scheduled and confirmed block; cancelled and homonymous other barber do not');
 reset role;
 select set_config('request.jwt.claim.sub',pg_temp.fixture_id(106)::text,true);
 set local role authenticated;
@@ -103,9 +110,9 @@ reset role;
 select set_config('request.jwt.claim.sub',pg_temp.fixture_id(101)::text,true);
 delete from public.appointments where barbershop_id=pg_temp.fixture_id(1);
 insert into public.barber_time_off(barbershop_id,barber_id,starts_at,ends_at)
-values(pg_temp.fixture_id(1),pg_temp.fixture_id(3),'2030-01-07T09:30Z','2030-01-07T10:00Z');
+values(pg_temp.fixture_id(1),pg_temp.fixture_id(3),((pg_temp.test_day() + time '09:30') at time zone 'UTC'),((pg_temp.test_day() + time '10:00') at time zone 'UTC'));
 set local role authenticated;
-select results_eq($$select start_at from pg_temp.slots() limit 2$$,$$values(timestamptz '2030-01-07T09:00Z'),(timestamptz '2030-01-07T10:00Z')$$,'time off blocks with adjacency allowed');
+select results_eq($$select start_at from pg_temp.slots() limit 2$$,$$values(((pg_temp.test_day() + time '09:00') at time zone 'UTC')),(((pg_temp.test_day() + time '10:00') at time zone 'UTC'))$$,'time off blocks with adjacency allowed');
 reset role;
 delete from public.barber_time_off where barber_id=pg_temp.fixture_id(3);
 update public.barbers set availability_mode='custom' where id=pg_temp.fixture_id(3);
@@ -113,13 +120,13 @@ update public.barbershops set business_hours=null where id=pg_temp.fixture_id(1)
 insert into public.barber_working_hours(barbershop_id,barber_id,weekday,start_time,end_time) values
 (pg_temp.fixture_id(1),pg_temp.fixture_id(3),1,'09:10','10:10'),(pg_temp.fixture_id(1),pg_temp.fixture_id(3),1,'13:15','14:15');
 set local role authenticated;
-select results_eq($$select start_at from pg_temp.slots()$$,$$select unnest(array[timestamptz '2030-01-07T09:10Z',timestamptz '2030-01-07T09:40Z',timestamptz '2030-01-07T13:15Z',timestamptz '2030-01-07T13:45Z'])$$,'custom periods anchor step without global hours');
+select results_eq($$select start_at from pg_temp.slots()$$,$$select unnest(array[((pg_temp.test_day() + time '09:10') at time zone 'UTC'),((pg_temp.test_day() + time '09:40') at time zone 'UTC'),((pg_temp.test_day() + time '13:15') at time zone 'UTC'),((pg_temp.test_day() + time '13:45') at time zone 'UTC')])$$,'custom periods anchor step without global hours');
 reset role;
 update public.services set duration_minutes=45 where id=pg_temp.fixture_id(5);
 set local role authenticated;
-select results_eq($$select * from pg_temp.slots()$$,$$values(timestamptz '2030-01-07T09:10Z',timestamptz '2030-01-07T09:55Z'),(timestamptz '2030-01-07T13:15Z',timestamptz '2030-01-07T14:00Z')$$,'catalogue 45 minutes full fit without step rounding');
+select results_eq($$select * from pg_temp.slots()$$,$$values(((pg_temp.test_day() + time '09:10') at time zone 'UTC'),((pg_temp.test_day() + time '09:55') at time zone 'UTC')),(((pg_temp.test_day() + time '13:15') at time zone 'UTC'),((pg_temp.test_day() + time '14:00') at time zone 'UTC'))$$,'catalogue 45 minutes full fit without step rounding');
 reset role;
-select results_eq($$select * from pg_temp.slots()$$,$$select * from public.get_public_availability_by_slug('barber-reader-1',pg_temp.fixture_id(5),pg_temp.fixture_id(3),'2030-01-07')$$,'public reader parity');
+select results_eq($$select * from pg_temp.slots()$$,$$select * from public.get_public_availability_by_slug('barber-reader-1',pg_temp.fixture_id(5),pg_temp.fixture_id(3),pg_temp.test_day())$$,'public reader parity');
 select ok((select bool_and(private.validate_appointment_availability(pg_temp.fixture_id(1),pg_temp.fixture_id(3),pg_temp.fixture_id(5),s.start_at)=s.end_at) from pg_temp.slots() s),'027 validates returned slots');
 update public.barbershops set operational_timezone=null,financial_timezone='America/Recife' where id=pg_temp.fixture_id(1);
 set local role authenticated;

@@ -67,12 +67,12 @@ select is((select effective_status||'/'||can_create_new_appointments::text
 select lives_ok($$select public.create_owner_appointment('eeee0045-0000-4000-8000-000000000022','eeee0045-0000-4000-8000-000000000012','Cliente Teste','81999999999','2030-01-07T09:00Z',null)$$,
   'tolerância agenda normalmente');
 
--- Grandfather agenda como hoje.
+-- Sem assinatura pausa desde as migrações 056/058 (fundadora é explícita).
 select set_config('request.jwt.claims','{"sub":"eeee0045-0000-4000-8000-000000000033","role":"authenticated"}',true);
 select is((select effective_status||'/'||can_create_new_appointments::text
-  from public.get_tenant_subscription_access()),'unassigned/true','grandfather lê unassigned e pode agendar');
-select lives_ok($$select public.create_owner_appointment('eeee0045-0000-4000-8000-000000000023','eeee0045-0000-4000-8000-000000000013','Cliente Teste','81999999999','2030-01-07T09:00Z',null)$$,
-  'grandfather agenda normalmente');
+  from public.get_tenant_subscription_access()),'unassigned/false','sem assinatura lê unassigned e não agenda');
+select throws_ok($$select public.create_owner_appointment('eeee0045-0000-4000-8000-000000000023','eeee0045-0000-4000-8000-000000000013','Cliente Teste','81999999999','2030-01-07T09:00Z',null)$$,
+  'P0001','BILLING_SUBSCRIPTION_BLOCKED','sem assinatura não agenda');
 reset role;
 
 -- Limite do Essencial: 3º ativo recusa, inativo entra, reativar recusa,
@@ -89,9 +89,9 @@ select throws_ok($$update public.barbers set active=true
 select lives_ok($$update public.barbers set name='Limit one renamed'
   where id='eeee0045-0000-4000-8000-000000000014'$$,
   'editar barbeiro já ativo não trava');
-select lives_ok($$insert into public.barbers(id,name,barbershop_id,active)
+select throws_ok($$insert into public.barbers(id,name,barbershop_id,active)
   values('eeee0045-0000-4000-8000-000000000017','Grandfather extra','eeee0045-0000-4000-8000-000000000003',true)$$,
-  'grandfather cadastra sem limite de plano');
+  'P0001','BILLING_WRITE_PAUSED','sem assinatura não cadastra barbeiro');
 
 select * from finish();
 rollback;

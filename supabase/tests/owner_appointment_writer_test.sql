@@ -7,6 +7,7 @@ select id,name,slug,'UTC',30,jsonb_object_agg(d,jsonb_build_object('active',true
 from (values ('eeee0030-0000-4000-8000-000000000001'::uuid,'Owner writer A','owner-writer-a'),('eeee0030-0000-4000-8000-000000000005'::uuid,'Owner writer B','owner-writer-b')) shops(id,name,slug)
 cross join unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) d
 group by id,name,slug;
+insert into public.tenant_subscriptions(barbershop_id,plan_code,status) values('eeee0030-0000-4000-8000-000000000001','founding_partner','active'),('eeee0030-0000-4000-8000-000000000005','founding_partner','active');
 insert into public.barbers(id,name,barbershop_id) values
 ('eeee0030-0000-4000-8000-000000000002','Barber snapshot','eeee0030-0000-4000-8000-000000000001'),('eeee0030-0000-4000-8000-000000000006','Other tenant','eeee0030-0000-4000-8000-000000000005');
 insert into public.services(id,name,barbershop_id,price,duration_minutes,commission_rate) values
