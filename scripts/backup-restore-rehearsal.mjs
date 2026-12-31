@@ -303,21 +303,27 @@ function restoreAndVerify(backup, databaseUrl) {
 // Localiza os binários do PostgreSQL no PATH ou na instalação padrão do
 // Ubuntu (/usr/lib/postgresql/<versão>/bin), como na imagem da CI.
 function postgresBinDir() {
+  // Binários reais primeiro: wrappers de distribuição no PATH podem
+  // exigir nome de cluster e não servem para cluster temporário.
+  const candidates = [];
+  if (process.env.PGBIN) candidates.push(process.env.PGBIN);
+  for (const base of ["/usr/lib/postgresql", "/usr/pgsql", "/opt/homebrew/opt"]) {
+    if (!existsSync(base)) continue;
+    for (const entry of readdirSync(base).sort().reverse()) {
+      candidates.push(join(base, entry, "bin"));
+    }
+  }
+  const pgConfig = spawnSync("pg_config", ["--bindir"], { encoding: "utf8" });
+  if (pgConfig.status === 0 && pgConfig.stdout.trim()) {
+    candidates.push(pgConfig.stdout.trim());
+  }
   const fromPath = spawnSync("sh", ["-c", "command -v initdb"], {
     encoding: "utf8",
   });
   if (fromPath.status === 0 && fromPath.stdout.trim()) {
-    return fromPath.stdout.trim().replace(/\/initdb$/, "");
+    candidates.push(fromPath.stdout.trim().replace(/\/initdb$/, ""));
   }
-  const base = "/usr/lib/postgresql";
-  if (existsSync(base)) {
-    const versions = readdirSync(base).sort().reverse();
-    for (const version of versions) {
-      const dir = join(base, version, "bin");
-      if (existsSync(join(dir, "initdb"))) return dir;
-    }
-  }
-  return null;
+  return candidates.find((dir) => existsSync(join(dir, "initdb"))) || null;
 }
 
 function runBin(binDir, name, args, label) {
@@ -342,8 +348,9 @@ function withDisposableCluster(run) {
   const binDir = postgresBinDir();
   if (!binDir) {
     console.error(
-      "PostgreSQL local não encontrado: instale o PostgreSQL ou use " +
-        "--validate-only.",
+      "FAIL backup-restauracao: PostgreSQL local não encontrado " +
+        "(procurado em PGBIN, /usr/lib/postgresql, pg_config e PATH); " +
+        "instale o PostgreSQL ou use --validate-only.",
     );
     process.exit(2);
   }
@@ -355,12 +362,13 @@ function withDisposableCluster(run) {
   const port = 55432 + (process.pid % 500);
   let started = false;
   try {
-    runBin(binDir, "initdb", ["-D", dataDir, "-U", "rehearsal", "--auth=trust"],
+    runBin(binDir, "initdb", ["-D", dataDir, "-U", "rehearsal",
+      "--auth=trust", "--encoding=UTF8", "--no-locale"],
       "Inicialização do PostgreSQL descartável");
     runBin(binDir, "pg_ctl", [
       "-D", dataDir, "-l", join(root, "server.log"),
       "-o", `-k ${socketDir} -p ${port} -c listen_addresses=''`,
-      "start",
+      "-w", "-t", "30", "start",
     ], "Partida do PostgreSQL descartável");
     started = true;
     runBin(binDir, "createdb", ["-h", socketDir, "-p", String(port),

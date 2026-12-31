@@ -71,12 +71,17 @@ describe('Backup: ensaio de restauração', () => {
         // nunca sumir em silêncio.
         if (process.env.CI) {
           throw new Error(
-            `PostgreSQL local ausente na CI: ${result.output}`,
+            `FAIL backup-restauracao na CI: ${result.output.replace(/\s+/g, ' ')}`,
           );
         }
         ctx.skip();
       }
-      expect(result.status).toBe(0);
+      if (result.status !== 0) {
+        throw new Error(
+          `FAIL backup-restauracao (código ${result.status}): ` +
+            result.output.replace(/\s+/g, ' '),
+        );
+      }
       expect(result.output).toContain(
         '6 tabelas e 5 linhas restauradas e conferidas',
       );
