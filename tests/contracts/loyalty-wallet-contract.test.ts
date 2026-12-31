@@ -19,21 +19,27 @@ describe('contrato: cartão de selos na Google Wallet', () => {
   });
 
   it('identidade da barbearia vai no objeto, onde a carteira lê', () => {
-    // Passe genérico: logo, nome e cor são campos do objeto. Na classe
-    // eles são ignorados e o cartão salvo fica cinza, sem logo nem cor.
+    // Passe genérico: logo, nome, fundo e faixa são campos do objeto.
+    // Na classe eles são ignorados e o cartão salvo fica cinza.
     expect(handler).toContain('cardTitle:');
     expect(handler).toContain('value: shopName');
-    expect(handler).toContain('hexBackgroundColor: safeHexColor(card.primaryColor)');
-    expect(handler).toContain('logo: {');
+    expect(handler).toContain('hexBackgroundColor: WALLET_LIGHT_BACKGROUND');
+    expect(handler).toContain("WALLET_LIGHT_BACKGROUND = '#fbfaf6'");
+    expect(handler).not.toContain('safeHexColor(card.primaryColor)');
+    expect(handler).toContain("optionalImage('logo'");
     expect(handler).not.toContain('issuerName');
     expect(handler).not.toContain('buildWalletClassFields');
     expect(handler).not.toContain("value: 'Job");
   });
 
-  it('logo discreta, sem capa grande e sem marca da plataforma', () => {
-    expect(handler).not.toContain('heroImage');
+  it('logo discreta, capa da loja como faixa e sem marca da plataforma', () => {
+    // Aparência clara aprovada: fundo editorial claro, logo discreta
+    // da barbearia dona e capa dela como faixa fotográfica. Voltar ao
+    // fundo escuro da cor da loja ou tirar a faixa é regressão.
+    expect(handler).toContain("'heroImage', safeImageUrl(card.coverImageUrl)");
     expect(handler).not.toContain('wideLogo');
-    expect(handler).not.toContain('coverImageUrl)');
+    expect(handler).not.toContain('og-image');
+    expect(handler).not.toContain('brand-mark');
     expect(handler).toContain("|| 'Barbearia'");
   });
 
@@ -120,6 +126,7 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
 
   it('sincronização reaplica identidade no objeto, sem tocar a classe', () => {
     expect(syncHandler).toContain('buildWalletObjectFields(card, { forPatch: true })');
+    expect(syncHandler).toContain('cover_image_url');
     expect(syncHandler).toContain('/genericObject/');
     expect(syncHandler).not.toContain('genericClass');
     expect(syncHandler).not.toContain('buildWalletClassFields');
@@ -151,7 +158,8 @@ describe('contrato: carteira sem passe mentindo nem rota sem limite', () => {
   it('programa desligado marca passe pausado e logo removida sai', () => {
     expect(handler).toContain('buildWalletInactiveFields');
     expect(handler).toContain("state: 'INACTIVE'");
-    expect(handler).toContain('{ logo: null }');
+    expect(handler).toContain('{ [key]: null }');
+    expect(handler).toContain('heroImage: coverUrl');
     expect(syncHandler).toContain('syncAll');
   });
 });

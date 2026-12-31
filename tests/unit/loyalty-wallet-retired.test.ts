@@ -128,7 +128,8 @@ describe('passe antigo da Google Wallet ao regenerar o link', () => {
     expect(objectBody).toContain('Cartão substituído');
     expect(objectBody).toContain('Barbearia Exemplo');
     expect(objectBody).toContain('https://example.com/logo.png');
-    expect(objectBody).toContain('#14532d');
+    expect(objectBody).toContain('#fbfaf6');
+    expect(objectBody).not.toContain('#14532d');
     expect(objectBody).not.toContain(oldTokenHash);
     expect(objectBody).not.toContain('/selos/');
   });

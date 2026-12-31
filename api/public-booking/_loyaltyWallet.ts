@@ -3,14 +3,12 @@ import { callBookingRpc, jsonResponse } from './_shared.js';
 import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 
 // Cartão de selos na Google Wallet (Android), gerado no servidor.
-//
 // O cliente pede pelo mesmo token do link /selos/<token>: o token vira
-// resumo SHA-256 aqui e só o resumo consulta o banco, igual à leitura
-// pública do cartão. O passe nasce com a cara da barbearia dona (logo
-// discreta, nome e cor no objeto do passe, onde a Google Wallet lê a
-// identidade do cartão genérico), saldo e regra atuais, primeiro nome
-// do cliente e QR para a página de selos. A capa não entra no cartão e
-// a marca da plataforma não domina a superfície do cliente.
+// resumo SHA-256 aqui e só o resumo consulta o banco. O passe nasce
+// claro, no editorial do sistema, com a cara da barbearia dona no
+// objeto (logo discreta, nome e capa dela como faixa fotográfica),
+// saldo e regra atuais, primeiro nome e QR para a página de selos.
+// Sem capa cadastrada não entra imagem substituta da plataforma.
 //
 // Sem as variáveis da conta de serviço no painel, o recurso nasce
 // desligado com erro claro (503), sem sucesso falso e sem quebrar a
@@ -39,10 +37,8 @@ export type WalletCredentials = {
 
 /**
  * A chave colada no painel chega em formatos variados: PEM com quebras
- * reais, com \n escapado, entre aspas (valor copiado do JSON) ou o
- * arquivo JSON inteiro da conta de serviço. Extrai só o bloco PEM para
- * o clique no painel não depender de formato manual. Nenhum trecho da
- * chave entra em log ou resposta.
+ * reais, com \n escapado, entre aspas ou o JSON inteiro da conta de
+ * serviço. Extrai só o bloco PEM; nenhum trecho entra em log/resposta.
  */
 export const normalizePrivateKey = (raw: string): string => {
   let value = raw.trim();
@@ -81,15 +77,15 @@ export const readWalletCredentials = (
 const sanitizeIdPart = (value: string): string =>
   value.toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 60) || 'barbearia';
 
-const safeHexColor = (value: string | null): string =>
-  value && /^#[0-9a-fA-F]{6}$/.test(value.trim())
-    ? value.trim().toLowerCase()
-    : '#14532d';
+// Fundo claro editorial do passe: a superfície clara do sistema, com
+// texto escuro legível por cima. A cor da barbearia não é mais o fundo
+// do cartão; ela aparece na logo e na capa da própria loja.
+export const WALLET_LIGHT_BACKGROUND = '#fbfaf6';
 
-// A logo precisa de endereço público absoluto para a carteira buscar a
-// imagem: endereço relativo ao próprio domínio e sem esquema viram
-// absolutos; qualquer outro formato cai para cartão só com nome e cor.
-const safeLogoUrl = (value: string | null): string | null => {
+// Logo e capa precisam de endereço público absoluto para a carteira
+// buscar a imagem: endereço relativo ao próprio domínio e sem esquema
+// viram absolutos; qualquer outro formato fica fora do cartão.
+const safeImageUrl = (value: string | null): string | null => {
   const raw = value?.trim() ?? '';
   if (!raw) return null;
   const candidate = raw.startsWith('//')
@@ -104,6 +100,23 @@ const safeLogoUrl = (value: string | null): string | null => {
     return null;
   }
 };
+
+const imageField = (uri: string, shopName: string) => ({
+  sourceUri: { uri },
+  contentDescription: {
+    defaultValue: { language: 'pt-BR', value: shopName },
+  },
+});
+
+// Na atualização, imagem removida vai nula: omitir preservaria a antiga
+// no passe salvo. Na criação, o campo simplesmente não entra.
+const optionalImage = (
+  key: 'logo' | 'heroImage',
+  url: string | null,
+  shopName: string,
+  forPatch: boolean
+) => (url ? { [key]: imageField(url, shopName) }
+  : forPatch ? { [key]: null } : {});
 
 /** Nome legível no topo do cartão, mesmo sem nome cadastrado. */
 const shopDisplayName = (card: LoyaltyCardData): string =>
@@ -135,12 +148,11 @@ export const walletObjectId = (
 /**
  * Identidade, saldo e regra do objeto do passe, sem QR nem links: é o
  * trecho que a atualização de saldo reaplica na carteira já salva, sem
- * conhecer o token do cliente (o servidor guarda só o resumo). No
- * passe genérico a Google Wallet lê logo, nome e cor do objeto; a
- * classe não carrega esses campos, então identidade na classe era
- * ignorada e o cartão salvo ficava cinza, sem logo nem cor. Sem logo
- * cadastrada, nome e cor sustentam a identidade; a capa não entra,
- * para o cartão não virar uma imagem grande.
+ * conhecer o token do cliente (o servidor guarda só o resumo). A
+ * carteira lê logo, nome, fundo e faixa fotográfica do objeto; na
+ * classe esses campos eram ignorados e o cartão ficava cinza. Fundo
+ * claro editorial, logo discreta e capa da barbearia como faixa: sem
+ * capa cadastrada, nenhuma imagem da plataforma substitui a da loja.
  */
 export const buildWalletObjectFields = (
   card: LoyaltyCardData,
@@ -150,28 +162,17 @@ export const buildWalletObjectFields = (
   const required = clampRequired(card.stampsRequired);
   const missing = Math.max(0, required - balance);
   const shopName = shopDisplayName(card);
-  const logoUrl = safeLogoUrl(card.logoUrl);
+  const forPatch = options.forPatch === true;
   return {
     state: 'ACTIVE',
     cardTitle: {
       defaultValue: { language: 'pt-BR', value: shopName },
     },
-    hexBackgroundColor: safeHexColor(card.primaryColor),
-    // Na atualização, sem logo o campo vai nulo: omitir preservaria a
-    // logo antiga no passe salvo. Na criação, o campo simplesmente
-    // não entra.
-    ...(logoUrl
-      ? {
-          logo: {
-            sourceUri: { uri: logoUrl },
-            contentDescription: {
-              defaultValue: { language: 'pt-BR', value: shopName },
-            },
-          },
-        }
-      : options.forPatch
-        ? { logo: null }
-        : {}),
+    hexBackgroundColor: WALLET_LIGHT_BACKGROUND,
+    ...optionalImage('logo', safeImageUrl(card.logoUrl), shopName, forPatch),
+    ...optionalImage(
+      'heroImage', safeImageUrl(card.coverImageUrl), shopName, forPatch
+    ),
     subheader: {
       defaultValue: { language: 'pt-BR', value: 'Cartão de selos' },
     },
@@ -205,22 +206,22 @@ export const buildWalletObjectFields = (
  * barbearia, até o programa voltar.
  */
 export const buildWalletInactiveFields = (
-  shop: { name: string; logoUrl: string | null; primaryColor: string | null }
+  shop: {
+    name: string;
+    logoUrl: string | null;
+    coverImageUrl?: string | null;
+    primaryColor: string | null;
+  }
 ): Record<string, unknown> => {
   const shopName = shop.name.replace(/\s+/g, ' ').trim() || 'Barbearia';
-  const logoUrl = safeLogoUrl(shop.logoUrl);
+  const logoUrl = safeImageUrl(shop.logoUrl);
+  const coverUrl = safeImageUrl(shop.coverImageUrl ?? null);
   return {
     state: 'INACTIVE',
     cardTitle: { defaultValue: { language: 'pt-BR', value: shopName } },
-    hexBackgroundColor: safeHexColor(shop.primaryColor),
-    logo: logoUrl
-      ? {
-          sourceUri: { uri: logoUrl },
-          contentDescription: {
-            defaultValue: { language: 'pt-BR', value: shopName },
-          },
-        }
-      : null,
+    hexBackgroundColor: WALLET_LIGHT_BACKGROUND,
+    logo: logoUrl ? imageField(logoUrl, shopName) : null,
+    heroImage: coverUrl ? imageField(coverUrl, shopName) : null,
     subheader: { defaultValue: { language: 'pt-BR', value: 'Cartão de selos' } },
     header: {
       defaultValue: { language: 'pt-BR', value: 'Programa de selos pausado' },
@@ -237,7 +238,7 @@ export const buildWalletInactiveFields = (
 
 /**
  * Classe e objeto do passe genérico. A classe é por barbearia e leva só
- * o identificador; a cara dela (logo, nome e cor) vai no objeto, por
+ * o identificador; a cara dela (logo, nome e capa) vai no objeto, por
  * cartão, identificado pelo resumo do token — o token em si só aparece
  * no QR/link da página pessoal do cliente.
  */

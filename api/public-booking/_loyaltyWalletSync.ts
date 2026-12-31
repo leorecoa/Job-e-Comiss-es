@@ -21,8 +21,9 @@ import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 // banco); saldo e regra vêm da mesma leitura pública por resumo de
 // token. O objeto do passe é atualizado na API da Google Wallet com a
 // conta de serviço do painel, reaplicando saldo, regra e a identidade
-// da barbearia (logo discreta, nome e cor): o cartão já salvo ganha a
-// cara da barbearia sem o cliente precisar salvar de novo.
+// da barbearia (fundo claro editorial, logo discreta, nome e capa como
+// faixa fotográfica): o cartão já salvo ganha a aparência nova sem o
+// cliente precisar salvar de novo.
 //
 // O selo gravado é a verdade e a carteira é o espelho: qualquer falha
 // aqui devolve synced=false com código claro, nunca desfaz nem bloqueia
@@ -163,6 +164,7 @@ interface ShopIdentity {
   slug: string;
   name: string;
   logoUrl: string | null;
+  coverImageUrl: string | null;
   primaryColor: string | null;
   programEnabled: boolean;
 }
@@ -209,7 +211,7 @@ const readShopCards = async (
     const shopId = cards[0].barbershopId;
     const [shopResponse, programResponse] = await Promise.all([
       fetch(
-        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,name,logo_url,primary_color`,
+        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,name,logo_url,cover_image_url,primary_color`,
         { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
       ),
       fetch(
@@ -230,6 +232,9 @@ const readShopCards = async (
         slug: typeof shopRow.slug === 'string' ? shopRow.slug : '',
         name: typeof shopRow.name === 'string' ? shopRow.name : '',
         logoUrl: typeof shopRow.logo_url === 'string' ? shopRow.logo_url : null,
+        coverImageUrl: typeof shopRow.cover_image_url === 'string'
+          ? shopRow.cover_image_url
+          : null,
         primaryColor: typeof shopRow.primary_color === 'string'
           ? shopRow.primary_color
           : null,
@@ -327,8 +332,8 @@ export async function POST(request: Request): Promise<Response> {
   if (retireResponse) return retireResponse;
 
   if (syncAll) {
-    // Regra, logo ou cor mudaram (ou o programa desligou): reaplica a
-    // identidade e o estado em todos os passes salvos da barbearia.
+    // Regra, logo, capa ou cor mudaram (ou o programa desligou):
+    // reaplica identidade e estado em todos os passes salvos.
     const shopCards = await readShopCards(accessToken);
     if (!shopCards) return notSynced('LOYALTY_CARD_NOT_FOUND', 404);
     let synced = 0;

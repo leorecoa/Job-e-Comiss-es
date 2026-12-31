@@ -17,7 +17,7 @@ const cardData = {
   barbershopName: 'Barbearia Exemplo',
   barbershopSlug: 'barbearia-exemplo',
   logoUrl: 'https://example.com/logo.png',
-  coverImageUrl: null,
+  coverImageUrl: 'https://example.com/capa.png',
   primaryColor: '#14532d',
   clientFirstName: 'Cliente',
   balance: 1,
@@ -62,6 +62,7 @@ const shopRow = {
   slug: 'barbearia-exemplo',
   name: 'Barbearia Exemplo',
   logo_url: 'https://example.com/logo.png',
+  cover_image_url: 'https://example.com/capa.png',
   primary_color: '#14532d',
 };
 const retiredId = '223e4567-e89b-12d3-a456-426614174000';
@@ -160,7 +161,7 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
     );
   });
 
-  it('atualiza saldo, logo, nome e cor do passe salvo, sem token nem segredo', async () => {
+  it('atualiza saldo, logo, nome e capa do passe salvo, sem token nem segredo', async () => {
     stubWalletEnv();
     const calls = stubFetch();
     const response = await POST(authorized());
@@ -180,12 +181,15 @@ describe('sincronização de saldo na Google Wallet: rota do servidor', () => {
     const objectBody = String(objectCall?.init?.body);
     expect(objectBody).toContain('1 de 10 selos');
     expect(objectBody).toContain('Faltam 9');
-    // O cartão já salvo ganha a cara da barbearia na mesma atualização:
-    // logo, nome e cor vão no objeto, onde a carteira lê a identidade.
+    // O cartão já salvo ganha a aparência clara na mesma atualização:
+    // logo discreta, nome e capa como faixa vão no objeto, onde a
+    // carteira lê a identidade; a cor da loja não é mais o fundo.
     expect(objectBody).toContain('https://example.com/logo.png');
     expect(objectBody).toContain('Barbearia Exemplo');
-    expect(objectBody).toContain('#14532d');
-    expect(objectBody).not.toContain('heroImage');
+    expect(objectBody).toContain('"heroImage"');
+    expect(objectBody).toContain('https://example.com/capa.png');
+    expect(objectBody).toContain('#fbfaf6');
+    expect(objectBody).not.toContain('#14532d');
     expect(calls.some((call) => call.url.includes('/genericClass/'))).toBe(
       false
     );

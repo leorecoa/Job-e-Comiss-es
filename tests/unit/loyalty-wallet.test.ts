@@ -102,7 +102,7 @@ describe('cartão Wallet: credenciais do painel', () => {
 });
 
 describe('cartão Wallet: passe com a cara da barbearia', () => {
-  it('objeto leva logo, nome, cor e saldo; classe leva só o identificador', () => {
+  it('objeto leva logo, nome, capa e saldo no claro; classe só o identificador', () => {
     const payload = buildWalletPassPayload(card, token, tokenHash, issuerId);
     const [genericClass] = payload.genericClasses as Record<string, unknown>[];
     const [genericObject] = payload.genericObjects as Record<
@@ -118,19 +118,23 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
     expect(genericObject.cardTitle).toEqual({
       defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
     });
-    expect(genericObject.hexBackgroundColor).toBe('#14532d');
+    // Fundo claro editorial: a cor da loja não é mais o fundo.
+    expect(genericObject.hexBackgroundColor).toBe('#fbfaf6');
     expect(genericObject.logo).toEqual({
       sourceUri: { uri: 'https://example.com/logo.png' },
       contentDescription: {
         defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
       },
     });
-    // Logo discreta no topo, sem capa grande ocupando o cartão.
-    expect(genericObject.heroImage).toBeUndefined();
+    // Logo discreta no topo e capa da barbearia como faixa
+    // fotográfica do cartão; sem logo larga ocupando o topo.
+    expect(genericObject.heroImage).toEqual({
+      sourceUri: { uri: 'https://example.com/capa.png' },
+      contentDescription: {
+        defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
+      },
+    });
     expect(genericObject.wideLogo).toBeUndefined();
-    expect(JSON.stringify(payload)).not.toContain(
-      'https://example.com/capa.png'
-    );
     expect(JSON.stringify(genericObject)).toContain('7 de 10 selos');
     expect(JSON.stringify(genericObject)).toContain('Faltam 3');
     expect(JSON.stringify(genericObject)).toContain('Cliente');
@@ -150,7 +154,7 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
     expect(JSON.stringify(payload)).toContain('próximo corte é grátis');
   });
 
-  it('sem logo cadastrada, nome e cor sustentam o cartão', () => {
+  it('sem logo nem capa, nome sustenta o cartão claro sem imagem substituta', () => {
     const payload = buildWalletPassPayload(
       { ...card, logoUrl: null, coverImageUrl: null, primaryColor: '#7c2d12' },
       token,
@@ -162,16 +166,23 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
       unknown
     >[];
     expect(genericObject.logo).toBeUndefined();
+    expect(genericObject.heroImage).toBeUndefined();
     expect(genericObject.cardTitle).toEqual({
       defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
     });
-    expect(genericObject.hexBackgroundColor).toBe('#7c2d12');
+    expect(genericObject.hexBackgroundColor).toBe('#fbfaf6');
     expect(JSON.stringify(payload)).not.toContain('Job');
+    expect(JSON.stringify(payload)).not.toContain('og-image');
   });
 
-  it('logo insegura e cor inválida caem para o padrão seguro', () => {
+  it('logo e capa inseguras ficam fora e o fundo segue claro', () => {
     const payload = buildWalletPassPayload(
-      { ...card, logoUrl: 'http://example.com/logo.png', primaryColor: 'red' },
+      {
+        ...card,
+        logoUrl: 'http://example.com/logo.png',
+        coverImageUrl: 'http://example.com/capa.png',
+        primaryColor: 'red',
+      },
       token,
       tokenHash,
       issuerId
@@ -181,7 +192,8 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
       unknown
     >[];
     expect(genericObject.logo).toBeUndefined();
-    expect(genericObject.hexBackgroundColor).toBe('#14532d');
+    expect(genericObject.heroImage).toBeUndefined();
+    expect(genericObject.hexBackgroundColor).toBe('#fbfaf6');
   });
 
   it('logo relativa vira endereço absoluto e nome vazio não quebra', () => {
@@ -260,14 +272,29 @@ describe('cartão Wallet: rota pública', () => {
       code: 'WALLET_UNAVAILABLE',
     });
   });
-  it('atualização sem logo remove a logo antiga do passe', () => {
+  it('atualização sem logo nem capa remove as imagens antigas do passe', () => {
     const fields = buildWalletObjectFields(
-      { ...card, logoUrl: null },
+      { ...card, logoUrl: null, coverImageUrl: null },
       { forPatch: true }
     );
     expect(fields.logo).toBeNull();
-    const created = buildWalletObjectFields({ ...card, logoUrl: null });
+    expect(fields.heroImage).toBeNull();
+    expect(fields.hexBackgroundColor).toBe('#fbfaf6');
+    const created = buildWalletObjectFields({
+      ...card, logoUrl: null, coverImageUrl: null,
+    });
     expect(created.logo).toBeUndefined();
+    expect(created.heroImage).toBeUndefined();
+  });
+
+  it('atualização reaplica a capa como faixa do passe já salvo', () => {
+    const fields = buildWalletObjectFields(card, { forPatch: true });
+    expect(fields.heroImage).toEqual({
+      sourceUri: { uri: 'https://example.com/capa.png' },
+      contentDescription: {
+        defaultValue: { language: 'pt-BR', value: 'Barbearia Exemplo' },
+      },
+    });
   });
 
   it('programa pausado marca o passe como inativo com a cara da loja', () => {
@@ -276,6 +303,17 @@ describe('cartão Wallet: rota pública', () => {
     });
     expect(fields.state).toBe('INACTIVE');
     expect(fields.logo).toBeNull();
+    expect(fields.heroImage).toBeNull();
+    expect(fields.hexBackgroundColor).toBe('#fbfaf6');
     expect(JSON.stringify(fields)).toContain('Programa de selos pausado');
+    const withCover = buildWalletInactiveFields({
+      name: 'Barbearia Exemplo',
+      logoUrl: null,
+      coverImageUrl: 'https://example.com/capa.png',
+      primaryColor: '#14532d',
+    });
+    expect(JSON.stringify(withCover.heroImage)).toContain(
+      'https://example.com/capa.png'
+    );
   });
 });
