@@ -56,7 +56,7 @@ O detalhe de cada comportamento — cobrança, presença pública, convite, apli
 
 ## Estado atual
 
-Produto em **piloto controlado** com barbearias reais. A cobrança por assinatura está implementada e validada em ambiente de teste, com ativação em produção em andamento. O histórico de versões está no [changelog](./CHANGELOG.md).
+Produto em **piloto controlado** com barbearias reais. A cobrança por assinatura foi validada de ponta a ponta em produção em 31 de dezembro de 2026, com pagamento real de baixo valor via Pix (R$ 5,00 brutos, R$ 4,01 líquidos após a taxa do provedor), webhook processado uma única vez e assinatura ativada; o plano interno usado na validação foi removido em seguida e o histórico da cobrança, preservado. Abrir a cobrança para novos clientes é decisão comercial do piloto, não etapa técnica pendente. O histórico de versões está no [changelog](./CHANGELOG.md).
 
 ## Desenvolvimento
 

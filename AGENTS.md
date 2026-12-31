@@ -20,9 +20,12 @@ O app inclui:
   validação de cobrança real concluída e plano interno removido).
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
-- Cobrança recorrente com Asaas em sandbox; cobrança real ainda não
-  ativada e só é ligada com validação completa e aprovação explícita do
-  responsável.
+- Cobrança recorrente com Asaas validada em produção em 2026-12-31
+  (pagamento real de R$ 5,00 via Pix, líquido de R$ 4,01, webhook
+  processado uma vez e assinatura ativada; plano interno de validação
+  removido na migração 072, histórico preservado). Abrir a cobrança
+  para novos clientes é decisão comercial do piloto controlado, com
+  aprovação explícita do responsável.
 - E-mails transacionais via Resend, monitoramento com Sentry, testes com
   Vitest e Playwright, CI no GitHub Actions.
 
@@ -92,9 +95,10 @@ Se algum comando não puder ser executado, explique o motivo.
 
 - Sandbox e produção são ambientes separados; nunca use chave de produção
   para teste nem chave de sandbox para cobrar.
-- Cobrança real só é ativada após validação completa em sandbox (incluindo
-  o webhook processando evento real), aprovação explícita do responsável,
-  teste real de baixo valor e caminho de volta definido.
+- A validação da cobrança real foi concluída em 2026-12-31 (sandbox,
+  webhook com evento real, teste de baixo valor em produção e caminho de
+  volta executado). Abrir a cobrança para novos clientes exige aprovação
+  explícita do responsável.
 
 ## Git, PR e Merge
 
