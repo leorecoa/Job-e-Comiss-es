@@ -39,8 +39,8 @@ describe('tenant subscription repository (E1)', () => {
       graceUntil: null, paymentMethod: null, canCreateNewAppointments: false,
       evaluatedAt: unassigned.evaluated_at,
       cancelAtPeriodEnd: false, cancellationEffectiveAt: null, pendingPlanCode: null,
-      pendingPlanKind: null, pendingPlanEffectiveAt: null, prorationAmountCents: null,
-      prorationInvoiceUrl: null
+      pendingPlanKind: null, pendingPlanEffectiveAt: null, pendingPlanPriceCents: null,
+      prorationAmountCents: null, prorationInvoiceUrl: null
     });
     expect(state).not.toHaveProperty('asaasSubscriptionId');
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_tenant_subscription_state');
@@ -59,14 +59,16 @@ describe('tenant subscription repository (E1)', () => {
       ...pastDue, effective_status: 'active', can_create_new_appointments: true,
       cancel_at_period_end: true, cancellation_effective_at: '2027-02-01T00:00:00Z',
       pending_plan_code: 'equipe', pending_plan_kind: 'upgrade_proration',
-      pending_plan_effective_at: '2027-02-01T00:00:00Z', proration_amount_cents: 1500,
+      pending_plan_effective_at: '2027-02-01T00:00:00Z', pending_plan_price_cents: 7990,
+      proration_amount_cents: 1500,
       proration_invoice_url: 'https://example.com/fatura', asaas_subscription_id: 'sub_x'
     }], error: null });
     const state = await getTenantSubscriptionState();
     expect(state).toMatchObject({
       cancelAtPeriodEnd: true, cancellationEffectiveAt: '2027-02-01T00:00:00Z',
       pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_proration',
-      pendingPlanEffectiveAt: '2027-02-01T00:00:00Z', prorationAmountCents: 1500,
+      pendingPlanEffectiveAt: '2027-02-01T00:00:00Z', pendingPlanPriceCents: 7990,
+      prorationAmountCents: 1500,
       prorationInvoiceUrl: 'https://example.com/fatura'
     });
     expect(state).not.toHaveProperty('asaasSubscriptionId');

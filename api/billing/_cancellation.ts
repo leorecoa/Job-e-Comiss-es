@@ -92,7 +92,11 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
   const currentPlan = await callBillingRpc<Plan>('billing_get_plan', {
     p_plan_code: current.plan_code
   });
-  const priceCents = current.price_cents ?? currentPlan.data?.price_cents;
+  // Desfazer o cancelamento continua o mesmo contrato: a recorrência
+  // recriada nasce no preço contratado (075), não no vigente.
+  const priceCents = current.contracted_price_cents
+    ?? current.price_cents
+    ?? currentPlan.data?.price_cents;
   if (!priceCents || priceCents <= 0) {
     return jsonResponse({ code: 'BILLING_PLAN_NOT_SELLABLE' }, 422);
   }
