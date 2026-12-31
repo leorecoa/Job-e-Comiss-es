@@ -217,6 +217,14 @@ describe('troca de plano proporcional e cancelamento agendado (059)', () => {
       pendingPlanEffectiveAt: '2027-02-01T00:00:00Z',
       now: at('2027-01-20T00:00:00Z')
     })).toBe('essencial');
+    // Upgrade abaixo do mínimo (076): plano novo só da renovação em diante.
+    const upgradeRenewal = {
+      planCode: 'essencial', pendingPlanCode: 'equipe',
+      pendingPlanKind: 'upgrade_renewal' as const,
+      pendingPlanEffectiveAt: '2027-02-01T00:00:00Z'
+    };
+    expect(effectivePlanCode({ ...upgradeRenewal, now: at('2027-01-31T23:59:59Z') })).toBe('essencial');
+    expect(effectivePlanCode({ ...upgradeRenewal, now: at('2027-02-01T00:00:00Z') })).toBe('equipe');
   });
 
   it('cancelamento mantém acesso até o fim do período, depois tolerância e bloqueio', () => {

@@ -227,6 +227,18 @@ describe('tela de planos do dono (E3)', () => {
     expect(upgrade.detail).toContain('diferença proporcional de R$ 15,00');
     expect(upgrade.detail).toContain('libera assim que o pagamento for confirmado');
 
+    const upgradeRenewal = subscriptionStateSummary(state({
+      ...essencial, status: 'active', effectiveStatus: 'active',
+      currentPeriodEnd: '2027-02-01T12:00:00Z',
+      pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_renewal',
+      pendingPlanEffectiveAt: '2027-02-01T12:00:00Z',
+      pendingPlanPriceCents: 7990
+    }), now);
+    expect(upgradeRenewal.detail).toContain('Upgrade para o plano Equipe agendado');
+    expect(upgradeRenewal.detail).toContain('sem cobrança extra agora');
+    expect(upgradeRenewal.detail).toContain('menor que R$ 5,00');
+    expect(upgradeRenewal.detail).toContain('vale o plano atual');
+
     const html = render({
       state: state({
         ...essencial, status: 'active', effectiveStatus: 'active',

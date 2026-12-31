@@ -87,7 +87,7 @@ export type SubscriptionDates = {
   cancellationEffectiveAt?: string | null;
 };
 
-export type PendingPlanKind = 'upgrade_proration' | 'downgrade_renewal';
+export type PendingPlanKind = 'upgrade_proration' | 'upgrade_renewal' | 'downgrade_renewal';
 
 /**
  * Diferença proporcional do upgrade em centavos: diferença de preço
@@ -124,8 +124,10 @@ export const prorationAmountCents = (input: {
 };
 
 /**
- * Plano vigente no instante: downgrade agendado só vale da renovação em
- * diante; upgrade pendente não vale antes do pagamento da diferença.
+ * Plano vigente no instante: troca agendada para a renovação (downgrade
+ * ou upgrade com diferença abaixo do mínimo do provedor, 076) só vale
+ * da renovação em diante; upgrade proporcional não vale antes do
+ * pagamento da diferença.
  */
 export const effectivePlanCode = (input: {
   planCode: string | null;
@@ -134,7 +136,8 @@ export const effectivePlanCode = (input: {
   pendingPlanEffectiveAt: string | null;
   now: Date;
 }): string | null => {
-  if (input.pendingPlanKind === 'downgrade_renewal'
+  if ((input.pendingPlanKind === 'downgrade_renewal'
+    || input.pendingPlanKind === 'upgrade_renewal')
     && input.pendingPlanCode !== null
     && input.pendingPlanEffectiveAt !== null
     && input.now.getTime() >= Date.parse(input.pendingPlanEffectiveAt)) {

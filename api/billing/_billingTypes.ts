@@ -6,7 +6,10 @@ import { callBillingRpc, jsonResponse } from './_shared.js';
  *
  * Upgrade em ciclo pago agenda no banco, cobra a diferença proporcional
  * ao tempo restante em cobrança avulsa e o plano maior só vale após a
- * confirmação do pagamento no webhook; downgrade fica agendado para a
+ * confirmação do pagamento no webhook; diferença abaixo de R$ 5,00
+ * (mínimo do provedor, migração 076) não gera cobrança avulsa e o
+ * upgrade fica agendado para a renovação, sem cobrança extra agora.
+ * Downgrade fica agendado para a
  * renovação, sem crédito e sem perder o teto atual no ciclo pago.
  * Cancelamento agenda primeiro no banco para o fim do teste/período
  * pago e só depois encerra a recorrência no provedor, para o evento de
@@ -43,7 +46,7 @@ export type OwnerContext = {
     cancel_at_period_end?: boolean;
     cancellation_effective_at?: string | null;
     pending_plan_code?: string | null;
-    pending_plan_kind?: 'upgrade_proration' | 'downgrade_renewal' | null;
+    pending_plan_kind?: 'upgrade_proration' | 'upgrade_renewal' | 'downgrade_renewal' | null;
     pending_plan_effective_at?: string | null;
     proration_amount_cents?: number | null;
     proration_payment_id?: string | null;
@@ -76,7 +79,7 @@ export type ScheduledPlanChange = {
   status: string;
   plan_code: string;
   pending_plan_code: string | null;
-  pending_plan_kind: 'upgrade_proration' | 'downgrade_renewal' | null;
+  pending_plan_kind: 'upgrade_proration' | 'upgrade_renewal' | 'downgrade_renewal' | null;
   pending_plan_effective_at: string | null;
   proration_amount_cents: number | null;
   proration_payment_id: string | null;

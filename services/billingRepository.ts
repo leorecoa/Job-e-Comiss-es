@@ -33,7 +33,7 @@ export type BillingActionResult = {
   invoiceUrl: string | null;
   /** Troca agendada (059): upgrade aguardando diferença ou downgrade na renovação. */
   pendingPlanCode?: string | null;
-  pendingPlanKind?: 'upgrade_proration' | 'downgrade_renewal' | null;
+  pendingPlanKind?: 'upgrade_proration' | 'upgrade_renewal' | 'downgrade_renewal' | null;
   pendingPlanEffectiveAt?: string | null;
   prorationAmountCents?: number | null;
   /** Cancelamento agendado para o fim do teste/período pago (059). */
@@ -146,6 +146,7 @@ export const postBillingAction = async (
     invoiceUrl: sanitizeInvoiceUrl(body.invoiceUrl),
     pendingPlanCode: nullableString(body.pendingPlanCode),
     pendingPlanKind: body.pendingPlanKind === 'upgrade_proration'
+      || body.pendingPlanKind === 'upgrade_renewal'
       || body.pendingPlanKind === 'downgrade_renewal'
       ? body.pendingPlanKind : null,
     pendingPlanEffectiveAt: nullableString(body.pendingPlanEffectiveAt),
