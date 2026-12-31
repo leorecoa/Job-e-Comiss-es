@@ -44,12 +44,14 @@ Webhook (token validado, cada evento aplicado uma única vez):
   `BILLING_WEBHOOK_VALUE_MISMATCH` (plano, esperado e recebido, sem dado
   pessoal) acompanha. Payload sem valor também não ativa: responde
   `ignored_value_missing` com pendência registrada e alerta
-  `BILLING_WEBHOOK_VALUE_MISSING`. Se a leitura do plano da assinatura
-  estiver indisponível, vale o piso do menor plano vendável com alerta
-  `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`; se nem o piso lê, responde
-  `503` para o provedor reenviar, sem ativar sem conferência.
-  O preço do plano é lido pela RPC `billing_subscription_plan_price`
-  (migração 057); antes dela, a leitura degrada para o piso acima.
+  `BILLING_WEBHOOK_VALUE_MISSING`. Se a leitura do preço esperado
+  estiver indisponível, responde `503` para o provedor reenviar, sem
+  ativar sem conferência e sem piso de outro plano (alerta
+  `BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE`): plano maior nunca renova
+  pagando o menor durante falha de leitura. O preço esperado é lido
+  pela RPC `billing_subscription_expected_price` (migração 059, com o
+  downgrade agendado pelo vencimento) e, antes dela, pela
+  `billing_subscription_plan_price` (057).
 - `PAYMENT_OVERDUE` → `past_due` + tolerância de 3 dias (`grace_until`);
 - `SUBSCRIPTION_DELETED` / `SUBSCRIPTION_INACTIVATED`
   → `canceled` + dados mantidos por 30 dias; com cancelamento agendado
@@ -66,7 +68,10 @@ Webhook (token validado, cada evento aplicado uma única vez):
   assinatura volta a `past_due` com tolerância de 3 dias e a pendência
   de reconciliação fica registrada (migração 063); cancelamento já
   agendado tem o fim antecipado para agora, com a mesma tolerância.
-  Estorno parcial, estorno em processamento e reversão de chargeback
+  Estorno ou chargeback de ciclo antigo, com o período vigente já pago
+  cobrindo, gera só a pendência de reconciliação e não rebaixa quem já
+  pagou a renovação (migração 073). Estorno parcial, estorno em
+  processamento e reversão de chargeback
   geram pendência sem mudar o estado automaticamente. Estorno da
   cobrança avulsa da diferença proporcional gera pendência para
   reconciliação manual, sem reverter o plano automaticamente.
@@ -102,7 +107,10 @@ Robustez (fase 2, migração 046): evento que chega antes de a assinatura ser
 gravada fica **pendente** (`pending_unknown_subscription`), não é consumido
 como duplicado — é reaplicado automaticamente quando a assinatura é gravada
 e reprocessa a cada reenvio do Asaas (inclusive linhas antigas
-`ignored_unknown_subscription`). Evento antigo/fora de ordem não regride
+`ignored_unknown_subscription`). O pendente guarda a cobrança e o valor
+bruto (migração 073) e a reaplicação confere o valor contra o preço do
+plano antes de ativar: abaixo do preço não ativa e gera pendência de
+reconciliação; sem valor gravado também não ativa. Evento antigo/fora de ordem não regride
 estado mais novo: vencimento com período já pago, vencimento durante teste
 vigente, pagamento de ciclo antigo com tolerância de ciclo mais novo e
 evento de assinatura antiga após reassinar viram `ignored_stale_event`, sem
@@ -357,7 +365,7 @@ Confira nesta ordem, sem colar chave/token em chat, print ou GitHub:
 
 ## Livro de cobranças e reconciliação
 
-A migração 054, aplicada em produção em 2026-12-21 com backup prévio, cria `billing_charges`: uma linha por cobrança do provedor, com valor bruto, líquido e taxa somente quando o Asaas informa (`value`/`netValue`), status, vencimento, data de pagamento e estorno. A barbearia é derivada da assinatura gravada; o corpo do webhook nunca escolhe o tenant. A gravação é idempotente por cobrança e por evento, evento fora de ordem não regride o estado (recebida não volta a pendente; estorno após o recebimento é aceito) e a leitura do histórico na API do provedor reconcilia o livro. Escrita somente do servidor (`service_role`); leitura direta do cliente é negada e o resumo é restrito ao Super Admin. Cobranças anteriores entram pela reconciliação com o histórico do provedor. O resumo separa recebido, confirmado, pendente, vencido, taxas e estornos; lucro efetivo continua dependendo das despesas da plataforma, que não vivem neste livro.
+A migração 054, aplicada em produção em 2026-12-21 com backup prévio, cria `billing_charges`: uma linha por cobrança do provedor, com valor bruto, líquido e taxa somente quando o Asaas informa (`value`/`netValue`), status, vencimento, data de pagamento e estorno. A barbearia é derivada da assinatura gravada ou, na cobrança avulsa da diferença proporcional, da cobrança gravada no agendamento (migração 073); o corpo do webhook nunca escolhe o tenant. Cobrança que a RPC não localiza não é tratada como gravada: gera pendência de reconciliação. A gravação é idempotente por cobrança e por evento, evento fora de ordem não regride o estado (recebida não volta a pendente; estorno após o recebimento é aceito) e a leitura do histórico na API do provedor reconcilia o livro. Escrita somente do servidor (`service_role`); leitura direta do cliente é negada e o resumo é restrito ao Super Admin. Cobranças anteriores entram pela reconciliação com o histórico do provedor. O resumo separa recebido, confirmado, pendente, vencido, taxas e estornos; lucro efetivo continua dependendo das despesas da plataforma, que não vivem neste livro.
 
 ## Pendências de reconciliação (migração 063)
 

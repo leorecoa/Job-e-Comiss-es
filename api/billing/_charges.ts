@@ -10,7 +10,19 @@ import { callBillingRpc } from './_shared.js';
  * a gravação falha sem efeito — o webhook continua respondendo 200 e o
  * histórico do dono continua sendo servido. A reconciliação posterior
  * preenche o livro a partir do provedor, sem inventar valores.
+ *
+ * Só é sucesso o que a RPC confirma ter gravado (recorded, updated,
+ * duplicate ou ignored_stale_status). Cobrança sem assinatura
+ * correspondente (unmatched_subscription) ou de outro tenant
+ * (ignored_tenant_mismatch) é falha: quem chama registra a pendência
+ * de reconciliação em vez de tratar como gravada. A cobrança avulsa da
+ * diferença proporcional, sem assinatura vinculada, é localizada pela
+ * cobrança gravada no agendamento (migração 073).
  */
+
+const RECORDED_RESULTS = new Set([
+  'recorded', 'updated', 'duplicate', 'ignored_stale_status'
+]);
 
 export type ChargeRecordInput = {
   eventId: string | null;
@@ -40,7 +52,8 @@ export const recordCharge = async (input: ChargeRecordInput): Promise<boolean> =
     p_billing_type: input.billingType,
     p_source: input.source
   });
-  return !result.errorCode && Boolean(result.data);
+  return !result.errorCode && Boolean(result.data)
+    && RECORDED_RESULTS.has(result.data?.result ?? '');
 };
 
 /** Reconciliação: grava as cobranças lidas do provedor, sem bloquear a tela. */

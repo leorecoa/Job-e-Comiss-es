@@ -82,7 +82,8 @@ interno e público, os leitores negam `can_create_new_appointments` e o teto
 de barbeiros é o do Essencial. `billing_upsert_subscription` recusa gravar
 por cima de parceira fundadora. O webhook lê plano e preço pela RPC
 `billing_subscription_plan_price`, conferindo o valor pago contra o preço
-cheio do plano; sem a RPC, degrada para o piso do menor plano vendável.
+cheio do plano; sem leitura do preço esperado, o webhook responde
+503 sem ativar e sem piso de outro plano.
 
 ## Leitura do dono
 

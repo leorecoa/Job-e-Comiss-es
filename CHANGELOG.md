@@ -32,6 +32,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Cobrança sem ativação sem conferência de valor (migração 073): falha ao ler o preço esperado do plano responde 503 sem ativar e sem piso do menor plano, para plano maior nunca renovar pagando o menor. Evento que chega antes de a assinatura ser gravada guarda cobrança e valor bruto e a reaplicação confere o valor contra o preço do plano (downgrade agendado pelo vencimento) antes de ativar; abaixo do preço ou sem valor gravado não ativa e gera pendência de reconciliação. Estorno ou chargeback de ciclo antigo, com o período vigente já pago, gera só a pendência e não rebaixa quem pagou a renovação; estorno do ciclo vigente mantém a tolerância de 3 dias. A cobrança avulsa da diferença proporcional entra no livro de cobranças pela cobrança gravada no agendamento, e cobrança não localizada gera pendência em vez de sucesso silencioso. Nenhum cadastro, cobrança ou funcionalidade é removido.
+
 - Fidelidade preparada para equipe ativa e ajuste: migração 070 restringe a leitura de programa, cartões e eventos a membro ativo da barbearia, faz o servidor recusar troca silenciosa de link de cliente existente sem confirmação explícita e cria o desfazer do último lançamento com evento de ajuste, sem apagar histórico. A migração só é aplicada em produção com backup e aprovação explícita; antes dela, o código degrada com segurança. Contrato cobre leitura ativa, confirmação no servidor e ajuste.
 
 

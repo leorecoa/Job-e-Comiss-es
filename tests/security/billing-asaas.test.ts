@@ -916,7 +916,9 @@ describe('billing webhook endpoint', () => {
       p_event_type: 'PAYMENT_CONFIRMED',
       p_asaas_subscription_id: 'sub_123',
       p_external_reference: SHOP_ID,
-      p_due_date: '2026-12-31'
+      p_due_date: '2026-12-31',
+      p_payment_id: 'pay_123',
+      p_amount_cents: 4990
     });
   });
 
@@ -1073,33 +1075,24 @@ describe('billing webhook endpoint', () => {
     expect(await late.json()).toEqual({ received: true, result: 'processed' });
   });
 
-  it('leitura do plano indisponível: piso do menor plano barra valor ínfimo', async () => {
+  it('leitura do preço indisponível falha fechado: 503 sem ativar, sem piso', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const routes = {
-        // Antes da migração 057 a RPC de preço não existe: cai no piso.
         'billing_subscription_expected_price': () => json({ message: 'function not found' }, 404),
         'billing_subscription_plan_price': () => json({ message: 'function not found' }, 404),
         'billing_record_charge': () => json({ result: 'recorded' }),
-        'billing_get_plan': (init?: RequestInit) => {
-          const body = JSON.parse(String(init?.body));
-          return json(body.p_plan_code === 'equipe'
-            ? { code: 'equipe', price_cents: 7990 }
-            : { code: 'essencial', price_cents: 4990 });
-        },
         'billing_apply_webhook_event': () => json({ result: 'processed', status: 'active' })
       };
       routeFetch(routes);
+      // Nem valor ínfimo nem valor do plano menor ativam sem conferência:
+      // plano maior nunca renova pagando o menor durante falha de leitura.
       const tiny = await webhookHandler(webhookRequest(asaasPaidPayload(1)));
-      expect(await tiny.json())
-        .toEqual({ received: true, result: 'ignored_value_mismatch' });
+      expect(tiny.status).toBe(503);
+      const legit = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
+      expect(legit.status).toBe(503);
       expect(vi.mocked(fetch).mock.calls
         .some(([url]) => String(url).includes('billing_apply_webhook_event'))).toBe(false);
-
-      vi.mocked(fetch).mockClear();
-      routeFetch(routes);
-      const legit = await webhookHandler(webhookRequest(asaasPaidPayload(49.9)));
-      expect(await legit.json()).toEqual({ received: true, result: 'processed' });
       const codes = warn.mock.calls.map((call) => JSON.parse(String(call[0])).code);
       expect(codes).toContain('BILLING_WEBHOOK_VALUE_CHECK_UNAVAILABLE');
     } finally {
