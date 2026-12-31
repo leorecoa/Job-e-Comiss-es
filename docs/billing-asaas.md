@@ -362,3 +362,34 @@ A migração 054, aplicada em produção em 2026-12-21 com backup prévio, cria 
 ## Pendências de reconciliação (migração 063)
 
 Divergência de valor, pagamento sem valor, falha ao gravar no livro de cobranças, falha ao atualizar a recorrência após o upgrade proporcional, estorno e chargeback geram linha em `billing_reconciliation_pending`, idempotente por tipo e evento, com a barbearia derivada da assinatura gravada e sem dado pessoal. A contagem de pendências abertas entra no resumo do livro do Super Admin (`reconciliation_pending_count`). Falha ao gravar no livro com pendência registrada responde `200`; se nem a pendência grava, o webhook responde `503` para o provedor reenviar. Para conferir as pendências abertas no SQL Editor do Supabase: `select kind, event_id, asaas_payment_id, asaas_subscription_id, expected_cents, received_cents, attempts, created_at from public.billing_reconciliation_pending where status = 'pending' order by created_at;` Depois de reconciliar manualmente, marque a linha como resolvida no banco; pendência de atualização de recorrência do upgrade é resolvida automaticamente quando o reenvio do provedor conclui a atualização.
+
+## Validação de cobrança real de baixo valor (migração 071)
+
+Plano interno `validacao_cobranca` de R$ 5,00/mês (valor mínimo do
+provedor), sem limite de barbeiros e sem dias de teste, para provar a
+cobrança real de ponta a ponta pelo fluxo normal de assinatura:
+checkout, fatura, webhook e ativação. Não aparece na landing nem em
+tela pública e não é vendável: o servidor só aceita a assinatura com
+`BILLING_TEST_PLAN_ENABLED=1` e para a barbearia fundadora autorizada
+(`api/billing/_testPlan.ts`); sem a variável, responde plano não
+vendável e a tela de planos nem mostra o botão. A saída de
+`founding_partner` só é permitida para esse plano interno, na reserva
+e na gravação; os preços públicos não mudam.
+
+Procedimento:
+
+1. Backup de produção e aplicação da migração 071.
+2. Criar `BILLING_TEST_PLAN_ENABLED=1` em Production na Vercel e fazer
+   redeploy.
+3. Na barbearia autorizada, Gestão → Plano → **Assinar validação de
+   cobrança — R$ 5,00**, informar CPF/CNPJ e pagar a fatura em Pix
+   logo em seguida (antes do pagamento a assinatura fica pendente e a
+   escrita operacional pausa).
+4. Conferir a assinatura ativa na tela, a cobrança no livro e a entrega
+   do webhook com `200` no painel do Asaas.
+
+Remoção após a validação, na mesma frente: cancelar a assinatura na
+tela de planos, apagar `BILLING_TEST_PLAN_ENABLED` na Vercel com
+redeploy e aplicar migração própria restaurando a barbearia para
+`founding_partner` e desativando o plano interno. O histórico da
+cobrança de R$ 5,00 permanece no livro de cobranças como prova.

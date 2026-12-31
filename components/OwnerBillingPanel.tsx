@@ -102,7 +102,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
     return () => { current = false; };
   }, [attempt]);
 
-  const runAction = async (action: BillingAction) => {
+  const runAction = async (action: BillingAction, planCodeOverride?: 'validacao_cobranca') => {
     if (action === 'subscribe') {
       const digits = cpfCnpj.replace(/\D/g, '');
       if (digits.length !== 11 && digits.length !== 14) {
@@ -115,7 +115,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
     try {
       const result = await postBillingAction({
         action,
-        ...(action === 'cancel' ? {} : { planCode: selectedPlan, paymentMethod }),
+        ...(action === 'cancel' ? {} : { planCode: planCodeOverride ?? selectedPlan, paymentMethod }),
         ...(action === 'subscribe' ? { cpfCnpj } : {})
       });
       setInvoiceUrl(result.invoiceUrl);
@@ -168,6 +168,8 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       feedback={feedback}
       invoiceUrl={invoiceUrl}
       healthAlert={billingHealthAlert(health)}
+      testPlanAvailable={health?.testPlanAvailable ?? false}
+      onSubscribeTestPlan={() => void runAction('subscribe', 'validacao_cobranca')}
       charges={charges}
       onSelectPlan={setSelectedPlan}
       onPaymentMethodChange={setPaymentMethod}
