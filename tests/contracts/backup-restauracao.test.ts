@@ -65,7 +65,6 @@ describe('Backup: ensaio de restauração', () => {
         'tests/fixtures/backup-ficticio.json',
         '--disposable-local',
       ]);
-      if (process.env.CI) ctx.skip();
       if (result.status === 2) {
         // Sem PostgreSQL local o ensaio completo não roda: fora da CI é
         // limitação declarada do ambiente; na CI é falha, para a prova

@@ -57,7 +57,7 @@
     "services": 1
   },
   "created_at": "2026-12-31T00:00:00.000Z",
-  "created_for": "ensaio de restaura\u00e7\u00e3o na CI (dados fict\u00edcios)",
+  "created_for": "ensaio de restauração na CI (dados fictícios)",
   "excluded": "auth passwords, storage, secrets",
   "project": "fixture-ficticia",
   "tables": {
@@ -65,7 +65,7 @@
       {
         "barber_id": "22222222-2222-4222-8222-222222222222",
         "barbershop_id": "11111111-1111-4111-8111-111111111111",
-        "client_name": "Cliente Fict\u00edcio",
+        "client_name": "Cliente Fictício",
         "financial_record_id": "55555555-5555-4555-8555-555555555555",
         "id": "44444444-4444-4444-8444-444444444444",
         "notes": null,
@@ -78,7 +78,7 @@
         "active": true,
         "barbershop_id": "11111111-1111-4111-8111-111111111111",
         "id": "22222222-2222-4222-8222-222222222222",
-        "name": "Barbeiro Fict\u00edcio",
+        "name": "Barbeiro Fictício",
         "photo_path": null
       }
     ],
@@ -94,7 +94,7 @@
         },
         "created_at": "2026-12-01T12:00:00.000Z",
         "id": "11111111-1111-4111-8111-111111111111",
-        "name": "Barbearia Fict\u00edcia",
+        "name": "Barbearia Fictícia",
         "slug": "barbearia-ficticia"
       }
     ],
@@ -116,7 +116,7 @@
         "barbershop_id": "11111111-1111-4111-8111-111111111111",
         "duration_minutes": 30,
         "id": "33333333-3333-4333-8333-333333333333",
-        "name": "Corte fict\u00edcio d'ensaio",
+        "name": "Corte fictício d'ensaio",
         "price": 40.5
       }
     ]
