@@ -145,6 +145,14 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
             const plan = SUBSCRIPTION_PLANS[code];
             const tooSmall = activeBarberCount > plan.maxBarbers;
             const isCurrent = hasSubscription && currentPlan === code;
+            // Plano atual mostra o preço contratado (075) e o alvo de
+            // troca agendada, o retrato do agendamento; plano novo
+            // mostra o preço vigente para novos contratos.
+            const displayPriceCents = isCurrent && state?.priceCents
+              ? state.priceCents
+              : code === state?.pendingPlanCode && state?.pendingPlanPriceCents
+                ? state.pendingPlanPriceCents
+                : plan.priceCents;
             return (
               <label
                 key={code}
@@ -168,7 +176,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                   {!isCurrent && recommended === code && <Badge>Para sua equipe</Badge>}
                 </span>
                 <span className="ui-billing-price mt-3 block text-foreground">
-                  {formatPlanPrice(plan.priceCents)}
+                  {formatPlanPrice(displayPriceCents)}
                   <span className="text-sm font-normal text-muted-foreground">/mês</span>
                 </span>
                 <span className="mt-1 block text-sm text-muted-foreground">{PLAN_TEAM_LABEL[code]}</span>

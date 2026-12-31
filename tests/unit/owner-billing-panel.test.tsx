@@ -72,6 +72,26 @@ describe('tela de planos do dono (E3)', () => {
     expect(html).toContain('Cartão de crédito');
   });
 
+  it('plano atual mostra o preço contratado e troca agendada o retrato pendente', () => {
+    const html = render({
+      state: state({
+        ...essencial, status: 'active', effectiveStatus: 'active',
+        // Contratado a R$ 69,90; preço vigente do Equipe não reajusta a tela.
+        planCode: 'equipe', planName: 'Equipe', priceCents: 6990, maxBarbers: 5,
+        currentPeriodEnd: '2027-02-01T12:00:00Z',
+        pendingPlanCode: 'essencial', pendingPlanKind: 'downgrade_renewal',
+        pendingPlanEffectiveAt: '2027-02-01T12:00:00Z',
+        pendingPlanPriceCents: 4490
+      }),
+      selectedPlan: 'equipe',
+      activeBarberCount: 3
+    });
+    expect(html).toContain('R$ 69,90');
+    expect(html).toContain('R$ 44,90');
+    expect(html).not.toContain('R$ 79,90');
+    expect(html).not.toContain('R$ 49,90');
+  });
+
   it('parceira fundadora vê uso gratuito sem fluxo de compra', () => {
     const html = render({
       state: state({

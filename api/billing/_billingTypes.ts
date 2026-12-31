@@ -50,6 +50,10 @@ export type OwnerContext = {
     proration_invoice_url?: string | null;
     /** Encerramento da recorrência confirmado no provedor (074). */
     provider_canceled_at?: string | null;
+    /** Preço contratado da assinatura (075); ausente antes da migração. */
+    contracted_price_cents?: number | null;
+    /** Preço do plano alvo da troca agendada (075). */
+    pending_plan_price_cents?: number | null;
   } | null;
 };
 
@@ -77,6 +81,8 @@ export type ScheduledPlanChange = {
   proration_amount_cents: number | null;
   proration_payment_id: string | null;
   proration_invoice_url: string | null;
+  contracted_price_cents?: number | null;
+  pending_plan_price_cents?: number | null;
   already_scheduled?: boolean;
 };
 

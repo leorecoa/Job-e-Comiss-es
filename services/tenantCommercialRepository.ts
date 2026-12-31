@@ -80,6 +80,8 @@ export type TenantSubscriptionState = {
   pendingPlanCode?: string | null;
   pendingPlanKind?: 'upgrade_proration' | 'downgrade_renewal' | null;
   pendingPlanEffectiveAt?: string | null;
+  /** Preço do plano alvo da troca agendada (075). */
+  pendingPlanPriceCents?: number | null;
   prorationAmountCents?: number | null;
   prorationInvoiceUrl?: string | null;
 };
@@ -105,7 +107,8 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       can_create_new_appointments, evaluated_at,
       cancel_at_period_end, cancellation_effective_at,
       pending_plan_code, pending_plan_kind, pending_plan_effective_at,
-      proration_amount_cents, proration_invoice_url
+      proration_amount_cents, proration_invoice_url,
+      pending_plan_price_cents
     } = record;
     // Campos da migração 059: antes dela o banco não os devolve e a
     // leitura degrada para sem agendamento, sem sucesso falso.
@@ -123,7 +126,9 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       || (proration_amount_cents !== undefined
         && !nullableNonNegativeInt(proration_amount_cents))
       || (proration_invoice_url !== undefined
-        && !nullableString(proration_invoice_url))) throw new Error();
+        && !nullableString(proration_invoice_url))
+      || (pending_plan_price_cents !== undefined
+        && !nullableNonNegativeInt(pending_plan_price_cents))) throw new Error();
     if (typeof status !== 'string' || !statuses.includes(status as TenantCommercialStatus)
       || typeof effective_status !== 'string'
       || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
@@ -162,6 +167,7 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       pendingPlanCode: (pending_plan_code ?? null) as string | null,
       pendingPlanKind: pendingKind,
       pendingPlanEffectiveAt: (pending_plan_effective_at ?? null) as string | null,
+      pendingPlanPriceCents: (pending_plan_price_cents ?? null) as number | null,
       prorationAmountCents: (proration_amount_cents ?? null) as number | null,
       prorationInvoiceUrl: (proration_invoice_url ?? null) as string | null
     };

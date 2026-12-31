@@ -21,8 +21,19 @@ import {
  * na renovação, sem crédito e sem perder o teto atual no ciclo pago.
  * Troca de valor atualiza também a fatura de renovação já emitida
  * (updatePendingPayments, migração 074) e limpeza que falha gera
- * pendência de órfão em vez de sumir em silêncio.
+ * pendência de órfão em vez de sumir em silêncio. O valor da
+ * recorrência segue o preço contratado (migração 075): trocar só a
+ * forma de pagamento ou desfazer troca/cancelamento não reajusta
+ * para o preço público vigente; a troca nova vale pelo preço do
+ * plano alvo gravado no agendamento. Antes da migração, sem o
+ * retrato no contexto, vale o preço vigente do plano, como hoje.
  */
+
+const validCents = (value: unknown): number | null => (
+  typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? value
+    : null
+);
 
 /** Desfaz o agendamento no banco; falha vira pendência de órfão. */
 const clearPendingOrRecord = async (
@@ -50,7 +61,12 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     return jsonResponse({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' }, 422);
   }
   const paymentMethod = requestedMethod || current.payment_method || 'pix';
-  const value = (plan.price_cents as number) / 100;
+  // Retrato contratado (075); antes da migração, preço vigente.
+  const contractedCents = validCents(current.contracted_price_cents)
+    ?? validCents(current.price_cents)
+    ?? (plan.price_cents as number);
+  const pendingCents = validCents(current.pending_plan_price_cents)
+    ?? (plan.price_cents as number);
   const pendingKind = current.pending_plan_kind ?? null;
   const pendingCode = current.pending_plan_code ?? null;
 
@@ -63,7 +79,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
         status: current.status,
         planCode: current.plan_code,
         paymentMethod,
-        priceCents: plan.price_cents,
+        priceCents: pendingCents,
         pendingPlanCode: pendingCode,
         pendingPlanKind: pendingKind,
         pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null,
@@ -88,7 +104,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       status: cleared.data.status,
       planCode: cleared.data.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents,
+      priceCents: contractedCents,
       pendingPlanCode: null,
       pendingPlanKind: null
     }, 200);
@@ -101,14 +117,14 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     if (plan.code === pendingCode) {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value,
+        value: pendingCents / 100,
         updatePendingPayments: true
       });
       return jsonResponse({
         status: current.status,
         planCode: current.plan_code,
         paymentMethod,
-        priceCents: plan.price_cents,
+        priceCents: pendingCents,
         pendingPlanCode: pendingCode,
         pendingPlanKind: pendingKind,
         pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null
@@ -127,7 +143,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     try {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value,
+        value: contractedCents / 100,
         updatePendingPayments: true
       });
     } catch (error) {
@@ -147,17 +163,17 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       status: cleared.data.status,
       planCode: cleared.data.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents,
+      priceCents: contractedCents,
       pendingPlanCode: null,
       pendingPlanKind: null
     }, 200);
   }
 
   if (plan.code === current.plan_code) {
-    // Só forma de pagamento: valor e período não mudam.
+    // Só forma de pagamento: valor contratado e período não mudam.
     await client.updateSubscription(current.asaas_subscription_id, {
       billingType: billingTypeFor(paymentMethod),
-      value
+      value: contractedCents / 100
     });
     const updated = await callBillingRpc<{ status: string; plan_code: string }>(
       'billing_upsert_subscription',
@@ -181,7 +197,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       status: updated.data.status,
       planCode: updated.data.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents
+      priceCents: contractedCents
     }, 200);
   }
 
@@ -197,11 +213,13 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   }
   const change = scheduled.data;
 
+  const scheduledCents = validCents(change.pending_plan_price_cents)
+    ?? (plan.price_cents as number);
   if (change.pending_plan_kind === 'downgrade_renewal') {
     try {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
-        value,
+        value: scheduledCents / 100,
         updatePendingPayments: true
       });
     } catch (error) {
@@ -214,7 +232,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       status: change.status,
       planCode: change.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents,
+      priceCents: scheduledCents,
       pendingPlanCode: change.pending_plan_code,
       pendingPlanKind: change.pending_plan_kind,
       pendingPlanEffectiveAt: change.pending_plan_effective_at
@@ -229,7 +247,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       status: change.status,
       planCode: change.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents,
+      priceCents: scheduledCents,
       pendingPlanCode: change.pending_plan_code,
       pendingPlanKind: change.pending_plan_kind,
       pendingPlanEffectiveAt: change.pending_plan_effective_at,
@@ -289,7 +307,8 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     status: attached.data.status,
     planCode: attached.data.plan_code,
     paymentMethod,
-    priceCents: plan.price_cents,
+    priceCents: validCents(attached.data.pending_plan_price_cents)
+      ?? scheduledCents,
     pendingPlanCode: attached.data.pending_plan_code,
     pendingPlanKind: attached.data.pending_plan_kind,
     pendingPlanEffectiveAt: attached.data.pending_plan_effective_at,
