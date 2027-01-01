@@ -135,10 +135,12 @@ Passos do responsável:
 ## Recado manual e localização
 
 - Em Gestão → Fidelidade, somente o proprietário envia recado curto
-  (título até 60 caracteres, mensagem até 240, sem link) para os
-  cartões já salvos na Google Wallet, com confirmação explícita antes
-  do envio. O servidor publica a mensagem na classe do passe da
-  barbearia com `TEXT_AND_NOTIFY`, visível nos detalhes por sete dias.
+  (título até 60 caracteres, mensagem até 240, sem link), escolhendo
+  todos os cartões já salvos na Google Wallet ou um cliente
+  específico, com confirmação explícita antes do envio. Para todos, o
+  servidor publica a mensagem na classe do passe; para um cliente,
+  publica no objeto do passe dele. Nos dois casos usa
+  `TEXT_AND_NOTIFY`, visível nos detalhes por sete dias.
 - Não há nova tentativa automática: repetir poderia duplicar o recado
   e gastar a cota do Google, de até 3 avisos por passe em 24 horas.
   Cota estourada, nenhum cartão salvo e programa desligado voltam com

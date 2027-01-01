@@ -6,6 +6,11 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ## [Não publicado]
 
+### Fixed
+
+- Recado da Google Wallet por cliente e busca de clientes com selos: em Gestão → Fidelidade, o proprietário escolhe enviar para todos os cartões salvos ou só para um cliente, com a confirmação nomeando o destinatário; para um cliente, a mensagem vai no objeto do passe dele, e cliente fora da barbearia volta com código claro sem envio. A busca por nome ou telefone filtra a lista de verdade — termo sem dígitos não entra mais no filtro de telefone, que aceitava todos os cartões —, ignora acentos e mostra quantos clientes foram encontrados ou nenhum. Sem migração e sem desfazer o recado para todos. Testes de unidade cobrem objeto individual, isolamento, busca por nome com e sem acento e por telefone.
+
+
 ### Changed
 
 - Documentação alinhada ao estado de produção: README, AGENTS, roadmap e documentos de migração registram as migrações 001–079 aplicadas em produção em 31 de dezembro de 2026 (077, 078 e 079 com backup antes de cada uma, sem reaplicar) e a propriedade de domínio do Google Search Console verificada por DNS no Registro.br, com sitemap enviado pela URL completa e indexação da página inicial solicitada. Contrato do README atualizado para barrar a volta ao estado anterior. Sem migração e sem mudança de comportamento.

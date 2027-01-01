@@ -17,6 +17,7 @@ import {
   type LoyaltyStampKind
 } from '../services/loyaltyRepository';
 import { syncLoyaltyWalletPass } from '../services/loyaltyWalletSync';
+import { filterLoyaltyCards } from '../utils/loyaltySearch';
 import {
   formatBrazilianWhatsApp,
   getBrazilianLocalDigits,
@@ -173,13 +174,10 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
     });
   };
 
-  const visibleCards = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase('pt-BR');
-    if (!term) return cards;
-    return cards.filter((card) =>
-      card.clientName.toLocaleLowerCase('pt-BR').includes(term)
-      || card.clientPhoneDigits.includes(term.replace(/\D/g, '')));
-  }, [cards, search]);
+  const visibleCards = useMemo(
+    () => filterLoyaltyCards(cards, search),
+    [cards, search]
+  );
 
   const returnCards = useMemo(
     () => cards.filter((card) => {
@@ -345,6 +343,7 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
 
       {canConfigure ? (
         <LoyaltyWalletMessage
+          cards={cards}
           programEnabled={program.enabled}
           onNotice={setNotice}
           onError={setError}

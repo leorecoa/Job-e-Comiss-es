@@ -1,10 +1,11 @@
 import { getServerCredentials, jsonResponse } from './_shared.js';
-import { walletClassIdForSlug } from './_loyaltyWallet.js';
+import { walletClassIdForSlug, walletObjectIdForSlug } from './_loyaltyWallet.js';
 
 // Recado manual do proprietário para os cartões de selos já salvos na
 // Google Wallet e localização da barbearia no passe.
 //
-// O recado usa a mensagem da classe do passe com TEXT_AND_NOTIFY: o
+// O recado usa addMessage com TEXT_AND_NOTIFY: na classe do passe
+// alcança todos os cartões salvos; no objeto, só o cliente escolhido. O
 // Google adiciona a mensagem aos detalhes e tenta avisar no celular.
 // Entrega não é garantida pelo sistema: depende de notificações da
 // carteira ligadas no aparelho do cliente, e o Google limita avisos
@@ -23,6 +24,8 @@ export interface WalletMessageInput {
   header: string;
   body: string;
   idempotencyKey: string;
+  /** Cartão escolhido; ausente ou null envia para todos os salvos. */
+  cardId: string | null;
 }
 
 export interface MerchantLocation {
@@ -44,10 +47,17 @@ export const parseWalletMessage = (
   const header = cleanText(raw.header, 60);
   const body = cleanText(raw.body, 240);
   const idempotencyKey = cleanText(raw.idempotencyKey, 80);
+  const cardId = raw.cardId === null || raw.cardId === undefined
+    ? null
+    : cleanText(raw.cardId, 36);
   if (header.length < 3 || body.length < 3) return null;
   if (/https?:\/\/|www\./i.test(`${header} ${body}`)) return null;
   if (!/^[A-Za-z0-9_-]{8,80}$/.test(idempotencyKey)) return null;
-  return { header, body, idempotencyKey };
+  if (cardId !== null
+    && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cardId)) {
+    return null;
+  }
+  return { header, body, idempotencyKey, cardId };
 };
 
 const validLocation = (
@@ -122,8 +132,8 @@ const subjectFromAccessToken = (accessToken: string): string => {
 };
 
 /**
- * Só o proprietário ativo da própria barbearia envia recado para
- * todos os cartões. A leitura usa a sessão dele (isolamento no
+ * Só o proprietário ativo da própria barbearia envia recado, para
+ * todos os cartões ou para um cliente escolhido. A leitura usa a sessão dele (isolamento no
  * banco); o identificador da sessão só escolhe a linha do perfil.
  */
 export const isActiveShopOwner = async (
@@ -178,8 +188,13 @@ export const respondWalletMessageRequest = async (options: {
   issuerId: string;
   walletAccessToken: string;
   shop: WalletMessageShop | null;
+  /** Resumo do token do cliente escolhido, lido com a sessão. */
+  targetTokenHash?: string | null;
 }): Promise<Response> => {
-  const { message, accessToken, issuerId, walletAccessToken, shop } = options;
+  const {
+    message, accessToken, issuerId, walletAccessToken, shop,
+    targetTokenHash = null,
+  } = options;
   if (!shop) {
     return jsonResponse(
       { sent: false, code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store'
@@ -195,7 +210,19 @@ export const respondWalletMessageRequest = async (options: {
       { sent: false, code: 'WALLET_MESSAGE_FORBIDDEN' }, 403, 'no-store'
     );
   }
+  if (message.cardId !== null && !targetTokenHash) {
+    return jsonResponse(
+      { sent: false, code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store'
+    );
+  }
   const classId = walletClassIdForSlug(shop.slug, issuerId);
+  // Mensagem na classe alcança todos os cartões salvos; mensagem no
+  // objeto alcança só o cartão do cliente escolhido.
+  const messageTarget = message.cardId !== null && targetTokenHash
+    ? `genericObject/${encodeURIComponent(
+      walletObjectIdForSlug(shop.slug, targetTokenHash, issuerId)
+    )}`
+    : `genericClass/${encodeURIComponent(classId)}`;
   const location = parseMerchantLocation(shop.address, shop.googleReviewsUrl);
   const headers = {
     authorization: `Bearer ${walletAccessToken}`,
@@ -218,7 +245,7 @@ export const respondWalletMessageRequest = async (options: {
     const locationPublished = location !== null
       && locationResponse !== null && locationResponse.ok;
     const response = await fetch(
-      `https://walletobjects.googleapis.com/walletobjects/v1/genericClass/${encodeURIComponent(classId)}/addMessage`,
+      `https://walletobjects.googleapis.com/walletobjects/v1/${messageTarget}/addMessage`,
       {
         method: 'POST',
         headers,
