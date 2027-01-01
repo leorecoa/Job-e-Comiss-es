@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /book$
+Disallow: /book/
+Disallow: /selos/
+Disallow: /admin
+Disallow: /suporte
+Disallow: /cadastro
+Disallow: /entrar
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /convite-parceiro
+Disallow: /agendar
+Disallow: /api/
+
+Sitemap: https://www.jobecomissoes.com.br/sitemap.xml
