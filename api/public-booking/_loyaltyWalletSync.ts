@@ -10,6 +10,10 @@ import {
 } from './_loyaltyWallet.js';
 import { inactivateRetiredWalletPasses, respondRetireWalletRequest }
   from './_loyaltyWalletRetired.js';
+import {
+  parseWalletMessage, respondWalletMessageRequest,
+} from './_loyaltyWalletMessage.js';
+import { readShopCards } from './_loyaltyWalletShop.js';
 import { callBookingRpc, getServerCredentials, jsonResponse } from './_shared.js';
 import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 
@@ -160,93 +164,6 @@ export const patchWalletObject = async (
   }
 };
 
-interface ShopIdentity {
-  slug: string;
-  name: string;
-  logoUrl: string | null;
-  coverImageUrl: string | null;
-  primaryColor: string | null;
-  programEnabled: boolean;
-}
-
-/** Cartões e identidade da barbearia da sessão, paginados. */
-const readShopCards = async (
-  accessToken: string
-): Promise<{
-  shop: ShopIdentity;
-  cards: Array<{ tokenHash: string }>;
-} | null> => {
-  const credentials = getServerCredentials();
-  if (!credentials) return null;
-  const headers = {
-    apikey: credentials.key,
-    authorization: `Bearer ${accessToken}`,
-  };
-  try {
-    const cards: Array<{ tokenHash: string; barbershopId: string }> = [];
-    for (let from = 0; ; from += 500) {
-      const response = await fetch(
-        `${credentials.url}/rest/v1/loyalty_cards?select=public_token_hash,barbershop_id&order=created_at.asc`,
-        {
-          headers: { ...headers, range: `${from}-${from + 499}` },
-          signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
-        }
-      );
-      if (!response.ok) return null;
-      const rows: unknown = await response.json().catch(() => null);
-      if (!Array.isArray(rows)) return null;
-      for (const row of rows as Array<Record<string, unknown>>) {
-        if (typeof row.public_token_hash === 'string'
-          && TOKEN_HASH_PATTERN.test(row.public_token_hash)
-          && typeof row.barbershop_id === 'string') {
-          cards.push({
-            tokenHash: row.public_token_hash,
-            barbershopId: row.barbershop_id,
-          });
-        }
-      }
-      if (rows.length < 500) break;
-    }
-    if (cards.length === 0) return null;
-    const shopId = cards[0].barbershopId;
-    const [shopResponse, programResponse] = await Promise.all([
-      fetch(
-        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,name,logo_url,cover_image_url,primary_color`,
-        { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
-      ),
-      fetch(
-        `${credentials.url}/rest/v1/loyalty_programs?barbershop_id=eq.${shopId}&select=enabled`,
-        { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
-      ),
-    ]);
-    if (!shopResponse.ok || !programResponse.ok) return null;
-    const shopRows: unknown = await shopResponse.json().catch(() => null);
-    const programRows: unknown = await programResponse.json().catch(() => null);
-    if (!Array.isArray(shopRows) || shopRows.length !== 1) return null;
-    const shopRow = shopRows[0] as Record<string, unknown>;
-    const programEnabled = Array.isArray(programRows)
-      && programRows.length === 1
-      && (programRows[0] as Record<string, unknown>).enabled === true;
-    return {
-      shop: {
-        slug: typeof shopRow.slug === 'string' ? shopRow.slug : '',
-        name: typeof shopRow.name === 'string' ? shopRow.name : '',
-        logoUrl: typeof shopRow.logo_url === 'string' ? shopRow.logo_url : null,
-        coverImageUrl: typeof shopRow.cover_image_url === 'string'
-          ? shopRow.cover_image_url
-          : null,
-        primaryColor: typeof shopRow.primary_color === 'string'
-          ? shopRow.primary_color
-          : null,
-        programEnabled,
-      },
-      cards: cards.map(({ tokenHash }) => ({ tokenHash })),
-    };
-  } catch {
-    return null;
-  }
-};
-
 /**
  * Atualiza um passe relendo o saldo depois de gravar: dois lançamentos
  * quase juntos podem entregar as gravações fora de ordem, e a releitura
@@ -300,6 +217,7 @@ export async function POST(request: Request): Promise<Response> {
   let syncAll = false;
   let retirePhoneDigits = '';
   let retireOnly = false;
+  let walletMessage: unknown = null;
   try {
     const body: unknown = await request.json();
     if (body && typeof body === 'object') {
@@ -311,6 +229,7 @@ export async function POST(request: Request): Promise<Response> {
       const phone = (body as { retirePhoneDigits?: unknown }).retirePhoneDigits;
       retirePhoneDigits = typeof phone === 'string' ? phone : '';
       retireOnly = (body as { retireOnly?: unknown }).retireOnly === true;
+      walletMessage = (body as { walletMessage?: unknown }).walletMessage;
     }
   } catch {
     cardId = '';
@@ -330,6 +249,20 @@ export async function POST(request: Request): Promise<Response> {
     patch: patchWalletObject,
   });
   if (retireResponse) return retireResponse;
+
+  if (walletMessage !== null && walletMessage !== undefined) {
+    const message = parseWalletMessage(walletMessage);
+    if (!message) {
+      return jsonResponse(
+        { sent: false, code: 'WALLET_MESSAGE_INVALID' }, 400, 'no-store'
+      );
+    }
+    const shopCards = await readShopCards(accessToken);
+    return respondWalletMessageRequest({
+      message, accessToken, issuerId: walletCredentials.issuerId,
+      walletAccessToken, shop: shopCards?.shop ?? null,
+    });
+  }
 
   if (syncAll) {
     // Regra, logo, capa ou cor mudaram (ou o programa desligou):
