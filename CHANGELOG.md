@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Teste pgTAP de disponibilidade determinístico: a guarda de configuração valida os agendamentos futuros ordenando por id, e a reserva adjacente da fixture usava `gen_random_uuid()`; quando os UUIDs aleatórios ordenavam depois da reserva confirmada das 9h, a troca de duração do serviço reportava conflito de horário em vez de divergência de duração, deixando a CI da `main` vermelha de forma intermitente sem defeito de produto. A reserva adjacente passa a ter id fixo ordenando antes da confirmada, preservando a asserção de `APPOINTMENT_DURATION_MISMATCH`. Sem migração e sem mudança de comportamento.
+
 - Recado da Google Wallet por cliente e busca de clientes com selos: em Gestão → Fidelidade, o proprietário escolhe enviar para todos os cartões salvos ou só para um cliente, com a confirmação nomeando o destinatário; para um cliente, a mensagem vai no objeto do passe dele, e cliente fora da barbearia volta com código claro sem envio. A busca por nome ou telefone filtra a lista de verdade — termo sem dígitos não entra mais no filtro de telefone, que aceitava todos os cartões —, ignora acentos e mostra quantos clientes foram encontrados ou nenhum. Sem migração e sem desfazer o recado para todos. Testes de unidade cobrem objeto individual, isolamento, busca por nome com e sem acento e por telefone.
 
 
