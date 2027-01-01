@@ -31,7 +31,7 @@ pode ser excluída. A senha nunca é gravada nem registrada.
 2. Conferência da senha atual no provedor de autenticação.
 3. Inativação dos passes de selos na Google Wallet do proprietário:
    cartões atuais e passes aposentados ainda pendentes (histórico da
-   migração 078, quando aplicada) são marcados inativos com a cara da
+   migração 078) são marcados inativos com a cara da
    barbearia dona, antes de qualquer dado ser apagado — depois da
    anonimização não haveria caminho para inativar o passe salvo, que
    seguiria ativo com marca e saldo. Falha da carteira impede a
@@ -117,13 +117,10 @@ histórico em 55 migrações (001–055). A função
 anônimo e usuário autenticado não a executam diretamente. **Não
 reaplique** o arquivo.
 
-A migração 079, que faz a função apagar também a fidelidade do
-proprietário, está preparada e ainda não aplicada em produção:
-aplicar somente com backup antes e aprovação explícita, como as
-demais. A inativação dos passes na Google Wallet já funciona sem ela;
-a parte de apagar cartões, eventos e programa no banco só vale
-depois da aplicação. Sem a migração 078, o histórico de passes
-aposentados não existe e a inativação cobre os cartões atuais.
+As migrações 078 (histórico de passes aposentados) e 079 (a função
+apaga também a fidelidade do proprietário: cartões, eventos e
+programa) foram aplicadas em produção em 31 de dezembro de 2026,
+com backup antes de cada uma e aprovação explícita. Não reaplicar.
 
 ## Testes
 
@@ -138,7 +135,7 @@ aposentados não existe e a inativação cobre os cartões atuais.
 - `tests/security/account-deletion-loyalty.test.ts`: passes atuais e
   aposentados inativados antes de apagar, falha da carteira impedindo
   a exclusão sem apagar nada, barbearia sem cartões sem depender da
-  carteira, histórico ausente antes da 078 e profissional sem tocar
+  carteira, histórico de aposentados e profissional sem tocar
   nos cartões.
 - `supabase/tests/account_deletion_loyalty_test.sql` (pgTAP no portão
   da CI): proprietário com cartões sem dado de fidelidade recuperável,

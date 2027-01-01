@@ -64,9 +64,9 @@ Passos do responsável:
   salvar é gerado e acompanha os lançamentos seguintes pela
   sincronização descrita abaixo.
 - O passe deriva do cartão e do programa já existentes. A migração
-  078, preparada e ainda não aplicada em produção, cria o histórico
-  de passes aposentados descrito abaixo; aplicar somente com backup
-  antes e aprovação explícita.
+  078, aplicada em produção em 31 de dezembro de 2026 com backup
+  antes, cria o histórico de passes aposentados descrito abaixo.
+  Não reaplicar.
 
 ## Atualização de saldo
 
@@ -123,8 +123,9 @@ Passos do responsável:
   barbearia (atuais e aposentados pendentes) com a cara da barbearia
   dona e o aviso de encerramento; falha da carteira impede a
   exclusão sem apagar nada, com código claro e nova tentativa. A
-  migração 079, preparada e ainda não aplicada em produção, faz a
-  exclusão apagar programa, cartões, eventos e histórico no banco.
+  migração 079, aplicada em produção em 31 de dezembro de 2026 com
+  backup antes, faz a exclusão apagar programa, cartões, eventos e
+  histórico no banco. Não reaplicar.
   Ver [exclusao-de-conta.md](exclusao-de-conta.md).
 - O link do cliente continua sendo a credencial do cartão: quem tem o
   link ou a foto do QR vê saldo e primeiro nome. Expirar ou rotacionar
