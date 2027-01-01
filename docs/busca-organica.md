@@ -19,18 +19,17 @@ perguntas frequentes exibidas na própria página) ficam em `index.html`.
   página pública; o contrato `tests/contracts/seo-busca.test.ts` confere
   isso a cada PR.
 
-## Google Search Console (passo do responsável)
+## Google Search Console (estado em 31 de dezembro de 2026)
 
-1. Abrir https://search.google.com/search-console e entrar com a conta
-   Google do produto.
-2. Adicionar propriedade do tipo **Prefixo do URL**:
-   `https://www.jobecomissoes.com.br/`.
-3. Escolher a verificação por **tag HTML** e copiar somente o valor de
-   `content` da meta tag mostrada, ou a verificação por **DNS** no
-   Registro.br, seguindo a tela do Google. Nenhum segredo é colado em chat,
-   issue ou PR; o valor de verificação é público por natureza e, se a opção
-   for a tag HTML, ele entra em `index.html` em PR próprio.
-4. Depois de verificado, abrir **Sitemaps**, informar `sitemap.xml` e
-   enviar.
-5. Em **Inspeção de URL**, inspecionar
-   `https://www.jobecomissoes.com.br/` e solicitar indexação.
+- Propriedade de **domínio** `jobecomissoes.com.br` verificada por
+  **DNS no Registro.br** (registro TXT), com a conta Google do
+  produto. Não remover o registro TXT: ele mantém a verificação.
+- Sitemap enviado pela URL completa
+  `https://www.jobecomissoes.com.br/sitemap.xml` — na propriedade de
+  domínio o Google recusa o caminho relativo `sitemap.xml`. Quatro
+  páginas encontradas na leitura inicial.
+- Indexação da página inicial solicitada em **Inspeção de URL**; o
+  Search Console confirmou "O URL está no Google".
+- Nenhum segredo entra em chat, issue ou PR. O valor de verificação
+  DNS é público por natureza e vive no DNS do domínio, não no código;
+  não há meta tag de verificação em `index.html`.

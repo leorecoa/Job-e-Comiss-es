@@ -5,8 +5,8 @@ revisada em 31/12/2026 com inventário novo dos endpoints. A fase de
 revogar a escrita direta virou a migração numerada
 `20260809007700_service_role_read_only_tables.sql`, provada no portão
 pgTAP da CI (PostgreSQL descartável, todas as migrações e testes SQL).
-**A migração 077 ainda não foi aplicada em produção**: aplicar somente
-com backup antes e aprovação explícita do responsável, como as demais.
+**A migração 077 foi aplicada em produção em 31 de dezembro de 2026**,
+com backup antes e aprovação explícita do responsável. Não reaplicar.
 A proposta original em
 `docs/proposals/PROPOSTA-NAO-APLICAR-revoke-service-role-appointments-insert.sql`
 fica como registro histórico substituído.
@@ -113,7 +113,7 @@ testes SQL a cada PR.
    (`tests/security/service-role-appointments.test.ts`) e proposta de
    SQL fora da pasta de migrações. Nenhuma mudança de comportamento.
 2. **Fases A, B e D (escrita) — revogar toda escrita direta
-   (migração 077, preparada, aguardando aplicação em produção).** O
+   (migração 077, aplicada em produção em 31 de dezembro de 2026, com backup antes).** O
    inventário de 31/12/2026 confirmou que nenhum endpoint nem script
    versionado escreve direto em tabela com `service_role`, então a
    revogação cobre de uma vez `INSERT`, `UPDATE`, `DELETE`,
@@ -145,7 +145,7 @@ testes SQL a cada PR.
   "para tirar o service_role do caminho": o proxy existe para aplicar
   honeypot, tempo mínimo, telefone, Turnstile e rate limit antes da RPC
   (migrations 011/018). Tirar o proxy reabre o bypass dessas proteções.
-- Não aplicar a migração 077 em produção sem backup antes e aprovação
-  explícita, nem reaplicar a proposta histórica substituída.
+- Não reaplicar a migração 077, já aplicada em produção, nem a
+  proposta histórica substituída.
 - Não usar a chave `service_role` em script novo de suporte sem registrar
   aqui o motivo e o prazo de remoção.

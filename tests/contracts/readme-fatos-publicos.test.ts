@@ -75,7 +75,8 @@ describe('README: fatos públicos vigentes', () => {
   });
 
   it('publica migrações vigentes e identidade visual atual', () => {
-    expect(readme).toContain('migrações 001–076 aplicadas em produção');
+    expect(readme).toContain('migrações 001–079 aplicadas em produção');
+    expect(readme).not.toContain('001–076');
     expect(readme).toContain('identidade editorial clara com verde-garrafa');
   });
 
