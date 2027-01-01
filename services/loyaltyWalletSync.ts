@@ -113,7 +113,8 @@ export interface LoyaltyWalletMessageResult {
 }
 
 /**
- * Recado manual do proprietário para os cartões já salvos na Google
+ * Recado manual do proprietário para todos os cartões já salvos ou
+ * para um cliente escolhido, na Google
  * Wallet. Sem nova tentativa automática: repetir poderia duplicar o
  * recado e gastar a cota de avisos do Google. Entrega não é
  * garantida; depende das notificações da carteira no celular.
@@ -121,6 +122,7 @@ export interface LoyaltyWalletMessageResult {
 export const sendLoyaltyWalletMessage = async (
   header: string,
   body: string,
+  cardId: string | null = null,
   deps: LoyaltyWalletSyncDeps = defaultDeps
 ): Promise<LoyaltyWalletMessageResult> => {
   try {
@@ -136,7 +138,7 @@ export const sendLoyaltyWalletMessage = async (
           'content-type': 'application/json',
         },
         body: JSON.stringify({
-          walletMessage: { header, body, idempotencyKey },
+          walletMessage: { header, body, idempotencyKey, cardId },
         }),
       }
     );

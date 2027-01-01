@@ -37,10 +37,19 @@ export const LoyaltyCardList: React.FC<LoyaltyCardListProps> = ({
       placeholder="Nome ou telefone"
     />
   </div>
+  {search.trim() ? (
+    <p role="status" className="mt-2 text-sm text-muted-foreground">
+      {visibleCards.length === 1
+        ? '1 cliente encontrado.'
+        : `${visibleCards.length} clientes encontrados.`}
+    </p>
+  ) : null}
   {visibleCards.length === 0 ? (
     <EmptyState
-      title="Nenhum cartão de selos ainda"
-      description="Crie o cartão pelo nome e telefone do cliente para lançar o primeiro selo."
+      title={search.trim() ? 'Nenhum cliente encontrado' : 'Nenhum cartão de selos ainda'}
+      description={search.trim()
+        ? 'Confira o nome ou telefone digitado, ou limpe a busca para ver todos os clientes.'
+        : 'Crie o cartão pelo nome e telefone do cliente para lançar o primeiro selo.'}
     />
   ) : (
     <ul className="mt-4 space-y-4">

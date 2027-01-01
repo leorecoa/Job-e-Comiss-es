@@ -23,7 +23,7 @@ export const readShopCards = async (
   accessToken: string
 ): Promise<{
   shop: ShopIdentity;
-  cards: Array<{ tokenHash: string }>;
+  cards: Array<{ id: string; tokenHash: string }>;
 } | null> => {
   const credentials = getServerCredentials();
   if (!credentials) return null;
@@ -32,10 +32,10 @@ export const readShopCards = async (
     authorization: `Bearer ${accessToken}`,
   };
   try {
-    const cards: Array<{ tokenHash: string; barbershopId: string }> = [];
+    const cards: Array<{ id: string; tokenHash: string; barbershopId: string }> = [];
     for (let from = 0; ; from += 500) {
       const response = await fetch(
-        `${credentials.url}/rest/v1/loyalty_cards?select=public_token_hash,barbershop_id&order=created_at.asc`,
+        `${credentials.url}/rest/v1/loyalty_cards?select=id,public_token_hash,barbershop_id&order=created_at.asc`,
         {
           headers: { ...headers, range: `${from}-${from + 499}` },
           signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
@@ -45,10 +45,12 @@ export const readShopCards = async (
       const rows: unknown = await response.json().catch(() => null);
       if (!Array.isArray(rows)) return null;
       for (const row of rows as Array<Record<string, unknown>>) {
-        if (typeof row.public_token_hash === 'string'
+        if (typeof row.id === 'string'
+          && typeof row.public_token_hash === 'string'
           && TOKEN_HASH_PATTERN.test(row.public_token_hash)
           && typeof row.barbershop_id === 'string') {
           cards.push({
+            id: row.id,
             tokenHash: row.public_token_hash,
             barbershopId: row.barbershop_id,
           });
@@ -94,7 +96,7 @@ export const readShopCards = async (
           : null,
         programEnabled,
       },
-      cards: cards.map(({ tokenHash }) => ({ tokenHash })),
+      cards: cards.map(({ id, tokenHash }) => ({ id, tokenHash })),
     };
   } catch {
     return null;

@@ -12,6 +12,7 @@ import { sendLoyaltyWalletMessage } from '../../services/loyaltyWalletSync';
 const issuerId = '3388000000023281549';
 const shopId = '123e4567-e89b-12d3-a456-426614174000';
 const ownerId = '223e4567-e89b-12d3-a456-426614174000';
+const cardId = '323e4567-e89b-12d3-a456-426614174000';
 const tokenHash = createHash('sha256').update('a'.repeat(43)).digest('hex');
 const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const privateKeyPem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
@@ -55,7 +56,7 @@ const stubFetch = (options: {
       }]);
     }
     if (url.includes('/rest/v1/loyalty_cards')) {
-      return json([{ public_token_hash: tokenHash, barbershop_id: shopId }]);
+      return json([{ id: cardId, public_token_hash: tokenHash, barbershop_id: shopId }]);
     }
     if (url.includes('/rest/v1/barbershops')) {
       return json([{
@@ -154,6 +155,38 @@ describe('recado manual na Google Wallet', () => {
     expect(String(messageCall?.init?.body)).toContain('TEXT_AND_NOTIFY');
   });
 
+  it('cliente escolhido recebe no objeto dele, não na classe de todos', async () => {
+    stubEnv();
+    const calls = stubFetch();
+    const response = await POST(request({
+      walletMessage: { ...messageBody.walletMessage, cardId },
+    }));
+    await expect(response.json()).resolves.toMatchObject({ sent: true });
+    const messageCall = calls.find((call) => call.url.includes('/addMessage'));
+    expect(messageCall?.url).toContain('/genericObject/');
+    expect(messageCall?.url).toContain(
+      `${issuerId}.selos-barbearia-exemplo-${tokenHash.slice(0, 24)}/addMessage`
+    );
+    expect(messageCall?.url).not.toContain('/genericClass/');
+  });
+
+  it('cliente fora da barbearia não recebe recado nem sucesso falso', async () => {
+    stubEnv();
+    const calls = stubFetch();
+    const response = await POST(request({
+      walletMessage: {
+        ...messageBody.walletMessage,
+        cardId: '423e4567-e89b-12d3-a456-426614174000',
+      },
+    }));
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      sent: false,
+      code: 'LOYALTY_CARD_NOT_FOUND',
+    });
+    expect(calls.some((call) => call.url.includes('/addMessage'))).toBe(false);
+  });
+
   it('falha ao publicar localização não vira sucesso falso', async () => {
     stubEnv();
     stubFetch({ classStatus: 500 });
@@ -188,7 +221,7 @@ describe('recado manual na Google Wallet', () => {
 
   it('painel envia uma vez só, sem nova tentativa automática', async () => {
     let calls = 0;
-    const result = await sendLoyaltyWalletMessage('Título válido', 'Mensagem válida', {
+    const result = await sendLoyaltyWalletMessage('Título válido', 'Mensagem válida', cardId, {
       getAccessToken: async () => 'sessao-dono',
       fetchFn: (async () => {
         calls += 1;

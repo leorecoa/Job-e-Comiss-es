@@ -258,9 +258,13 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     const shopCards = await readShopCards(accessToken);
+    const target = message.cardId
+      ? shopCards?.cards.find((card) => card.id === message.cardId)
+      : undefined;
     return respondWalletMessageRequest({
       message, accessToken, issuerId: walletCredentials.issuerId,
       walletAccessToken, shop: shopCards?.shop ?? null,
+      targetTokenHash: target?.tokenHash ?? null,
     });
   }
 
