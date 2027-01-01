@@ -7,6 +7,9 @@
     <script src="/splash-route-guard.js"></script>
     <meta name="description" content="Chega de fechar o mês no caderno. Agenda, agendamento online, equipe e comissões para barbearias em um só lugar, 14 dias grátis no plano Essencial, sem cartão." />
 
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -203,6 +206,108 @@
         }
       }
     </style>
+    <script type="application/ld+json">
+{
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://www.jobecomissoes.com.br/#organizacao",
+          "name": "Job & Comissões",
+          "url": "https://www.jobecomissoes.com.br/",
+          "logo": "https://www.jobecomissoes.com.br/brand-mark.svg",
+          "sameAs": [
+            "https://www.instagram.com/jobecomissoes/"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://www.jobecomissoes.com.br/#site",
+          "url": "https://www.jobecomissoes.com.br/",
+          "name": "Job & Comissões",
+          "inLanguage": "pt-BR",
+          "publisher": {
+            "@id": "https://www.jobecomissoes.com.br/#organizacao"
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://www.jobecomissoes.com.br/#aplicativo",
+          "name": "Job & Comissões",
+          "url": "https://www.jobecomissoes.com.br/",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web",
+          "inLanguage": "pt-BR",
+          "description": "Sistema para barbearias com agenda, agendamento online, equipe, comissões, vales, fechamento mensal e selos de fidelidade.",
+          "publisher": {
+            "@id": "https://www.jobecomissoes.com.br/#organizacao"
+          },
+          "offers": [
+            {
+              "@type": "Offer",
+              "name": "Essencial",
+              "price": "49.90",
+              "priceCurrency": "BRL",
+              "description": "Para barbearias com 1 a 2 barbeiros. 14 dias grátis ao criar a barbearia, sem cartão."
+            },
+            {
+              "@type": "Offer",
+              "name": "Equipe",
+              "price": "79.90",
+              "priceCurrency": "BRL",
+              "description": "Para barbearias com 3 a 5 barbeiros."
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "@id": "https://www.jobecomissoes.com.br/#perguntas-frequentes",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Preciso instalar algo?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Não. O Job funciona no navegador, sem instalação."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Funciona no celular?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sim. Painel e agendamento público foram feitos para o celular."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Meus dados ficam separados dos de outras barbearias?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sim. Cada barbearia só enxerga os próprios dados."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Como funciona o teste grátis?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Ao criar a barbearia você ganha 14 dias no plano Essencial, sem cartão. Depois há 3 dias de tolerância; se não assinar, novos agendamentos pausam e a agenda continua visível."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Consigo cancelar quando quiser?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sim, sem multa. E sem assinar não há cobrança automática: o teste simplesmente termina."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
 
   <body>
