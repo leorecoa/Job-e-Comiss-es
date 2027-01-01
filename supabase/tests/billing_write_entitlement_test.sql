@@ -107,7 +107,7 @@ insert into public.financial_records(appointment_id,barbershop_id,barber_id,serv
 insert into public.barber_advances(id,barbershop_id,barber_id,barber_name,amount,description,occurred_at,status,idempotency_key,created_by)
   values ('eeee0058-0000-4000-8000-000000000061','eeee0058-0000-4000-8000-000000000001','eeee0058-0000-4000-8000-000000000011','Barber 1',10,'Vale',now(),'active','t58-adv-1','eeee0058-0000-4000-8000-000000000031');
 insert into public.commission_payments(id,barbershop_id,barber_id,barber_name,period_month,commission_amount,advances_amount,balance_amount,amount_paid,payment_method,paid_at,status,idempotency_key,created_by)
-  values ('eeee0058-0000-4000-8000-000000000062','eeee0058-0000-4000-8000-000000000001','eeee0058-0000-4000-8000-000000000011','Barber 1',to_char(now(),'YYYY-MM'),25,0,25,5,'pix',now(),'paid','t58-pay-1','eeee0058-0000-4000-8000-000000000031');
+  values ('eeee0058-0000-4000-8000-000000000062','eeee0058-0000-4000-8000-000000000001','eeee0058-0000-4000-8000-000000000011','Barber 1',to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),25,0,25,5,'pix',now(),'paid','t58-pay-1','eeee0058-0000-4000-8000-000000000031');
 insert into public.financial_month_closings(barbershop_id,period_month,totals,closed_by,closed_at)
   values ('eeee0058-0000-4000-8000-000000000001','2026-11','{}'::jsonb,'eeee0058-0000-4000-8000-000000000031',now());
 
@@ -127,7 +127,7 @@ select throws_ok($$select * from public.complete_appointment_with_financial_reco
 select throws_ok($$select * from public.create_barber_advance('eeee0058-0000-4000-8000-000000000011',10,'Vale',now(),'t58-adv-2')$$,'P0001','BILLING_WRITE_PAUSED','lancar vale');
 select throws_ok($$select * from public.reverse_barber_advance('eeee0058-0000-4000-8000-000000000061','teste')$$,'P0001','BILLING_WRITE_PAUSED','estornar vale');
 -- pagamentos de comissao: registrar e estornar
-select throws_ok($$select * from public.create_commission_payment('eeee0058-0000-4000-8000-000000000011',to_char(now(),'YYYY-MM'),10,'pix',now(),null,25,0,25,'t58-pay-2')$$,'P0001','BILLING_WRITE_PAUSED','pagar comissao');
+select throws_ok($$select * from public.create_commission_payment('eeee0058-0000-4000-8000-000000000011',to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),10,'pix',now(),null,25,0,25,'t58-pay-2')$$,'P0001','BILLING_WRITE_PAUSED','pagar comissao');
 select throws_ok($$select * from public.reverse_commission_payment('eeee0058-0000-4000-8000-000000000062','teste')$$,'P0001','BILLING_WRITE_PAUSED','estornar pagamento');
 -- fechar e reabrir mes (escrita direta)
 select throws_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),'{"totals":{"commission":25,"vales":10,"balance":15,"paid":5}}'::jsonb)$$,'P0001','BILLING_WRITE_PAUSED','fechar mes');
