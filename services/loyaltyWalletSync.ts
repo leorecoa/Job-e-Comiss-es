@@ -105,3 +105,52 @@ export const retireLoyaltyWalletPasses = async (
 export const syncAllLoyaltyWalletPasses = async (
   deps: LoyaltyWalletSyncDeps = defaultDeps
 ): Promise<boolean> => syncLoyaltyWalletPass(null, deps);
+
+export interface LoyaltyWalletMessageResult {
+  sent: boolean;
+  code?: string;
+  locationPublished?: boolean;
+}
+
+/**
+ * Recado manual do proprietário para os cartões já salvos na Google
+ * Wallet. Sem nova tentativa automática: repetir poderia duplicar o
+ * recado e gastar a cota de avisos do Google. Entrega não é
+ * garantida; depende das notificações da carteira no celular.
+ */
+export const sendLoyaltyWalletMessage = async (
+  header: string,
+  body: string,
+  deps: LoyaltyWalletSyncDeps = defaultDeps
+): Promise<LoyaltyWalletMessageResult> => {
+  try {
+    const accessToken = await deps.getAccessToken();
+    if (!accessToken) return { sent: false, code: 'WALLET_SYNC_UNAUTHORIZED' };
+    const idempotencyKey = `recado-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    const response = await deps.fetchFn(
+      '/api/public-booking/loyalty-wallet-sync',
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${accessToken}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          walletMessage: { header, body, idempotencyKey },
+        }),
+      }
+    );
+    const result: unknown = await response.json().catch(() => null);
+    if (!result || typeof result !== 'object') {
+      return { sent: false, code: 'WALLET_MESSAGE_FAILED' };
+    }
+    const parsed = result as Record<string, unknown>;
+    return {
+      sent: parsed.sent === true,
+      code: typeof parsed.code === 'string' ? parsed.code : undefined,
+      locationPublished: parsed.locationPublished === true,
+    };
+  } catch {
+    return { sent: false, code: 'WALLET_MESSAGE_FAILED' };
+  }
+};

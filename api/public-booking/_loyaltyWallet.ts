@@ -10,10 +10,8 @@ import { checkRateLimit, clientRateKey } from './_rateLimit.js';
 // saldo e regra atuais, primeiro nome e QR para a página de selos.
 // Sem capa cadastrada não entra imagem substituta da plataforma.
 //
-// Sem as variáveis da conta de serviço no painel, o recurso nasce
-// desligado com erro claro (503), sem sucesso falso e sem quebrar a
-// página de selos, que continua valendo para Android e iPhone.
-// Nenhum segredo entra em log ou resposta.
+// Sem as variáveis da conta de serviço, o recurso nasce desligado com
+// erro claro (503), sem sucesso falso; segredo nunca entra em log.
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const SAVE_URL = 'https://pay.google.com/gp/v/save/';
 const SITE_ORIGIN = 'https://www.jobecomissoes.com.br';
@@ -130,8 +128,10 @@ const clampRequired = (required: number): number =>
     ? Math.min(50, Math.max(2, Math.floor(required)))
     : 10;
 
+export const walletClassIdForSlug = (slug: string, issuerId: string): string =>
+  `${issuerId}.selos-${sanitizeIdPart(slug)}`;
 export const walletClassId = (card: LoyaltyCardData, issuerId: string): string =>
-  `${issuerId}.selos-${sanitizeIdPart(card.barbershopSlug)}`;
+  walletClassIdForSlug(card.barbershopSlug, issuerId);
 
 export const walletObjectIdForSlug = (
   slug: string,

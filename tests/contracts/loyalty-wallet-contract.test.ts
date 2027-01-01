@@ -102,6 +102,14 @@ const syncHandler = readFileSync(
 );
 const repository = readFileSync('services/loyaltyRepository.ts', 'utf8');
 const syncService = readFileSync('services/loyaltyWalletSync.ts', 'utf8');
+const shopReader = readFileSync(
+  'api/public-booking/_loyaltyWalletShop.ts',
+  'utf8'
+);
+const messageHandler = readFileSync(
+  'api/public-booking/_loyaltyWalletMessage.ts',
+  'utf8'
+);
 
 describe('contrato: atualização de saldo na Google Wallet', () => {
   it('rota de sincronização registrada no despachante existente', () => {
@@ -124,12 +132,15 @@ describe('contrato: atualização de saldo na Google Wallet', () => {
     expect(syncHandler).toContain('p_public_token_hash: tokenHash');
   });
 
-  it('sincronização reaplica identidade no objeto, sem tocar a classe', () => {
+  it('identidade no objeto; classe só para recado e localização', () => {
     expect(syncHandler).toContain('buildWalletObjectFields(card, { forPatch: true })');
-    expect(syncHandler).toContain('cover_image_url');
+    expect(shopReader).toContain('cover_image_url');
     expect(syncHandler).toContain('/genericObject/');
-    expect(syncHandler).not.toContain('genericClass');
     expect(syncHandler).not.toContain('buildWalletClassFields');
+    expect(messageHandler).toContain('/genericClass/');
+    expect(messageHandler).toContain('merchantLocations');
+    expect(messageHandler).toContain('TEXT_AND_NOTIFY');
+    expect(messageHandler).toContain("profile.role === 'owner'");
   });
 
   it('falha da carteira é código claro, nunca sucesso falso', () => {

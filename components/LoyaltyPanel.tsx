@@ -4,6 +4,7 @@ import { Button, Input, Surface } from './ui';
 import { LoyaltyLinkBox, LoyaltyShareLink } from './LoyaltyShareLink';
 import { LoyaltyReturnList } from './LoyaltyReturnList';
 import { LoyaltyCardList } from './LoyaltyCardList';
+import { LoyaltyWalletMessage } from './LoyaltyWalletMessage';
 import { LoyaltyExistingCardBox, LoyaltyPendingSyncBox } from './LoyaltyPanelBoxes';
 import {
   ensureLoyaltyCardLink,
@@ -342,6 +343,13 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
         ) : null}
       </fieldset>
 
+      {canConfigure ? (
+        <LoyaltyWalletMessage
+          programEnabled={program.enabled}
+          onNotice={setNotice}
+          onError={setError}
+        />
+      ) : null}
       <LoyaltyCardList
         cards={visibleCards}
         program={program}

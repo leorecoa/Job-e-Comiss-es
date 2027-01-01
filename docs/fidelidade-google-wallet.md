@@ -131,3 +131,33 @@ Passos do responsável:
   link ou a foto do QR vê saldo e primeiro nome. Expirar ou rotacionar
   esse token quebraria o passe salvo; qualquer mudança nesse desenho
   exige decisão explícita do responsável.
+
+## Recado manual e localização
+
+- Em Gestão → Fidelidade, somente o proprietário envia recado curto
+  (título até 60 caracteres, mensagem até 240, sem link) para os
+  cartões já salvos na Google Wallet, com confirmação explícita antes
+  do envio. O servidor publica a mensagem na classe do passe da
+  barbearia com `TEXT_AND_NOTIFY`, visível nos detalhes por sete dias.
+- Não há nova tentativa automática: repetir poderia duplicar o recado
+  e gastar a cota do Google, de até 3 avisos por passe em 24 horas.
+  Cota estourada, nenhum cartão salvo e programa desligado voltam com
+  código claro, sem sucesso falso.
+- Entrega não é garantida: o aviso no celular depende de notificações
+  da Google Wallet ligadas no aparelho do cliente, e o texto da tela
+  de bloqueio é controlado pelo Google.
+- Ao enviar o recado, o servidor também publica `merchantLocations`
+  na classe quando há coordenadas exatas já cadastradas: link
+  completo do Google Maps nas avaliações com `!3d` latitude e `!4d`
+  longitude, consulta só com coordenadas, ou `(latitude, longitude)`
+  no fim do endereço. Link curto e endereço em texto livre não geram
+  localização inventada; sem coordenada exata, a localização anterior
+  é limpa. Campo próprio de latitude/longitude no painel exige
+  migração futura com backup e aprovação explícita.
+- O aviso de proximidade depende de notificações ligadas e de
+  localização precisa sempre permitida para a Google Wallet. Raio,
+  tempo de permanência e texto do aviso são definidos pelo Google,
+  sem garantia de exibição.
+- Recado automático para quem ficou 30 dias sem vir e lista dos
+  melhores clientes não fazem parte desta entrega: automação exige
+  fila agendada, consentimento e controle de frequência próprios.
