@@ -59,10 +59,10 @@ describe('tela de planos do dono (E3)', () => {
     expect(html).toContain('Plano da barbearia');
     expect(html).toContain('Teste grátis do plano Essencial');
     expect(html).toContain('Essencial');
-    expect(html).toContain('R$ 49,90');
+    expect(html).toContain('R$ 59,90');
     expect(html).toContain('1 ou 2 barbeiros');
     expect(html).toContain('Equipe');
-    expect(html).toContain('R$ 79,90');
+    expect(html).toContain('R$ 89,90');
     expect(html).toContain('3 a 5 barbeiros');
     expect(html).toContain('Assine agora e a primeira cobrança só vem no fim do teste');
     expect(html).toContain('Assinar Essencial — cobrar só no fim do teste');

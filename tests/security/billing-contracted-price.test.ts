@@ -122,7 +122,9 @@ describe('preço contratado da assinatura (075)', () => {
     routeFetch({
       ...supabaseRoutes(activeSubscription(), {
         code: 'essencial', name: 'Essencial', price_cents: 5990,
-        max_barbers: 2, trial_days: 14
+        monthly_price_cents: 5990, annual_price_cents: 59900,
+        founder_monthly_price_cents: 4990, founder_annual_price_cents: 49900,
+        max_barbers: 2, trial_days: 14, self_serve: true
       }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
     });
@@ -146,7 +148,9 @@ describe('preço contratado da assinatura (075)', () => {
         pending_plan_price_cents: 4490
       }), {
         code: 'essencial', name: 'Essencial', price_cents: 5990,
-        max_barbers: 2, trial_days: 14
+        monthly_price_cents: 5990, annual_price_cents: 59900,
+        founder_monthly_price_cents: 4990, founder_annual_price_cents: 49900,
+        max_barbers: 2, trial_days: 14, self_serve: true
       }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
     });
@@ -170,7 +174,9 @@ describe('preço contratado da assinatura (075)', () => {
         pending_plan_price_cents: 4490
       }), {
         code: 'equipe', name: 'Equipe', price_cents: 8990,
-        max_barbers: 5, trial_days: 14
+        monthly_price_cents: 8990, annual_price_cents: 89900,
+        founder_monthly_price_cents: 7990, founder_annual_price_cents: 79900,
+        max_barbers: 5, trial_days: 0, self_serve: true
       }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
     });
@@ -190,7 +196,9 @@ describe('preço contratado da assinatura (075)', () => {
         contracted_price_cents: 6990
       }), {
         code: 'essencial', name: 'Essencial', price_cents: 5990,
-        max_barbers: 2, trial_days: 14
+        monthly_price_cents: 5990, annual_price_cents: 59900,
+        founder_monthly_price_cents: 4990, founder_annual_price_cents: 49900,
+        max_barbers: 2, trial_days: 14, self_serve: true
       }, {
         'billing_schedule_plan_change': () => json({
           status: 'active', plan_code: 'equipe',
@@ -221,7 +229,9 @@ describe('preço contratado da assinatura (075)', () => {
         provider_canceled_at: new Date().toISOString()
       }), {
         code: 'essencial', name: 'Essencial', price_cents: 5990,
-        max_barbers: 2, trial_days: 14
+        monthly_price_cents: 5990, annual_price_cents: 59900,
+        founder_monthly_price_cents: 4990, founder_annual_price_cents: 49900,
+        max_barbers: 2, trial_days: 14, self_serve: true
       }),
       'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_456' })
     });

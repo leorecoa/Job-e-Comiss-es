@@ -24,7 +24,7 @@ export {
 
 /**
  * Tela de planos do dono (E3), em linguagem de barbearia.
- * Essencial R$ 49,90 (1–2 barbeiros) e Equipe R$ 79,90 (3–5). O teste
+ * Essencial R$ 59,90 (1–2 barbeiros) e Equipe R$ 89,90 (3–5). O teste
  * grátis de 14 dias nasce na criação da barbearia, sem cartão; assinar
  * durante o teste converte a mesma janela. Assinar/trocar/cancelar chama
  * POST /api/billing/subscription (E2); preço/limite são validados no
