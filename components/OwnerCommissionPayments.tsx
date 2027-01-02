@@ -299,7 +299,11 @@ export const OwnerCommissionPayments: React.FC<OwnerCommissionPaymentsProps> = (
                   {payment.note ? ` · ${payment.note}` : ''}
                 </span>
                 {payment.status === 'reversed' ? (
-                  <Badge tone="warning">Estornado</Badge>
+                  <>
+                    <Badge tone="warning">Estornado</Badge>
+                    {payment.reversalReason ? <span>Motivo: {payment.reversalReason}</span> : null}
+                    {payment.reversedAt ? <span>em {formatFinancialDate(Date.parse(payment.reversedAt), financialTimezone)}</span> : null}
+                  </>
                 ) : reversingId === payment.id ? (
                   <>
                     <Button variant="secondary" type="button" disabled={submitting} onClick={() => handleReverse(payment)}>
