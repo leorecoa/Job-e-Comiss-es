@@ -25,7 +25,7 @@ npx supabase stop
 
 A configuração local versionada fica em `supabase/config.toml`. As
 migrations são aplicadas em ordem numérica (sequência completa em
-`supabase/migrations/`, hoje 001–079 aplicadas em produção em 2026-12-31; não reaplicar em produção).
+`supabase/migrations/`, hoje 001–080 aplicadas em produção (001–079 em 2026-12-31 e 080 em 2027-01-02, com backup antes); não reaplicar em produção).
 
 O `supabase/seed.sql` é exclusivamente local/staging e cria dois tenants
 fictícios, cada um com um barbeiro e um serviço ativos. Ele não cria
