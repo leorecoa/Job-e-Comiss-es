@@ -97,6 +97,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const contextRef = useRef(0);
+  const historyPayments = useHistoryPayments(barbershopId);
 
   // Trocar de período ou de barbearia cancela confirmação pendente e
   // limpa avisos, para o botão nunca fechar um mês diferente do exibido
