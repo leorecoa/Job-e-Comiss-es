@@ -5,7 +5,8 @@ import {
   buildCommissionHistory,
   buildMonthClosingCsv,
   buildMonthClosingSnapshot,
-  isMonthClosed
+  isMonthClosed,
+  monthClosingDivergence
 } from '../../utils/monthlyClosing';
 import type { MonthClosing } from '../../services/automationRepository';
 
@@ -124,5 +125,47 @@ describe('fechamento mensal por barbeiro (fase 6)', () => {
     expect(isMonthClosed(closings, '2026-12')).toBe(false);
     expect(isMonthClosed([closing('2026-12')], '2026-12')).toBe(true);
     expect(isMonthClosed([], '2026-12')).toBe(false);
+  });
+});
+
+describe('divergência entre retrato do fechamento e valores atuais', () => {
+  const snapshotOf = (records: Client[], advances: Vale[] = vales) => buildMonthClosingSnapshot(
+    buildCommissionsSummary(records, advances, 50, '2026-12', 'America/Sao_Paulo'),
+    advances, '2026-12', 'America/Sao_Paulo'
+  );
+
+  it('retrato igual aos valores atuais não diverge, nem por arredondamento de centavo', () => {
+    const stored = snapshotOf(clients);
+    expect(monthClosingDivergence(stored, snapshotOf(clients))).toBeNull();
+    const rounded = structuredClone(stored);
+    rounded.totals.balance += 0.004;
+    rounded.rows[0].balance += 0.004;
+    expect(monthClosingDivergence(rounded, stored)).toBeNull();
+  });
+
+  it('atendimento lançado depois de fechar diverge nos totais, sem reescrever o retrato', () => {
+    const stored = snapshotOf(clients);
+    const before = JSON.stringify(stored);
+    const live = snapshotOf([...clients, client('d', 'Léo', december, 60, 30)]);
+    const divergence = monthClosingDivergence(stored, live);
+    expect(divergence?.fields).toEqual(
+      expect.arrayContaining(['atendimentos', 'base', 'comissão', 'saldo', 'pendente'])
+    );
+    expect(divergence?.rowsDiffer).toBe(true);
+    expect(JSON.stringify(stored)).toBe(before);
+  });
+
+  it('troca entre profissionais com totais iguais diverge nas linhas', () => {
+    const stored = snapshotOf(clients);
+    const live = structuredClone(stored);
+    live.rows[0].commission -= 10; live.rows[0].balance -= 10; live.rows[0].pending -= 10;
+    live.rows[1].commission += 10; live.rows[1].balance += 10; live.rows[1].pending += 10;
+    expect(monthClosingDivergence(stored, live)).toEqual({ fields: [], rowsDiffer: true });
+  });
+
+  it('profissional novo no mês depois de fechar diverge nas linhas', () => {
+    const stored = snapshotOf(clients);
+    const live = snapshotOf([...clients, client('e', 'Novo', december, 0, 0)]);
+    expect(monthClosingDivergence(stored, live)?.rowsDiffer).toBe(true);
   });
 });

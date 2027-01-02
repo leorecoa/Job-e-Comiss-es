@@ -178,6 +178,56 @@ export const parseStoredMonthClosingSnapshot = (
   };
 };
 
+export interface MonthClosingDivergence {
+  /** Rótulos dos totais que diferem entre o retrato e os valores atuais. */
+  fields: string[];
+  /** Linhas por profissional diferem, mesmo com totais iguais. */
+  rowsDiffer: boolean;
+}
+
+const DIVERGENCE_FIELDS: Array<{
+  key: keyof MonthClosingSnapshot['totals'];
+  label: string;
+}> = [
+  { key: 'services', label: 'atendimentos' },
+  { key: 'base', label: 'base' },
+  { key: 'commission', label: 'comissão' },
+  { key: 'vales', label: 'vales' },
+  { key: 'balance', label: 'saldo' },
+  { key: 'paid', label: 'pago' },
+  { key: 'pending', label: 'pendente' }
+];
+
+/** Diferença abaixo de meio centavo é arredondamento, não divergência. */
+const differs = (stored: number, live: number): boolean => (
+  Math.round(stored * 100) !== Math.round(live * 100)
+);
+
+/**
+ * Divergência entre o retrato gravado no fechamento e os valores atuais
+ * do mesmo mês (atendimento, vale ou pagamento lançado/alterado depois
+ * de fechar). Só detecta para avisar: nunca reescreve o retrato, que
+ * continua valendo para exibição e exportação até reabrir e fechar de
+ * novo. Devolve null quando retrato e valores atuais conferem.
+ */
+export const monthClosingDivergence = (
+  stored: MonthClosingSnapshot,
+  live: MonthClosingSnapshot
+): MonthClosingDivergence | null => {
+  const fields = DIVERGENCE_FIELDS
+    .filter(({ key }) => differs(stored.totals[key], live.totals[key]))
+    .map(({ label }) => label);
+  const liveRows = new Map(live.rows.map((row) => [row.professional, row]));
+  const rowsDiffer = stored.rows.length !== live.rows.length
+    || stored.rows.some((row) => {
+      const current = liveRows.get(row.professional);
+      return !current || DIVERGENCE_FIELDS.some(
+        ({ key }) => differs(row[key], current[key])
+      );
+    });
+  return fields.length > 0 || rowsDiffer ? { fields, rowsDiffer } : null;
+};
+
 /** Mês fechado de verdade: tem fechamento e não foi reaberto depois. */
 export const isMonthClosed = (closings: MonthClosing[], periodMonth: string): boolean => {
   const closing = findMonthClosing(closings, periodMonth);
