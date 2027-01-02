@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Aviso de divergência em mês fechado: quando atendimento, vale ou pagamento de comissão é lançado ou alterado depois do fechamento, o cartão de fechamento avisa que os valores atuais divergem do retrato gravado, nomeando os totais diferentes e o saldo atual ao lado do saldo do retrato. É só aviso: tela e CSV continuam mostrando o retrato gravado, sem reescrevê-lo, e atualizar os valores conferidos segue sendo reabrir o mês e fechar de novo. O aviso só aparece com atendimentos, vales, pagamentos e fechamentos carregados, para carga parcial nunca parecer lançamento novo, e diferença abaixo de meio centavo é tratada como arredondamento. Sem migração e sem mudança de regra. Testes de unidade cobrem retrato igual, arredondamento, lançamento posterior, troca entre profissionais com totais iguais e profissional novo no mês.
+
 - Comissão sem contagem dupla e CSV filtrado fiel ao filtro: pagamento de profissional com linha por identificador e linha legada por nome conta uma única vez, e exportar com filtro de profissional não reintroduz os demais profissionais nem seus pagamentos nos totais. Sem migração.
 
 - Histórico de fechamentos distingue pago de aguardando pagamento: o estado de cada mês fechado passa a vir do pago atual dos registros de pagamento (aguardando, parcialmente pago ou pago), com pago e pendente atuais na lista, na seção do retrato e em seção própria do CSV do mês fechado. Pagamento lançado depois do fechamento atualiza histórico e CSV sem reescrever o retrato gravado. Sem migração.

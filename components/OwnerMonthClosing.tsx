@@ -9,6 +9,7 @@ import {
   downloadMonthClosingCsv,
   findMonthClosing,
   isMonthClosed,
+  monthClosingDivergence,
   parseStoredMonthClosingSnapshot
 } from '../utils/monthlyClosing';
 import {
@@ -58,7 +59,9 @@ interface OwnerMonthClosingProps {
 /**
  * Fechamento mensal: grava o retrato dos valores por profissional para
  * conferência e exporta em CSV. Mês fechado exibe e exporta o retrato
- * gravado, mesmo que os dados mudem depois. Fechar o mês não registra
+ * gravado, mesmo que os dados mudem depois; se os valores atuais
+ * divergirem do retrato, a tela só avisa, sem reescrever o retrato.
+ * Fechar o mês não registra
  * pagamento de comissão; o pagamento efetivo é registrado no painel
  * próprio, abaixo, separado da conferência. Reabrir é possível e fica
  * registrado (no banco, na auditoria). Carregando ou erro de clientes,
@@ -180,6 +183,13 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
       : emptyMonth && !closed
         ? 'Sem atendimentos, vales nem pagamentos neste mês: mês vazio não é fechável.'
         : null);
+  // Aviso de divergência retrato x valores atuais: só com tudo carregado,
+  // para carga parcial nunca parecer lançamento novo. Só avisa; o retrato
+  // gravado continua valendo para exibição e CSV.
+  const divergence = closed && storedSnapshot
+    && !dataBlock && !paymentsUnavailableBlock && !valesUnavailableBlock
+    ? monthClosingDivergence(storedSnapshot, liveSnapshot)
+    : null;
   const exportBlock = dataBlock ?? paymentsUnavailableBlock
     ?? (closed && !storedSnapshot
       ? 'O retrato gravado deste fechamento não pôde ser lido. Reabra e feche o mês de novo para exportar valores conferidos.'
@@ -261,6 +271,18 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
       )}
       {closeBlock && !closed && <InlineNotice tone="info">{closeBlock}</InlineNotice>}
       {closed && exportBlock && <InlineNotice tone="info">{exportBlock}</InlineNotice>}
+      {divergence && storedSnapshot && (
+        <InlineNotice tone="info">
+          Os valores atuais deste mês divergem do retrato gravado no
+          fechamento{divergence.fields.length > 0
+            ? ` (${divergence.fields.join(', ')})`
+            : ' (valores por profissional)'}: saldo atual de{' '}
+          {formatCurrency(liveSnapshot.totals.balance)} e saldo no retrato
+          de {formatCurrency(storedSnapshot.totals.balance)}. A tela e o
+          CSV continuam mostrando o retrato gravado, sem alteração. Para
+          atualizar os valores conferidos, reabra o mês e feche de novo.
+        </InlineNotice>
+      )}
       {notice && <InlineNotice tone="success">{notice}</InlineNotice>}
       {errorNotice && <InlineNotice tone="error">{errorNotice}</InlineNotice>}
 
