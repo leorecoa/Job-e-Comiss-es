@@ -31,6 +31,7 @@ import {
 } from '../utils/financialDataStatus';
 import { OwnerCommissionPayments } from './OwnerCommissionPayments';
 import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
+import { useHistoryPayments } from '../hooks/useHistoryPayments';
 import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
 
 interface OwnerMonthClosingProps {
@@ -92,6 +93,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const historyPayments = useHistoryPayments(barbershopId);
 
   // Trocar de período ou de barbearia cancela confirmação pendente e
   // limpa avisos, para o botão nunca fechar um mês diferente do exibido
@@ -127,8 +129,16 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
     [summary, vales, selectedMonth, financialTimezone, payments]
   );
   const history = useMemo(
-    () => buildCommissionHistory(clients, vales, commissionRate, closings, financialTimezone),
-    [clients, vales, commissionRate, closings, financialTimezone]
+    () => buildCommissionHistory(
+      clients, vales, commissionRate, closings, financialTimezone,
+      // O mês selecionado usa os pagamentos ao vivo da tela (recém
+      // registrados/estornados); os demais, a leitura de todos os períodos.
+      [
+        ...historyPayments.filter((payment) => payment.periodMonth !== selectedMonth),
+        ...payments
+      ]
+    ),
+    [clients, vales, commissionRate, closings, financialTimezone, historyPayments, payments, selectedMonth]
   );
   const closing = findMonthClosing(closings, selectedMonth);
   const closed = isMonthClosed(closings, selectedMonth);
@@ -281,7 +291,10 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
           disabled={Boolean(exportBlock)}
           onClick={() => downloadMonthClosingCsv(snapshot, periodLabel, {
             valesAvailable,
-            financialTimezone
+            financialTimezone,
+            livePaidPending: closed && storedSnapshot
+              ? { paid: liveSnapshot.totals.paid, pending: liveSnapshot.totals.pending }
+              : undefined
           })}
         >
           <Download size={16} aria-hidden="true" /> Exportar fechamento CSV
@@ -291,6 +304,11 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
       {closed && storedSnapshot && storedSnapshot.rows.length > 0 && (
         <div>
           <h4 className="text-sm font-bold text-foreground">Retrato gravado no fechamento</h4>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Pago atual de {formatCurrency(liveSnapshot.totals.paid)} e pendente atual de{' '}
+            {formatCurrency(liveSnapshot.totals.pending)}: pagamento lançado depois do
+            fechamento aparece aqui e no histórico, sem reescrever o retrato gravado.
+          </p>
           <ul className="mt-2 grid gap-1 text-sm text-muted-foreground">
             {storedSnapshot.rows.map((row, index) => (
               <li key={`${row.professional}-${index}`}>
@@ -338,17 +356,27 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
             {history.map((entry) => (
               <li key={entry.periodMonth} className="flex flex-wrap items-center gap-2">
                 <span>{entry.periodMonth}</span>
-                <Badge tone={entry.status === 'paid' ? 'success' : 'warning'}>
-                  {entry.status === 'paid' ? 'Fechado — aguardando pagamento' : 'Aberto'}
+                <Badge tone={entry.status === 'closed-paid' ? 'success' : 'warning'}>
+                  {entry.status === 'closed-paid'
+                    ? 'Fechado — pago'
+                    : entry.status === 'closed-partial'
+                      ? 'Fechado — parcialmente pago'
+                      : entry.status === 'closed-awaiting'
+                        ? 'Fechado — aguardando pagamento'
+                        : 'Aberto'}
                 </Badge>
-                <span>saldo de {formatCurrency(entry.balance)}</span>
+                <span>
+                  saldo de {formatCurrency(entry.balance)}
+                  {' · '}pago {formatCurrency(entry.paid)}
+                  {' · '}pendente {formatCurrency(entry.pending)}
+                </span>
                 {onSelectMonth && entry.periodMonth !== selectedMonth && (
                   <Button
                     variant="ghost"
                     type="button"
                     onClick={() => onSelectMonth(entry.periodMonth)}
                   >
-                    {entry.status === 'paid' ? 'Abrir mês' : 'Abrir para fechar'}
+                    {entry.status === 'open' ? 'Abrir para fechar' : 'Abrir mês'}
                   </Button>
                 )}
               </li>

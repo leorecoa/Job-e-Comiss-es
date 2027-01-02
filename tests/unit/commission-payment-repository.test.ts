@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   CommissionPaymentUnknownOutcomeError,
   createCommissionPayment,
+  listAllCommissionPayments,
   listCommissionPayments,
   mapCommissionPaymentRow,
   reverseCommissionPayment,
@@ -32,19 +33,18 @@ const row: CommissionPaymentRow = {
   idempotency_key: 'chave-unica-1'
 };
 
+const chainableQuery = (result: { data: unknown; error: { message: string } | null }) => {
+  const query: ReturnType<ReturnType<CommissionPaymentClient['from']>['select']> = {
+    eq: vi.fn(() => query),
+    order: vi.fn(() => query),
+    range: vi.fn(async () => result)
+  };
+  return query;
+};
+
 const fakeClient = (overrides: Partial<CommissionPaymentClient> = {}): CommissionPaymentClient => ({
   from: vi.fn(() => ({
-    select: vi.fn(() => ({
-      eq: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          order: vi.fn(() => ({
-            order: vi.fn(() => ({
-              range: vi.fn(async () => ({ data: [row], error: null }))
-            }))
-          }))
-        }))
-      }))
-    }))
+    select: vi.fn(() => chainableQuery({ data: [row], error: null }))
   })),
   rpc: vi.fn(async () => ({ data: [row], error: null })),
   ...overrides
@@ -90,24 +90,22 @@ describe('repositório de pagamentos de comissão', () => {
   it('sem a tabela no ambiente, sinaliza indisponível sem inventar pagamentos', async () => {
     const client = fakeClient({
       from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              order: vi.fn(() => ({
-                order: vi.fn(() => ({
-                  range: vi.fn(async () => ({
-                    data: null,
-                    error: { message: 'relation "public.commission_payments" does not exist' }
-                  }))
-                }))
-              }))
-            }))
-          }))
+        select: vi.fn(() => chainableQuery({
+          data: null,
+          error: { message: 'relation "public.commission_payments" does not exist' }
         }))
       }))
     });
     await expect(listCommissionPayments('shop-1', '2026-12', client))
       .resolves.toEqual({ payments: [], available: false });
+  });
+
+  it('lista pagamentos de todos os períodos para o histórico de fechamentos', async () => {
+    const client = fakeClient();
+    const result = await listAllCommissionPayments('shop-1', client);
+    expect(result.available).toBe(true);
+    expect(result.payments).toHaveLength(1);
+    expect(result.payments[0]).toMatchObject({ periodMonth: '2026-12', amountPaid: 250 });
   });
 
   it('registra pela função dedicada com retrato dos valores e idempotência', async () => {
@@ -245,23 +243,13 @@ describe('leitura completa de pagamentos de comissão', () => {
   it('lê além de 1000 pagamentos do período em lotes', async () => {
     const rows = Array.from({ length: 1500 }, (_, index) => ({ ...row, id: `payment-${index}` }));
     const ranges: Array<[number, number]> = [];
+    const query = chainableQuery({ data: [], error: null });
+    query.range = vi.fn(async (from: number, to: number) => {
+      ranges.push([from, to]);
+      return { data: rows.slice(from, to + 1), error: null };
+    });
     const client = fakeClient({
-      from: vi.fn(() => ({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            eq: vi.fn(() => ({
-              order: vi.fn(() => ({
-                order: vi.fn(() => ({
-                  range: vi.fn(async (from: number, to: number) => {
-                    ranges.push([from, to]);
-                    return { data: rows.slice(from, to + 1), error: null };
-                  })
-                }))
-              }))
-            }))
-          }))
-        }))
-      }))
+      from: vi.fn(() => ({ select: vi.fn(() => query) }))
     });
 
     const result = await listCommissionPayments('shop-1', '2026-12', client);

@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Histórico de fechamentos distingue pago de aguardando pagamento: o estado de cada mês fechado passa a vir do pago atual dos registros de pagamento (aguardando, parcialmente pago ou pago), com pago e pendente atuais na lista, na seção do retrato e em seção própria do CSV do mês fechado. Pagamento lançado depois do fechamento atualiza histórico e CSV sem reescrever o retrato gravado. Sem migração.
+
 - Página pública sem data passada e sem tela repetida: os cartões de demonstração mostram a data do dia do navegador ("HOJE · DD/MM", sem dia da semana) em vez da data fixa antiga, e o hero passa a trazer faixa compacta de três indicadores com números próprios e legenda de dados fictícios, mantendo o painel completo só na seção do painel do dono. Sem migração e sem mudança de regra; testes cobrem o formato da data, a ausência da data fixa e a não repetição dos números do painel.
 
 - Teste pgTAP de disponibilidade determinístico: a guarda de configuração valida os agendamentos futuros ordenando por id, e a reserva adjacente da fixture usava `gen_random_uuid()`; quando os UUIDs aleatórios ordenavam depois da reserva confirmada das 9h, a troca de duração do serviço reportava conflito de horário em vez de divergência de duração, deixando a CI da `main` vermelha de forma intermitente sem defeito de produto. A reserva adjacente passa a ter id fixo ordenando antes da confirmada, preservando a asserção de `APPOINTMENT_DURATION_MISMATCH`. Sem migração e sem mudança de comportamento.

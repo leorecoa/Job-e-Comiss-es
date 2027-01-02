@@ -184,26 +184,42 @@ export const isMonthClosed = (closings: MonthClosing[], periodMonth: string): bo
   return Boolean(closing && !closing.reopenedAt);
 };
 
+export type CommissionHistoryStatus =
+  | 'open'
+  | 'closed-awaiting'
+  | 'closed-partial'
+  | 'closed-paid';
+
 export interface CommissionHistoryEntry {
   periodMonth: string;
   commission: number;
   vales: number;
   balance: number;
-  status: 'paid' | 'pending';
+  /** Pago atual (ao vivo), não o pago gravado no retrato do fechamento. */
+  paid: number;
+  /** Pendente atual: saldo menos pago atual, nunca negativo. */
+  pending: number;
+  status: CommissionHistoryStatus;
 }
 
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
 /**
- * Histórico de fechamentos: mês fechado (status interno 'paid', nome
- * legado) significa conferido e aguardando pagamento; mês aberto segue
- * em aberto. Nenhum dos estados confirma pagamento de comissão.
- * Meses sem movimento não aparecem.
+ * Histórico de fechamentos: fechar confere os valores, não paga. O
+ * estado distingue mês aberto, fechado aguardando pagamento, fechado
+ * parcialmente pago e fechado pago, sempre pelo pago atual dos
+ * registros de pagamento do período — pagamento lançado depois do
+ * fechamento muda o estado sem reescrever o retrato gravado. Sem
+ * registros de pagamento carregados para o mês, vale o pago/pendente
+ * do próprio retrato. Meses sem movimento não aparecem.
  */
 export const buildCommissionHistory = (
   clients: Client[],
   vales: Vale[],
   commissionRate: number,
   closings: MonthClosing[],
-  financialTimezone?: string
+  financialTimezone?: string,
+  payments: CommissionPayment[] = []
 ): CommissionHistoryEntry[] => {
   const months = new Set<string>();
   clients.forEach((client) => {
@@ -213,6 +229,7 @@ export const buildCommissionHistory = (
     if (vale.timestamp) months.add(financialMonthKey(vale.timestamp, financialTimezone));
   });
   closings.forEach((closing) => months.add(closing.periodMonth));
+  payments.forEach((payment) => months.add(payment.periodMonth));
 
   return Array.from(months)
     .sort((a, b) => b.localeCompare(a))
@@ -221,25 +238,29 @@ export const buildCommissionHistory = (
       const stored = closed
         ? parseStoredMonthClosingSnapshot(findMonthClosing(closings, periodMonth)?.totals, periodMonth)
         : null;
-      if (stored) {
-        return {
-          periodMonth,
-          commission: stored.totals.commission,
-          vales: stored.totals.vales,
-          balance: stored.totals.balance,
-          status: 'paid' as const
-        };
-      }
       const summary = buildCommissionsSummary(clients, vales, commissionRate, periodMonth, financialTimezone);
-      return {
-        periodMonth,
-        commission: summary.totals.commission,
-        vales: summary.totals.vales,
-        balance: summary.totals.balance,
-        status: closed ? 'paid' as const : 'pending' as const
-      };
+      const commission = stored ? stored.totals.commission : summary.totals.commission;
+      const valesTotal = stored ? stored.totals.vales : summary.totals.vales;
+      const balance = stored ? stored.totals.balance : summary.totals.balance;
+      const periodPayments = payments.filter((payment) => payment.periodMonth === periodMonth);
+      const paid = periodPayments.length > 0
+        ? round2(periodPayments
+          .filter((payment) => payment.status === 'paid')
+          .reduce((sum, payment) => sum + payment.amountPaid, 0))
+        : round2(stored?.totals.paid ?? 0);
+      const pending = periodPayments.length > 0 || !stored
+        ? round2(Math.max(balance - paid, 0))
+        : round2(Math.max(stored.totals.pending, 0));
+      const status: CommissionHistoryStatus = !closed
+        ? 'open'
+        : balance > 0 && pending <= 0 && paid > 0
+          ? 'closed-paid'
+          : paid > 0
+            ? 'closed-partial'
+            : 'closed-awaiting';
+      return { periodMonth, commission, vales: valesTotal, balance, paid, pending, status };
     })
-    .filter((entry) => entry.commission !== 0 || entry.vales !== 0 || entry.status === 'paid');
+    .filter((entry) => entry.commission !== 0 || entry.vales !== 0 || entry.paid !== 0 || entry.status !== 'open');
 };
 
 const csvCell = (value: string | number): string => {
@@ -253,7 +274,12 @@ const csvNumber = (value: number): string => value.toFixed(2).replace('.', ',');
 export const buildMonthClosingCsv = (
   snapshot: MonthClosingSnapshot,
   periodLabel: string,
-  options: { valesAvailable?: boolean; financialTimezone?: string } = {}
+  options: {
+    valesAvailable?: boolean;
+    financialTimezone?: string;
+    /** Pago/pendente atuais, quando o retrato exportado é o gravado no fechamento. */
+    livePaidPending?: { paid: number; pending: number };
+  } = {}
 ): string => {
   const lines: string[] = [
     ['Fechamento mensal', periodLabel].map(csvCell).join(';'),
@@ -270,6 +296,13 @@ export const buildMonthClosingCsv = (
       csvNumber(snapshot.totals.commission), csvNumber(snapshot.totals.vales),
       csvNumber(snapshot.totals.balance), csvNumber(snapshot.totals.paid),
       csvNumber(snapshot.totals.pending)].map(csvCell).join(';'),
+    ...(options.livePaidPending ? [
+      '',
+      ['Pago e pendente atuais (depois do fechamento)'].map(csvCell).join(';'),
+      ['Pago atual (R$)', csvNumber(options.livePaidPending.paid)].map(csvCell).join(';'),
+      ['Pendente atual (R$)', csvNumber(options.livePaidPending.pending)].map(csvCell).join(';'),
+      ['Observação', 'O retrato acima é o gravado no fechamento; pago e pendente atuais vêm dos registros de pagamento de hoje e não reescrevem o retrato.'].map(csvCell).join(';')
+    ] : []),
     '',
     ['Histórico de pagamentos de comissão do período'].map(csvCell).join(';'),
     ['Data', 'Profissional', 'Valor pago (R$)', 'Forma', 'Situação', 'Observação'].map(csvCell).join(';'),
@@ -292,7 +325,11 @@ export const buildMonthClosingCsv = (
 export const downloadMonthClosingCsv = (
   snapshot: MonthClosingSnapshot,
   periodLabel: string,
-  options: { valesAvailable?: boolean; financialTimezone?: string } = {}
+  options: {
+    valesAvailable?: boolean;
+    financialTimezone?: string;
+    livePaidPending?: { paid: number; pending: number };
+  } = {}
 ): void => {
   const blob = new Blob([buildMonthClosingCsv(snapshot, periodLabel, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
