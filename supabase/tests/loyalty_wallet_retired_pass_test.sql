@@ -18,9 +18,12 @@ insert into public.barbershops(id, name, slug, operational_timezone, slot_step_m
 select pg_temp.retired_id(2), 'Wallet outra', 'wallet-outra-078', 'UTC', 30,
   (select jsonb_object_agg(day, jsonb_build_object('active', true, 'open', '00:00', 'close', '23:30'))
    from unnest(array['sunday','monday','tuesday','wednesday','thursday','friday','saturday']) day);
-insert into public.tenant_subscriptions(barbershop_id, plan_code, status)
-values (pg_temp.retired_id(1), 'essencial', 'active'),
-       (pg_temp.retired_id(2), 'essencial', 'active');
+-- Fidelidade/Wallet são recursos do Equipe em diante (082).
+insert into public.tenant_subscriptions(
+  barbershop_id, plan_code, status,
+  current_period_started_at, current_period_ends_at)
+values (pg_temp.retired_id(1), 'equipe', 'active', now(), now() + interval '30 days'),
+       (pg_temp.retired_id(2), 'equipe', 'active', now(), now() + interval '30 days');
 insert into auth.users (id, aud, role, email, created_at, updated_at)
 values
   (pg_temp.retired_id(11), 'authenticated', 'authenticated', 'dono-wallet@example.test', now(), now()),

@@ -335,7 +335,11 @@ $$;;
 revoke all on function public.billing_owner_context(uuid) from public, anon, authenticated;
 grant execute on function public.billing_owner_context(uuid) to service_role;
 
-create or replace function public.billing_schedule_plan_change(
+-- Assinatura antiga removida: os parâmetros novos têm padrão, então
+-- chamadas antigas de dois argumentos seguem na função nova sem
+-- ambiguidade de sobrecarga.
+drop function public.billing_schedule_plan_change(uuid, text);
+create function public.billing_schedule_plan_change(
   p_barbershop_id uuid,
   p_plan_code text,
   p_billing_cycle text default 'monthly',
@@ -1594,7 +1598,12 @@ revoke all on function public.billing_reserve_subscription(uuid, text, text) fro
 grant execute on function public.billing_reserve_subscription(uuid, text, text) to service_role;
 
 
-create or replace function public.billing_upsert_subscription(
+-- Idem: assinatura antiga removida, parâmetros novos com padrão.
+drop function public.billing_upsert_subscription(
+  uuid, text, text, timestamptz, timestamptz, timestamptz, timestamptz,
+  text, text, text
+);
+create function public.billing_upsert_subscription(
   p_barbershop_id uuid, p_plan_code text, p_status text,
   p_trial_started_at timestamptz, p_trial_ends_at timestamptz,
   p_current_period_started_at timestamptz, p_current_period_ends_at timestamptz,
