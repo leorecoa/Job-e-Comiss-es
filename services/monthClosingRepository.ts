@@ -12,6 +12,9 @@ import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
  * gravam closed_by/closed_at e reopened_by/reopened_at no servidor,
  * bloqueiam mês futuro e mês vazio, conferem o retrato contra os
  * registros oficiais e serializam com vales/pagamentos do mesmo mês.
+ * A migração 081, preparada e ainda não aplicada, amplia a conferência
+ * do retrato para linhas, todos os totais e históricos; o retrato
+ * completo que esta tela já envia é o mesmo antes e depois dela.
  * Erro remoto nunca vira sucesso local: a operação falha de forma
  * visível. Antes da migração 065, o caminho direto anterior segue
  * funcionando (degradação segura). O modo local legítimo (sem banco
@@ -83,6 +86,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   FINANCIAL_CLOSING_FUTURE_MONTH: 'Não é possível fechar um mês futuro. Feche o mês quando ele terminar ou estiver em curso.',
   FINANCIAL_CLOSING_EMPTY_MONTH: 'Este mês não tem atendimentos, vales nem pagamentos registrados, então não há o que fechar.',
   FINANCIAL_CLOSING_STALE_TOTALS: 'Os valores do mês mudaram desde que a tela carregou. Atualize a página para conferir os valores atuais antes de fechar.',
+  FINANCIAL_CLOSING_INVALID_SNAPSHOT: 'O retrato do fechamento está incompleto ou inválido e nada foi gravado. Atualize a página para conferir os valores atuais antes de fechar.',
   FINANCIAL_CLOSING_NOT_CLOSED: 'Este mês não está fechado no servidor, então não há reabertura para registrar. Atualize a página.',
   BILLING_WRITE_PAUSED: SUBSCRIPTION_WRITE_PAUSED_MESSAGE
 };
