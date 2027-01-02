@@ -53,6 +53,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
 
   const {
     viewMode, setViewMode, activeTab, setActiveTab,
+    ownerHomeView, setOwnerHomeView, reportsView, setReportsView,
     activeManagementSection, setActiveManagementSection,
     selectedBarberFilter, setSelectedBarberFilter,
     selectedScheduleBarber, setSelectedScheduleBarber
@@ -126,8 +127,8 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     setAppointmentModalOpen, setAppointmentReadOnly, setSettingsModalOpen,
     addToast
   });
-  const { activeOwnerSection, handleOwnerNavigation, handleManagementNavigation } = useOwnerNavigation({
-    viewMode, setViewMode, activeTab, setActiveTab,
+  const { activeOwnerSection, handleOwnerNavigation, handleOwnerRouteNavigation, handleManagementNavigation } = useOwnerNavigation({
+    viewMode, setViewMode, activeTab, setActiveTab, setOwnerHomeView, setReportsView,
     activeManagementSection, setActiveManagementSection,
     authSession, isAuthLoading,
     isPublicBookingRoute, isAuthCallbackRoute, isOnboardingRoute
@@ -138,10 +139,9 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     isAuthLoading,
     isPublicBookingRoute
   });
-  const {
-    ownerHomeView, reportsView, handlePanelNavigation,
-    activeSidebarItemId, activeBottomItemId
-  } = useOwnerPanelNavigation({ viewMode, activeTab, handleOwnerNavigation });
+  const { handlePanelNavigation, activeSidebarItemId, activeBottomItemId } = useOwnerPanelNavigation({
+    viewMode, activeTab, ownerHomeView, reportsView, activeManagementSection, handleOwnerRouteNavigation
+  });
 
   const {
     subscriptionAccess, refreshSubscription, subscriptionBlocking,
@@ -155,7 +155,7 @@ const App: React.FC<{ initialAuthSession?: AuthSession }> = ({ initialAuthSessio
     userProfile, isPublicBookingRoute,
     authRole: authSession?.role, viewMode,
     isTourOpen, setTourOpen, isTourReopenRequested, setTourReopenRequested,
-    setViewMode
+    navigateToAgenda: () => handlePanelNavigation('appointments')
   });
 
   // hooks/useDashboardIdentity.ts)

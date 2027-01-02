@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import {
   getOwnerNavigationRoute,
-  type ManagementSectionHash
+  type ManagementSectionHash,
+  type OwnerHomeView,
+  type OwnerReportsView
 } from '../utils/ownerNavigation';
 
 /**
  * Estado de navegação e filtros do painel do dono: modo de visão
- * (diário/mensal), aba ativa, seção de gestão e filtros de barbeiro.
- * Extraído do App.tsx sem mudança de comportamento (etapa 3 da quebra gradual).
- * A seleção de data/mês operacional e financeiro fica em
- * hooks/useOwnerDateSelection.ts (etapa 7).
+ * (diário/mensal), aba ativa, subvisões de agendamentos (Hoje/Agenda/
+ * Mensagens) e de relatórios (Vendas/Comissões), seção de gestão e
+ * filtros de barbeiro. Todo o estado de navegação nasce da rota do hash
+ * inicial, para atualizar a página voltar à mesma subvisão; quem
+ * sincroniza estado e hash depois disso é só
+ * hooks/useOwnerNavigation.ts. A seleção de data/mês operacional e
+ * financeiro fica em hooks/useOwnerDateSelection.ts.
  */
 export const useOwnerViewState = () => {
   const initialOwnerNavigation = getOwnerNavigationRoute(window.location.hash);
@@ -19,6 +24,8 @@ export const useOwnerViewState = () => {
   const [activeTab, setActiveTab] = useState<'appointments' | 'clients' | 'vales' | 'management'>(() => (
     initialOwnerNavigation.mainSection === 'reports' ? 'appointments' : initialOwnerNavigation.mainSection
   ));
+  const [ownerHomeView, setOwnerHomeView] = useState<OwnerHomeView>(initialOwnerNavigation.homeView);
+  const [reportsView, setReportsView] = useState<OwnerReportsView>(initialOwnerNavigation.reportsView);
   const [activeManagementSection, setActiveManagementSection] = useState<ManagementSectionHash>(
     initialOwnerNavigation.managementSection
   );
@@ -30,6 +37,10 @@ export const useOwnerViewState = () => {
     setViewMode,
     activeTab,
     setActiveTab,
+    ownerHomeView,
+    setOwnerHomeView,
+    reportsView,
+    setReportsView,
     activeManagementSection,
     setActiveManagementSection,
     selectedBarberFilter,

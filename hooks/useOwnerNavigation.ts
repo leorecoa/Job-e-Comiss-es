@@ -1,9 +1,12 @@
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import {
-  getOwnerNavigationHash,
   getOwnerNavigationRoute,
+  getOwnerPanelNavigationRoute,
+  getOwnerRouteHash,
   type ManagementSectionHash,
-  type OwnerMainSection
+  type OwnerHomeView,
+  type OwnerNavigationRoute,
+  type OwnerReportsView
 } from '../utils/ownerNavigation';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type { AuthSession } from '../services/authRepository';
@@ -16,6 +19,8 @@ interface UseOwnerNavigationParams {
   setViewMode: Dispatch<SetStateAction<OwnerViewMode>>;
   activeTab: OwnerActiveTab;
   setActiveTab: Dispatch<SetStateAction<OwnerActiveTab>>;
+  setOwnerHomeView: Dispatch<SetStateAction<OwnerHomeView>>;
+  setReportsView: Dispatch<SetStateAction<OwnerReportsView>>;
   activeManagementSection: ManagementSectionHash;
   setActiveManagementSection: Dispatch<SetStateAction<ManagementSectionHash>>;
   authSession: AuthSession | null;
@@ -26,17 +31,22 @@ interface UseOwnerNavigationParams {
 }
 
 /**
- * Navegação do painel do dono: sincronização da aba/seção com o hash da URL,
- * redirecionamento de onboarding do dono e handlers de navegação principal e
- * de gestão. Extraído do App.tsx sem mudança de comportamento (etapa 13 da
- * quebra gradual). O estado de navegação continua em
- * hooks/useOwnerViewState.ts.
+ * Dono único da sincronização entre o estado de navegação do painel e o
+ * hash da URL: é o único lugar que escuta 'hashchange'/'popstate' e o
+ * único que escreve o hash. Toda navegação (barra lateral/inferior, abas
+ * de relatórios, atalhos internos e voltar/avançar do navegador) passa
+ * por applyOwnerRoute, que aplica a rota completa — seção principal e
+ * subvisão (Hoje/Agenda/Mensagens, Vendas/Comissões) — de uma vez, para
+ * atualizar a página voltar exatamente onde o dono estava. O estado em
+ * si continua em hooks/useOwnerViewState.ts, nascendo do hash inicial.
  */
 export const useOwnerNavigation = ({
   viewMode,
   setViewMode,
   activeTab,
   setActiveTab,
+  setOwnerHomeView,
+  setReportsView,
   activeManagementSection,
   setActiveManagementSection,
   authSession,
@@ -45,16 +55,26 @@ export const useOwnerNavigation = ({
   isAuthCallbackRoute,
   isOnboardingRoute
 }: UseOwnerNavigationParams) => {
+  const applyOwnerRoute = (route: OwnerNavigationRoute) => {
+    // A seção de gestão é memória da última visita: sair para outra aba e
+    // voltar para Gestão reabre a mesma seção, sem o hash das outras abas
+    // precisar carregá-la.
+    setActiveManagementSection((current) => (
+      route.mainSection === 'management' ? route.managementSection : current
+    ));
+    setOwnerHomeView(route.homeView);
+    setReportsView(route.reportsView);
+    if (route.mainSection === 'reports') {
+      setViewMode('monthly');
+      return;
+    }
+    setViewMode('daily');
+    setActiveTab(route.mainSection);
+  };
+
   useEffect(() => {
     const syncOwnerNavigationFromHash = () => {
-      const route = getOwnerNavigationRoute(window.location.hash);
-      setActiveManagementSection(route.managementSection);
-      if (route.mainSection === 'reports') {
-        setViewMode('monthly');
-        return;
-      }
-      setViewMode('daily');
-      setActiveTab(route.mainSection);
+      applyOwnerRoute(getOwnerNavigationRoute(window.location.hash));
     };
 
     window.addEventListener('hashchange', syncOwnerNavigationFromHash);
@@ -63,6 +83,8 @@ export const useOwnerNavigation = ({
       window.removeEventListener('hashchange', syncOwnerNavigationFromHash);
       window.removeEventListener('popstate', syncOwnerNavigationFromHash);
     };
+    // applyOwnerRoute só usa setters estáveis do useState.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -79,19 +101,9 @@ export const useOwnerNavigation = ({
   }, [authSession, isAuthCallbackRoute, isAuthLoading, isOnboardingRoute, isPublicBookingRoute]);
 
   const activeOwnerSection = viewMode === 'monthly' ? 'reports' : activeTab;
-  const applyOwnerNavigation = (
-    section: OwnerMainSection,
-    managementSection: ManagementSectionHash = activeManagementSection
-  ) => {
-    const nextHash = getOwnerNavigationHash(section, managementSection);
-    setActiveManagementSection(managementSection);
-    if (section === 'reports') {
-      setViewMode('monthly');
-    } else {
-      setViewMode('daily');
-      setActiveTab(section);
-    }
-
+  const handleOwnerRouteNavigation = (route: OwnerNavigationRoute) => {
+    applyOwnerRoute(route);
+    const nextHash = getOwnerRouteHash(route);
     if (window.location.hash === nextHash) return;
     if (nextHash) {
       window.location.hash = nextHash;
@@ -100,15 +112,22 @@ export const useOwnerNavigation = ({
     }
   };
   const handleOwnerNavigation = (sectionId: string) => {
-    applyOwnerNavigation(sectionId as OwnerMainSection);
+    const route = getOwnerPanelNavigationRoute(sectionId, activeManagementSection);
+    if (route) handleOwnerRouteNavigation(route);
   };
   const handleManagementNavigation = (section: ManagementSectionHash) => {
-    applyOwnerNavigation('management', section);
+    handleOwnerRouteNavigation({
+      mainSection: 'management',
+      managementSection: section,
+      homeView: 'agenda',
+      reportsView: 'sales'
+    });
   };
 
   return {
     activeOwnerSection,
     handleOwnerNavigation,
+    handleOwnerRouteNavigation,
     handleManagementNavigation
   };
 };
