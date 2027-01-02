@@ -72,10 +72,51 @@ describe('fechamento mensal por barbeiro (fase 6)', () => {
       clients, vales, 50, [closing('2026-11')], 'America/Sao_Paulo'
     );
     expect(history.map((entry) => [entry.periodMonth, entry.status])).toEqual([
-      ['2026-12', 'pending'],
-      ['2026-11', 'paid']
+      ['2026-12', 'open'],
+      ['2026-11', 'closed-awaiting']
     ]);
-    expect(history[1]).toMatchObject({ commission: 100, vales: 99, balance: 1 });
+    expect(history[1]).toMatchObject({ commission: 100, vales: 99, balance: 1, paid: 0, pending: 1 });
+  });
+
+  it('pagamento depois do fechamento muda o histórico para pago sem reescrever o retrato', () => {
+    const storedClosing: MonthClosing = {
+      periodMonth: '2026-11',
+      totals: {
+        rows: [{ professional: 'Léo', services: 1, base: 200, commission: 100, vales: 99, balance: 1, paid: 0, pending: 1 }],
+        totals: { services: 1, base: 200, commission: 100, vales: 99, balance: 1, paid: 0, pending: 1 }
+      },
+      closedAt: '2026-12-02T12:00:00.000Z',
+      reopenedAt: null
+    };
+    const payment = {
+      id: 'p1', barberId: 'b1', barberName: 'Léo', periodMonth: '2026-11',
+      commissionAmount: 100, advancesAmount: 99, balanceAmount: 1, amountPaid: 1,
+      paymentMethod: 'pix' as const, paidAt: '2026-12-05T15:00:00.000Z', status: 'paid' as const
+    };
+    const history = buildCommissionHistory(
+      clients, vales, 50, [storedClosing], 'America/Sao_Paulo', [payment]
+    );
+    expect(history.find((entry) => entry.periodMonth === '2026-11'))
+      .toMatchObject({ status: 'closed-paid', paid: 1, pending: 0, balance: 1 });
+
+    const partial = buildCommissionHistory(
+      clients, vales, 50, [storedClosing], 'America/Sao_Paulo',
+      [{ ...payment, amountPaid: 0.4 }]
+    );
+    expect(partial.find((entry) => entry.periodMonth === '2026-11'))
+      .toMatchObject({ status: 'closed-partial', paid: 0.4, pending: 0.6 });
+  });
+
+  it('CSV do mês fechado traz pago e pendente atuais separados do retrato', () => {
+    const summary = buildCommissionsSummary(clients, vales, 50, '2026-12', 'America/Sao_Paulo');
+    const csv = buildMonthClosingCsv(
+      buildMonthClosingSnapshot(summary, vales, '2026-12', 'America/Sao_Paulo'),
+      'dezembro de 2026',
+      { valesAvailable: true, livePaidPending: { paid: 72, pending: 0 } }
+    );
+    expect(csv).toContain('Pago e pendente atuais (depois do fechamento)');
+    expect(csv).toContain('Pago atual (R$);72,00');
+    expect(csv).toContain('Pendente atual (R$);0,00');
   });
 
   it('mês reaberto volta a ficar aberto', () => {

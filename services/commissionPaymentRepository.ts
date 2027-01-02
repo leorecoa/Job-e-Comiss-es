@@ -46,19 +46,15 @@ interface QueryResult {
   error: { message: string } | null;
 }
 
+interface CommissionPaymentQuery {
+  eq: (column: string, value: string) => CommissionPaymentQuery;
+  order: (column: string, options: { ascending: boolean }) => CommissionPaymentQuery;
+  range: (from: number, to: number) => Promise<QueryResult>;
+}
+
 export interface CommissionPaymentClient {
   from: (table: string) => {
-    select: (columns: string) => {
-      eq: (column: string, value: string) => {
-        eq: (column: string, value: string) => {
-          order: (column: string, options: { ascending: boolean }) => {
-            order: (column: string, options: { ascending: boolean }) => {
-              range: (from: number, to: number) => Promise<QueryResult>;
-            };
-          };
-        };
-      };
-    };
+    select: (columns: string) => CommissionPaymentQuery;
   };
   rpc: (name: string, args: Record<string, unknown>) => Promise<QueryResult>;
 }
@@ -169,6 +165,36 @@ export const listCommissionPayments = async (
       .select(PAYMENT_COLUMNS)
       .eq('barbershop_id', barbershopId)
       .eq('period_month', periodMonth)
+      .order('paid_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to) as Promise<{ data: CommissionPaymentRow[] | null; error: { message: string } | null }>
+  ));
+
+  if (error || !Array.isArray(data)) return { payments: [], available: false };
+  return {
+    payments: (data as CommissionPaymentRow[]).map(mapCommissionPaymentRow),
+    available: true
+  };
+};
+
+/**
+ * Pagamentos de todos os períodos da barbearia, para o histórico de
+ * fechamentos distinguir mês fechado pago de aguardando pagamento
+ * pelo pago atual. Leitura completa em lotes, como a do período.
+ */
+export const listAllCommissionPayments = async (
+  barbershopId: string,
+  client?: CommissionPaymentClient | null
+): Promise<{ payments: CommissionPayment[]; available: boolean }> => {
+  const db = resolveClient(client);
+  if (!db || !barbershopId) return { payments: [], available: false };
+
+  const { data, error } = await fetchAllPages<CommissionPaymentRow>((from, to) => (
+    db
+      .from('commission_payments')
+      .select(PAYMENT_COLUMNS)
+      .eq('barbershop_id', barbershopId)
+      .order('period_month', { ascending: false })
       .order('paid_at', { ascending: false })
       .order('id', { ascending: true })
       .range(from, to) as Promise<{ data: CommissionPaymentRow[] | null; error: { message: string } | null }>
