@@ -322,3 +322,19 @@
   .landing-commissions .landing-table { min-width: 460px; }
   .landing-crop-table { min-width: 0; }
 }
+
+/* KPI compacto do hero: três números, sem repetir o painel do dono. */
+.landing-kpis.is-compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: .4rem;
+}
+.landing-kpis-caption {
+  margin: 0 0 1.2rem;
+  color: var(--color-muted);
+  font-size: .78rem;
+}
+@media (max-width: 760px) {
+  .landing-kpis.is-compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing-kpis.is-compact div:nth-child(3) { border-left: 1px solid var(--color-border); }
+  .landing-kpis.is-compact div:nth-child(n + 3) { border-top: 0; }
+}

@@ -47,6 +47,12 @@ describe('public landing page', () => {
     expect(html).toContain('Painel do dono');
     expect(html).toContain('Agenda');
     expect(html).toContain('Comissões');
+    // Hero compacto com números próprios; painel completo uma vez só.
+    expect(html).toContain('Faturamento do dia');
+    expect(html).toContain('R$ 860');
+    expect(html.match(/R\$ 1\.240/g)).toHaveLength(1);
+    expect(html).not.toContain('23 DEZ');
+    expect(html).toContain('HOJE ·');
     expect(html).toContain('R$ 1.240');
     expect(html).toContain('R$ 512');
     expect(html).toContain('R$ 728');
