@@ -12,9 +12,9 @@ from generate_series(1,4) n;
 
 -- Planos aprovados semeados pela migração.
 select is((select price_cents::text||'/'||max_barbers::text||'/'||trial_days::text
-  from public.commercial_plans where code='essencial'),'4990/2/14','Essencial R$ 49,90, 2 barbeiros, teste 14 dias');
+  from public.commercial_plans where code='essencial'),'5990/2/14','Essencial R$ 59,90, 2 barbeiros, teste 14 dias');
 select is((select price_cents::text||'/'||max_barbers::text||'/'||trial_days::text
-  from public.commercial_plans where code='equipe'),'7990/5/14','Equipe R$ 79,90, 5 barbeiros, teste 14 dias');
+  from public.commercial_plans where code='equipe'),'8990/5/0','Equipe R$ 89,90, 5 barbeiros, sem teste (teste só no Essencial)');
 
 -- Estado efetivo calculado das datas (fronteiras [início, fim)).
 select is(private.effective_subscription_status('trialing','2027-01-01Z','2027-01-15Z',null,null,'2027-01-10Z'),'trial','teste dentro da janela');

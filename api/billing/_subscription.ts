@@ -1,9 +1,16 @@
 import {
   AsaasError,
+  asaasCycleFor,
   createAsaasClient,
   getAsaasConfig,
   type AsaasBillingType
 } from './_asaas.js';
+import {
+  isBillingCycle,
+  planPricingReady,
+  resolvePlanPrice,
+  type BillingCycle
+} from './_pricing.js';
 import {
   authenticateOwner,
   callBillingRpc,
@@ -74,6 +81,13 @@ import {
  *   provedor (provider_canceled_at, migração 074) encerra a antiga
  *   antes de criar a nova, dentro da reserva; falha aborta sem
  *   criar segunda recorrência e registra pendência de órfão.
+ * - Precificação por ciclo (migração 082): mensal ou anual no
+ *   provedor (MONTHLY/YEARLY), preço de fundador somente enquanto
+ *   FOUNDER_OFFER_ENDS_AT estiver vigente no servidor e travado no
+ *   retrato contratado; cancelar perde o preço de fundador. Rede
+ *   (6+ barbeiros) é contratação por contato, nunca pelo painel.
+ *   Antes da migração, assinar/trocar responde indisponível sem
+ *   tocar no provedor; cancelar e desfazer seguem no ciclo mensal.
  */
 
 const MAX_BODY_BYTES = 4_096;
@@ -86,10 +100,13 @@ type SubscriptionPayload = {
   action: 'subscribe' | 'change_plan' | 'cancel' | 'undo_cancel';
   planCode?: string;
   paymentMethod?: PaymentMethod;
+  billingCycle?: BillingCycle;
   cpfCnpj?: string;
 };
 
-const ALLOWED_KEYS = new Set(['action', 'planCode', 'paymentMethod', 'cpfCnpj']);
+const ALLOWED_KEYS = new Set([
+  'action', 'planCode', 'paymentMethod', 'billingCycle', 'cpfCnpj'
+]);
 
 const isValidPayload = (value: unknown): value is SubscriptionPayload => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -104,6 +121,8 @@ const isValidPayload = (value: unknown): value is SubscriptionPayload => {
   if (payload.paymentMethod !== undefined
     && payload.paymentMethod !== 'pix'
     && payload.paymentMethod !== 'credit_card') return false;
+  if (payload.billingCycle !== undefined
+    && !isBillingCycle(payload.billingCycle)) return false;
   if (payload.action === 'subscribe' && payload.paymentMethod === undefined) return false;
   if (payload.cpfCnpj !== undefined && typeof payload.cpfCnpj !== 'string') return false;
   return true;
@@ -179,11 +198,34 @@ export async function POST(request: Request): Promise<Response> {
     if (plan.max_barbers !== null && context.active_barbers > plan.max_barbers) {
       return jsonResponse({ code: 'BILLING_BARBER_LIMIT_EXCEEDED' }, 422);
     }
-    const value = plan.price_cents / 100;
+    const billingCycle: BillingCycle = payload.billingCycle ?? 'monthly';
+    // Rede é contratação por contato: nunca autosserviço (082).
+    if (plan.self_serve === false) {
+      return jsonResponse({ code: 'BILLING_PLAN_CONTACT_REQUIRED' }, 422);
+    }
+    const resolved = resolvePlanPrice(plan, billingCycle);
+    if (!resolved || !planPricingReady(plan)) {
+      // Antes da migração 082 o catálogo não traz preços por ciclo:
+      // indisponível claro, sem tocar no provedor nem sucesso falso.
+      // Troca só de forma de pagamento no mesmo plano/ciclo segue.
+      const paymentMethodOnly = payload.action === 'change_plan'
+        && current !== null
+        && plan.code === current.plan_code
+        && billingCycle === (current.billing_cycle ?? 'monthly')
+        && !current.pending_plan_code;
+      if (!paymentMethodOnly) {
+        return jsonResponse({ code: 'BILLING_PRICING_NOT_READY' }, 503);
+      }
+    }
+    const priceCents = resolved?.priceCents ?? (plan.price_cents as number);
+    const value = priceCents / 100;
 
     if (payload.action === 'change_plan') {
       return await handleChangePlan({
-        client, context, current, plan, paymentMethod: payload.paymentMethod
+        client, context, current, plan, paymentMethod: payload.paymentMethod,
+        billingCycle,
+        targetPriceCents: resolved?.priceCents,
+        targetFounderLocked: resolved?.founderLocked
       });
     }
 
@@ -294,6 +336,7 @@ export async function POST(request: Request): Promise<Response> {
       customerId,
       billingType: billingTypeFor(paymentMethod),
       value,
+      cycle: asaasCycleFor(billingCycle),
       nextDueDate,
       description: `Job & Comissões — plano ${plan.name} (${context.barbershop_name})`,
       externalReference: context.barbershop_id
@@ -311,7 +354,10 @@ export async function POST(request: Request): Promise<Response> {
         p_current_period_ends_at: null,
         p_payment_method: paymentMethod,
         p_asaas_customer_id: customerId,
-        p_asaas_subscription_id: subscription.id
+        p_asaas_subscription_id: subscription.id,
+        p_billing_cycle: billingCycle,
+        p_contracted_price_cents: priceCents,
+        p_founder_locked: resolved?.founderLocked ?? false
       }
     );
     if (saved.errorCode || !saved.data) {
@@ -328,7 +374,9 @@ export async function POST(request: Request): Promise<Response> {
       status: saved.data.status,
       planCode: saved.data.plan_code,
       paymentMethod,
-      priceCents: plan.price_cents,
+      priceCents,
+      billingCycle,
+      founderLocked: resolved?.founderLocked ?? false,
       trialEndsAt: trialStillRunning && trialEndsAt ? trialEndsAt.toISOString() : null,
       nextDueDate,
       invoiceUrl

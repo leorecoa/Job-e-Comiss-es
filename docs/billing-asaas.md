@@ -24,7 +24,7 @@ barbearias parceiras fundadoras seguem sem cobrança por registro explícito.
 
 Fluxo: o dono assina → o servidor valida a sessão Supabase e deriva a
 barbearia do perfil → preço/limite/teste vêm de `commercial_plans` no banco
-(Essencial R$ 49,90 até 2 barbeiros; Equipe R$ 79,90 até 5) → reserva a
+(Essencial R$ 59,90/mês até 2 barbeiros; Equipe R$ 89,90/mês até 5; Rede R$ 129,90/mês para 6+, por contato) → reserva a
 barbearia no banco (migração 057; tentativa simultânea é recusada sem criar
 segunda assinatura) → cria o cliente
 e a assinatura no Asaas com `externalReference` = id da barbearia → primeira
@@ -237,8 +237,18 @@ variáveis valerem.
 Em **Gestão → Plano**, o dono vê o estado atual (teste grátis com dias
 restantes, ativo com próxima cobrança, tolerância com data limite,
 bloqueado, cancelado ou aguardando pagamento) e os dois planos:
-**Essencial R$ 49,90/mês (1–2 barbeiros)** e **Equipe R$ 79,90/mês
-(3–5 barbeiros)**. O **teste de 14 dias grátis sem cartão** nasce na criação da barbearia, no plano Essencial; assinar durante o teste mantém a mesma janela, sem segundo teste, e somente no Essencial: assinar ou trocar para o Equipe durante o teste é recusado no servidor (`BILLING_TRIAL_ESSENCIAL_ONLY`), com a troca liberada depois da ativação. Assinar, trocar de plano/forma de pagamento e cancelar chamam
+**Essencial R$ 59,90/mês ou R$ 599,00/ano (1–2 barbeiros, sem
+fidelidade/Google Wallet/avaliações do Google)**, **Equipe
+R$ 89,90/mês ou R$ 899,00/ano (3–5 barbeiros, todos os recursos)**
+e **Rede R$ 129,90/mês ou R$ 1.299,00/ano (6+ barbeiros, todos os
+recursos, contratação por contato)**. Preço de fundador (Essencial
+R$ 49,90/R$ 499,00; Equipe R$ 79,90/R$ 799,00) só enquanto
+`FOUNDER_OFFER_ENDS_AT` estiver vigente no servidor, travado no
+retrato contratado; cancelar perde o preço de fundador. A migração
+082 está preparada e ainda não aplicada em produção: até a
+aplicação com backup e aprovação explícita, assinar/trocar pela
+nova tabela responde indisponível sem tocar no provedor, e cancelar,
+desfazer e o webhook mensal seguem como hoje. O **teste de 14 dias grátis sem cartão** nasce na criação da barbearia, no plano Essencial; assinar durante o teste mantém a mesma janela, sem segundo teste, e somente no Essencial: assinar ou trocar para o Equipe durante o teste é recusado no servidor (`BILLING_TRIAL_ESSENCIAL_ONLY`), com a troca liberada depois da ativação. Assinar, trocar de plano/forma de pagamento e cancelar chamam
 `POST /api/billing/subscription`; Pix ou cartão são escolhidos na tela, o
 cartão é digitado só na fatura hospedada do Asaas (link exibido quando o
 servidor retorna `invoiceUrl`) e o **CPF/CNPJ é pedido só no ato de

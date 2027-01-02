@@ -53,7 +53,7 @@ select is((select count(*) from public.billing_subscribe_reservations
   where barbershop_id=pg_temp.reserva_id(1)),
   0::bigint,'gravação apaga a reserva na mesma transação');
 select is((public.billing_subscription_plan_price('sub_057')->>'price_cents'),
-  '7990','preço do plano da assinatura é o do Equipe');
+  '8990','preço do plano da assinatura é o do Equipe');
 select is(public.billing_subscription_plan_price('sub_desconhecida'),
   null::jsonb,'assinatura desconhecida retorna null');
 select throws_ok($$select public.billing_reserve_subscription(pg_temp.reserva_id(1),'essencial','pix')$$,

@@ -22,7 +22,7 @@ select is((public.billing_owner_context(pg_temp.billing44_id(11))->>'active_barb
   'contexto do dono conta barbeiros ativos do tenant');
 select is(public.billing_owner_context(pg_temp.billing44_id(99)),null::jsonb,
   'usuário sem perfil de dono não tem contexto');
-select is((public.billing_get_plan('essencial')->>'price_cents'),'4990',
+select is((public.billing_get_plan('essencial')->>'price_cents'),'5990',
   'preço do plano vem de commercial_plans');
 select is(public.billing_get_plan('plano_inexistente'),null::jsonb,
   'plano inexistente retorna nulo');
@@ -40,7 +40,7 @@ select is((public.billing_upsert_subscription(
 -- Webhook: pago ativa com novo período; repetido não reaplica.
 select is((public.billing_apply_webhook_event(
   'evt_044_paid','PAYMENT_CONFIRMED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'processed','pagamento confirmado processa');
+  (now()+interval '14 days')::date,'pay_044',8990)->>'result'),'processed','pagamento confirmado processa');
 select is((select status from public.tenant_subscriptions
   where barbershop_id=pg_temp.billing44_id(1)),'active','pago vira active');
 select ok((select current_period_ends_at > current_period_started_at + interval '27 days'
@@ -48,10 +48,10 @@ select ok((select current_period_ends_at > current_period_started_at + interval 
   'pago abre novo período mensal');
 select is((public.billing_apply_webhook_event(
   'evt_044_paid','PAYMENT_CONFIRMED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'duplicate','evento repetido é duplicado sem efeito');
+  (now()+interval '14 days')::date,'pay_044',8990)->>'result'),'duplicate','evento repetido é duplicado sem efeito');
 select is((public.billing_apply_webhook_event(
   'evt_044_received','PAYMENT_RECEIVED','sub_044',pg_temp.billing44_id(1)::text,
-  (now()+interval '14 days')::date,'pay_044',7990)->>'result'),'processed_noop',
+  (now()+interval '14 days')::date,'pay_044',8990)->>'result'),'processed_noop',
   'RECEIVED da mesma cobrança não estende o período de novo');
 
 -- Vencido entra em tolerância de 3 dias; tenant divergente é ignorado.

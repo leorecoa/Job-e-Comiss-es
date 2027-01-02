@@ -1,5 +1,6 @@
 import { getServerCredentials, jsonResponse } from './_shared.js';
 import { resolveSlugAliasBarbershopId } from './_slugAlias.js';
+import { planFeatureAllowed } from './_planFeatures.js';
 
 const PUBLIC_FIELDS = [
   'id', 'name', 'slug', 'phone', 'address', 'logo_url', 'cover_image_url',
@@ -50,7 +51,14 @@ export async function GET(request: Request): Promise<Response> {
     }
     if (!Array.isArray(rows) || rows.length > 1) return unavailable();
     if (!rows.length) return jsonResponse({ barbershop: null }, 200, 'no-store');
-    const row = rows[0];
+    const row = rows[0] as Record<string, unknown>;
+    // Avaliações do Google são recurso de plano (082): fora do plano
+    // a exibição some da página pública, sem apagar link/configuração.
+    // Antes da migração a leitura devolve null e nada muda.
+    if (row.google_reviews_enabled === true && typeof row.id === 'string') {
+      const allowed = await planFeatureAllowed(row.id, 'google_reviews');
+      if (allowed === false) row.google_reviews_enabled = false;
+    }
     if (!row || typeof row !== 'object' || typeof row.id !== 'string' || typeof row.name !== 'string'
       || typeof row.slug !== 'string' || !row.slug || row.active !== true
       || (aliasShopId ? row.id !== aliasShopId : row.slug !== slug)

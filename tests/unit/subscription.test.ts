@@ -5,7 +5,7 @@ import {
   getSubscriptionNotice, prorationAmountCents,
   graceUntil, isSubscriptionBlocking, isSubscriptionWritePausedError,
   isWithinBarberLimit, maxBarbersForPlan, planForBarberCount,
-  resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS,
+  hasPlanFeature, planPriceCents, resolveEffectiveSubscriptionStatus, SUBSCRIPTION_PLANS,
   SUBSCRIPTION_WRITE_PAUSED_MESSAGE, trialEndsAt,
   type SubscriptionDates
 } from '../../utils/subscription';
@@ -16,9 +16,34 @@ const base: SubscriptionDates = {
 const at = (iso: string) => new Date(iso);
 
 describe('planos aprovados', () => {
-  it('Essencial R$ 49,90 até 2 barbeiros e Equipe R$ 79,90 até 5, teste de 14 dias', () => {
-    expect(SUBSCRIPTION_PLANS.essencial).toMatchObject({ priceCents: 4990, maxBarbers: 2, trialDays: 14 });
-    expect(SUBSCRIPTION_PLANS.equipe).toMatchObject({ priceCents: 7990, maxBarbers: 5, trialDays: 14 });
+  it('Essencial, Equipe e Rede: preços por ciclo, fundador e recursos', () => {
+    expect(SUBSCRIPTION_PLANS.essencial).toMatchObject({
+      priceCents: 5990, annualPriceCents: 59900,
+      founderMonthlyPriceCents: 4990, founderAnnualPriceCents: 49900,
+      maxBarbers: 2, trialDays: 14, includesLoyalty: false, selfServe: true
+    });
+    expect(SUBSCRIPTION_PLANS.equipe).toMatchObject({
+      priceCents: 8990, annualPriceCents: 89900,
+      founderMonthlyPriceCents: 7990, founderAnnualPriceCents: 79900,
+      maxBarbers: 5, trialDays: 0, includesWallet: true, selfServe: true
+    });
+    expect(SUBSCRIPTION_PLANS.rede).toMatchObject({
+      priceCents: 12990, annualPriceCents: 129900,
+      minBarbers: 6, maxBarbers: null, selfServe: false
+    });
+    expect(planPriceCents(SUBSCRIPTION_PLANS.essencial, 'annual', true)).toBe(49900);
+    expect(planPriceCents(SUBSCRIPTION_PLANS.essencial, 'annual', false)).toBe(59900);
+    expect(planPriceCents(SUBSCRIPTION_PLANS.rede, 'monthly', true)).toBe(12990);
+  });
+
+  it('recursos só com período pago vigente no plano que inclui', () => {
+    expect(hasPlanFeature('essencial', 'active', 'loyalty')).toBe(false);
+    expect(hasPlanFeature('equipe', 'active', 'wallet')).toBe(true);
+    expect(hasPlanFeature('equipe', 'past_due', 'google_reviews')).toBe(true);
+    expect(hasPlanFeature('equipe', 'trial', 'loyalty')).toBe(false);
+    expect(hasPlanFeature('rede', 'active', 'loyalty')).toBe(true);
+    expect(hasPlanFeature('founding_partner', 'active', 'wallet')).toBe(true);
+    expect(hasPlanFeature('equipe', 'blocked', 'loyalty')).toBe(false);
   });
 
   it('limite de barbeiros por plano, nas fronteiras', () => {
@@ -37,7 +62,8 @@ describe('planos aprovados', () => {
     expect(isWithinBarberLimit(null, 3)).toBe(false);
     expect(planForBarberCount(2)).toBe('essencial');
     expect(planForBarberCount(3)).toBe('equipe');
-    expect(planForBarberCount(6)).toBeNull();
+    expect(planForBarberCount(6)).toBe('rede');
+    expect(maxBarbersForPlan('rede')).toBeNull();
   });
 
   it('datas derivadas: teste 14 dias, tolerância 3 dias, retenção 30 dias', () => {
@@ -173,9 +199,9 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
     expect(SUBSCRIPTION_WRITE_PAUSED_MESSAGE).toContain('não foi salva');
   });
 
-  it('mensagem de limite sugere upgrade para o Equipe', () => {
+  it('mensagem de limite sugere trocar de plano', () => {
     expect(barberLimitMessage('Essencial', 2)).toContain('até 2 barbeiros ativos');
-    expect(barberLimitMessage('Essencial', 2)).toContain('plano Equipe');
+    expect(barberLimitMessage('Essencial', 2)).toContain('troque de plano');
   });
 });
 

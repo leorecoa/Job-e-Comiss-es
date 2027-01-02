@@ -14,7 +14,8 @@
  *   isso, cada repetição criaria um cliente órfão novo no provedor.
  *   https://docs.asaas.com/docs/creating-customers
  * - Assinatura: `POST /v3/subscriptions` (customer, billingType, value,
- *   nextDueDate = primeira cobrança, cycle MONTHLY, externalReference);
+ *   nextDueDate = primeira cobrança, cycle MONTHLY ou YEARLY conforme
+ *   o ciclo contratado (082), externalReference);
  *   `PUT /v3/subscriptions/{id}` troca valor/forma e, com
  *   `updatePendingPayments: true`, também atualiza a cobrança de
  *   renovação já emitida e ainda pendente (sem isso o PUT só afeta
@@ -90,11 +91,20 @@ export type AsaasCustomerInput = {
 
 export type AsaasBillingType = 'PIX' | 'CREDIT_CARD';
 
+/** Ciclo da recorrência no provedor: mensal ou anual (082). */
+export type AsaasCycle = 'MONTHLY' | 'YEARLY';
+
+export const asaasCycleFor = (cycle: 'monthly' | 'annual'): AsaasCycle => (
+  cycle === 'annual' ? 'YEARLY' : 'MONTHLY'
+);
+
 export type AsaasSubscriptionInput = {
   customerId: string;
   billingType: AsaasBillingType;
-  /** Valor mensal em reais, vindo de commercial_plans.price_cents no banco. */
+  /** Valor do ciclo em reais, vindo do retrato contratado no banco. */
   value: number;
+  /** Ciclo contratado; ausente = mensal (contratos anteriores à 082). */
+  cycle?: AsaasCycle;
   /** Primeira cobrança (AAAA-MM-DD): fim do teste de 14 dias, se houver. */
   nextDueDate: string;
   description: string;
@@ -104,6 +114,8 @@ export type AsaasSubscriptionInput = {
 export type AsaasSubscriptionUpdate = {
   billingType: AsaasBillingType;
   value: number;
+  /** Ciclo contratado; ausente = mensal (contratos anteriores à 082). */
+  cycle?: AsaasCycle;
   /**
    * Troca de valor: atualiza também a cobrança pendente já emitida
    * (renovação gerada antes da troca), não só as futuras.
@@ -267,7 +279,7 @@ export const createAsaasClient = (
         billingType: input.billingType,
         value: input.value,
         nextDueDate: input.nextDueDate,
-        cycle: 'MONTHLY',
+        cycle: input.cycle ?? 'MONTHLY',
         description: input.description.slice(0, 500),
         externalReference: input.externalReference
       });
@@ -279,7 +291,7 @@ export const createAsaasClient = (
       const body = await request('PUT', `/subscriptions/${encodeURIComponent(id)}`, {
         billingType: input.billingType,
         value: input.value,
-        cycle: 'MONTHLY',
+        cycle: input.cycle ?? 'MONTHLY',
         ...(input.updatePendingPayments
           ? { updatePendingPayments: true }
           : {})

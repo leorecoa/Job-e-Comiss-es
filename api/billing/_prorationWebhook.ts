@@ -1,4 +1,4 @@
-import { createAsaasClient, getAsaasConfig } from './_asaas.js';
+import { asaasCycleFor, createAsaasClient, getAsaasConfig } from './_asaas.js';
 import { chargeFromWebhookPayment, recordCharge } from './_charges.js';
 import {
   recordReconciliationPending,
@@ -55,6 +55,7 @@ export const handleProrationWebhook = async (
     plan_code: string | null;
     price_cents: number | null;
     payment_method: string | null;
+    billing_cycle?: 'monthly' | 'annual' | null;
     asaas_subscription_id: string | null;
     attempts?: number;
   }>('billing_apply_proration_payment', {
@@ -122,6 +123,7 @@ export const handleProrationWebhook = async (
         billingType: proration.data.payment_method === 'credit_card'
           ? 'CREDIT_CARD' : 'PIX',
         value: proration.data.price_cents / 100,
+        cycle: asaasCycleFor(proration.data.billing_cycle ?? 'monthly'),
         // Renovação já emitida no valor antigo passa ao plano maior.
         updatePendingPayments: true
       });

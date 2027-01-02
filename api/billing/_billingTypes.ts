@@ -57,6 +57,12 @@ export type OwnerContext = {
     contracted_price_cents?: number | null;
     /** Preço do plano alvo da troca agendada (075). */
     pending_plan_price_cents?: number | null;
+    /** Ciclo contratado (082); ausente antes da migração. */
+    billing_cycle?: 'monthly' | 'annual';
+    /** Preço de fundador travado no retrato (082). */
+    founder_locked?: boolean;
+    pending_billing_cycle?: 'monthly' | 'annual' | null;
+    pending_founder_locked?: boolean;
   } | null;
 };
 
@@ -66,6 +72,17 @@ export type Plan = {
   price_cents: number | null;
   max_barbers: number | null;
   trial_days: number | null;
+  /** Preços por ciclo e recursos (082); ausentes antes da migração. */
+  monthly_price_cents?: number | null;
+  annual_price_cents?: number | null;
+  founder_monthly_price_cents?: number | null;
+  founder_annual_price_cents?: number | null;
+  min_barbers?: number | null;
+  includes_loyalty?: boolean;
+  includes_wallet?: boolean;
+  includes_google_reviews?: boolean;
+  /** false = contratação por contato (Rede), nunca pelo painel. */
+  self_serve?: boolean;
 };
 
 export type PlanChangeInput = {
@@ -73,6 +90,11 @@ export type PlanChangeInput = {
   context: OwnerContext;
   current: OwnerContext['subscription'];
   paymentMethod?: PaymentMethod;
+  /** Ciclo alvo da troca (082); ausente = mensal. */
+  billingCycle?: 'monthly' | 'annual';
+  /** Retrato alvo resolvido no servidor (normal ou fundador). */
+  targetPriceCents?: number;
+  targetFounderLocked?: boolean;
 };
 
 export type ScheduledPlanChange = {
@@ -86,6 +108,9 @@ export type ScheduledPlanChange = {
   proration_invoice_url: string | null;
   contracted_price_cents?: number | null;
   pending_plan_price_cents?: number | null;
+  billing_cycle?: 'monthly' | 'annual';
+  pending_billing_cycle?: 'monthly' | 'annual' | null;
+  pending_founder_locked?: boolean;
   already_scheduled?: boolean;
 };
 
@@ -108,6 +133,7 @@ export const isoDate = (date: Date): string => date.toISOString().slice(0, 10);
 export const billingRpcFailure = (errorCode: string): Response => {
   if (errorCode === 'BILLING_BARBER_LIMIT_EXCEEDED'
     || errorCode === 'BILLING_PLAN_NOT_SELLABLE'
+    || errorCode === 'BILLING_PLAN_CONTACT_REQUIRED'
     || errorCode === 'BILLING_PLAN_CHANGE_NOT_ALLOWED') {
     return jsonResponse({ code: errorCode }, 422);
   }

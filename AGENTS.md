@@ -37,7 +37,10 @@ O app inclui:
   completa do retrato do fechamento mensal, com forma exata,
   coerência interna, linhas por profissional, todos os totais e
   históricos de pagamentos e vales contra os registros oficiais).
-  Migração nova em
+  Migração 082 (precificação por ciclo, preço de fundador e recursos
+  por plano) preparada e ainda não aplicada em produção: código
+  publicado antes dela degrada assinar/trocar pela nova tabela com
+  indisponível claro, sem tocar no provedor. Migração nova em
   produção somente com backup antes e aprovação explícita.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.

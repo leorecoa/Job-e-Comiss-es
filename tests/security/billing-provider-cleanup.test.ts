@@ -53,8 +53,10 @@ const contextWith = (subscription: Record<string, unknown>) => ({
 });
 
 const plan = {
-  code: 'essencial', name: 'Essencial', price_cents: 4990,
-  max_barbers: 2, trial_days: 14
+  code: 'essencial', name: 'Essencial', price_cents: 5990,
+  monthly_price_cents: 5990, annual_price_cents: 59900,
+  founder_monthly_price_cents: 4990, founder_annual_price_cents: 49900,
+  max_barbers: 2, trial_days: 14, self_serve: true
 };
 
 const supabaseRoutes = (context: unknown, planBody: unknown = plan) => ({
@@ -298,7 +300,7 @@ describe('encerramento no provedor sem duplicar recorrência (074)', () => {
     const updateCall = calls().find(({ url, method }) =>
       method === 'PUT' && url.endsWith('/v3/subscriptions/sub_123'));
     expect(JSON.parse(String(updateCall?.init?.body))).toMatchObject({
-      value: 49.9, updatePendingPayments: true
+      value: 59.9, updatePendingPayments: true
     });
   });
 

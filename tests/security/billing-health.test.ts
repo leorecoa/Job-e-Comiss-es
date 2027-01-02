@@ -26,7 +26,12 @@ const routeFetch = (routes: Record<string, () => Response>) => {
 
 const healthyRoutes = () => ({
   '/auth/v1/user': () => json({ id: OWNER_ID, email: 'dono@example.test' }),
-  'billing_owner_context': () => json({ barbershop_id: SHOP_ID })
+  'billing_owner_context': () => json({ barbershop_id: SHOP_ID }),
+  'billing_get_plan': () => json({
+    code: 'essencial', name: 'Essencial', price_cents: 5990,
+    monthly_price_cents: 5990, annual_price_cents: 59900,
+    max_barbers: 2, trial_days: 14, self_serve: true
+  })
 });
 
 const healthRequest = (headers: Record<string, string> = {}) => new Request(
@@ -67,6 +72,9 @@ describe('billing health endpoint (etapa 4)', () => {
       environment: 'sandbox',
       supabaseServerConfigured: true,
       billingRpcResponding: true,
+      pricingReady: true,
+      founderOfferEndsAt: null,
+      founderOfferActive: false
     });
     // Anti-vazamento: nenhum valor configurado aparece na resposta.
     expect(text).not.toContain(FAKE_API_KEY);

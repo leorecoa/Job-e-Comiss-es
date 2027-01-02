@@ -22,6 +22,12 @@ describe('README: fatos públicos vigentes', () => {
   });
 
   it('publica os preços vigentes dos planos', () => {
+    expect(readme).toContain('R$ 59,90/mês');
+    expect(readme).toContain('R$ 89,90/mês');
+    expect(readme).toContain('R$ 129,90/mês');
+    expect(readme).toContain('R$ 599,00/ano');
+    expect(readme).toContain('R$ 899,00/ano');
+    expect(readme).toContain('R$ 1.299,00/ano');
     expect(readme).toContain('R$ 49,90/mês');
     expect(readme).toContain('R$ 79,90/mês');
   });
@@ -32,7 +38,10 @@ describe('README: fatos públicos vigentes', () => {
     );
     // Planos vigentes e os valores históricos da validação de cobrança
     // em produção (bruto e líquido) registrados no estado atual.
-    const permitidos = new Set(['49,90', '79,90', '5,00', '4,01']);
+    const permitidos = new Set([
+      '59,90', '89,90', '129,90', '599,00', '899,00', '1.299,00',
+      '49,90', '79,90', '499,00', '799,00', '5,00', '4,01'
+    ]);
     expect(valores.filter((valor) => !permitidos.has(valor))).toEqual([]);
   });
 
@@ -78,7 +87,8 @@ describe('README: fatos públicos vigentes', () => {
     expect(readme).toContain('migrações 001–081 aplicadas em produção');
     expect(readme).toContain('081 (validação completa do retrato do fechamento mensal');
     expect(readme).not.toContain('001–080 aplicadas');
-    expect(readme).not.toContain('preparada e ainda não aplicada em produção');
+    expect(readme).toContain('migração 082');
+    expect(readme).toContain('preparada e ainda não aplicada em produção');
     expect(readme).not.toContain('001–079');
     expect(readme).not.toContain('001–076');
     expect(readme).toContain('identidade editorial clara com verde-garrafa');
