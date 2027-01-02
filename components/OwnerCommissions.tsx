@@ -167,7 +167,8 @@ export const OwnerCommissions: React.FC<OwnerCommissionsProps> = ({
             commissionPayments.payments,
             {
               valesAvailable,
-              paymentsAvailable: commissionPayments.status === 'remote'
+              paymentsAvailable: commissionPayments.status === 'remote',
+              onlySummaryRows: professionalFilter !== 'TODOS'
             }
           )}
         >
