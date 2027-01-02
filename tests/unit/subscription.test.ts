@@ -199,9 +199,9 @@ describe('avisos e bloqueio suave na tela (E3)', () => {
     expect(SUBSCRIPTION_WRITE_PAUSED_MESSAGE).toContain('não foi salva');
   });
 
-  it('mensagem de limite sugere upgrade para o Equipe', () => {
+  it('mensagem de limite sugere trocar de plano', () => {
     expect(barberLimitMessage('Essencial', 2)).toContain('até 2 barbeiros ativos');
-    expect(barberLimitMessage('Essencial', 2)).toContain('plano Equipe');
+    expect(barberLimitMessage('Essencial', 2)).toContain('troque de plano');
   });
 });
 

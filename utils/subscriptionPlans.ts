@@ -31,7 +31,7 @@ export const SUBSCRIPTION_PLANS: Record<PlanCode, SubscriptionPlan> = {
     code: 'essencial', name: 'Essencial', priceCents: 5990,
     monthlyPriceCents: 5990, annualPriceCents: 59900,
     founderMonthlyPriceCents: 4990, founderAnnualPriceCents: 49900,
-    minBarbers: 1, maxBarbers: 2, trialDays: TRIAL_DAYS,
+    minBarbers: 1, maxBarbers: 2, trialDays: 14,
     includesLoyalty: false, includesWallet: false,
     includesGoogleReviews: false, selfServe: true
   },

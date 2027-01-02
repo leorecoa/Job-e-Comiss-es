@@ -445,16 +445,21 @@ describe('billing subscription endpoint', () => {
       .toBe(false);
   });
 
-  it('sem assinatura prévia, teste novo também só nasce no Essencial', async () => {
-    routeFetch({ ...supabaseRoutes(ownerContext(null), equipePlan) });
+  it('sem assinatura prévia, Equipe assina pago imediato, sem teste grátis', async () => {
+    routeFetch({
+      ...supabaseRoutes(ownerContext(null), equipePlan),
+      'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
+      'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
+      'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
+    });
     const response = await subscriptionHandler(subscribeRequest({
       action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
       cpfCnpj: '52998224725'
     }));
-    expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ code: 'BILLING_TRIAL_ESSENCIAL_ONLY' });
-    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('asaas.com')))
-      .toBe(false);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({
+      status: 'pending', planCode: 'equipe', priceCents: 8990, trialEndsAt: null
+    });
   });
 
   it('teste vencido assina o Equipe com cobrança imediata, sem janela grátis', async () => {
