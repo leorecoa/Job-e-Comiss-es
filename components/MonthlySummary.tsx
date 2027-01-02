@@ -161,14 +161,15 @@ export const MonthlySummary: React.FC<MonthlySummaryProps> = ({
 
         <div className="flex gap-3 w-full md:w-auto items-center justify-end">
             <div className="relative flex-grow md:flex-grow-0">
-                <div className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                <div aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                     <Calendar size={16} />
                 </div>
-                <input 
-                    type="month" 
+                <input
+                    type="month"
+                    aria-label="Mês do relatório"
                     value={selectedMonth}
                     onChange={(e) => onMonthChange(e.target.value)}
-                    className="ui-input block w-full cursor-pointer pl-10 md:w-40"
+                    className="ui-input ui-month-input block cursor-pointer"
                 />
             </div>
         </div>
