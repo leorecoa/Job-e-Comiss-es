@@ -32,7 +32,7 @@ describe('limite de barbeiros do plano no catálogo (E3)', () => {
   it('no limite do Essencial mostra contagem, upgrade e desabilita adicionar', () => {
     const html = render({ barberLimit: 2, planName: 'Essencial', onUpgradePlan: vi.fn() });
     expect(html).toContain('2 de 2 barbeiros ativos no plano Essencial');
-    expect(html).toContain('troque para o plano Equipe');
+    expect(html).toContain('troque de plano na tela de planos');
     expect(html).toContain('Ver planos e trocar para o Equipe');
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Adicionar barbeiro"|<button[^>]*aria-label="Adicionar barbeiro"[^>]*disabled=""/);
   });

@@ -14,7 +14,7 @@ import type { TenantSubscriptionState } from '../../services/tenantCommercialRep
 const now = new Date('2027-01-10T12:00:00Z');
 const baseState: TenantSubscriptionState = {
   status: 'trialing', effectiveStatus: 'trial', planCode: 'essencial', planName: 'Essencial',
-  priceCents: 4990, maxBarbers: 2, trialEndsAt: '2027-01-24T12:00:00Z', currentPeriodEnd: null,
+  priceCents: 5990, maxBarbers: 2, trialEndsAt: '2027-01-24T12:00:00Z', currentPeriodEnd: null,
   graceUntil: null, paymentMethod: null, canCreateNewAppointments: true,
   evaluatedAt: now.toISOString()
 };
@@ -22,7 +22,7 @@ const state = (patch: Partial<TenantSubscriptionState>): TenantSubscriptionState
   ...baseState, ...patch
 });
 const essencial = {
-  planCode: 'essencial', planName: 'Essencial', priceCents: 4990, maxBarbers: 2,
+  planCode: 'essencial', planName: 'Essencial', priceCents: 5990, maxBarbers: 2,
   paymentMethod: 'pix' as const
 };
 
@@ -182,7 +182,7 @@ describe('tela de planos do dono (E3)', () => {
     });
     expect(html).toContain('Não foi possível carregar o estado da assinatura agora');
     expect(html).toContain('ainda não está ativada');
-    expect(html).toContain('R$ 49,90');
+    expect(html).toContain('R$ 59,90');
     expect(html).toContain('Tentar novamente');
   });
 
