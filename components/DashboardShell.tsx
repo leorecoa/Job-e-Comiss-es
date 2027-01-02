@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Menu, Power, Scissors } from 'lucide-react';
 import { Avatar, Badge, Button, ConfirmDialog, Drawer } from './ui';
 
@@ -49,8 +49,8 @@ const NavigationItems: React.FC<{
 );
 
 /**
- * Casca do painel (redesign, etapa 5): sidebar de 240px colapsável no
- * desktop, barra inferior de 5 itens no celular e gaveta lateral para as
+ * Casca do painel: sidebar de 240px colapsável no desktop, barra
+ * inferior flutuante de 5 itens no celular e gaveta lateral para as
  * seções restantes. Só apresentação: os ids continuam mapeando as views
  * existentes, sem rota nova.
  */
@@ -69,6 +69,17 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [bottomNavCompact, setBottomNavCompact] = useState(false);
+
+  // Barra flutuante encolhe ao rolar a página e volta ao topo.
+  // Só apresentação: itens, ids e navegação não mudam.
+  useEffect(() => {
+    if (!bottomItems || bottomItems.length === 0) return;
+    const onScroll = () => setBottomNavCompact(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [bottomItems]);
   const [confirmingLogout, setConfirmingLogout] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const activeItem = items.find((item) => item.id === activeItemId) || items[0];
@@ -152,12 +163,16 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
       </div>
 
       {bottomItems && bottomItems.length > 0 && (
-        <nav className="ui-dashboard-bottom-nav" aria-label="Navegação principal">
+        <nav
+          className={`ui-dashboard-bottom-nav${bottomNavCompact ? ' ui-dashboard-bottom-nav-compact' : ''}`}
+          aria-label="Navegação principal"
+        >
           {bottomItems.map((item) => (
             <button
               key={item.id}
               type="button"
               className="ui-dashboard-bottom-item"
+              aria-label={item.label}
               aria-current={activeBottomItemId === item.id ? 'page' : undefined}
               onClick={() => onNavigate(item.id)}
             >
