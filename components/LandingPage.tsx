@@ -20,26 +20,41 @@ const plans = [
   {
     name: 'Essencial',
     audience: 'Para barbearias com 1–2 barbeiros',
-    price: 'R$ 49,90',
+    price: 'R$ 59,90',
+    annualPrice: 'ou R$ 599,00/ano',
     featured: false,
     features: [
       'Agenda e agendamento público',
       'Serviços, preços e profissionais',
       'Comissões e vales por barbeiro',
-      'Selos de fidelidade e avaliações do Google',
-      'Fechamento mensal conferido'
+      'Fechamento mensal conferido',
+      'Sem selos de fidelidade, Google Wallet e avaliações do Google'
     ]
   },
   {
     name: 'Equipe',
     audience: 'Para barbearias com 3–5 barbeiros',
-    price: 'R$ 79,90',
+    price: 'R$ 89,90',
+    annualPrice: 'ou R$ 899,00/ano',
     featured: true,
     features: [
       'Tudo do plano Essencial',
-      'Equipe maior na mesma operação',
+      'Selos de fidelidade e Google Wallet',
+      'Avaliações do Google no agendamento',
       'Agenda por profissional',
       'Relatórios de comissão e pagamento'
+    ]
+  },
+  {
+    name: 'Rede',
+    audience: 'Para barbearias com 6+ barbeiros',
+    price: 'R$ 129,90',
+    annualPrice: 'ou R$ 1.299,00/ano',
+    featured: false,
+    features: [
+      'Tudo do plano Equipe',
+      'Equipe maior na mesma operação',
+      'Contratação por contato, sem autosserviço'
     ]
   }
 ];
@@ -59,7 +74,7 @@ const faq = [
   },
   {
     question: 'Como funciona o teste grátis?',
-    answer: 'Ao criar a barbearia você ganha 14 dias no plano Essencial, sem cartão. Depois há 3 dias de tolerância; se não assinar, novos agendamentos pausam e a agenda continua visível.'
+    answer: 'Ao criar a barbearia você ganha 14 dias no plano Essencial, sem cartão e sem selos de fidelidade, Google Wallet e avaliações do Google durante o teste. Depois há 3 dias de tolerância; se não assinar, novos agendamentos pausam e a agenda continua visível.'
   },
   {
     question: 'O cliente precisa instalar aplicativo?',
@@ -200,18 +215,32 @@ export function LandingPage() {
                 <p className="landing-price">
                   {plan.price}<span>/mês</span>
                 </p>
+                <p>{plan.annualPrice}</p>
                 <ul>
                   {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
                 </ul>
-                <a className="landing-button" href="/cadastro">
-                  Começar teste grátis
-                </a>
+                {plan.name === 'Rede' ? (
+                  <a className="landing-button" href={`mailto:${SUPPORT_EMAIL}`}>
+                    Falar com a gente
+                  </a>
+                ) : (
+                  <a className="landing-button" href="/cadastro">
+                    Começar teste grátis
+                  </a>
+                )}
               </article>
             ))}
             <article className="landing-plan landing-plan-slim">
               <div>
-                <h3>6+ barbeiros</h3>
-                <p>Equipe maior? Fale com a gente.</p>
+                <h3>Preço de fundador</h3>
+                <p>
+                  Durante a oferta de fundador, Essencial sai por
+                  R$ 49,90/mês ou R$ 499,00/ano e Equipe por
+                  R$ 79,90/mês ou R$ 799,00/ano, com o preço travado
+                  enquanto a assinatura seguir ativa. Cancelar perde
+                  o preço de fundador. A oferta vigente aparece na
+                  tela de planos da sua barbearia.
+                </p>
               </div>
               <a className="landing-button landing-button-outline" href={`mailto:${SUPPORT_EMAIL}`}>
                 {SUPPORT_EMAIL}
@@ -231,7 +260,8 @@ export function LandingPage() {
           <p className="landing-pricing-note">
             Nenhum pagamento é solicitado no cadastro e não há cobrança
             automática ao fim do teste: sem assinar, novos agendamentos
-            pausam após a tolerância de 3 dias.
+            pausam após a tolerância de 3 dias. O teste é no Essencial,
+            sem selos de fidelidade, Google Wallet e avaliações do Google.
           </p>
         </section>
 

@@ -72,6 +72,30 @@ describe('tela de planos do dono (E3)', () => {
     expect(html).toContain('Cartão de crédito');
   });
 
+  it('ciclo anual, fundador vigente, Rede por contato e recursos por plano', () => {
+    const html = render({
+      selectedCycle: 'annual',
+      founderOfferActive: true,
+      pricingReady: true
+    });
+    expect(html).toContain('Anual (10 mensalidades)');
+    expect(html).toContain('R$ 499,00');
+    expect(html).toContain('R$ 799,00');
+    expect(html).toContain('R$ 1.299,00');
+    expect(html).toContain('Preço de fundador');
+    expect(html).toContain('cancelar perde o preço de fundador');
+    expect(html).toContain('Rede');
+    expect(html).toContain('Contratação por contato');
+    expect(html).toContain('Sem selos de fidelidade, Google Wallet e avaliações do Google.');
+    expect(html).toContain('Selos de fidelidade, Google Wallet e avaliações do Google incluídos.');
+  });
+
+  it('antes da ativação da nova tabela, assinar pausa com aviso claro', () => {
+    const html = render({ pricingReady: false });
+    expect(html).toContain('A nova tabela de planos ainda não foi ativada');
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Assinar Essencial/);
+  });
+
   it('plano atual mostra o preço contratado e troca agendada o retrato pendente', () => {
     const html = render({
       state: state({

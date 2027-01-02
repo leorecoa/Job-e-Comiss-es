@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { GoogleReviewsSettings } from '../../components/GoogleReviewsSettings';
 import {
   getGoogleReviewsError,
   normalizeGoogleReviewsUrl,
@@ -55,5 +58,19 @@ describe('link de avaliações do Google', () => {
     for (const source of [header, states, settings]) {
       expect(source).not.toMatch(/4[.,]9|212 avaliações|surface-muted/);
     }
+  });
+
+  it('fora do plano guarda o link, bloqueia ligar e não mostra prévia', () => {
+    const html = renderToStaticMarkup(React.createElement(GoogleReviewsSettings, {
+      barbershop: shop({
+        googleReviewsUrl: 'https://g.page/r/abc/review',
+        googleReviewsEnabled: false
+      }),
+      featureAllowed: false
+    }));
+    expect(html).toContain('planos Equipe e Rede');
+    expect(html).toContain('sem apagar nada');
+    expect(html).toContain('https://g.page/r/abc/review');
+    expect(html).not.toContain('Ver avaliações no Google</a>');
   });
 });

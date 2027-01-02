@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
 import { OperationalError } from '../utils/operationalError';
-import type { EffectiveSubscriptionStatus } from '../utils/subscription';
+import type { BillingCycle, EffectiveSubscriptionStatus } from '../utils/subscription';
 
 const statuses = ['unassigned', 'pending', 'trialing', 'active', 'past_due', 'blocked', 'paused', 'canceled'] as const;
 export type TenantCommercialStatus = typeof statuses[number];
@@ -84,6 +84,14 @@ export type TenantSubscriptionState = {
   pendingPlanPriceCents?: number | null;
   prorationAmountCents?: number | null;
   prorationInvoiceUrl?: string | null;
+  /** Ciclo contratado e preço de fundador travado (082). */
+  billingCycle?: BillingCycle | null;
+  founderLocked?: boolean;
+  pendingBillingCycle?: BillingCycle | null;
+  /** Recursos do plano vigente (082); ausentes antes da migração. */
+  includesLoyalty?: boolean;
+  includesWallet?: boolean;
+  includesGoogleReviews?: boolean;
 };
 
 const SUBSCRIPTION_GENERIC_ERROR = 'Estado da assinatura indisponível. Tente novamente.';
@@ -108,7 +116,9 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       cancel_at_period_end, cancellation_effective_at,
       pending_plan_code, pending_plan_kind, pending_plan_effective_at,
       proration_amount_cents, proration_invoice_url,
-      pending_plan_price_cents
+      pending_plan_price_cents,
+      billing_cycle, founder_locked, pending_billing_cycle,
+      includes_loyalty, includes_wallet, includes_google_reviews
     } = record;
     // Campos da migração 059: antes dela o banco não os devolve e a
     // leitura degrada para sem agendamento, sem sucesso falso.
@@ -129,7 +139,16 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       || (proration_invoice_url !== undefined
         && !nullableString(proration_invoice_url))
       || (pending_plan_price_cents !== undefined
-        && !nullableNonNegativeInt(pending_plan_price_cents))) throw new Error();
+        && !nullableNonNegativeInt(pending_plan_price_cents))
+      || (billing_cycle !== undefined && billing_cycle !== null
+        && billing_cycle !== 'monthly' && billing_cycle !== 'annual')
+      || (pending_billing_cycle !== undefined && pending_billing_cycle !== null
+        && pending_billing_cycle !== 'monthly' && pending_billing_cycle !== 'annual')
+      || (founder_locked !== undefined && typeof founder_locked !== 'boolean')
+      || (includes_loyalty !== undefined && typeof includes_loyalty !== 'boolean')
+      || (includes_wallet !== undefined && typeof includes_wallet !== 'boolean')
+      || (includes_google_reviews !== undefined
+        && typeof includes_google_reviews !== 'boolean')) throw new Error();
     if (typeof status !== 'string' || !statuses.includes(status as TenantCommercialStatus)
       || typeof effective_status !== 'string'
       || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
@@ -170,7 +189,16 @@ export const getTenantSubscriptionState = async (): Promise<TenantSubscriptionSt
       pendingPlanEffectiveAt: (pending_plan_effective_at ?? null) as string | null,
       pendingPlanPriceCents: (pending_plan_price_cents ?? null) as number | null,
       prorationAmountCents: (proration_amount_cents ?? null) as number | null,
-      prorationInvoiceUrl: (proration_invoice_url ?? null) as string | null
+      prorationInvoiceUrl: (proration_invoice_url ?? null) as string | null,
+      billingCycle: (billing_cycle ?? null) as BillingCycle | null,
+      founderLocked: founder_locked === true,
+      pendingBillingCycle: (pending_billing_cycle ?? null) as BillingCycle | null,
+      // Antes da 082 os campos não vêm: undefined mantém o
+      // comportamento atual; depois dela o banco decide true/false.
+      includesLoyalty: typeof includes_loyalty === 'boolean' ? includes_loyalty : undefined,
+      includesWallet: typeof includes_wallet === 'boolean' ? includes_wallet : undefined,
+      includesGoogleReviews: typeof includes_google_reviews === 'boolean'
+        ? includes_google_reviews : undefined
     };
   } catch (error) {
     const forbidden = (error as { message?: unknown } | null)?.message === SUBSCRIPTION_FORBIDDEN;
@@ -191,6 +219,10 @@ export type TenantSubscriptionAccess = {
   canCreateNewAppointments: boolean;
   trialEndsAt: string | null;
   graceUntil: string | null;
+  /** Recursos do plano vigente (082); ausentes antes da migração. */
+  includesLoyalty?: boolean;
+  includesWallet?: boolean;
+  includesGoogleReviews?: boolean;
 };
 
 const ACCESS_FORBIDDEN = 'TENANT_SUBSCRIPTION_ACCESS_FORBIDDEN';
@@ -205,16 +237,29 @@ export const getTenantSubscriptionAccess = async (): Promise<TenantSubscriptionA
     const row: unknown = Array.isArray(data) && data.length === 1 ? data[0] : null;
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error();
     const record = row as Record<string, unknown>;
-    const { effective_status, can_create_new_appointments, trial_ends_at, grace_until } = record;
+    const {
+      effective_status, can_create_new_appointments, trial_ends_at, grace_until,
+      includes_loyalty, includes_wallet, includes_google_reviews
+    } = record;
     if (typeof effective_status !== 'string'
       || !effectiveStatuses.includes(effective_status as EffectiveSubscriptionStatus)
       || typeof can_create_new_appointments !== 'boolean'
-      || !nullableString(trial_ends_at) || !nullableString(grace_until)) throw new Error();
+      || !nullableString(trial_ends_at) || !nullableString(grace_until)
+      || (includes_loyalty !== undefined && typeof includes_loyalty !== 'boolean')
+      || (includes_wallet !== undefined && typeof includes_wallet !== 'boolean')
+      || (includes_google_reviews !== undefined
+        && typeof includes_google_reviews !== 'boolean')) throw new Error();
     return {
       effectiveStatus: effective_status as EffectiveSubscriptionStatus,
       canCreateNewAppointments: can_create_new_appointments,
       trialEndsAt: trial_ends_at,
-      graceUntil: grace_until
+      graceUntil: grace_until,
+      // Antes da 082 os campos não vêm: undefined mantém o
+      // comportamento atual; depois dela o banco decide true/false.
+      includesLoyalty: typeof includes_loyalty === 'boolean' ? includes_loyalty : undefined,
+      includesWallet: typeof includes_wallet === 'boolean' ? includes_wallet : undefined,
+      includesGoogleReviews: typeof includes_google_reviews === 'boolean'
+        ? includes_google_reviews : undefined
     };
   } catch (error) {
     const forbidden = (error as { message?: unknown } | null)?.message === ACCESS_FORBIDDEN;

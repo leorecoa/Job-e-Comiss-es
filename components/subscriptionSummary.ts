@@ -102,14 +102,24 @@ export const subscriptionStateSummary = (
 ): { title: string; detail: string } => {
   const base = subscriptionStateSummaryBase(state, now, hidePurchaseFlow);
   if (state.planCode === 'founding_partner') return base;
+  const cycleDetail = state.billingCycle
+    ? ` Cobrança ${state.billingCycle === 'annual' ? 'anual' : 'mensal'}`
+      + `${state.priceCents ? ` de ${formatPlanPrice(state.priceCents)}` : ''}`
+      + `${state.founderLocked ? ' com preço de fundador travado no contrato' : ''}.`
+    : '';
+  const pendingCycleDetail = state.pendingBillingCycle
+    && state.pendingBillingCycle !== state.billingCycle
+    ? ` Na renovação, a cobrança passa a ser ${state.pendingBillingCycle === 'annual' ? 'anual' : 'mensal'}.`
+    : '';
+  const withCycle = (detail: string) => `${detail}${cycleDetail}${pendingCycleDetail}`;
   if (state.cancelAtPeriodEnd && state.cancellationEffectiveAt
     && new Date(state.cancellationEffectiveAt) > now) {
     const until = formatBillingDate(state.cancellationEffectiveAt);
     return {
       title: base.title,
-      detail: hidePurchaseFlow
+      detail: withCycle(hidePurchaseFlow
         ? `Cancelamento agendado${until ? ` para ${until}` : ''}. O acesso segue até essa data.`
-        : `Cancelamento agendado${until ? ` para ${until}` : ''}: você mantém o acesso até o fim do período já pago ou do teste. Depois há 3 dias de tolerância e então novos agendamentos e registros pausam.`
+        : `Cancelamento agendado${until ? ` para ${until}` : ''}: você mantém o acesso até o fim do período já pago ou do teste. Depois há 3 dias de tolerância e então novos agendamentos e registros pausam.`)
     };
   }
   if (state.pendingPlanKind === 'downgrade_renewal' && state.pendingPlanCode) {
@@ -117,9 +127,9 @@ export const subscriptionStateSummary = (
     const when = formatBillingDate(state.pendingPlanEffectiveAt ?? null);
     return {
       title: base.title,
-      detail: hidePurchaseFlow
+      detail: withCycle(hidePurchaseFlow
         ? `Troca para o plano ${pendingName} agendada${when ? ` para ${when}` : ''}. Até lá vale o plano atual.`
-        : `Troca para o plano ${pendingName} agendada${when ? ` para a renovação em ${when}` : ' para a renovação'}: até lá vale o plano atual, sem crédito pelo tempo restante.`
+        : `Troca para o plano ${pendingName} agendada${when ? ` para a renovação em ${when}` : ' para a renovação'}: até lá vale o plano atual, sem crédito pelo tempo restante.`)
     };
   }
   if (state.pendingPlanKind === 'upgrade_renewal' && state.pendingPlanCode) {
@@ -127,9 +137,9 @@ export const subscriptionStateSummary = (
     const when = formatBillingDate(state.pendingPlanEffectiveAt ?? null);
     return {
       title: base.title,
-      detail: hidePurchaseFlow
+      detail: withCycle(hidePurchaseFlow
         ? `Upgrade para o plano ${pendingName} agendado${when ? ` para ${when}` : ''}. Até lá vale o plano atual.`
-        : `Upgrade para o plano ${pendingName} agendado${when ? ` para a renovação em ${when}` : ' para a renovação'}, sem cobrança extra agora: a diferença do tempo restante é menor que R$ 5,00. Até a renovação vale o plano atual; nela, o plano novo passa a valer e a cobrança já vem pelo valor dele.`
+        : `Upgrade para o plano ${pendingName} agendado${when ? ` para a renovação em ${when}` : ' para a renovação'}, sem cobrança extra agora: a diferença do tempo restante é menor que R$ 5,00. Até a renovação vale o plano atual; nela, o plano novo passa a valer e a cobrança já vem pelo valor dele.`)
     };
   }
   if (state.pendingPlanKind === 'upgrade_proration' && state.pendingPlanCode) {
@@ -138,10 +148,10 @@ export const subscriptionStateSummary = (
       ? ` de ${formatPlanPrice(state.prorationAmountCents)}` : '';
     return {
       title: base.title,
-      detail: hidePurchaseFlow
+      detail: withCycle(hidePurchaseFlow
         ? `Troca para o plano ${pendingName} aguardando pagamento da diferença proporcional.`
-        : `Troca para o plano ${pendingName} aguardando o pagamento da diferença proporcional${amount} do tempo restante do ciclo. O plano maior libera assim que o pagamento for confirmado.`
+        : `Troca para o plano ${pendingName} aguardando o pagamento da diferença proporcional${amount} do tempo restante do ciclo. O plano maior libera assim que o pagamento for confirmado.`)
     };
   }
-  return base;
+  return { title: base.title, detail: withCycle(base.detail) };
 };

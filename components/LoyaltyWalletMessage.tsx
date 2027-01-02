@@ -36,7 +36,9 @@ export const LoyaltyWalletMessage: React.FC<{
       );
       if (!result.sent) {
         onError(
-          result.code === 'WALLET_MESSAGE_QUOTA_EXCEEDED'
+          result.code === 'WALLET_PLAN_REQUIRED'
+            ? 'A Google Wallet faz parte dos planos Equipe e Rede. O recado não foi enviado; troque de plano para usar este recurso.'
+            : result.code === 'WALLET_MESSAGE_QUOTA_EXCEEDED'
             ? 'O Google atingiu o limite de avisos da carteira por hoje. O recado não foi enviado; tente amanhã.'
             : result.code === 'WALLET_PASS_NOT_SAVED'
               ? recipient

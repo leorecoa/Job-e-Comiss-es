@@ -184,4 +184,20 @@ describe('fidelidade por selos: painel', () => {
     expect(html).toContain('Fidelidade por selos');
     expect(html).toContain('Carregando selos');
   });
+
+  it('fora do plano pausa sem apagar selos e aponta a troca', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LoyaltyPanel, {
+        barbershopId: 'shop-1',
+        barbershopName: 'Barbearia Exemplo',
+        active: false,
+        canConfigure: true,
+        featureAllowed: false
+      })
+    );
+    expect(html).toContain('planos Equipe e Rede');
+    expect(html).toContain('sem apagar nenhum');
+    expect(html).toContain('Troque de plano');
+    expect(html).not.toContain('Criar cartão e gerar link');
+  });
 });

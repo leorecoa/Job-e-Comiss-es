@@ -18,6 +18,7 @@ import {
   formatPlanPrice,
   getSubscriptionPlan,
   planForBarberCount,
+  type BillingCycle,
   type PlanCode
 } from '../utils/subscription';
 import { OwnerBillingPanelView, type BillingFeedback } from './OwnerBillingView';
@@ -58,6 +59,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
     // plano de autosserviço até a frente de planos mostrar o contato.
     return recommended === 'rede' ? 'equipe' : recommended;
   });
+  const [selectedCycle, setSelectedCycle] = useState<BillingCycle>('monthly');
   const [paymentMethod, setPaymentMethod] = useState<SubscriptionPaymentMethod>('pix');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [busyAction, setBusyAction] = useState<BillingAction | null>(null);
@@ -95,6 +97,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
         const plan = getSubscriptionPlan(data.planCode);
         if (plan && plan.selfServe) setSelectedPlan(plan.code);
         if (data.paymentMethod) setPaymentMethod(data.paymentMethod);
+        if (data.billingCycle) setSelectedCycle(data.billingCycle);
       },
       () => {
         if (!current) return;
@@ -118,7 +121,9 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
     try {
       const result = await postBillingAction({
         action,
-        ...(action === 'cancel' ? {} : { planCode: selectedPlan, paymentMethod }),
+        ...(action === 'cancel'
+          ? {}
+          : { planCode: selectedPlan, billingCycle: selectedCycle, paymentMethod }),
         ...(action === 'subscribe' ? { cpfCnpj } : {})
       });
       setInvoiceUrl(result.invoiceUrl);
@@ -166,6 +171,9 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       loadError={loadError}
       activeBarberCount={activeBarberCount}
       selectedPlan={selectedPlan}
+      selectedCycle={selectedCycle}
+      founderOfferActive={health?.founderOfferActive === true}
+      pricingReady={health ? health.pricingReady : undefined}
       paymentMethod={paymentMethod}
       cpfCnpj={cpfCnpj}
       busyAction={busyAction}
@@ -175,6 +183,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
       healthAlert={billingHealthAlert(health)}
       charges={charges}
       onSelectPlan={setSelectedPlan}
+      onSelectCycle={setSelectedCycle}
       onPaymentMethodChange={setPaymentMethod}
       onCpfCnpjChange={setCpfCnpj}
       onSubscribe={() => void runAction('subscribe')}

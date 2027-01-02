@@ -30,6 +30,8 @@ interface LoyaltyPanelProps {
   active: boolean;
   /** Dono configura a regra; barbeiro só lança e resgata. */
   canConfigure: boolean;
+  /** Recurso no plano vigente (082); undefined antes da migração. */
+  featureAllowed?: boolean;
 }
 
 const newIdempotencyKey = (): string => `selos-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
@@ -46,7 +48,7 @@ const daysSince = (value: string | null): number | null => {
  * de retorno para aviso manual por WhatsApp. Sem envio automático.
  */
 export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
-  barbershopId, barbershopName, active, canConfigure
+  barbershopId, barbershopName, active, canConfigure, featureAllowed
 }) => {
   const [available, setAvailable] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -186,6 +188,21 @@ export const LoyaltyPanel: React.FC<LoyaltyPanelProps> = ({
     }),
     [cards]
   );
+
+  if (featureAllowed === false) {
+    return (
+      <Surface className="p-6">
+        <h2 className="text-lg font-bold">Fidelidade por selos</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Os selos de fidelidade fazem parte dos planos Equipe e Rede.
+          No plano atual o lançamento fica pausado, sem apagar nenhum
+          selo já registrado{cards.length > 0
+            ? `: ${cards.length} ${cards.length === 1 ? 'cartão guardado' : 'cartões guardados'}`
+            : ''}. Troque de plano na tela de planos para voltar a lançar.
+        </p>
+      </Surface>
+    );
+  }
 
   if (available === null) {
     return (

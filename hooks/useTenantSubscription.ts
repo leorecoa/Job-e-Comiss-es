@@ -22,6 +22,10 @@ export type SubscriptionAccess = {
   planName: string | null;
   maxBarbers: number | null;
   paymentMethod: SubscriptionPaymentMethod | null;
+  /** Recursos do plano (082); undefined antes da migração. */
+  includesLoyalty?: boolean;
+  includesWallet?: boolean;
+  includesGoogleReviews?: boolean;
 };
 
 type Params = {
@@ -55,7 +59,10 @@ export const useTenantSubscription = ({ enabled, role, userId, barbershopId }: P
           planCode: state.planCode,
           planName: state.planName,
           maxBarbers: state.maxBarbers,
-          paymentMethod: state.paymentMethod
+          paymentMethod: state.paymentMethod,
+          includesLoyalty: state.includesLoyalty,
+          includesWallet: state.includesWallet,
+          includesGoogleReviews: state.includesGoogleReviews
         }))
         : await getTenantSubscriptionAccess().then((state) => ({
           ...state,

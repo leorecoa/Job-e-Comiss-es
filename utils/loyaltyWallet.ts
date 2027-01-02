@@ -29,7 +29,10 @@ export const requestWalletSaveUrl = async (
     body: JSON.stringify({ token })
   });
   if (!response.ok) {
-    throw new Error('WALLET_UNAVAILABLE');
+    const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+    throw new Error(body?.code === 'WALLET_PLAN_REQUIRED'
+      ? 'WALLET_PLAN_REQUIRED'
+      : 'WALLET_UNAVAILABLE');
   }
   const body = (await response.json()) as { saveUrl?: unknown };
   if (typeof body.saveUrl !== 'string' || !body.saveUrl.startsWith(SAVE_URL_PREFIX)) {

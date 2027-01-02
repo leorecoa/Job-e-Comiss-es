@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Wallet } from 'lucide-react';
 import { isAndroidUserAgent, requestWalletSaveUrl } from '../utils/loyaltyWallet';
 
-type WalletState = 'idle' | 'loading' | 'error';
+type WalletState = 'idle' | 'loading' | 'error' | 'plan-required';
 
 /**
  * Registro local de que este aparelho já salvou o cartão. O navegador
@@ -90,8 +90,10 @@ export const LoyaltyWalletButton: React.FC<{
       const saveUrl = await requestWalletSaveUrl(token);
       await markSaved(token);
       window.location.assign(saveUrl);
-    } catch {
-      setState('error');
+    } catch (caught) {
+      setState(caught instanceof Error && caught.message === 'WALLET_PLAN_REQUIRED'
+        ? 'plan-required'
+        : 'error');
     }
   };
 
@@ -132,12 +134,20 @@ export const LoyaltyWalletButton: React.FC<{
           ? 'Preparando seu cartão…'
           : state === 'error'
             ? 'Tentar de novo'
-            : 'Adicionar à Google Wallet'}
+            : state === 'plan-required'
+              ? 'Carteira indisponível neste plano'
+              : 'Adicionar à Google Wallet'}
       </button>
       {state === 'error' ? (
         <p className="text-sm text-muted-foreground" role="alert">
           A carteira está indisponível agora. Seus selos continuam
           registrados aqui nesta página; tente de novo em alguns minutos.
+        </p>
+      ) : null}
+      {state === 'plan-required' ? (
+        <p className="text-sm text-muted-foreground" role="alert">
+          A Google Wallet não faz parte do plano atual desta barbearia.
+          Seus selos continuam registrados aqui nesta página.
         </p>
       ) : null}
     </div>

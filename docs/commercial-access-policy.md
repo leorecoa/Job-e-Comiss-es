@@ -166,12 +166,43 @@ backfill or restriction is part of this contract.
 Billing, checkout, payment providers, webhooks and cron remain separate work.
 Do not modify 035/037/038/039 to collapse these responsibilities together.
 
+## Plan capabilities (migration 082, prepared)
+
+Migration 082 is prepared and not yet applied in production; production
+remains on migrations 001-081 until a separate step with backup and explicit
+approval. Before 082, the published code keeps the previous behaviour and
+pauses new subscriptions or plan changes under the new price table without
+touching the payment provider.
+
+Once 082 is applied, plan capabilities are decided in the database and
+mirrored in the UI, never only hidden in the frontend:
+
+| Plan | Barbers | Loyalty stamps | Google Wallet | Google reviews |
+| --- | ---: | --- | --- | --- |
+| Essencial | 1-2 | No | No | No |
+| Equipe | 3-5 | Yes | Yes | Yes |
+| Rede | 6+ | Yes | Yes | Yes |
+| Founding partner | No cap | Yes | Yes | Yes |
+
+- The 14-day trial runs on Essencial without the paid capabilities above.
+- Rede is contracted by contact, not self-serve; the plans screen and the
+  API refuse self-serve subscription or plan change to Rede.
+- Losing a capability (downgrade effective at renewal, trial, or Essencial)
+  pauses new use without deleting data: stamp balances and history, saved
+  Wallet passes and the stored Google reviews link are preserved, and the
+  public booking page simply stops showing reviews outside the plan.
+- An upgrade only releases capabilities after the paid plan is recorded;
+  a scheduled downgrade keeps capabilities until its effective date.
+- Founder pricing is offered only while the server-side
+  `FOUNDER_OFFER_ENDS_AT` window is active, is locked in the contracted
+  price snapshot, and is lost on cancellation.
+
 ## Remaining boundaries
 
 - Internal writers remain outside commercial enforcement, without automatic persisted transitions.
 - service_role still has privileged direct INSERT/ALL on appointments under the versioned baseline. No versioned production endpoint was found using direct INSERT. This administrative bypass is NOT the official public channel; 042 changes no grant and makes no universal INSERT-enforcement claim. Audit/reduction belongs to separate hardening.
 - Reactivation of cancelled/no_show is classified as future internal new demand; 042 leaves update_owner_appointment unchanged.
-- Specify permitted capabilities for each plan and boundaries for existing commitments; no unapproved feature limits are inferred.
+- Plan capabilities are specified above for migration 082; any further feature limit needs its own approval.
 - Define per-capability failures, transaction/concurrency behavior and any caching/invalidation contract.
 - Approve tenant communication, assignment criteria and reversible rollout procedure.
 
