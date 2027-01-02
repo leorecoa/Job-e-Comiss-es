@@ -30,8 +30,9 @@ describe('busca orgânica da página pública', () => {
       offers: Array<{ name: string; price: string; priceCurrency: string }>;
     };
     expect(app.offers).toEqual(expect.arrayContaining([
-      expect.objectContaining({ name: 'Essencial', price: '49.90', priceCurrency: 'BRL' }),
-      expect.objectContaining({ name: 'Equipe', price: '79.90', priceCurrency: 'BRL' })
+      expect.objectContaining({ name: 'Essencial', price: '59.90', priceCurrency: 'BRL' }),
+      expect.objectContaining({ name: 'Equipe', price: '89.90', priceCurrency: 'BRL' }),
+      expect.objectContaining({ name: 'Rede', price: '129.90', priceCurrency: 'BRL' })
     ]));
     expect(indexHtml).not.toContain('aggregateRating');
     const faqPage = graph.find((item) => item['@type'] === 'FAQPage') as {

@@ -254,8 +254,11 @@ export const hasPlanFeature = (
 };
 
 /** Preço do plano em centavos para exibição: 5990 -> "R$ 59,90". */
-export const formatPlanPrice = (priceCents: number): string =>
-  `R$ ${(priceCents / 100).toFixed(2).replace('.', ',')}`;
+export const formatPlanPrice = (priceCents: number): string => {
+  const [reais, centavos] = (priceCents / 100).toFixed(2).split('.');
+  const grouped = reais.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${grouped},${centavos}`;
+};
 
 /** Dias inteiros restantes até `untilIso` (arredonda para cima; 0 se já passou/inválido). */
 export const daysRemainingUntil = (untilIso: string | null, now: Date): number => {

@@ -6,11 +6,12 @@ import type {
 } from '../services/tenantCommercialRepository';
 import {
   SUBSCRIPTION_PLANS,
-  formatPlanPrice,
   getSubscriptionPlan,
   planForBarberCount,
+  type BillingCycle,
   type PlanCode
 } from '../utils/subscription';
+import { OwnerBillingPlans } from './OwnerBillingPlans';
 import { PAYMENT_LABEL, subscriptionStateSummary } from './subscriptionSummary';
 import { isPlayStoreAppSession } from '../utils/appRuntime';
 import { Badge, Button, InlineNotice, Surface } from './ui';
@@ -23,8 +24,11 @@ export {
 } from './OwnerBillingCharges';
 
 /**
- * Tela de planos do dono (E3), em linguagem de barbearia.
- * Essencial R$ 59,90 (1–2 barbeiros) e Equipe R$ 89,90 (3–5). O teste
+ * Tela de planos do dono, em linguagem de barbearia.
+ * Essencial R$ 59,90/mês ou R$ 599,00/ano (1–2 barbeiros, sem
+ * fidelidade/Wallet/avaliações), Equipe R$ 89,90/R$ 899,00 (3–5,
+ * todos os recursos) e Rede R$ 129,90/R$ 1.299,00 (6+, por contato).
+ * Preço de fundador só aparece com a oferta vigente no servidor. O teste
  * grátis de 14 dias nasce na criação da barbearia, sem cartão; assinar
  * durante o teste converte a mesma janela. Assinar/trocar/cancelar chama
  * POST /api/billing/subscription (E2); preço/limite são validados no
@@ -36,19 +40,17 @@ export {
 
 export type BillingFeedback = { tone: 'info' | 'success' | 'error'; message: string };
 
-const PLAN_ORDER: PlanCode[] = ['essencial', 'equipe'];
-const PLAN_TEAM_LABEL: Record<PlanCode, string> = {
-  essencial: 'Para barbearia com 1 ou 2 barbeiros',
-  equipe: 'Para barbearia com 3 a 5 barbeiros',
-  rede: 'Para barbearia com 6 ou mais barbeiros'
-};
-
 export type OwnerBillingPanelViewProps = {
   state: TenantSubscriptionState | null;
   loading: boolean;
   loadError: boolean;
   activeBarberCount: number;
   selectedPlan: PlanCode;
+  selectedCycle?: BillingCycle;
+  /** Oferta de fundador vigente no servidor (health). */
+  founderOfferActive?: boolean;
+  /** false antes da migração 082: assinar/trocar pausado com aviso. */
+  pricingReady?: boolean;
   paymentMethod: SubscriptionPaymentMethod;
   cpfCnpj: string;
   busyAction: BillingAction | null;
@@ -60,6 +62,7 @@ export type OwnerBillingPanelViewProps = {
   /** Histórico de cobranças da própria assinatura (null = não mostrar). */
   charges?: BillingCharge[] | null;
   onSelectPlan: (plan: PlanCode) => void;
+  onSelectCycle?: (cycle: BillingCycle) => void;
   onPaymentMethodChange: (method: SubscriptionPaymentMethod) => void;
   onCpfCnpjChange: (value: string) => void;
   onSubscribe: () => void;
@@ -96,6 +99,9 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const selectedTooSmall = selected.maxBarbers !== null
     && activeBarberCount > selected.maxBarbers;
   const busy = busyAction !== null;
+  const selectedCycle: BillingCycle = props.selectedCycle ?? 'monthly';
+  const founderOfferActive = props.founderOfferActive === true;
+  const pricingReady = props.pricingReady !== false;
   const hidePurchaseFlow = isFoundingPartner || (props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
   const cancellationScheduled = Boolean(state?.cancelAtPeriodEnd
@@ -113,7 +119,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
       <p className="mt-2 text-sm text-muted-foreground">
         {hidePurchaseFlow
           ? 'Situação atual da assinatura da barbearia, apenas para consulta neste aplicativo.'
-          : 'Assinatura mensal para manter a agenda, o agendamento online e a equipe funcionando.'}
+          : 'Assinatura mensal ou anual para manter a agenda, o agendamento online e a equipe funcionando.'}
       </p>
 
       {props.healthAlert && !hidePurchaseFlow && (
@@ -143,61 +149,21 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
 
       {!hidePurchaseFlow && (
         <>
-        <div className="mt-5 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Escolha o plano">
-          {PLAN_ORDER.map((code) => {
-            const plan = SUBSCRIPTION_PLANS[code];
-            const tooSmall = plan.maxBarbers !== null
-              && activeBarberCount > plan.maxBarbers;
-            const isCurrent = hasSubscription && currentPlan === code;
-            // Plano atual mostra o preço contratado (075) e o alvo de
-            // troca agendada, o retrato do agendamento; plano novo
-            // mostra o preço vigente para novos contratos.
-            const displayPriceCents = isCurrent && state?.priceCents
-              ? state.priceCents
-              : code === state?.pendingPlanCode && state?.pendingPlanPriceCents
-                ? state.pendingPlanPriceCents
-                : plan.priceCents;
-            return (
-              <label
-                key={code}
-                className={`ui-billing-plan block border p-5 ${selectedPlan === code
-                  ? 'ui-billing-plan-selected'
-                  : 'border-border'} ${tooSmall ? '' : 'cursor-pointer'}`}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 font-bold text-foreground">
-                    <input
-                      type="radio"
-                      name="billing-plan"
-                      value={code}
-                      checked={selectedPlan === code}
-                      disabled={tooSmall || busy}
-                      onChange={() => props.onSelectPlan(code)}
-                    />
-                    {plan.name}
-                  </span>
-                  {isCurrent && <Badge tone="success">Plano atual</Badge>}
-                  {!isCurrent && recommended === code && <Badge>Para sua equipe</Badge>}
-                </span>
-                <span className="ui-billing-price mt-3 block text-foreground">
-                  {formatPlanPrice(displayPriceCents)}
-                  <span className="text-sm font-normal text-muted-foreground">/mês</span>
-                </span>
-                <span className="mt-1 block text-sm text-muted-foreground">{PLAN_TEAM_LABEL[code]}</span>
-                <span className="mt-1 block text-sm text-muted-foreground">
-                  {effective === 'trial' && !state?.paymentMethod
-                    ? 'Assine agora e a primeira cobrança só vem no fim do teste.'
-                    : 'Sem fidelidade: cancele quando quiser.'}
-                </span>
-                {tooSmall && (
-                  <span className="mt-2 block text-sm font-semibold text-foreground">
-                    Sua equipe tem {activeBarberCount} barbeiros ativos — esse plano não comporta.
-                  </span>
-                )}
-              </label>
-            );
-          })}
-        </div>
+        <OwnerBillingPlans
+          state={state}
+          hasSubscription={hasSubscription}
+          currentPlan={currentPlan}
+          recommended={recommended}
+          activeBarberCount={activeBarberCount}
+          selectedPlan={selectedPlan}
+          selectedCycle={selectedCycle}
+          founderOfferActive={founderOfferActive}
+          pricingReady={pricingReady}
+          busy={busy}
+          effective={effective}
+          onSelectPlan={props.onSelectPlan}
+          onSelectCycle={props.onSelectCycle}
+        />
 
         <fieldset className="ui-billing-payment mt-6">
           <legend className="text-sm font-bold text-foreground">Como você quer pagar?</legend>
@@ -266,7 +232,7 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
             <Button
               type="button"
               loading={busyAction === 'subscribe'}
-              disabled={busy || selectedTooSmall}
+              disabled={busy || selectedTooSmall || !pricingReady || !selected.selfServe}
               onClick={props.onSubscribe}
             >
               {effective === 'trial' && !state?.paymentMethod
@@ -279,7 +245,9 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                 type="button"
                 loading={busyAction === 'change_plan'}
                 disabled={busy || selectedTooSmall || cancellationScheduled
+                  || !pricingReady || !selected.selfServe
                   || (selectedPlan === currentPlan
+                    && selectedCycle === (state?.billingCycle ?? 'monthly')
                     && paymentMethod === state?.paymentMethod
                     && !pendingDowngrade && !pendingUpgrade
                     && !pendingUpgradeRenewal)}
@@ -291,8 +259,13 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
                   : pendingUpgrade && selectedPlan === state?.pendingPlanCode
                     ? 'Ver fatura da diferença proporcional'
                     : selectedPlan === currentPlan
-                      ? 'Atualizar forma de pagamento'
-                      : `Trocar para o plano ${selected.name}`}
+                      && selectedCycle !== (state?.billingCycle ?? 'monthly')
+                      ? selectedCycle === 'annual'
+                        ? 'Trocar para cobrança anual na renovação'
+                        : 'Trocar para cobrança mensal na renovação'
+                      : selectedPlan === currentPlan
+                        ? 'Atualizar forma de pagamento'
+                        : `Trocar para o plano ${selected.name}`}
               </Button>
               {cancellationScheduled && props.onUndoCancel && (
                 <Button

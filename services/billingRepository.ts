@@ -1,5 +1,5 @@
 import { isSupabaseConfigured, shouldUseLocalFallback, supabase } from '../lib/supabase';
-import type { PlanCode } from '../utils/subscription';
+import type { BillingCycle, PlanCode } from '../utils/subscription';
 import type { SubscriptionPaymentMethod } from './tenantCommercialRepository';
 
 /**
@@ -17,6 +17,7 @@ export type BillingAction = 'subscribe' | 'change_plan' | 'cancel' | 'undo_cance
 export type BillingActionInput = {
   action: BillingAction;
   planCode?: PlanCode;
+  billingCycle?: BillingCycle;
   paymentMethod?: SubscriptionPaymentMethod;
   /** Só no ato de assinar; vai direto ao endpoint, nunca é persistido aqui. */
   cpfCnpj?: string;
@@ -27,6 +28,8 @@ export type BillingActionResult = {
   planCode: string;
   paymentMethod: SubscriptionPaymentMethod | null;
   priceCents: number | null;
+  billingCycle?: BillingCycle | null;
+  founderLocked?: boolean;
   trialEndsAt: string | null;
   nextDueDate: string | null;
   /** Fatura hospedada do Asaas (Pix/cartão), quando o servidor retorna. */
@@ -64,6 +67,12 @@ const ERROR_MESSAGES: Record<string, string> = {
   BILLING_SUBSCRIPTION_NOT_FOUND: 'Nenhuma assinatura encontrada para esta barbearia.',
   BILLING_FOUNDING_PARTNER: 'Esta barbearia é parceira fundadora e usa o sistema sem cobrança.',
   BILLING_PLAN_NOT_SELLABLE: 'Esse plano não está disponível para assinatura agora.',
+  BILLING_PLAN_CONTACT_REQUIRED:
+    'O plano Rede é contratado por contato. Fale com a gente pelo e-mail suporte@jobecomissoes.com.br.',
+  BILLING_PRICING_NOT_READY:
+    'A nova tabela de planos ainda não foi ativada nesta barbearia. Nada foi cobrado; tente de novo em breve.',
+  WALLET_PLAN_REQUIRED:
+    'A Google Wallet faz parte dos planos Equipe e Rede. Troque de plano para usar este recurso; seus dados de fidelidade continuam guardados.',
   BILLING_CANCELLATION_SCHEDULED:
     'O cancelamento já está agendado para o fim do período atual. Desfaça o cancelamento para manter a assinatura ou aguarde o fim do período para assinar de novo.',
   BILLING_PENDING_PLAN_CHANGE:
@@ -141,6 +150,9 @@ export const postBillingAction = async (
       ? body.paymentMethod
       : null,
     priceCents: typeof body.priceCents === 'number' ? body.priceCents : null,
+    billingCycle: body.billingCycle === 'monthly' || body.billingCycle === 'annual'
+      ? body.billingCycle : null,
+    founderLocked: body.founderLocked === true,
     trialEndsAt: nullableString(body.trialEndsAt),
     nextDueDate: nullableString(body.nextDueDate),
     invoiceUrl: sanitizeInvoiceUrl(body.invoiceUrl),
@@ -174,6 +186,10 @@ export type BillingHealth = {
   environment: 'sandbox' | 'production' | null;
   supabaseServerConfigured: boolean;
   billingRpcResponding: boolean;
+  /** Catálogo por ciclo ativo (migração 082 aplicada). */
+  pricingReady: boolean;
+  founderOfferEndsAt: string | null;
+  founderOfferActive: boolean;
 };
 
 const asBoolean = (value: unknown): boolean => value === true;
@@ -192,7 +208,10 @@ export const parseBillingHealth = (value: unknown): BillingHealth | null => {
       ? body.environment
       : null,
     supabaseServerConfigured: asBoolean(body.supabaseServerConfigured),
-    billingRpcResponding: asBoolean(body.billingRpcResponding)
+    billingRpcResponding: asBoolean(body.billingRpcResponding),
+    pricingReady: asBoolean(body.pricingReady),
+    founderOfferEndsAt: nullableString(body.founderOfferEndsAt),
+    founderOfferActive: asBoolean(body.founderOfferActive)
   };
 };
 
@@ -208,6 +227,7 @@ export const billingHealthAlert = (health: BillingHealth | null): string | null 
   if (!health.asaasWebhookTokenConfigured) missing.push('a confirmação automática de pagamento');
   if (!health.asaasEnvValid) missing.push('o ambiente de cobrança válido');
   if (!health.billingRpcResponding) missing.push('a ligação com o banco de dados');
+  if (!health.pricingReady) missing.push('a ativação da nova tabela de planos');
   const detail = missing.length > 0 ? ` Falta configurar ${missing.join(', ')}.` : '';
   return `A cobrança ainda não está ativada por completo nesta barbearia.${detail} `
     + 'Nada foi cobrado e a agenda segue funcionando normalmente. '

@@ -169,6 +169,9 @@ describe('alerta humano de saúde da cobrança (painel do dono)', () => {
     environment: 'sandbox' as const,
     supabaseServerConfigured: true,
     billingRpcResponding: true,
+    pricingReady: true,
+    founderOfferEndsAt: null,
+    founderOfferActive: false
   };
 
   it('parse aceita só o formato esperado e descarta o resto', () => {

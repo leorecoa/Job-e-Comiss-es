@@ -323,7 +323,8 @@ export const BarberDashboard: React.FC<BarberDashboardProps> = ({
               <LoyaltyPanel key={`loyalty:${authSession.barbershopId}`}
                 barbershopId={authSession.barbershopId}
                 barbershopName={settings.shopName}
-                active canConfigure={false} />
+                active canConfigure={false}
+                featureAllowed={subscriptionAccess?.includesLoyalty} />
             </React.Suspense>
           </div>
         )}

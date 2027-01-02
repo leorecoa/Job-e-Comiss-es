@@ -40,7 +40,10 @@ describe('tenant subscription repository (E1)', () => {
       evaluatedAt: unassigned.evaluated_at,
       cancelAtPeriodEnd: false, cancellationEffectiveAt: null, pendingPlanCode: null,
       pendingPlanKind: null, pendingPlanEffectiveAt: null, pendingPlanPriceCents: null,
-      prorationAmountCents: null, prorationInvoiceUrl: null
+      prorationAmountCents: null, prorationInvoiceUrl: null,
+      billingCycle: null, founderLocked: false, pendingBillingCycle: null,
+      includesLoyalty: undefined, includesWallet: undefined,
+      includesGoogleReviews: undefined
     });
     expect(state).not.toHaveProperty('asaasSubscriptionId');
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith('get_tenant_subscription_state');
@@ -72,6 +75,22 @@ describe('tenant subscription repository (E1)', () => {
       prorationInvoiceUrl: 'https://example.com/fatura'
     });
     expect(state).not.toHaveProperty('asaasSubscriptionId');
+  });
+
+  it('mapeia ciclo, fundador e recursos da migração 082', async () => {
+    mocks.rpc.mockResolvedValue({ data: [{
+      ...pastDue, plan_code: 'equipe', plan_name: 'Equipe', price_cents: 79900,
+      max_barbers: 5, billing_cycle: 'annual', founder_locked: true,
+      pending_billing_cycle: 'monthly',
+      includes_loyalty: true, includes_wallet: true,
+      includes_google_reviews: true
+    }], error: null });
+    expect(await getTenantSubscriptionState()).toMatchObject({
+      billingCycle: 'annual', founderLocked: true,
+      pendingBillingCycle: 'monthly',
+      includesLoyalty: true, includesWallet: true,
+      includesGoogleReviews: true
+    });
   });
 
   it.each([null, [], [unassigned, unassigned], unassigned,

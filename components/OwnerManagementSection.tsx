@@ -117,7 +117,7 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
         />
         {authSession?.role === 'owner' && ownerBarbershop && (
           <GoogleReviewsSettings key={`google-reviews:${ownerBarbershop.id}`} barbershop={ownerBarbershop}
-/>
+            featureAllowed={subscriptionAccess?.includesGoogleReviews} />
         )}
         {!shouldUseLocalFallback && authSession?.role === 'owner' && ownerBarbershop && (
           <FinancialTimezoneSettings key={ownerBarbershop.id} barbershop={ownerBarbershop}
@@ -170,7 +170,8 @@ export const OwnerManagementSection: React.FC<OwnerManagementSectionProps> = ({
           <LoyaltyPanel key={`loyalty:${ownerBarbershop.id}`}
             barbershopId={ownerBarbershop.id} barbershopName={ownerBarbershop.name}
             active={activeOwnerSection === 'management'}
-            canConfigure />
+            canConfigure
+            featureAllowed={subscriptionAccess?.includesLoyalty} />
         ) : undefined}
       accountContent={isSupabaseConfigured && !shouldUseLocalFallback && !isAuthLoading
         && authSession?.role === 'owner' ? (

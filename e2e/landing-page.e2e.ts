@@ -21,8 +21,9 @@ for (const [width, height] of sizes) {
     await expect(page.getByRole('link', {
       name: 'Ver planos'
     })).toHaveAttribute('href', '#planos');
-    await expect(page.getByText('R$ 49,90')).toBeVisible();
-    await expect(page.getByText('R$ 79,90')).toBeVisible();
+    await expect(page.getByText('R$ 59,90')).toBeVisible();
+    await expect(page.getByText('R$ 89,90')).toBeVisible();
+    await expect(page.getByText('R$ 129,90')).toBeVisible();
     await expect(page.getByRole('heading', {
       name: '14 dias grátis para testar.'
     })).toBeVisible();

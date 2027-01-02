@@ -18,8 +18,18 @@ describe('public landing page', () => {
     expect(html).toContain('href="/cadastro"');
     expect(html).toContain('href="/entrar"');
     expect(html).toContain('href="#planos"');
-    expect(html).toContain('R$ 49,90');
-    expect(html).toContain('R$ 79,90');
+    expect(html).toContain('R$ 59,90');
+    expect(html).toContain('R$ 599,00/ano');
+    expect(html).toContain('R$ 89,90');
+    expect(html).toContain('R$ 899,00/ano');
+    expect(html).toContain('R$ 129,90');
+    expect(html).toContain('R$ 1.299,00/ano');
+    expect(html).toContain('Rede');
+    expect(html).toContain('Falar com a gente');
+    expect(html).toContain('Preço de fundador');
+    expect(html).toContain('R$ 49,90/mês ou R$ 499,00/ano');
+    expect(html).toContain('Cancelar perde');
+    expect(html).toContain('sem selos de fidelidade, Google Wallet e avaliações do Google');
     expect(html).toContain('PLANOS E TESTE GRÁTIS');
     expect(html).toContain('14 dias grátis para testar.');
     expect(html).not.toContain('depois do piloto');
@@ -98,7 +108,8 @@ describe('public landing page', () => {
     expect(html).toContain('Confirmação por e-mail');
     expect(html).toContain('Horário confirmado');
     expect(html).toContain('TELAS DE DEMONSTRAÇÃO · DADOS FICTÍCIOS');
-    expect(html).toContain('Selos de fidelidade e avaliações do Google');
+    expect(html).toContain('Selos de fidelidade e Google Wallet');
+    expect(html).toContain('Avaliações do Google no agendamento');
     // Confirmação é por e-mail; WhatsApp é fila manual, sem promessa
     // de envio automático na vitrine.
     expect(html).not.toContain('confirmação no WhatsApp');

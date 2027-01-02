@@ -10,9 +10,11 @@ import { updateBarbershopGoogleReviews } from '../services/barbershopRepository'
  * opt-in e prévia do botão que o cliente vê no agendamento público.
  * Sem nota inventada: o cliente lê as avaliações no próprio Google.
  */
-export const GoogleReviewsSettings = ({ barbershop, onSave }: {
+export const GoogleReviewsSettings = ({ barbershop, onSave, featureAllowed }: {
   barbershop: Barbershop;
   onSave?: (input: { url: string; enabled: boolean }) => Promise<void>;
+  /** Recurso no plano vigente (082); undefined antes da migração. */
+  featureAllowed?: boolean;
 }) => {
   const [url, setUrl] = useState(() => barbershop.googleReviewsUrl ?? '');
   const [enabled, setEnabled] = useState(() => barbershop.googleReviewsEnabled === true);
@@ -21,13 +23,17 @@ export const GoogleReviewsSettings = ({ barbershop, onSave }: {
   const [success, setSuccess] = useState(false);
   const pending = useRef(false);
 
-  const previewUrl = enabled ? normalizeGoogleReviewsUrl(url) : null;
+  const previewUrl = enabled && featureAllowed !== false ? normalizeGoogleReviewsUrl(url) : null;
   const linkError = getGoogleReviewsError(url);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (pending.current) return;
     if (linkError) { setError(linkError); return; }
+    if (enabled && featureAllowed === false) {
+      setError('As avaliações do Google fazem parte dos planos Equipe e Rede. O link fica guardado; troque de plano para mostrar na página de agendamento.');
+      return;
+    }
     if (enabled && !normalizeGoogleReviewsUrl(url)) {
       setError('Cole o link das avaliações do Google antes de ligar a exibição.');
       return;
@@ -63,6 +69,13 @@ export const GoogleReviewsSettings = ({ barbershop, onSave }: {
         </span>
       </div>
 
+      {featureAllowed === false && (
+        <InlineNotice className="mt-4">
+          As avaliações do Google fazem parte dos planos Equipe e Rede.
+          Você pode guardar o link aqui; a exibição na página de
+          agendamento volta ao trocar de plano, sem apagar nada.
+        </InlineNotice>
+      )}
       <form onSubmit={submit} aria-busy={saving} className="mt-5 space-y-4">
         <div>
           <Label htmlFor="google-reviews-url">Link das avaliações no Google</Label>
@@ -94,7 +107,7 @@ export const GoogleReviewsSettings = ({ barbershop, onSave }: {
             role="switch"
             aria-label="Mostrar avaliações do Google na página de agendamento"
             checked={enabled}
-            disabled={saving}
+            disabled={saving || (featureAllowed === false && !enabled)}
             onChange={(event) => { setEnabled(event.target.checked); setSuccess(false); setError(null); }}
             className="h-6 w-6 shrink-0 accent-[#1f4a38]"
           />
