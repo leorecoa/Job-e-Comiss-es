@@ -1,3 +1,4 @@
+import { landingDemoDateLabel } from '../utils/landingDemoDate';
 import './LandingProductPreview.css';
 
 const appointments = [
@@ -85,7 +86,7 @@ export function DashboardPreview({ compact = false }: { compact?: boolean }) {
             <span className="landing-kicker">BARBEARIA NORTE · DEMONSTRAÇÃO</span>
             <h3>Hoje na barbearia</h3>
           </div>
-          <span className="landing-number">TER · 23 DEZ</span>
+          <span className="landing-number">{landingDemoDateLabel()}</span>
         </div>
         <KpiStrip />
         <AgendaTable />
@@ -95,7 +96,24 @@ export function DashboardPreview({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function KpiStrip() {
+/**
+ * Faixa de indicadores da demonstração. A versão completa fica só na
+ * seção do painel do dono; no hero, a versão compacta traz três números
+ * diferentes, para os dois blocos não repetirem a mesma tela.
+ */
+export function KpiStrip({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <div className="landing-kpis-compact">
+        <dl className="landing-kpis is-compact">
+          <div><dt>Faturamento do dia</dt><dd>R$ 860</dd></div>
+          <div><dt>Comissão da equipe</dt><dd>R$ 344</dd></div>
+          <div><dt>Saldo a pagar</dt><dd>R$ 316</dd></div>
+        </dl>
+        <p className="landing-kpis-caption">dados fictícios</p>
+      </div>
+    );
+  }
   return (
     <dl className="landing-kpis">
       <div><dt>Faturamento bruto</dt><dd>R$ 1.240</dd></div>

@@ -5,6 +5,7 @@ import {
   CommissionPanel,
   KpiStrip
 } from './LandingProductPreview';
+import { landingDemoDateLabel } from '../utils/landingDemoDate';
 import './LandingHeroVisual.css';
 
 /**
@@ -36,7 +37,7 @@ function PanelTitle({ title }: { title: string }) {
         <span className="landing-kicker">BARBEARIA NORTE · DEMONSTRAÇÃO</span>
         <h3>{title}</h3>
       </div>
-      <span className="landing-number">TER · 23 DEZ</span>
+      <span className="landing-number">{landingDemoDateLabel()}</span>
     </div>
   );
 }
@@ -105,7 +106,7 @@ export function LandingHeroVisual() {
             className={activeTab === 'painel' ? 'is-active' : undefined}
           >
             <PanelTitle title="Hoje na barbearia" />
-            <KpiStrip />
+            <KpiStrip compact />
             <AgendaTable limit={3} hero />
           </div>
           <div
