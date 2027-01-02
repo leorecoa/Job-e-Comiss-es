@@ -100,6 +100,18 @@ export function LandingPage() {
           <LandingHeroVisual />
         </section>
 
+        {/* Depoimentos reais entram aqui quando houver barbearias piloto
+            com autorização de uso; nenhum número ou logo inventado. */}
+        <section className="landing-container landing-operation" aria-labelledby="operation-title">
+          <h2 id="operation-title" className="landing-eyebrow">Em operação</h2>
+          <ul>
+            <li>Sistema em produção</li>
+            <li>14 dias grátis, sem cartão</li>
+            <li>Google Wallet no Android e link no iPhone</li>
+            <li>Dados de cada barbearia separados</li>
+          </ul>
+        </section>
+
         <section id="produto" className="landing-container landing-features" aria-labelledby="features-title">
           <div className="landing-section-head">
             <p className="landing-eyebrow">A OPERAÇÃO INTEIRA</p>
