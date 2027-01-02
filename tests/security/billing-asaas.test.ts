@@ -481,7 +481,7 @@ describe('billing subscription endpoint', () => {
     });
     const subscriptionCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions'));
-    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({ value: 79.9 });
+    expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({ value: 89.9 });
   });
 
   it('trocar para o Equipe durante o teste é recusado sem chamar o Asaas', async () => {
@@ -757,7 +757,7 @@ describe('billing subscription endpoint', () => {
     });
     const createCall = vi.mocked(fetch).mock.calls[createAt];
     expect(JSON.parse(String(createCall?.[1]?.body))).toMatchObject({
-      customer: 'cus_123', value: 49.9, nextDueDate: effectiveAt.slice(0, 10)
+      customer: 'cus_123', value: 59.9, nextDueDate: effectiveAt.slice(0, 10)
     });
   });
 
@@ -827,7 +827,7 @@ describe('billing subscription endpoint', () => {
     const subscriptionCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions'));
     expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({
-      billingType: 'CREDIT_CARD', value: 49.9, externalReference: SHOP_ID
+      billingType: 'CREDIT_CARD', value: 59.9, externalReference: SHOP_ID
     });
     // Nenhum dado de cartão passa pelo nosso servidor.
     expect(String(subscriptionCall?.[1]?.body)).not.toMatch(/creditCard|ccv|holderName/i);
