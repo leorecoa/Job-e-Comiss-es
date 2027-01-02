@@ -73,6 +73,13 @@ describe('public landing page', () => {
   it('presents loyalty stamps, Google reviews and email confirmation honestly', () => {
     const html = renderToStaticMarkup(<LandingPage />);
 
+    expect(html).toContain('Em operação');
+    expect(html).toContain('Sistema em produção');
+    expect(html).toContain('Google Wallet no Android e link no iPhone');
+    expect(html).toContain('Dados de cada barbearia separados');
+    expect(html).toContain('Google Wallet · Android');
+    expect(html).toContain('Link · iPhone');
+    expect(html).toContain('Agendar horário');
     expect(html).toContain('CLIENTE QUE VOLTA');
     expect(html).toContain('Selos de fidelidade');
     expect(html).toContain('7 de 10');

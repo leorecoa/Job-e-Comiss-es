@@ -372,3 +372,22 @@
     scroll-behavior: auto;
   }
 }
+
+/* Faixa de fatos verificáveis logo após o hero, sem número inventado. */
+.landing-operation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1rem 2rem;
+  padding-block: 1.4rem;
+  border-block: 1px solid var(--color-border);
+}
+.landing-operation ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-operation li { font-weight: 600; }

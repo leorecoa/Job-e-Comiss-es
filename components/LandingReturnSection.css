@@ -142,3 +142,33 @@
 @media (max-width: 760px) {
   .landing-return-grid article { padding-inline: 0; }
 }
+
+/* Cartão de selos como herói visual: moldura plana de celular, sem brilho. */
+.landing-wallet-phone {
+  margin-top: auto;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface, 6px);
+}
+.landing-wallet-phone .landing-stamp-card { margin-top: .8rem; }
+.landing-wallet-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.landing-wallet-badges span {
+  padding: .25rem .6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface, 6px);
+  font-family: var(--font-number);
+  font-size: .72rem;
+  letter-spacing: .04em;
+}
+.landing-wallet-book {
+  display: inline-block;
+  margin-top: .8rem;
+  padding: .55rem 1rem;
+  border: 1px solid var(--color-foreground);
+  border-radius: var(--radius-surface, 6px);
+  font-weight: 600;
+}

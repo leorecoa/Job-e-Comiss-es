@@ -32,7 +32,12 @@ export function LandingReturnSection() {
             link próprio e sabe quanto falta para o corte grátis — sem
             cartão de papel perdido na carteira.
           </p>
-          <div className="landing-stamp-card" aria-hidden="true">
+          <div className="landing-wallet-phone" aria-hidden="true">
+            <div className="landing-wallet-badges">
+              <span>Google Wallet · Android</span>
+              <span>Link · iPhone</span>
+            </div>
+            <div className="landing-stamp-card">
             <div className="landing-stamp-card-head">
               <span className="landing-stamp-logo">N</span>
               <span>
@@ -49,6 +54,8 @@ export function LandingReturnSection() {
               ))}
             </div>
             <p>Faltam 3 selos para o corte grátis.</p>
+            <span className="landing-wallet-book">Agendar horário</span>
+            </div>
           </div>
           <p className="landing-return-note">
             No Android, o cliente salva o cartão na Google Wallet e o
