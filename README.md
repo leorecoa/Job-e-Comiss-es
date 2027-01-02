@@ -24,6 +24,7 @@ Para o dono de barbearia que hoje controla agenda no WhatsApp, comissão no cade
 - **Selos de fidelidade sem custo** — cartão do cliente claro, com logo discreta, nome e capa da barbearia como faixa fotográfica, link próprio para acompanhar e salvar na Google Wallet no Android (no iPhone, o cliente acompanha pelo link), com saldo e identidade atualizados a cada lançamento, passe antigo inativado ao gerar link novo e passes inativados ao excluir a conta do proprietário; o proprietário envia recado manual para todos os cartões salvos na carteira ou só para um cliente escolhido e, com coordenadas exatas no link completo do Google Maps, o passe pode lembrar o cliente perto da barbearia — aviso sem entrega garantida, pois depende das notificações e da localização do celular; a equipe lança selo, indicação e resgate na Gestão.
 - **Confirmação no e-mail do cliente** — quem informa o e-mail ao agendar recebe o horário confirmado na hora, com logo, nome e cor da barbearia no topo da mensagem, e fica no canal de retorno e fidelidade da barbearia, sem custo extra.
 - **Mensagens prontas no seu WhatsApp** — confirmações, lembretes e recuperação de clientes em fila, para conferir e enviar com um toque, sem envio automático.
+- **Painel volta onde você estava** — atualizar a página mantém aberta a aba em que você estava (Hoje, Agenda, Mensagens, Clientes, Vales, Vendas, Comissões ou Gestão), pelo endereço da página.
 
 ![Agendamento público com dados de demonstração](./docs/assets/agendamento-publico.svg)
 

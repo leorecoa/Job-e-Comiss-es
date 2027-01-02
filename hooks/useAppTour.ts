@@ -12,7 +12,9 @@ interface UseAppTourParams {
   setTourOpen: Dispatch<SetStateAction<boolean>>;
   isTourReopenRequested: boolean;
   setTourReopenRequested: Dispatch<SetStateAction<boolean>>;
-  setViewMode: Dispatch<SetStateAction<'daily' | 'monthly'>>;
+  // Reabrir o tour volta para a Agenda pela navegação do painel, para o
+  // hash acompanhar a tela em vez de só trocar o modo de visão.
+  navigateToAgenda: () => void;
 }
 
 // TOUR STEPS CONFIG
@@ -52,7 +54,7 @@ export const useAppTour = ({
   setTourOpen,
   isTourReopenRequested,
   setTourReopenRequested,
-  setViewMode
+  navigateToAgenda
 }: UseAppTourParams) => {
   // Check for First Time Tour
   useEffect(() => {
@@ -108,10 +110,10 @@ export const useAppTour = ({
   };
 
   const handleReopenTour = useCallback(() => {
-    setViewMode('daily');
+    navigateToAgenda();
     setTourOpen(false);
     setTourReopenRequested(true);
-  }, []);
+  }, [navigateToAgenda]);
 
   return {
     tourSteps,
