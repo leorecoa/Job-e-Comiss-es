@@ -1,3 +1,4 @@
+import { asaasCycleFor } from './_asaas.js';
 import { callBillingRpc, jsonResponse } from './_shared.js';
 import {
   deleteOrphanPayment,
@@ -31,6 +32,9 @@ import {
  * para o preço público vigente; a troca nova vale pelo preço do
  * plano alvo gravado no agendamento. Antes da migração, sem o
  * retrato no contexto, vale o preço vigente do plano, como hoje.
+ * Ciclo (082): troca de plano no mesmo ciclo segue proporcional/
+ * renovação; troca de ciclo vale na renovação, sem crédito, com a
+ * recorrência e a fatura já emitida passando ao ciclo alvo.
  */
 
 const validCents = (value: unknown): number | null => (
@@ -52,6 +56,9 @@ const clearPendingOrRecord = async (
 
 export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }): Promise<Response> => {
   const { client, context, current, plan, paymentMethod: requestedMethod } = input;
+  const billingCycle = input.billingCycle ?? 'monthly';
+  const currentCycle = current?.billing_cycle ?? 'monthly';
+  const pendingCycle = current?.pending_billing_cycle ?? currentCycle;
   if (!current || current.status === 'canceled' || !current.asaas_subscription_id
     || !current.asaas_customer_id) {
     return jsonResponse({ code: 'BILLING_SUBSCRIPTION_NOT_FOUND' }, 409);
@@ -78,6 +85,9 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   // mesma fatura, sem segunda cobrança; voltar ao plano atual
   // exclui a cobrança avulsa e desfaz a pendência.
   if (pendingKind === 'upgrade_proration' && pendingCode) {
+    if (plan.code === pendingCode && billingCycle !== pendingCycle) {
+      return jsonResponse({ code: 'BILLING_PENDING_PLAN_CHANGE' }, 409);
+    }
     if (plan.code === pendingCode) {
       return jsonResponse({
         status: current.status,
@@ -87,6 +97,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
         pendingPlanCode: pendingCode,
         pendingPlanKind: pendingKind,
         pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null,
+        billingCycle: pendingCycle,
         prorationAmountCents: current.proration_amount_cents ?? null,
         invoiceUrl: current.proration_invoice_url ?? null
       }, 200);
@@ -120,10 +131,14 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   // no provedor.
   if ((pendingKind === 'downgrade_renewal'
     || pendingKind === 'upgrade_renewal') && pendingCode) {
+    if (plan.code === pendingCode && billingCycle !== pendingCycle) {
+      return jsonResponse({ code: 'BILLING_PENDING_PLAN_CHANGE' }, 409);
+    }
     if (plan.code === pendingCode) {
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
         value: pendingCents / 100,
+        cycle: asaasCycleFor(pendingCycle),
         updatePendingPayments: true
       });
       return jsonResponse({
@@ -136,7 +151,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
         pendingPlanEffectiveAt: current.pending_plan_effective_at ?? null
       }, 200);
     }
-    if (plan.code !== current.plan_code) {
+    if (plan.code !== current.plan_code || billingCycle !== currentCycle) {
       return jsonResponse({ code: 'BILLING_PENDING_PLAN_CHANGE' }, 409);
     }
     const cleared = await callBillingRpc<ScheduledPlanChange>(
@@ -150,6 +165,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
         value: contractedCents / 100,
+        cycle: asaasCycleFor(currentCycle),
         updatePendingPayments: true
       });
     } catch (error) {
@@ -158,7 +174,10 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       // divergência vira pendência de órfão (074).
       const restored = await callBillingRpc('billing_schedule_plan_change', {
         p_barbershop_id: context.barbershop_id,
-        p_plan_code: pendingCode
+        p_plan_code: pendingCode,
+        p_billing_cycle: pendingCycle,
+        p_target_price_cents: pendingCents,
+        p_founder_locked: current.pending_founder_locked ?? false
       });
       if (restored.errorCode) {
         await recordCleanupDivergence(current.asaas_subscription_id);
@@ -175,11 +194,12 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
     }, 200);
   }
 
-  if (plan.code === current.plan_code) {
+  if (plan.code === current.plan_code && billingCycle === currentCycle) {
     // Só forma de pagamento: valor contratado e período não mudam.
     await client.updateSubscription(current.asaas_subscription_id, {
       billingType: billingTypeFor(paymentMethod),
-      value: contractedCents / 100
+      value: contractedCents / 100,
+      cycle: asaasCycleFor(currentCycle)
     });
     const updated = await callBillingRpc<{ status: string; plan_code: string }>(
       'billing_upsert_subscription',
@@ -193,7 +213,14 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
         p_current_period_ends_at: current.current_period_ends_at,
         p_payment_method: paymentMethod,
         p_asaas_customer_id: current.asaas_customer_id,
-        p_asaas_subscription_id: current.asaas_subscription_id
+        p_asaas_subscription_id: current.asaas_subscription_id,
+        // Antes da 082 o contexto não traz ciclo e a RPC antiga não
+        // aceita os parâmetros novos: só envia quando já migrado.
+        ...(current.billing_cycle ? {
+          p_billing_cycle: currentCycle,
+          p_contracted_price_cents: contractedCents,
+          p_founder_locked: current.founder_locked ?? false
+        } : {})
       }
     );
     if (updated.errorCode || !updated.data) {
@@ -212,7 +239,13 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
   // RPC não existe e nada é tocado no provedor.
   const scheduled = await callBillingRpc<ScheduledPlanChange>(
     'billing_schedule_plan_change',
-    { p_barbershop_id: context.barbershop_id, p_plan_code: plan.code }
+    {
+      p_barbershop_id: context.barbershop_id,
+      p_plan_code: plan.code,
+      p_billing_cycle: billingCycle,
+      p_target_price_cents: input.targetPriceCents ?? null,
+      p_founder_locked: input.targetFounderLocked ?? false
+    }
   );
   if (scheduled.errorCode || !scheduled.data) {
     return rpcFailure(scheduled.errorCode || 'BILLING_UNAVAILABLE');
@@ -227,6 +260,7 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       await client.updateSubscription(current.asaas_subscription_id, {
         billingType: billingTypeFor(paymentMethod),
         value: scheduledCents / 100,
+        cycle: asaasCycleFor(billingCycle),
         updatePendingPayments: true
       });
     } catch (error) {
@@ -242,7 +276,8 @@ export const handleChangePlan = async (input: PlanChangeInput & { plan: Plan }):
       priceCents: scheduledCents,
       pendingPlanCode: change.pending_plan_code,
       pendingPlanKind: change.pending_plan_kind,
-      pendingPlanEffectiveAt: change.pending_plan_effective_at
+      pendingPlanEffectiveAt: change.pending_plan_effective_at,
+      billingCycle
     }, 200);
   }
 

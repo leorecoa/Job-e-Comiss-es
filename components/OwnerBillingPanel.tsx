@@ -52,9 +52,12 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [selectedPlan, setSelectedPlan] = useState<PlanCode>(
-    () => planForBarberCount(Math.max(1, activeBarberCount)) ?? 'equipe'
-  );
+  const [selectedPlan, setSelectedPlan] = useState<PlanCode>(() => {
+    const recommended = planForBarberCount(Math.max(1, activeBarberCount));
+    // Rede é contratação por contato: a tela seleciona o maior
+    // plano de autosserviço até a frente de planos mostrar o contato.
+    return recommended === 'rede' ? 'equipe' : recommended;
+  });
   const [paymentMethod, setPaymentMethod] = useState<SubscriptionPaymentMethod>('pix');
   const [cpfCnpj, setCpfCnpj] = useState('');
   const [busyAction, setBusyAction] = useState<BillingAction | null>(null);
@@ -90,7 +93,7 @@ function ActiveOwnerBillingPanel({ activeBarberCount, onSubscriptionChange }: Om
         setLoadError(false);
         setLoading(false);
         const plan = getSubscriptionPlan(data.planCode);
-        if (plan) setSelectedPlan(plan.code);
+        if (plan && plan.selfServe) setSelectedPlan(plan.code);
         if (data.paymentMethod) setPaymentMethod(data.paymentMethod);
       },
       () => {

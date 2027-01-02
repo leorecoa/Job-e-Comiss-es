@@ -121,11 +121,11 @@ select is(
 select is(
   (public.billing_subscription_expected_price(
     'sub_t59_2',(now()+interval '15 days')::date)->>'price_cents')::integer,
-  4990,'renovacao espera preco do plano menor');
+  5990,'renovacao espera preco do plano menor');
 select is(
   (public.billing_subscription_expected_price(
     'sub_t59_2',(now()-interval '1 day')::date)->>'price_cents')::integer,
-  7990,'ciclo atual espera preco cheio');
+  8990,'ciclo atual espera preco cheio');
 
 -- Cancelamento mantém acesso até o fim do período pago.
 select is(

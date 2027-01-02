@@ -1,4 +1,6 @@
 import { getAsaasConfig } from './_asaas.js';
+import { founderOfferEndsAt, isFounderOfferActive } from './_pricing.js';
+import type { Plan } from './_billingTypes.js';
 import {
   authenticateOwner,
   callBillingRpc,
@@ -29,6 +31,11 @@ import {
 
 export type BillingHealth = {
   ready: boolean;
+  /** Catálogo por ciclo já migrado (082); sem ele, assinar degrada. */
+  pricingReady: boolean;
+  /** Fim da oferta de fundador (data pública da oferta), ou null. */
+  founderOfferEndsAt: string | null;
+  founderOfferActive: boolean;
   asaasApiKeyConfigured: boolean;
   asaasWebhookTokenConfigured: boolean;
   asaasEnvConfigured: boolean;
@@ -56,12 +63,24 @@ export async function GET(request: Request): Promise<Response> {
     return jsonResponse({ code: 'BILLING_FORBIDDEN' }, 403);
   }
 
+  const planResult = await callBillingRpc<Plan>('billing_get_plan', {
+    p_plan_code: 'essencial'
+  });
+  const pricingReady = !planResult.errorCode
+    && typeof planResult.data?.monthly_price_cents === 'number'
+    && planResult.data.monthly_price_cents > 0
+    && typeof planResult.data?.annual_price_cents === 'number'
+    && planResult.data.annual_price_cents > 0;
+  const founderEnds = founderOfferEndsAt();
   const rawEnvironment = process.env.ASAAS_ENV?.trim().toLowerCase() || '';
   const asaasEnvValid = rawEnvironment === ''
     || rawEnvironment === 'sandbox'
     || rawEnvironment === 'production';
   const health: BillingHealth = {
     ready: false,
+    pricingReady,
+    founderOfferEndsAt: founderEnds ? founderEnds.toISOString() : null,
+    founderOfferActive: isFounderOfferActive(),
     asaasApiKeyConfigured: Boolean(process.env.ASAAS_API_KEY?.trim()),
     asaasWebhookTokenConfigured: Boolean(process.env.ASAAS_WEBHOOK_TOKEN?.trim()),
     asaasEnvConfigured: rawEnvironment !== '',
@@ -74,7 +93,8 @@ export async function GET(request: Request): Promise<Response> {
   };
   health.ready = getAsaasConfig() !== null
     && health.asaasWebhookTokenConfigured
-    && health.billingRpcResponding;
+    && health.billingRpcResponding
+    && health.pricingReady;
 
   return jsonResponse(health, health.ready ? 200 : 503);
 }

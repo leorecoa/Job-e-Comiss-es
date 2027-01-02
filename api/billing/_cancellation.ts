@@ -1,3 +1,4 @@
+import { asaasCycleFor } from './_asaas.js';
 import { callBillingRpc, jsonResponse } from './_shared.js';
 import {
   cancelOrphanSubscription,
@@ -92,8 +93,10 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
   const currentPlan = await callBillingRpc<Plan>('billing_get_plan', {
     p_plan_code: current.plan_code
   });
-  // Desfazer o cancelamento continua o mesmo contrato: a recorrência
-  // recriada nasce no preço contratado (075), não no vigente.
+  const billingCycle = current.billing_cycle ?? 'monthly';
+  // Desfazer o cancelamento continua o mesmo contrato e ciclo: a
+  // recorrência recriada nasce no preço contratado (075), já sem o
+  // preço de fundador perdido no cancelamento (082).
   const priceCents = current.contracted_price_cents
     ?? current.price_cents
     ?? currentPlan.data?.price_cents;
@@ -128,6 +131,7 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
       customerId: current.asaas_customer_id,
       billingType: billingTypeFor(paymentMethod),
       value: priceCents / 100,
+      cycle: asaasCycleFor(billingCycle),
       nextDueDate: isoDate(new Date(current.cancellation_effective_at)),
       description: `Job & Comissões — plano ${currentPlan.data?.name || current.plan_code} (${context.barbershop_name})`,
       externalReference: context.barbershop_id
@@ -148,7 +152,12 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
       p_current_period_ends_at: current.current_period_ends_at,
       p_payment_method: paymentMethod,
       p_asaas_customer_id: current.asaas_customer_id,
-      p_asaas_subscription_id: recreated.id
+      p_asaas_subscription_id: recreated.id,
+      ...(current.billing_cycle ? {
+        p_billing_cycle: billingCycle,
+        p_contracted_price_cents: priceCents,
+        p_founder_locked: current.founder_locked ?? false
+      } : {})
     }
   );
   if (saved.errorCode || !saved.data) {
@@ -161,6 +170,7 @@ export const handleUndoCancelSubscription = async (input: PlanChangeInput): Prom
     planCode: saved.data.plan_code,
     paymentMethod,
     priceCents,
+    billingCycle,
     cancelAtPeriodEnd: false,
     cancellationEffectiveAt: null
   }, 200);

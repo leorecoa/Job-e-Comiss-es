@@ -39,7 +39,8 @@ export type BillingFeedback = { tone: 'info' | 'success' | 'error'; message: str
 const PLAN_ORDER: PlanCode[] = ['essencial', 'equipe'];
 const PLAN_TEAM_LABEL: Record<PlanCode, string> = {
   essencial: 'Para barbearia com 1 ou 2 barbeiros',
-  equipe: 'Para barbearia com 3 a 5 barbeiros'
+  equipe: 'Para barbearia com 3 a 5 barbeiros',
+  rede: 'Para barbearia com 6 ou mais barbeiros'
 };
 
 export type OwnerBillingPanelViewProps = {
@@ -92,7 +93,8 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
   const currentPlan = getSubscriptionPlan(state?.planCode)?.code ?? null;
   const recommended = planForBarberCount(Math.max(1, activeBarberCount));
   const selected = SUBSCRIPTION_PLANS[selectedPlan];
-  const selectedTooSmall = activeBarberCount > selected.maxBarbers;
+  const selectedTooSmall = selected.maxBarbers !== null
+    && activeBarberCount > selected.maxBarbers;
   const busy = busyAction !== null;
   const hidePurchaseFlow = isFoundingPartner || (props.hidePurchaseFlow ?? isPlayStoreAppSession());
   const summary = state ? subscriptionStateSummary(state, now, hidePurchaseFlow) : null;
@@ -144,7 +146,8 @@ export const OwnerBillingPanelView: React.FC<OwnerBillingPanelViewProps> = (prop
         <div className="mt-5 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="Escolha o plano">
           {PLAN_ORDER.map((code) => {
             const plan = SUBSCRIPTION_PLANS[code];
-            const tooSmall = activeBarberCount > plan.maxBarbers;
+            const tooSmall = plan.maxBarbers !== null
+              && activeBarberCount > plan.maxBarbers;
             const isCurrent = hasSubscription && currentPlan === code;
             // Plano atual mostra o preço contratado (075) e o alvo de
             // troca agendada, o retrato do agendamento; plano novo

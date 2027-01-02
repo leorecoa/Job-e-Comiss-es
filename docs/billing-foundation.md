@@ -15,10 +15,23 @@ manual, como as demais).
 
 ## Planos aprovados
 
-| Plano | Código | Preço | Barbeiros | Teste |
-| --- | --- | --- | --- | --- |
-| Essencial | `essencial` | R$ 49,90/mês (`price_cents=4990`) | 1–2 (`max_barbers=2`) | 14 dias sem cartão |
-| Equipe | `equipe` | R$ 79,90/mês (`price_cents=7990`) | 3–5 (`max_barbers=5`) | 14 dias sem cartão |
+| Plano | Código | Mensal | Anual | Fundador (mensal/anual) | Barbeiros | Recursos |
+| --- | --- | --- | --- | --- | --- | --- |
+| Essencial | `essencial` | R$ 59,90 | R$ 599,00 | R$ 49,90 / R$ 499,00 | 1–2 | Sem fidelidade, Wallet e avaliações |
+| Equipe | `equipe` | R$ 89,90 | R$ 899,00 | R$ 79,90 / R$ 799,00 | 3–5 | Todos |
+| Rede | `rede` | R$ 129,90 | R$ 1.299,00 | — | 6+ | Todos, por contato |
+
+Teste grátis de 14 dias no Essencial, sem cartão e sem os recursos
+pagos (migração 082, preparada e ainda não aplicada em produção:
+produção segue nas migrações 001–081 até a aplicação com backup e
+aprovação explícita). Anual = 10 mensalidades, ciclo `YEARLY` no
+provedor. Preço de fundador só enquanto `FOUNDER_OFFER_ENDS_AT`
+(variável de servidor) estiver vigente, travado no retrato
+contratado; cancelar perde o preço de fundador. Rede é contratação
+por contato (`self_serve=false`), nunca pelo painel. Parceira
+fundadora segue gratuita, sem limite e com todos os recursos.
+Recurso fora do plano pausa o uso no servidor e na interface, sem
+apagar dados de fidelidade, avaliações ou passes já salvos.
 
 `commercial_plans` ganhou `price_cents`, `max_barbers` e `trial_days`
 (anuláveis para planos legados como `founding_partner`). Plano pré-existente

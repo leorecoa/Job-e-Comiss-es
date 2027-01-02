@@ -25,7 +25,7 @@ insert into public.tenant_subscriptions(
 values ('eeee0076-0000-4000-8000-000000000001','essencial','active',
   now()-interval '25 days 10 minutes',
   now()+interval '4 days 23 hours 50 minutes',
-  'pix','cus_t76_1','sub_t76_1',4990);
+  'pix','cus_t76_1','sub_t76_1',5990);
 -- Diferença de exatamente R$ 5,00: restam 5 dias e 5 minutos de 30.
 insert into public.tenant_subscriptions(
   barbershop_id,plan_code,status,current_period_started_at,
@@ -34,7 +34,7 @@ insert into public.tenant_subscriptions(
 values ('eeee0076-0000-4000-8000-000000000002','essencial','active',
   now()-interval '24 days 23 hours 55 minutes',
   now()+interval '5 days 5 minutes',
-  'pix','cus_t76_2','sub_t76_2',4990);
+  'pix','cus_t76_2','sub_t76_2',5990);
 -- Diferença de 1 centavo: restam 10 minutos do ciclo.
 insert into public.tenant_subscriptions(
   barbershop_id,plan_code,status,current_period_started_at,
@@ -43,7 +43,7 @@ insert into public.tenant_subscriptions(
 values ('eeee0076-0000-4000-8000-000000000003','essencial','active',
   now()-interval '29 days 23 hours 50 minutes',
   now()+interval '10 minutes',
-  'pix','cus_t76_3','sub_t76_3',4990);
+  'pix','cus_t76_3','sub_t76_3',5990);
 -- Desfazer o agendamento de renovação.
 insert into public.tenant_subscriptions(
   barbershop_id,plan_code,status,current_period_started_at,
@@ -51,7 +51,7 @@ insert into public.tenant_subscriptions(
   contracted_price_cents)
 values ('eeee0076-0000-4000-8000-000000000004','essencial','active',
   now()-interval '29 days',now()+interval '1 day',
-  'pix','cus_t76_4','sub_t76_4',4990);
+  'pix','cus_t76_4','sub_t76_4',5990);
 
 -- Abaixo do mínimo: agenda para a renovação, sem valor proporcional.
 select is(
@@ -77,11 +77,11 @@ select is(
 select is(
   (public.billing_subscription_expected_price(
     'sub_t76_1',(now()+interval '5 days')::date)->>'price_cents')::integer,
-  7990,'renovacao espera preco do plano maior');
+  8990,'renovacao espera preco do plano maior');
 select is(
   (public.billing_subscription_expected_price(
     'sub_t76_1',(now()-interval '1 day')::date)->>'price_cents')::integer,
-  4990,'ciclo atual espera preco contratado');
+  5990,'ciclo atual espera preco contratado');
 select is(
   (public.billing_schedule_plan_change(
     'eeee0076-0000-4000-8000-000000000001','equipe')->>'pending_plan_kind'),
@@ -110,7 +110,7 @@ select is(
   (public.billing_apply_webhook_event(
     'evt_t76_renewal','PAYMENT_CONFIRMED','sub_t76_3',
     'eeee0076-0000-4000-8000-000000000003',current_date,
-    'pay_t76_renewal',7990)->>'result'),
+    'pay_t76_renewal',8990)->>'result'),
   'processed','renovacao pelo valor do plano maior processada');
 select is(
   (select plan_code from public.tenant_subscriptions
@@ -119,7 +119,7 @@ select is(
 select is(
   (select contracted_price_cents from public.tenant_subscriptions
    where barbershop_id='eeee0076-0000-4000-8000-000000000003'),
-  7990,'retrato pendente vira preco contratado');
+  8990,'retrato pendente vira preco contratado');
 select is(
   (select pending_plan_code from public.tenant_subscriptions
    where barbershop_id='eeee0076-0000-4000-8000-000000000003'),

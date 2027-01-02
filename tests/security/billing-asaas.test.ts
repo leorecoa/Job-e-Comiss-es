@@ -39,9 +39,27 @@ const existingSubscription = {
 const plan = {
   code: 'essencial',
   name: 'Essencial',
-  price_cents: 4990,
+  price_cents: 5990,
+  monthly_price_cents: 5990,
+  annual_price_cents: 59900,
+  founder_monthly_price_cents: 4990,
+  founder_annual_price_cents: 49900,
+  min_barbers: 1,
   max_barbers: 2,
-  trial_days: 14
+  trial_days: 14,
+  includes_loyalty: false,
+  includes_wallet: false,
+  includes_google_reviews: false,
+  self_serve: true
+};
+
+const equipePlan = {
+  code: 'equipe', name: 'Equipe', price_cents: 8990,
+  monthly_price_cents: 8990, annual_price_cents: 89900,
+  founder_monthly_price_cents: 7990, founder_annual_price_cents: 79900,
+  min_barbers: 3, max_barbers: 5, trial_days: 0,
+  includes_loyalty: true, includes_wallet: true,
+  includes_google_reviews: true, self_serve: true
 };
 
 /** Roteia o fetch mockado por URL, como os serviços reais responderiam. */
@@ -276,7 +294,7 @@ describe('billing subscription endpoint', () => {
     const body = await response.json();
     expect(body).toMatchObject({
       status: 'trialing', planCode: 'essencial', paymentMethod: 'pix',
-      priceCents: 4990, invoiceUrl: 'https://www.asaas.com/i/abc'
+      priceCents: 5990, invoiceUrl: 'https://www.asaas.com/i/abc'
     });
     expect(body).not.toHaveProperty('asaasSubscriptionId');
     const trialMs = Date.parse(body.trialEndsAt) - before;
@@ -287,7 +305,7 @@ describe('billing subscription endpoint', () => {
     const subscriptionCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions'));
     expect(JSON.parse(String(subscriptionCall?.[1]?.body))).toMatchObject({
-      billingType: 'PIX', value: 49.9, cycle: 'MONTHLY', externalReference: SHOP_ID
+      billingType: 'PIX', value: 59.9, cycle: 'MONTHLY', externalReference: SHOP_ID
     });
   });
 
@@ -415,7 +433,7 @@ describe('billing subscription endpoint', () => {
         asaas_subscription_id: null,
         trial_started_at: new Date(Date.now() - 9 * 24 * 60 * 60 * 1000).toISOString(),
         trial_ends_at: trialEndsAt
-      }), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 })
+      }), equipePlan)
     });
     const response = await subscriptionHandler(subscribeRequest({
       action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
@@ -428,7 +446,7 @@ describe('billing subscription endpoint', () => {
   });
 
   it('sem assinatura prévia, teste novo também só nasce no Essencial', async () => {
-    routeFetch({ ...supabaseRoutes(ownerContext(null), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }) });
+    routeFetch({ ...supabaseRoutes(ownerContext(null), equipePlan) });
     const response = await subscriptionHandler(subscribeRequest({
       action: 'subscribe', planCode: 'equipe', paymentMethod: 'pix',
       cpfCnpj: '52998224725'
@@ -448,7 +466,7 @@ describe('billing subscription endpoint', () => {
         asaas_subscription_id: null,
         trial_started_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
         trial_ends_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-      }), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }),
+      }), equipePlan),
       'api-sandbox.asaas.com/v3/customers': () => json({ id: 'cus_123' }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123/payments': () => json({ data: [] }),
       'api-sandbox.asaas.com/v3/subscriptions': () => json({ id: 'sub_123' })
@@ -459,7 +477,7 @@ describe('billing subscription endpoint', () => {
     }));
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({
-      status: 'pending', planCode: 'equipe', priceCents: 7990, trialEndsAt: null
+      status: 'pending', planCode: 'equipe', priceCents: 8990, trialEndsAt: null
     });
     const subscriptionCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions'));
@@ -467,7 +485,7 @@ describe('billing subscription endpoint', () => {
   });
 
   it('trocar para o Equipe durante o teste é recusado sem chamar o Asaas', async () => {
-    routeFetch({ ...supabaseRoutes(ownerContext(existingSubscription), { code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14 }) });
+    routeFetch({ ...supabaseRoutes(ownerContext(existingSubscription), equipePlan) });
     const response = await subscriptionHandler(subscribeRequest({
       action: 'change_plan', planCode: 'equipe'
     }));
@@ -511,7 +529,7 @@ describe('billing subscription endpoint', () => {
         current_period_started_at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_ends_at: periodEnd
       }), {
-        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+        ...equipePlan
       }),
       'api-sandbox.asaas.com/v3/payments': () => json({
         id: 'pay_proration', invoiceUrl: 'https://www.asaas.com/i/diferenca'
@@ -523,7 +541,7 @@ describe('billing subscription endpoint', () => {
     expect(response.status).toBe(200);
     // Plano atual continua Essencial até o pagamento confirmar.
     expect(await response.json()).toMatchObject({
-      status: 'active', planCode: 'essencial', priceCents: 7990,
+      status: 'active', planCode: 'essencial', priceCents: 8990,
       pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_proration',
       prorationAmountCents: 1500,
       invoiceUrl: 'https://www.asaas.com/i/diferenca'
@@ -549,7 +567,7 @@ describe('billing subscription endpoint', () => {
         current_period_started_at: new Date(Date.now() - 26 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_ends_at: periodEnd
       }), {
-        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+        ...equipePlan
       }),
       // Banco (076): diferença de R$ 4,99 agenda para a renovação.
       'billing_schedule_plan_change': () => json({
@@ -557,7 +575,7 @@ describe('billing subscription endpoint', () => {
         pending_plan_kind: 'upgrade_renewal',
         pending_plan_effective_at: periodEnd,
         proration_amount_cents: null, proration_payment_id: null,
-        proration_invoice_url: null, pending_plan_price_cents: 7990,
+        proration_invoice_url: null, pending_plan_price_cents: 8990,
         already_scheduled: false
       }),
       'api-sandbox.asaas.com/v3/subscriptions/sub_123': () => json({ id: 'sub_123' })
@@ -567,7 +585,7 @@ describe('billing subscription endpoint', () => {
     }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      status: 'active', planCode: 'essencial', priceCents: 7990,
+      status: 'active', planCode: 'essencial', priceCents: 8990,
       pendingPlanCode: 'equipe', pendingPlanKind: 'upgrade_renewal',
       pendingPlanEffectiveAt: periodEnd
     });
@@ -580,7 +598,7 @@ describe('billing subscription endpoint', () => {
       .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
     expect(updateCall?.[1]?.method).toBe('PUT');
     expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({
-      billingType: 'PIX', value: 79.9, updatePendingPayments: true
+      billingType: 'PIX', value: 89.9, updatePendingPayments: true
     });
   });
 
@@ -592,14 +610,14 @@ describe('billing subscription endpoint', () => {
         current_period_started_at: new Date(Date.now() - 25 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_ends_at: periodEnd
       }), {
-        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+        ...equipePlan
       }),
       'billing_schedule_plan_change': () => json({
         status: 'active', plan_code: 'essencial', pending_plan_code: 'equipe',
         pending_plan_kind: 'upgrade_proration',
         pending_plan_effective_at: periodEnd,
         proration_amount_cents: 500, proration_payment_id: null,
-        proration_invoice_url: null, pending_plan_price_cents: 7990,
+        proration_invoice_url: null, pending_plan_price_cents: 8990,
         already_scheduled: false
       }),
       'billing_attach_proration_payment': (init?: RequestInit) => {
@@ -611,7 +629,7 @@ describe('billing subscription endpoint', () => {
           proration_amount_cents: 500,
           proration_payment_id: payload.p_payment_id,
           proration_invoice_url: payload.p_invoice_url,
-          pending_plan_price_cents: 7990
+          pending_plan_price_cents: 8990
         });
       },
       'api-sandbox.asaas.com/v3/payments': () => json({
@@ -646,14 +664,14 @@ describe('billing subscription endpoint', () => {
     }));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
-      status: 'active', planCode: 'equipe', priceCents: 4990,
+      status: 'active', planCode: 'equipe', priceCents: 5990,
       pendingPlanCode: 'essencial', pendingPlanKind: 'downgrade_renewal'
     });
     const updateCall = vi.mocked(fetch).mock.calls
       .find(([url]) => String(url).endsWith('/v3/subscriptions/sub_123'));
     expect(updateCall?.[1]?.method).toBe('PUT');
     expect(JSON.parse(String(updateCall?.[1]?.body))).toMatchObject({
-      billingType: 'PIX', value: 49.9, cycle: 'MONTHLY'
+      billingType: 'PIX', value: 59.9, cycle: 'MONTHLY'
     });
   });
 
@@ -770,7 +788,7 @@ describe('billing subscription endpoint', () => {
         current_period_started_at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000).toISOString(),
         current_period_ends_at: periodEnd
       }), {
-        code: 'equipe', name: 'Equipe', price_cents: 7990, max_barbers: 5, trial_days: 14
+        ...equipePlan
       }),
       'billing_reserve_provider_operation': () => json(
         { message: 'BILLING_SUBSCRIPTION_IN_PROGRESS' }, 400

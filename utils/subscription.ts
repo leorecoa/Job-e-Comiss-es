@@ -1,20 +1,7 @@
 /**
- * Cobrança (etapa E1) — lógica pura de planos e estado efetivo da assinatura.
- *
- * Espelha a regra do banco em
- * supabase/migrations/20260809004300_billing_foundation.sql
- * (private.effective_subscription_status). O banco é a autoridade; está cópia
- * serve para a interface mostrar o mesmo estado sem nova consulta.
- *
- * Planos aprovados: Essencial R$ 49,90/mês (1–2 barbeiros), Equipe
- * R$ 79,90/mês (3–5 barbeiros), teste grátis de 14 dias sem cartão,
- * tolerância de 3 dias após o vencimento e bloqueio suave depois disso
- * (leitura liberada; novos agendamentos e escrita operacional pausados
- * no banco até regularizar, migração 058). Upgrade em ciclo pago cobra a
- * diferença proporcional ao tempo restante e só vale após o pagamento;
- * downgrade vale na renovação; cancelamento mantém o acesso até o fim
- * do teste/período pago e só depois entram tolerância e bloqueio
- * (migração 059).
+ * Cobrança — estado efetivo da assinatura e recursos por plano.
+ * Espelha o banco (043/057/059/075/076/082), que é a autoridade.
+ * Catálogo de preços/ciclos/recursos em subscriptionPlans.ts.
  */
 
 export const TRIAL_DAYS = 14;
@@ -23,50 +10,24 @@ export const DATA_RETENTION_DAYS = 30;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type PlanCode = 'essencial' | 'equipe';
-
-export type SubscriptionPlan = {
-  code: PlanCode;
-  name: string;
-  priceCents: number;
-  maxBarbers: number;
-  trialDays: number;
-};
-
-export const SUBSCRIPTION_PLANS: Record<PlanCode, SubscriptionPlan> = {
-  essencial: { code: 'essencial', name: 'Essencial', priceCents: 4990, maxBarbers: 2, trialDays: TRIAL_DAYS },
-  equipe: { code: 'equipe', name: 'Equipe', priceCents: 7990, maxBarbers: 5, trialDays: TRIAL_DAYS }
-};
-
-export const getSubscriptionPlan = (planCode: string | null | undefined): SubscriptionPlan | null =>
-  planCode === 'essencial' || planCode === 'equipe' ? SUBSCRIPTION_PLANS[planCode] : null;
-
-/** Parceira fundadora: sem cobrança e sem limite de barbeiros. */
-export const FOUNDING_PARTNER_PLAN_CODE = 'founding_partner';
-
-/**
- * Limite de barbeiros do plano. Fundadora não tem limite (null); sem
- * assinatura ou plano desconhecido vale o teto do Essencial, nunca
- * ilimitado (migração 057).
- */
-export const maxBarbersForPlan = (planCode: string | null | undefined): number | null => {
-  if (planCode === FOUNDING_PARTNER_PLAN_CODE) return null;
-  return getSubscriptionPlan(planCode)?.maxBarbers
-    ?? SUBSCRIPTION_PLANS.essencial.maxBarbers;
-};
-
-/** true se a quantidade de barbeiros cabe no plano. Só a fundadora é ilimitada. */
-export const isWithinBarberLimit = (planCode: string | null | undefined, barberCount: number): boolean => {
-  const max = maxBarbersForPlan(planCode);
-  return max === null || barberCount <= max;
-};
-
-/** Plano mínimo para uma equipe desse tamanho; null se passar do maior plano. */
-export const planForBarberCount = (barberCount: number): PlanCode | null => {
-  if (barberCount <= SUBSCRIPTION_PLANS.essencial.maxBarbers) return 'essencial';
-  if (barberCount <= SUBSCRIPTION_PLANS.equipe.maxBarbers) return 'equipe';
-  return null;
-};
+export {
+  FOUNDING_PARTNER_PLAN_CODE,
+  SUBSCRIPTION_PLANS,
+  getSubscriptionPlan,
+  isWithinBarberLimit,
+  maxBarbersForPlan,
+  planForBarberCount,
+  planPriceCents,
+  type BillingCycle,
+  type PlanCode,
+  type PlanFeature,
+  type SubscriptionPlan
+} from './subscriptionPlans';
+import {
+  FOUNDING_PARTNER_PLAN_CODE,
+  getSubscriptionPlan,
+  type PlanFeature
+} from './subscriptionPlans';
 
 /** Estados gravados em tenant_subscriptions.status (035 + E1). */
 export type PersistedSubscriptionStatus =
@@ -260,7 +221,39 @@ export const canWriteOperationalData = canCreateNewAppointments;
 export const isSubscriptionBlocking = (effective: EffectiveSubscriptionStatus): boolean =>
   !canCreateNewAppointments(effective);
 
-/** Preço do plano em centavos para exibição: 4990 -> "R$ 49,90". */
+/** Recurso incluído no plano, sem considerar o estado da assinatura. */
+export const planIncludesFeature = (
+  planCode: string | null | undefined,
+  feature: PlanFeature
+): boolean => {
+  if (planCode === FOUNDING_PARTNER_PLAN_CODE) return true;
+  const plan = getSubscriptionPlan(planCode);
+  if (!plan) return false;
+  return feature === 'loyalty'
+    ? plan.includesLoyalty
+    : feature === 'wallet'
+      ? plan.includesWallet
+      : plan.includesGoogleReviews;
+};
+
+/**
+ * Recurso liberado agora: só período pago vigente ou tolerância;
+ * teste (Essencial) e estados sem pagamento nunca liberam (082).
+ * Espelha private.plan_feature_enabled no banco.
+ */
+export const hasPlanFeature = (
+  planCode: string | null | undefined,
+  effectiveStatus: EffectiveSubscriptionStatus,
+  feature: PlanFeature
+): boolean => {
+  if (planCode === FOUNDING_PARTNER_PLAN_CODE) {
+    return effectiveStatus === 'active';
+  }
+  return (effectiveStatus === 'active' || effectiveStatus === 'past_due')
+    && planIncludesFeature(planCode, feature);
+};
+
+/** Preço do plano em centavos para exibição: 5990 -> "R$ 59,90". */
 export const formatPlanPrice = (priceCents: number): string =>
   `R$ ${(priceCents / 100).toFixed(2).replace('.', ',')}`;
 
@@ -392,5 +385,5 @@ export const barberLimitMessage = (
   hidePurchaseFlow = false
 ): string =>
   `Seu plano ${planName || 'atual'} permite até ${maxBarbers} barbeiros ativos.`
-  + (hidePurchaseFlow ? '' : ' Para cadastrar mais um, troque para o plano Equipe na tela de planos.');
+  + (hidePurchaseFlow ? '' : ' Para cadastrar mais um, troque de plano na tela de planos.');
 

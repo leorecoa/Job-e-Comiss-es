@@ -1,17 +1,14 @@
 import { createHash, createSign } from 'node:crypto';
 import { callBookingRpc, jsonResponse } from './_shared.js';
+import { walletFeatureAllowed } from './_planFeatures.js';
 import { checkRateLimit, clientRateKey } from './_rateLimit.js';
-
 // Cartão de selos na Google Wallet (Android), gerado no servidor.
 // O cliente pede pelo mesmo token do link /selos/<token>: o token vira
 // resumo SHA-256 aqui e só o resumo consulta o banco. O passe nasce
 // claro, no editorial do sistema, com a cara da barbearia dona no
 // objeto (logo discreta, nome e capa dela como faixa fotográfica),
-// saldo e regra atuais, primeiro nome e QR para a página de selos.
-// Sem capa cadastrada não entra imagem substituta da plataforma.
-//
-// Sem as variáveis da conta de serviço, o recurso nasce desligado com
-// erro claro (503), sem sucesso falso; segredo nunca entra em log.
+// Sem as variáveis da conta de serviço, responde indisponível (503),
+// sem sucesso falso; segredo nunca entra em log.
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const SAVE_URL = 'https://pay.google.com/gp/v/save/';
 const SITE_ORIGIN = 'https://www.jobecomissoes.com.br';
@@ -382,6 +379,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (!isLoyaltyCardData(result.data)) {
     return jsonResponse({ code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store');
+  }
+  // Wallet é recurso de plano (082): fora dele não nasce passe novo.
+  if (await walletFeatureAllowed(tokenHash) === false) {
+    return jsonResponse({ code: 'WALLET_PLAN_REQUIRED' }, 403, 'no-store');
   }
   try {
     const saveUrl = buildWalletSaveUrl(

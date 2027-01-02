@@ -16,6 +16,7 @@ import {
 import { readShopCards } from './_loyaltyWalletShop.js';
 import { callBookingRpc, getServerCredentials, jsonResponse } from './_shared.js';
 import { checkRateLimit, clientRateKey } from './_rateLimit.js';
+import { planFeatureAllowed, walletFeatureAllowed } from './_planFeatures.js';
 
 // Atualização do saldo do passe já salvo na Google Wallet.
 //
@@ -173,7 +174,12 @@ const syncOnePass = async (
   tokenHash: string,
   walletCredentials: WalletCredentials,
   walletAccessToken: string
-): Promise<{ outcome: 'synced' | 'not-saved' | 'failed' | 'unavailable'; balance?: number }> => {
+): Promise<{ outcome: 'synced' | 'not-saved' | 'failed' | 'unavailable' | 'plan-required'; balance?: number }> => {
+  // Wallet fora do plano (082): passe salvo não atualiza; selo e
+  // cartão por link seguem valendo, sem apagar nada.
+  if (await walletFeatureAllowed(tokenHash) === false) {
+    return { outcome: 'plan-required' };
+  }
   let lastBalance: number | null = null;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const result = await callBookingRpc<unknown>(
@@ -258,6 +264,12 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
     const shopCards = await readShopCards(accessToken);
+    if (shopCards
+      && await planFeatureAllowed(shopCards.shop.id, 'wallet') === false) {
+      return jsonResponse(
+        { sent: false, code: 'WALLET_PLAN_REQUIRED' }, 403, 'no-store'
+      );
+    }
     const target = message.cardId
       ? shopCards?.cards.find((card) => card.id === message.cardId)
       : undefined;
@@ -324,6 +336,7 @@ export async function POST(request: Request): Promise<Response> {
   const retired = await inactivateRetiredWalletPasses(
     cardId, accessToken, walletCredentials.issuerId, walletAccessToken, patchWalletObject
   );
+  if (outcome === 'plan-required') return notSynced('WALLET_PLAN_REQUIRED');
   if (outcome === 'not-saved') return notSynced('WALLET_PASS_NOT_SAVED');
   if (outcome === 'unavailable') return notSynced('LOYALTY_UNAVAILABLE');
   if (outcome === 'failed') return notSynced('WALLET_SYNC_FAILED');
