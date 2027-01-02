@@ -123,6 +123,14 @@ export const usePublicBookingShop = ({ appSettings, barbershopSlug }: UsePublicB
         }
 
         setBarbershop(resolvedBarbershop);
+        // Link antigo resolve para a mesma barbearia e a barra de
+        // endereço passa a mostrar o nome atual, sem recarregar.
+        if (resolvedBarbershop.slug
+          && resolvedBarbershop.slug !== resolvedBarbershopSlug.trim().toLowerCase()) {
+          window.history.replaceState(
+            null, '', `/book/${resolvedBarbershop.slug}${window.location.search}${window.location.hash}`
+          );
+        }
       } catch (error) {
         if (!active) return;
         logOperationalError('public-booking:load-barbershop', error);

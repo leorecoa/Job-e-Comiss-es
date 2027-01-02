@@ -92,7 +92,7 @@ export const getBarbershopBySlug = async (slug: string): Promise<Barbershop | nu
   if (!response.ok || !body || !('barbershop' in body)) throw new Error('PUBLIC_BOOKING_UNAVAILABLE');
   if (body.barbershop === null) return null;
   const row = body.barbershop;
-  if (!row || row.slug !== scopedSlug || row.active !== true || typeof row.id !== 'string' || typeof row.name !== 'string'
+  if (!row || typeof row.slug !== 'string' || !row.slug || row.active !== true || typeof row.id !== 'string' || typeof row.name !== 'string'
     || !(row.operational_timezone === null || typeof row.operational_timezone === 'string')) throw new Error('PUBLIC_BOOKING_UNAVAILABLE');
   return mapBarbershopRow(row);
 };
@@ -329,32 +329,39 @@ export const createBarbershopForCurrentOwner = async (
 };
 
 /**
- * Corrige o endereço do link de barbearia antiga fora da faixa atual
- * (3 a 80 caracteres), cujo link público não abre. A função do banco
- * só aceita a correção nesse caso: endereço válido não muda por aqui,
- * para nenhum link já compartilhado quebrar.
+ * Troca o endereço do link público da barbearia do dono. O banco
+ * registra o endereço anterior como apelido permanente, então link
+ * já compartilhado continua abrindo e aponta para o endereço atual.
+ * Antes da migração 080, a função não existe e a tela recebe aviso
+ * claro de indisponibilidade, sem sucesso falso.
  */
-export const correctBarbershopSlug = async (newSlug: string): Promise<string> => {
+export const changeBarbershopSlug = async (newSlug: string): Promise<string> => {
   const normalizedSlug = normalizeBarbershopSlug(newSlug);
   if (!isValidBarbershopSlug(normalizedSlug)) throw new Error(BARBERSHOP_SLUG_ERROR);
   if (shouldUseLocalFallback) {
-    throw new Error('A correção do endereço só está disponível com a conta conectada.');
+    throw new Error('A troca do endereço só está disponível com a conta conectada.');
   }
   assertOperationalSupabase();
   const { data, error } = await supabase
-    .rpc('correct_barbershop_slug', { p_new_slug: normalizedSlug });
+    .rpc('change_barbershop_slug', { p_new_slug: normalizedSlug });
   if (error) {
     const details = `${error.code || ''} ${error.message || ''}`;
     if (details.includes('BARBERSHOP_SLUG_TAKEN')) {
       throw new Error('Este endereço da página já está em uso. Escolha outro.');
     }
-    if (details.includes('BARBERSHOP_SLUG_CORRECTION_NOT_ALLOWED')) {
-      throw new Error('O endereço atual do link já está válido e não pode ser alterado por aqui.');
+    if (details.includes('BARBERSHOP_SLUG_RESERVED')) {
+      throw new Error('Este endereço é reservado pelo sistema. Escolha outro.');
     }
-    if (details.includes('correct_barbershop_slug')) {
-      throw new Error('A correção do endereço ainda não está disponível. Tente novamente mais tarde.');
+    if (details.includes('BARBERSHOP_SLUG_CHANGE_NOT_ALLOWED')) {
+      throw new Error('Somente o dono da barbearia pode trocar o endereço do link.');
     }
-    throw new Error('Não foi possível corrigir o endereço do link. Tente novamente.');
+    if (details.includes('change_barbershop_slug')) {
+      throw new Error('A troca do endereço ainda não está disponível. Tente novamente mais tarde.');
+    }
+    throw new Error('Não foi possível trocar o endereço do link. Tente novamente.');
   }
   return typeof data === 'string' && data ? data : normalizedSlug;
 };
+
+/** Compatibilidade com a correção de endereço antigo fora da faixa. */
+export const correctBarbershopSlug = changeBarbershopSlug;

@@ -16,7 +16,7 @@ import {
  * todos os passes de selos da barbearia: os cartões atuais e os
  * passes aposentados ainda pendentes do histórico da migração 078,
  * quando ela já estiver aplicada. A ordem importa: o objeto do passe
- * deriva do endereço público (slug) e do resumo do token, e a
+ * deriva da identidade estável da carteira e do resumo do token, e a
  * exclusão anonimiza a barbearia e apaga os cartões (migração 079);
  * depois disso não haveria caminho para inativar o passe salvo, que
  * seguiria ativo com marca e saldo de uma barbearia encerrada.
@@ -36,6 +36,7 @@ const PAGE_SIZE = 500;
 
 interface ShopIdentity {
   slug: string;
+  walletSlug?: string;
   name: string;
   logoUrl: string | null;
   primaryColor: string | null;
@@ -140,16 +141,26 @@ export const inactivateLoyaltyWalletPassesForDeletion = async (
   // Só o proprietário encerra a barbearia e os cartões dela.
   if (profileRow.role !== 'owner' || !shopId) return true;
 
-  const shopResponse = await fetchJson(
+  let shopResponse = await fetchJson(
     `${baseUrl}/rest/v1/barbershops?id=eq.${shopId}`
-      + '&select=slug,name,logo_url,primary_color',
+      + '&select=slug,wallet_slug,name,logo_url,primary_color',
     key
   );
+  if (!shopResponse.ok) {
+    shopResponse = await fetchJson(
+      `${baseUrl}/rest/v1/barbershops?id=eq.${shopId}`
+        + '&select=slug,name,logo_url,primary_color',
+      key
+    );
+  }
   if (!shopResponse.ok || !Array.isArray(shopResponse.body)) return false;
   if (shopResponse.body.length === 0) return true;
   const shopRow = shopResponse.body[0] as Record<string, unknown>;
   const shop: ShopIdentity = {
     slug: typeof shopRow.slug === 'string' ? shopRow.slug : '',
+    walletSlug: typeof shopRow.wallet_slug === 'string' && shopRow.wallet_slug
+      ? shopRow.wallet_slug
+      : (typeof shopRow.slug === 'string' ? shopRow.slug : ''),
     name: typeof shopRow.name === 'string' ? shopRow.name : '',
     logoUrl: typeof shopRow.logo_url === 'string' ? shopRow.logo_url : null,
     primaryColor: typeof shopRow.primary_color === 'string'
@@ -189,7 +200,7 @@ export const inactivateLoyaltyWalletPassesForDeletion = async (
   const fields = buildWalletClosedFields(shop);
   for (const tokenHash of hashes) {
     const status = await patchWalletObject(
-      walletObjectIdForSlug(shop.slug, tokenHash, walletCredentials.issuerId),
+      walletObjectIdForSlug(shop.walletSlug || shop.slug, tokenHash, walletCredentials.issuerId),
       fields,
       walletAccessToken
     );

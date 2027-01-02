@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { callBookingRpc, getServerCredentials } from './_shared.js';
+import { resolveSlugAliasBarbershopId } from './_slugAlias.js';
 
 /**
  * Prévia de compartilhamento da página pública de cada barbearia.
@@ -232,25 +233,38 @@ export const injectNeutralShareMeta = (html: string, kind: 'selos' | 'agendament
 const fetchBarbershop = async (slug: string, origin: string): Promise<ShareBarbershop | null> => {
   const credentials = getServerCredentials();
   if (!credentials) return null;
-  const query = new URLSearchParams({
-    select: 'name,slug,description,logo_url,cover_image_url,address,primary_color',
-    slug: `eq.${slug}`,
-    active: 'eq.true',
-    limit: '1'
-  });
-  const response = await fetch(`${credentials.url}/rest/v1/barbershops?${query}`, {
-    headers: { apikey: credentials.key, authorization: `Bearer ${credentials.key}` },
-    signal: AbortSignal.timeout(8_000)
-  });
+  const fetchBy = (filter: Record<string, string>) => {
+    const query = new URLSearchParams({
+      select: 'id,name,slug,description,logo_url,cover_image_url,address,primary_color',
+      ...filter,
+      active: 'eq.true',
+      limit: '1'
+    });
+    return fetch(`${credentials.url}/rest/v1/barbershops?${query}`, {
+      headers: { apikey: credentials.key, authorization: `Bearer ${credentials.key}` },
+      signal: AbortSignal.timeout(8_000)
+    });
+  };
+  let response = await fetchBy({ slug: `eq.${slug}` });
   if (!response.ok) return null;
-  const rows: unknown = await response.json();
+  let rows: unknown = await response.json();
+  let aliasShopId: string | null = null;
+  if (Array.isArray(rows) && rows.length === 0) {
+    aliasShopId = await resolveSlugAliasBarbershopId(slug);
+    if (!aliasShopId) return null;
+    response = await fetchBy({ id: `eq.${aliasShopId}` });
+    if (!response.ok) return null;
+    rows = await response.json();
+  }
   if (!Array.isArray(rows) || rows.length !== 1) return null;
   const row = rows[0] as Record<string, unknown>;
   const name = cleanText(row.name, 80);
-  if (!name || row.slug !== slug) return null;
+  const canonicalSlug = cleanText(row.slug, 80);
+  if (!name || !canonicalSlug || !SLUG_PATTERN.test(canonicalSlug)
+    || (aliasShopId ? row.id !== aliasShopId : canonicalSlug !== slug)) return null;
   return {
     name,
-    slug,
+    slug: canonicalSlug,
     description: cleanText(row.description, 200),
     logoUrl: cleanImageUrl(row.logo_url, origin),
     coverImageUrl: cleanImageUrl(row.cover_image_url, origin),
@@ -310,6 +324,22 @@ export async function GET(request: Request): Promise<Response> {
     || (pathSegments[0] === 'book' ? (pathSegments[1] || '').toLowerCase() : '');
   const isLoyaltyShare = loyaltyToken.length > 0 || pathSegments[0] === 'selos';
   const isBookingShare = !isLoyaltyShare && (slug.length > 0 || pathSegments[0] === 'book');
+
+  // Endereço anterior redireciona de forma permanente para o atual:
+  // link compartilhado antigo continua abrindo, já no nome novo.
+  if (isBookingShare && slug.length >= 3 && slug.length <= 80 && SLUG_PATTERN.test(slug)) {
+    const canonicalShop = await fetchBarbershop(slug, origin).catch(() => null);
+    if (canonicalShop && canonicalShop.slug !== slug) {
+      return new Response(null, {
+        status: 308,
+        headers: {
+          location: `${origin}/book/${canonicalShop.slug}`,
+          'cache-control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
+          'x-content-type-options': 'nosniff'
+        }
+      });
+    }
+  }
 
   let body = html;
   if (isLoyaltyShare) {

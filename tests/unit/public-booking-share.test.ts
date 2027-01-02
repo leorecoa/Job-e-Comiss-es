@@ -140,6 +140,31 @@ describe('prévia de compartilhamento por barbearia', () => {
       expect(body).toContain('<div id="root"></div>');
     });
 
+
+    it('endereço anterior redireciona para o endereço atual', async () => {
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith('/index.html')) return new Response(INDEX_HTML, { status: 200 });
+        if (url.includes('/barbershop_slug_aliases')) {
+          return new Response(JSON.stringify([{ barbershop_id: 'shop-1' }]), { status: 200 });
+        }
+        if (url.includes('id=eq.shop-1')) {
+          return new Response(JSON.stringify([{
+            id: 'shop-1', name: 'Barbearia Norte', slug: 'barbearia-norte-nova', description: null,
+            logo_url: null, cover_image_url: null, address: null, primary_color: null
+          }]), { status: 200 });
+        }
+        return new Response(JSON.stringify([]), { status: 200 });
+      });
+
+      const response = await shareHandler(
+        new Request('https://www.jobecomissoes.com.br/book/barbearia-norte')
+      );
+      expect(response.status).toBe(308);
+      expect(response.headers.get('location'))
+        .toBe('https://www.jobecomissoes.com.br/book/barbearia-norte-nova');
+    });
+
     it('slug inexistente devolve prévia neutra, sem a cara da plataforma', async () => {
       vi.mocked(fetch).mockImplementation(async (input) => {
         const url = String(input);

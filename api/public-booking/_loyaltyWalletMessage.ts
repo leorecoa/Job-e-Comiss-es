@@ -171,6 +171,7 @@ export const isActiveShopOwner = async (
 interface WalletMessageShop {
   id: string;
   slug: string;
+  walletSlug?: string;
   address: string | null;
   googleReviewsUrl: string | null;
   programEnabled: boolean;
@@ -215,12 +216,12 @@ export const respondWalletMessageRequest = async (options: {
       { sent: false, code: 'LOYALTY_CARD_NOT_FOUND' }, 404, 'no-store'
     );
   }
-  const classId = walletClassIdForSlug(shop.slug, issuerId);
+  const classId = walletClassIdForSlug(shop.walletSlug || shop.slug, issuerId);
   // Mensagem na classe alcança todos os cartões salvos; mensagem no
   // objeto alcança só o cartão do cliente escolhido.
   const messageTarget = message.cardId !== null && targetTokenHash
     ? `genericObject/${encodeURIComponent(
-      walletObjectIdForSlug(shop.slug, targetTokenHash, issuerId)
+      walletObjectIdForSlug(shop.walletSlug || shop.slug, targetTokenHash, issuerId)
     )}`
     : `genericClass/${encodeURIComponent(classId)}`;
   const location = parseMerchantLocation(shop.address, shop.googleReviewsUrl);

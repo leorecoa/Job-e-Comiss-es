@@ -40,6 +40,7 @@ export interface RetiredPassResult {
 
 interface ShopIdentity {
   slug: string;
+  walletSlug?: string;
   name: string;
   logoUrl: string | null;
   primaryColor: string | null;
@@ -84,15 +85,25 @@ const readShopIdentity = async (
   accessToken: string
 ): Promise<ShopIdentity | null> => {
   const url = restUrl(
-    `barbershops?id=eq.${shopId}&select=slug,name,logo_url,primary_color`
+    `barbershops?id=eq.${shopId}&select=slug,wallet_slug,name,logo_url,primary_color`
   );
   const headers = headersFor(accessToken);
   if (!url || !headers) return null;
-  const { ok, body } = await fetchJson(url, { headers });
+  let { ok, body } = await fetchJson(url, { headers });
+  if (!ok) {
+    const fallbackUrl = restUrl(
+      `barbershops?id=eq.${shopId}&select=slug,name,logo_url,primary_color`
+    );
+    if (!fallbackUrl) return null;
+    ({ ok, body } = await fetchJson(fallbackUrl, { headers }));
+  }
   if (!ok || !Array.isArray(body) || body.length !== 1) return null;
   const row = body[0] as Record<string, unknown>;
   return {
     slug: typeof row.slug === 'string' ? row.slug : '',
+    walletSlug: typeof row.wallet_slug === 'string' && row.wallet_slug
+      ? row.wallet_slug
+      : (typeof row.slug === 'string' ? row.slug : ''),
     name: typeof row.name === 'string' ? row.name : '',
     logoUrl: typeof row.logo_url === 'string' ? row.logo_url : null,
     primaryColor:
@@ -129,7 +140,7 @@ const inactivateObject = async (
   patch: WalletObjectPatch
 ): Promise<boolean> => {
   const status = await patch(
-    walletObjectIdForSlug(shop.slug, tokenHash, issuerId),
+    walletObjectIdForSlug(shop.walletSlug || shop.slug, tokenHash, issuerId),
     buildWalletRetiredFields(shop),
     walletAccessToken
   );

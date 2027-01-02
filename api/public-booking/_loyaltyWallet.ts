@@ -18,7 +18,7 @@ const SITE_ORIGIN = 'https://www.jobecomissoes.com.br';
 
 export type LoyaltyCardData = {
   barbershopName: string;
-  barbershopSlug: string;
+  barbershopSlug: string; barbershopWalletSlug?: string | null;
   logoUrl: string | null;
   coverImageUrl: string | null;
   primaryColor: string | null;
@@ -131,7 +131,7 @@ const clampRequired = (required: number): number =>
 export const walletClassIdForSlug = (slug: string, issuerId: string): string =>
   `${issuerId}.selos-${sanitizeIdPart(slug)}`;
 export const walletClassId = (card: LoyaltyCardData, issuerId: string): string =>
-  walletClassIdForSlug(card.barbershopSlug, issuerId);
+  walletClassIdForSlug(card.barbershopWalletSlug || card.barbershopSlug, issuerId);
 
 export const walletObjectIdForSlug = (
   slug: string,
@@ -143,7 +143,7 @@ export const walletObjectId = (
   card: LoyaltyCardData,
   tokenHash: string,
   issuerId: string
-): string => walletObjectIdForSlug(card.barbershopSlug, tokenHash, issuerId);
+): string => walletObjectIdForSlug(card.barbershopWalletSlug || card.barbershopSlug, tokenHash, issuerId);
 
 /**
  * Identidade, saldo e regra do objeto do passe, sem QR nem links: é o

@@ -1,4 +1,5 @@
 import { getServerCredentials, jsonResponse } from './_shared.js';
+import { resolveSlugAliasBarbershopId } from './_slugAlias.js';
 
 const PUBLIC_FIELDS = [
   'id', 'name', 'slug', 'phone', 'address', 'logo_url', 'cover_image_url',
@@ -26,8 +27,8 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     // Fixed projection and tenant filter: callers cannot choose columns or filters.
-    const fetchShop = (fields: readonly string[]) => {
-      const query = new URLSearchParams({ select: fields.join(','), slug: `eq.${slug}`, active: 'eq.true', limit: '1' });
+    const fetchShop = (fields: readonly string[], filter: Record<string, string> = { slug: `eq.${slug}` }) => {
+      const query = new URLSearchParams({ select: fields.join(','), ...filter, active: 'eq.true', limit: '1' });
       return fetch(`${credentials.url}/rest/v1/barbershops?${query}`, {
         headers: { apikey: credentials.key, authorization: `Bearer ${credentials.key}` },
         signal: AbortSignal.timeout(8_000)
@@ -36,12 +37,23 @@ export async function GET(request: Request): Promise<Response> {
     let response = await fetchShop(PUBLIC_FIELDS);
     if (!response.ok) response = await fetchShop(LEGACY_PUBLIC_FIELDS);
     if (!response.ok) return unavailable();
-    const rows: unknown = await response.json();
+    let rows: unknown = await response.json();
+    let aliasShopId: string | null = null;
+    if (Array.isArray(rows) && rows.length === 0) {
+      aliasShopId = await resolveSlugAliasBarbershopId(slug);
+      if (aliasShopId) {
+        response = await fetchShop(PUBLIC_FIELDS, { id: `eq.${aliasShopId}` });
+        if (!response.ok) response = await fetchShop(LEGACY_PUBLIC_FIELDS, { id: `eq.${aliasShopId}` });
+        if (!response.ok) return unavailable();
+        rows = await response.json();
+      }
+    }
     if (!Array.isArray(rows) || rows.length > 1) return unavailable();
     if (!rows.length) return jsonResponse({ barbershop: null }, 200, 'no-store');
     const row = rows[0];
     if (!row || typeof row !== 'object' || typeof row.id !== 'string' || typeof row.name !== 'string'
-      || row.slug !== slug || row.active !== true
+      || typeof row.slug !== 'string' || !row.slug || row.active !== true
+      || (aliasShopId ? row.id !== aliasShopId : row.slug !== slug)
       || !(row.operational_timezone === null || typeof row.operational_timezone === 'string')) return unavailable();
     return jsonResponse({ barbershop: Object.fromEntries(PUBLIC_FIELDS.map((field) => [field, row[field]])) }, 200, 'no-store');
   } catch {

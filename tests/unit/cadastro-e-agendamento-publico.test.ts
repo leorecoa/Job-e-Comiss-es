@@ -25,6 +25,8 @@ describe('endereço do link da barbearia', () => {
     expect(isValidBarbershopSlug('a'.repeat(81))).toBe(false);
     expect(isValidBarbershopSlug('Barbearia do Zé')).toBe(false);
     expect(normalizeBarbershopSlug('Barbearia do Zé')).toBe('barbearia-do-ze');
+    expect(isValidBarbershopSlug('admin')).toBe(false);
+    expect(isValidBarbershopSlug('book')).toBe(false);
   });
 
   it('marca endereço antigo fora da faixa para correção', () => {

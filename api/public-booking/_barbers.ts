@@ -1,4 +1,5 @@
 import { getServerCredentials, jsonResponse } from './_shared.js';
+import { resolveSlugAliasBarbershopId } from './_slugAlias.js';
 
 /**
  * Barbeiros ativos de uma barbearia para a página pública, resolvidos
@@ -42,16 +43,29 @@ export async function GET(request: Request): Promise<Response> {
   const headers = { apikey: credentials.key, authorization: `Bearer ${credentials.key}` };
 
   try {
-    const shopQuery = new URLSearchParams({ select: 'id,slug,active', slug: `eq.${slug}`, active: 'eq.true', limit: '1' });
-    const shopResponse = await fetch(`${credentials.url}/rest/v1/barbershops?${shopQuery}`, {
-      headers, signal: AbortSignal.timeout(8_000)
-    });
+    const fetchShop = (filter: Record<string, string>) => {
+      const shopQuery = new URLSearchParams({ select: 'id,slug,active', ...filter, active: 'eq.true', limit: '1' });
+      return fetch(`${credentials.url}/rest/v1/barbershops?${shopQuery}`, {
+        headers, signal: AbortSignal.timeout(8_000)
+      });
+    };
+    let shopResponse = await fetchShop({ slug: `eq.${slug}` });
     if (!shopResponse.ok) return unavailable();
-    const shops: unknown = await shopResponse.json();
+    let shops: unknown = await shopResponse.json();
+    let aliasShopId: string | null = null;
+    if (Array.isArray(shops) && shops.length === 0) {
+      aliasShopId = await resolveSlugAliasBarbershopId(slug);
+      if (aliasShopId) {
+        shopResponse = await fetchShop({ id: `eq.${aliasShopId}` });
+        if (!shopResponse.ok) return unavailable();
+        shops = await shopResponse.json();
+      }
+    }
     if (!Array.isArray(shops) || shops.length > 1) return unavailable();
     if (!shops.length) return jsonResponse({ barbers: [] }, 200, 'no-store');
     const shop = shops[0] as Record<string, unknown>;
-    if (typeof shop.id !== 'string' || shop.slug !== slug || shop.active !== true) return unavailable();
+    if (typeof shop.id !== 'string' || typeof shop.slug !== 'string' || !shop.slug || shop.active !== true
+      || (aliasShopId ? shop.id !== aliasShopId : shop.slug !== slug)) return unavailable();
 
     const barbers: PublicBarberRow[] = [];
     for (let page = 0; page < MAX_PAGES; page += 1) {

@@ -144,6 +144,24 @@ describe('cartão Wallet: passe com a cara da barbearia', () => {
     expect(String(genericObject.id)).not.toContain(token);
   });
 
+  it('trocar endereço público não troca identidade do passe salvo', () => {
+    const payload = buildWalletPassPayload(
+      {
+        ...card,
+        barbershopSlug: 'barbearia-nova',
+        barbershopWalletSlug: 'barbearia-exemplo',
+      },
+      token,
+      tokenHash,
+      issuerId
+    );
+    const [genericClass] = payload.genericClasses as Record<string, unknown>[];
+    const [genericObject] = payload.genericObjects as Record<string, unknown>[];
+    expect(genericClass.id).toBe(`${issuerId}.selos-barbearia-exemplo`);
+    expect(String(genericObject.id)).toContain('selos-barbearia-exemplo-');
+    expect(JSON.stringify(genericObject)).toContain('/book/barbearia-nova');
+  });
+
   it('saldo completo anuncia o corte grátis', () => {
     const payload = buildWalletPassPayload(
       { ...card, balance: 10 },
