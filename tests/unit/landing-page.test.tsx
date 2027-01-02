@@ -28,6 +28,10 @@ describe('public landing page', () => {
     expect(html).toContain('mailto:suporte@jobecomissoes.com.br');
     expect(html).toContain('Preciso instalar algo?');
     expect(html).toContain('Consigo cancelar quando quiser?');
+    expect(html).toContain('O cliente precisa instalar aplicativo?');
+    expect(html).toContain('Como funcionam os selos de fidelidade?');
+    expect(html).toContain('Tem contrato de fidelidade?');
+    expect(html.match(/landing-faq-number/g)).toHaveLength(8);
     expect(html).not.toContain('cobrança recorrente está em');
     expect(html).not.toContain('wa.me');
     expect(html).toContain('dados fictícios');
