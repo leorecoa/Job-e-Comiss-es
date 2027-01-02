@@ -8,6 +8,69 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(40);
 
+-- Retrato completo do mês corrente para fechar pela RPC: a migração
+-- 081 confere linhas, totais e históricos, então o fechamento deste
+-- teste monta o retrato a partir dos registros da fixture (um
+-- profissional por loja) em vez de enviar só quatro totais.
+create function pg_temp.closing_snapshot(p_shop uuid, p_name text) returns jsonb
+language sql stable as $$
+  with period as (
+    select to_char(now() at time zone 'America/Sao_Paulo', 'YYYY-MM') as month
+  ),
+  records as (
+    select count(*) as services, coalesce(sum(service_value), 0) as base,
+           coalesce(sum(commission_value), 0) as commission
+    from public.financial_records, period
+    where barbershop_id = p_shop
+      and to_char(completed_at at time zone 'America/Sao_Paulo', 'YYYY-MM') = period.month
+  ),
+  advances as (
+    select coalesce(sum(amount), 0) as vales,
+           coalesce(jsonb_agg(jsonb_build_object(
+             'barberName', barber_name, 'value', amount,
+             'description', description,
+             'timestamp', floor(extract(epoch from occurred_at) * 1000)::bigint)
+             order by occurred_at, id), '[]'::jsonb) as history
+    from public.barber_advances, period
+    where barbershop_id = p_shop and status = 'active'
+      and to_char(occurred_at at time zone 'America/Sao_Paulo', 'YYYY-MM') = period.month
+  ),
+  payments as (
+    select coalesce(sum(amount_paid) filter (where status = 'paid'), 0) as paid,
+           coalesce(jsonb_agg(jsonb_build_object(
+             'barberName', barber_name, 'amountPaid', amount_paid,
+             'paymentMethod', case payment_method
+               when 'pix' then 'Pix' when 'cash' then 'Dinheiro'
+               when 'bank_transfer' then 'Transferência'
+               when 'card' then 'Cartão' else 'Outro' end,
+             'paidAt', to_char(paid_at at time zone 'UTC',
+                       'YYYY-MM-DD"T"HH24:MI:SS.US"+00:00"'),
+             'status', status, 'note', note)
+             order by paid_at, id), '[]'::jsonb) as history
+    from public.commission_payments, period
+    where barbershop_id = p_shop and period_month = period.month
+  )
+  select jsonb_build_object(
+    'periodMonth', period.month,
+    'rows', jsonb_build_array(jsonb_build_object(
+      'professional', p_name, 'services', records.services,
+      'base', records.base, 'commission', records.commission,
+      'vales', advances.vales,
+      'balance', records.commission - advances.vales,
+      'paid', payments.paid,
+      'pending', greatest(records.commission - advances.vales - payments.paid, 0))),
+    'totals', jsonb_build_object(
+      'services', records.services, 'base', records.base,
+      'commission', records.commission, 'vales', advances.vales,
+      'balance', records.commission - advances.vales,
+      'paid', payments.paid,
+      'pending', greatest(records.commission - advances.vales - payments.paid, 0)),
+    'paymentsHistory', payments.history,
+    'valesHistory', advances.history)
+  from period, records, advances, payments
+$$;
+grant execute on function pg_temp.closing_snapshot(uuid, text) to authenticated;
+
 insert into public.barbershops(id,name,slug,operational_timezone,slot_step_minutes,business_hours)
 select id,name,slug,'UTC',30,jsonb_object_agg(d,jsonb_build_object('active',true,'open','09:00','close','18:00'))
 from (values
@@ -130,7 +193,7 @@ select throws_ok($$select * from public.reverse_barber_advance('eeee0058-0000-40
 select throws_ok($$select * from public.create_commission_payment('eeee0058-0000-4000-8000-000000000011',to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),10,'pix',now(),null,25,0,25,'t58-pay-2')$$,'P0001','BILLING_WRITE_PAUSED','pagar comissao');
 select throws_ok($$select * from public.reverse_commission_payment('eeee0058-0000-4000-8000-000000000062','teste')$$,'P0001','BILLING_WRITE_PAUSED','estornar pagamento');
 -- fechar e reabrir mes (escrita direta)
-select throws_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),'{"totals":{"commission":25,"vales":10,"balance":15,"paid":5}}'::jsonb)$$,'P0001','BILLING_WRITE_PAUSED','fechar mes');
+select throws_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),pg_temp.closing_snapshot('eeee0058-0000-4000-8000-000000000001','Barber 1'))$$,'P0001','BILLING_WRITE_PAUSED','fechar mes');
 select throws_ok($$select * from public.reopen_financial_month('2026-11')$$,'P0001','BILLING_WRITE_PAUSED','reabrir mes');
 -- CRUD barbeiros/servicos/horarios
 select throws_ok($$insert into public.barbers(name,barbershop_id,active) values ('Novo','eeee0058-0000-4000-8000-000000000001',true)$$,'P0001','BILLING_WRITE_PAUSED','criar barbeiro');
@@ -154,19 +217,19 @@ select lives_ok($$select * from public.update_owner_appointment('eeee0058-0000-4
 select lives_ok($$select * from public.complete_appointment_with_financial_record('eeee0058-0000-4000-8000-000000000083')$$,'fundadora: concluir');
 select lives_ok($$insert into public.services(name,barbershop_id,price,duration_minutes,commission_rate) values ('Barba','eeee0058-0000-4000-8000-000000000003',30,30,50)$$,'fundadora: criar servico');
 select lives_ok($$select * from public.create_barber_advance('eeee0058-0000-4000-8000-000000000013',10,'Vale',now(),'t58-adv-3')$$,'fundadora: lancar vale');
-select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),'{"totals":{"commission":25,"vales":20,"balance":5,"paid":0}}'::jsonb)$$,'fundadora: fechar mes');
+select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),pg_temp.closing_snapshot('eeee0058-0000-4000-8000-000000000003','Barber 3'))$$,'fundadora: fechar mes');
 select set_config('request.jwt.claims','{"sub":"eeee0058-0000-4000-8000-000000000034","role":"authenticated"}',true);
 select lives_ok($$select * from public.update_owner_appointment('eeee0058-0000-4000-8000-000000000044','Cliente Teste','81999999999','eeee0058-0000-4000-8000-000000000014','Barber 4','eeee0058-0000-4000-8000-000000000024','Corte',50,50,'2030-01-07T11:00Z','2030-01-07T11:30Z','scheduled',null)$$,'trial: editar agendamento');
 select lives_ok($$select * from public.complete_appointment_with_financial_record('eeee0058-0000-4000-8000-000000000084')$$,'trial: concluir');
 select lives_ok($$insert into public.services(name,barbershop_id,price,duration_minutes,commission_rate) values ('Barba','eeee0058-0000-4000-8000-000000000004',30,30,50)$$,'trial: criar servico');
 select lives_ok($$select * from public.create_barber_advance('eeee0058-0000-4000-8000-000000000014',10,'Vale',now(),'t58-adv-4')$$,'trial: lancar vale');
-select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),'{"totals":{"commission":25,"vales":20,"balance":5,"paid":0}}'::jsonb)$$,'trial: fechar mes');
+select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),pg_temp.closing_snapshot('eeee0058-0000-4000-8000-000000000004','Barber 4'))$$,'trial: fechar mes');
 select set_config('request.jwt.claims','{"sub":"eeee0058-0000-4000-8000-000000000035","role":"authenticated"}',true);
 select lives_ok($$select * from public.update_owner_appointment('eeee0058-0000-4000-8000-000000000045','Cliente Teste','81999999999','eeee0058-0000-4000-8000-000000000015','Barber 5','eeee0058-0000-4000-8000-000000000025','Corte',50,50,'2030-01-07T11:00Z','2030-01-07T11:30Z','scheduled',null)$$,'tolerancia: editar agendamento');
 select lives_ok($$select * from public.complete_appointment_with_financial_record('eeee0058-0000-4000-8000-000000000085')$$,'tolerancia: concluir');
 select lives_ok($$insert into public.services(name,barbershop_id,price,duration_minutes,commission_rate) values ('Barba','eeee0058-0000-4000-8000-000000000005',30,30,50)$$,'tolerancia: criar servico');
 select lives_ok($$select * from public.create_barber_advance('eeee0058-0000-4000-8000-000000000015',10,'Vale',now(),'t58-adv-5')$$,'tolerancia: lancar vale');
-select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),'{"totals":{"commission":25,"vales":20,"balance":5,"paid":0}}'::jsonb)$$,'tolerancia: fechar mes');
+select lives_ok($$select * from public.close_financial_month(to_char(now() at time zone 'America/Sao_Paulo','YYYY-MM'),pg_temp.closing_snapshot('eeee0058-0000-4000-8000-000000000005','Barber 5'))$$,'tolerancia: fechar mes');
 
 reset role;
 select * from finish();

@@ -33,7 +33,11 @@ O app inclui:
   selos; 079: exclusão da conta apaga a fidelidade do proprietário
   no banco; 080: endereço público editável pelo dono, com o endereço
   anterior como apelido permanente que redireciona para o atual e
-  identidade estável dos passes da Google Wallet). Migração nova em
+  identidade estável dos passes da Google Wallet). Migração 081
+  (validação completa do retrato do fechamento mensal: forma exata,
+  coerência interna, linhas por profissional, todos os totais e
+  históricos de pagamentos e vales contra os registros oficiais)
+  preparada, ainda não aplicada em produção. Migração nova em
   produção somente com backup antes e aprovação explícita.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.

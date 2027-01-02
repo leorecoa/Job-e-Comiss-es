@@ -127,3 +127,54 @@ aguardando pagamento, parcialmente pago ou pago, com pago e pendente atuais
 em cada linha. Pagamento ou estorno lançado depois do fechamento atualiza
 histórico, seção do retrato e a seção ao vivo do CSV sem reescrever o
 retrato gravado no fechamento.
+
+## Migração 081: validação completa do retrato (preparada, não aplicada)
+
+`supabase/migrations/20260809008100_validacao_completa_retrato_fechamento.sql`
+está preparada no repositório e **ainda não aplicada em produção**
+(migrações 001–080 aplicadas, sem reaplicar). Ela só entra com backup
+antes e aprovação explícita; até lá, vale a conferência da migração
+065 descrita acima.
+
+A conferência atual compara apenas quatro totais do retrato
+(comissão, vales, saldo e pago, com tolerância de cinco centavos).
+A 081 substitui somente `close_financial_month` e passa a conferir o
+retrato inteiro antes de gravar:
+
+- **Forma exata**: conjunto fechado de campos no nível superior, em
+  cada linha, nos totais e em cada item dos históricos; tipos sem
+  conversão de texto para número; período do retrato igual ao mês
+  fechado; atendimentos inteiros; valores monetários em centavos
+  (artefato de ponto flutuante do cliente abaixo de um milésimo é
+  aceito e comparado pelo centavo). Forma inválida recusa com
+  `FINANCIAL_CLOSING_INVALID_SNAPSHOT`, que a tela traduz como
+  retrato incompleto ou inválido, sem gravar nada.
+- **Coerência interna**: saldo de cada linha é comissão menos vales,
+  pendente de cada linha é saldo menos pago sem ficar negativo e
+  cada total é a soma das linhas.
+- **Igualdade com os registros oficiais do mês**, no fuso financeiro
+  da barbearia: atendimentos e base de `financial_records`, comissão,
+  vales ativos, pago e pendente; linhas por profissional reagrupadas
+  pelo nome exibido no retrato (o retrato não guarda o identificador
+  do profissional), com a mesma quantidade de linhas do agrupamento
+  oficial; históricos de pagamentos do período (pagos e estornados,
+  com nome, valor, forma, instante, situação e observação) e de vales
+  ativos (nome, valor, descrição e instante) como multiconjuntos —
+  item faltante, excedente, duplicado ou alterado recusa.
+  Divergência de valor recusa com `FINANCIAL_CLOSING_STALE_TOTALS`, o
+  código que a tela já traduz como orientação para atualizar a página.
+
+Trava comum do mês, mês futuro, mês vazio, mês já fechado devolvendo
+o retrato gravado, autor e instante do servidor, reabertura, escrita
+direta revogada e auditoria seguem como na migração 065. Nenhum
+fechamento já gravado é alterado.
+
+Degradação segura: o aplicativo publicado já envia o retrato completo
+neste formato, então antes da migração ele fecha pela conferência da
+065 e depois dela o mesmo retrato atual continua fechando; retrato
+desatualizado ou malformado é recusado com aviso claro e nada é
+gravado, nunca sucesso falso. Cliente antigo que receba o código novo
+de forma inválida cai na mensagem genérica de falha do fechamento,
+também sem gravar. Rollback: restaurar a definição de
+`close_financial_month` da migração 065 e remover a função auxiliar
+de forma; nenhum dado precisa ser desfeito.
