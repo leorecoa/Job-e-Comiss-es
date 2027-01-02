@@ -10,6 +10,12 @@ import './LandingPage.css';
 
 const SUPPORT_EMAIL = 'suporte@jobecomissoes.com.br';
 
+// Contato de WhatsApp da página pública: só aparece com número real
+// configurado em VITE_WHATSAPP_CONTACT (somente dígitos, com DDI e DDD).
+// Sem a variável, nenhum link é renderizado.
+const WHATSAPP_CONTACT = (import.meta.env.VITE_WHATSAPP_CONTACT ?? '')
+  .replace(/\D/g, '');
+
 const plans = [
   {
     name: 'Essencial',
@@ -54,6 +60,18 @@ const faq = [
   {
     question: 'Como funciona o teste grátis?',
     answer: 'Ao criar a barbearia você ganha 14 dias no plano Essencial, sem cartão. Depois há 3 dias de tolerância; se não assinar, novos agendamentos pausam e a agenda continua visível.'
+  },
+  {
+    question: 'O cliente precisa instalar aplicativo?',
+    answer: 'Não. No Android, o cliente salva o cartão de selos na Google Wallet; no iPhone, acompanha pelo link do cartão.'
+  },
+  {
+    question: 'Como funcionam os selos de fidelidade?',
+    answer: 'A equipe lança o selo no atendimento e o cliente vê o saldo e quanto falta para o corte grátis.'
+  },
+  {
+    question: 'Tem contrato de fidelidade?',
+    answer: 'Não. Sem contrato de fidelidade: cancela quando quiser, sem multa.'
   },
   {
     question: 'Consigo cancelar quando quiser?',
@@ -198,6 +216,16 @@ export function LandingPage() {
               <a className="landing-button landing-button-outline" href={`mailto:${SUPPORT_EMAIL}`}>
                 {SUPPORT_EMAIL}
               </a>
+              {WHATSAPP_CONTACT && (
+                <a
+                  className="landing-button landing-button-outline"
+                  href={`https://wa.me/${WHATSAPP_CONTACT}`}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  WhatsApp
+                </a>
+              )}
             </article>
           </div>
           <p className="landing-pricing-note">

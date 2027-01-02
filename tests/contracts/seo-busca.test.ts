@@ -34,6 +34,15 @@ describe('busca orgânica da página pública', () => {
       expect.objectContaining({ name: 'Equipe', price: '79.90', priceCurrency: 'BRL' })
     ]));
     expect(indexHtml).not.toContain('aggregateRating');
+    const faqPage = graph.find((item) => item['@type'] === 'FAQPage') as {
+      mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
+    };
+    const landing = read('components/LandingPage.tsx');
+    expect(faqPage.mainEntity).toHaveLength(8);
+    for (const question of faqPage.mainEntity) {
+      expect(landing).toContain(question.name);
+      expect(landing).toContain(question.acceptedAnswer.text);
+    }
   });
 
   it('lista só páginas públicas no mapa do site', () => {

@@ -17,7 +17,11 @@ perguntas frequentes exibidas na própria página) ficam em `index.html`.
   acima, como segunda barreira além do `robots.txt`.
 - Preços e perguntas dos dados estruturados precisam continuar iguais aos da
   página pública; o contrato `tests/contracts/seo-busca.test.ts` confere
-  isso a cada PR.
+  isso a cada PR. A página exibe oito perguntas frequentes, idênticas às do
+  `FAQPage` em `index.html`.
+- O cartão "6+ barbeiros" mostra link de WhatsApp somente quando
+  `VITE_WHATSAPP_CONTACT` está configurada com número real (somente
+  dígitos, com DDI e DDD); sem a variável, nenhum link é exibido.
 
 ## Google Search Console (estado em 31 de dezembro de 2026)
 
