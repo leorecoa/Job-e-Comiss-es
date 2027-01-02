@@ -30,6 +30,8 @@ export interface CommissionsSummary {
   };
 }
 
+const round2 = (value: number): number => Math.round(value * 100) / 100;
+
 const commissionBase = (client: Client): number => (
   client.serviceValue !== undefined
     ? client.serviceValue + (client.extraValue || 0)
@@ -73,7 +75,10 @@ export const buildCommissionsSummary = (
   const rows = Array.from(byProfessional.values())
     .map((row) => ({
       ...row,
-      balance: row.commission - row.vales,
+      base: round2(row.base),
+      commission: round2(row.commission),
+      vales: round2(row.vales),
+      balance: round2(round2(row.commission) - round2(row.vales)),
       effectiveRate: row.base > 0 ? (row.commission / row.base) * 100 : null
     }))
     .sort((a, b) => b.commission - a.commission || a.professional.localeCompare(b.professional, 'pt-BR'));
@@ -89,6 +94,7 @@ export const buildCommissionsSummary = (
     }),
     { services: 0, base: 0, commission: 0, vales: 0, balance: 0, effectiveRate: null as number | null }
   );
+  totals.base = round2(totals.base); totals.commission = round2(totals.commission); totals.vales = round2(totals.vales); totals.balance = round2(totals.balance);
   totals.effectiveRate = totals.base > 0 ? (totals.commission / totals.base) * 100 : null;
 
   return { rows, totals };

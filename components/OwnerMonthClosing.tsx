@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Lock, LockOpen } from 'lucide-react';
 import type { Client, CommissionPayment, Vale } from '../types';
 import { formatCurrency } from '../utils';
@@ -96,12 +96,14 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const contextRef = useRef(0);
   const historyPayments = useHistoryPayments(barbershopId);
 
   // Trocar de período ou de barbearia cancela confirmação pendente e
   // limpa avisos, para o botão nunca fechar um mês diferente do exibido
   // nem aviso de sucesso de outro mês/barbearia ficar na tela.
   useEffect(() => {
+    contextRef.current += 1;
     setConfirmingClose(false);
     setNotice(null);
     setErrorNotice(null);
@@ -150,6 +152,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
     : null;
   const snapshot = closed && storedSnapshot ? storedSnapshot : liveSnapshot;
 
+  const currentMonth = selectedMonth === financialMonthKey(Date.now(), financialTimezone);
   const futureMonth = selectedMonth > financialMonthKey(Date.now(), financialTimezone);
   const emptyMonth = summary.rows.length === 0
     && payments.length === 0
@@ -197,10 +200,12 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
 
   const handleClose = () => {
     if (saving || closeBlock) return;
+    const context = contextRef.current;
     setSaving(true);
     setErrorNotice(null);
     void closeMonth(barbershopId, selectedMonth, { ...liveSnapshot }, financialTimezone)
       .then((result) => {
+        if (contextRef.current !== context) return;
         setSource(result.source);
         setClosings((current) => [
           result.closing,
@@ -220,10 +225,12 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
 
   const handleReopen = () => {
     if (saving) return;
+    const context = contextRef.current;
     setSaving(true);
     setErrorNotice(null);
     void reopenMonth(barbershopId, selectedMonth)
       .then((result) => {
+        if (contextRef.current !== context) return;
         setSource(result.source);
         setClosings((current) => current.map((entry) => (
           entry.periodMonth === selectedMonth ? result.closing : entry
@@ -270,6 +277,12 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
         </InlineNotice>
       )}
       {closeBlock && !closed && <InlineNotice tone="info">{closeBlock}</InlineNotice>}
+      {currentMonth && !closed && !closeBlock && (
+        <InlineNotice tone="info">
+          Este é o mês corrente: fechar agora trava novos atendimentos, vales e
+          pagamentos do mês até a reabertura registrada.
+        </InlineNotice>
+      )}
       {closed && exportBlock && <InlineNotice tone="info">{exportBlock}</InlineNotice>}
       {divergence && storedSnapshot && (
         <InlineNotice tone="info">

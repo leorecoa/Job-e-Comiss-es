@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Comissão com avisos e valores conferíveis: fechar o mês corrente avisa a trava até a reabertura, troca de mês/barbearia descarta resposta assíncrona anterior, estorno mostra motivo e data quando registrados e cada linha de comissão arredonda para centavos antes dos totais. Sem migração.
+
 - Aviso de divergência em mês fechado: quando atendimento, vale ou pagamento de comissão é lançado ou alterado depois do fechamento, o cartão de fechamento avisa que os valores atuais divergem do retrato gravado, nomeando os totais diferentes e o saldo atual ao lado do saldo do retrato. É só aviso: tela e CSV continuam mostrando o retrato gravado, sem reescrevê-lo, e atualizar os valores conferidos segue sendo reabrir o mês e fechar de novo. O aviso só aparece com atendimentos, vales, pagamentos e fechamentos carregados, para carga parcial nunca parecer lançamento novo, e diferença abaixo de meio centavo é tratada como arredondamento. Sem migração e sem mudança de regra. Testes de unidade cobrem retrato igual, arredondamento, lançamento posterior, troca entre profissionais com totais iguais e profissional novo no mês.
 
 - Comissão sem contagem dupla e CSV filtrado fiel ao filtro: pagamento de profissional com linha por identificador e linha legada por nome conta uma única vez, e exportar com filtro de profissional não reintroduz os demais profissionais nem seus pagamentos nos totais. Sem migração.
