@@ -128,13 +128,12 @@ em cada linha. Pagamento ou estorno lançado depois do fechamento atualiza
 histórico, seção do retrato e a seção ao vivo do CSV sem reescrever o
 retrato gravado no fechamento.
 
-## Migração 081: validação completa do retrato (preparada, não aplicada)
+## Migração 081: validação completa do retrato (aplicada em produção)
 
 `supabase/migrations/20260809008100_validacao_completa_retrato_fechamento.sql`
-está preparada no repositório e **ainda não aplicada em produção**
-(migrações 001–080 aplicadas, sem reaplicar). Ela só entra com backup
-antes e aprovação explícita; até lá, vale a conferência da migração
-065 descrita acima.
+foi aplicada em produção em 2027-01-02, com backup antes e
+contagens idênticas antes e depois (migrações 001–081 aplicadas, sem
+reaplicar).
 
 A conferência atual compara apenas quatro totais do retrato
 (comissão, vales, saldo e pago, com tolerância de cinco centavos).
@@ -170,8 +169,8 @@ direta revogada e auditoria seguem como na migração 065. Nenhum
 fechamento já gravado é alterado.
 
 Degradação segura: o aplicativo publicado já envia o retrato completo
-neste formato, então antes da migração ele fecha pela conferência da
-065 e depois dela o mesmo retrato atual continua fechando; retrato
+neste formato, então o mesmo retrato atual continua fechando depois da
+migração; retrato
 desatualizado ou malformado é recusado com aviso claro e nada é
 gravado, nunca sucesso falso. Cliente antigo que receba o código novo
 de forma inválida cai na mensagem genérica de falha do fechamento,

@@ -12,8 +12,8 @@ import { SUBSCRIPTION_WRITE_PAUSED_MESSAGE } from '../utils/subscription';
  * gravam closed_by/closed_at e reopened_by/reopened_at no servidor,
  * bloqueiam mês futuro e mês vazio, conferem o retrato contra os
  * registros oficiais e serializam com vales/pagamentos do mesmo mês.
- * A migração 081, preparada e ainda não aplicada, amplia a conferência
- * do retrato para linhas, todos os totais e históricos; o retrato
+ * A migração 081, aplicada em produção, amplia a conferência do
+ * retrato para linhas, todos os totais e históricos; o retrato
  * completo que esta tela já envia é o mesmo antes e depois dela.
  * Erro remoto nunca vira sucesso local: a operação falha de forma
  * visível. Antes da migração 065, o caminho direto anterior segue
