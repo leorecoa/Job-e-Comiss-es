@@ -61,7 +61,7 @@ describe('retrato do fechamento', () => {
     const history = buildCommissionHistory(
       changedClients, [], 50, [closing], 'America/Sao_Paulo'
     );
-    expect(history[0]).toMatchObject({ commission: 50, vales: 10, balance: 40, status: 'paid' });
+    expect(history[0]).toMatchObject({ commission: 50, vales: 10, balance: 40, status: 'closed-awaiting', paid: 0, pending: 40 });
     expect(parseStoredMonthClosingSnapshot(closing.totals, '2026-12')?.totals.balance).toBe(40);
     expect(parseStoredMonthClosingSnapshot({ totals: { balance: 'x' }, rows: [] }, '2026-12')).toBeNull();
   });

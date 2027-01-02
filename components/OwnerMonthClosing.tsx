@@ -30,10 +30,8 @@ import {
   type FinancialValesStatus
 } from '../utils/financialDataStatus';
 import { OwnerCommissionPayments } from './OwnerCommissionPayments';
-import {
-  listAllCommissionPayments,
-  type CreateCommissionPaymentInput
-} from '../services/commissionPaymentRepository';
+import type { CreateCommissionPaymentInput } from '../services/commissionPaymentRepository';
+import { useHistoryPayments } from '../hooks/useHistoryPayments';
 import type { CommissionPaymentsStatus } from '../hooks/useCommissionPayments';
 
 interface OwnerMonthClosingProps {
@@ -95,21 +93,7 @@ export const OwnerMonthClosing: React.FC<OwnerMonthClosingProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [historyPayments, setHistoryPayments] = useState<CommissionPayment[]>([]);
-
-  // Pagamentos de todos os períodos só para o estado do histórico
-  // (pago × aguardando pelo pago atual). Trocar de barbearia descarta
-  // a resposta anterior; falha mantém o retrato como referência.
-  useEffect(() => {
-    let cancelled = false;
-    setHistoryPayments([]);
-    void listAllCommissionPayments(barbershopId)
-      .then((result) => {
-        if (!cancelled && result.available) setHistoryPayments(result.payments);
-      })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [barbershopId]);
+  const historyPayments = useHistoryPayments(barbershopId);
 
   // Trocar de período ou de barbearia cancela confirmação pendente e
   // limpa avisos, para o botão nunca fechar um mês diferente do exibido

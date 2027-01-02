@@ -118,3 +118,12 @@ Erro remoto de fechamento nunca vira sucesso salvo só no aparelho; o
 modo local sem banco continua identificado como local. Antes da
 migração, o aplicativo publicado fecha e reabre pelo caminho direto
 anterior, com aviso, sem sucesso falso.
+
+## Estado do fechamento no histórico
+
+Fechar o mês confere os valores; não paga. O histórico deriva o estado de
+cada mês fechado do pago atual dos registros de pagamento daquele período:
+aguardando pagamento, parcialmente pago ou pago, com pago e pendente atuais
+em cada linha. Pagamento ou estorno lançado depois do fechamento atualiza
+histórico, seção do retrato e a seção ao vivo do CSV sem reescrever o
+retrato gravado no fechamento.
