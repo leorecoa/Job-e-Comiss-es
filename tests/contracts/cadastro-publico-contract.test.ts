@@ -35,6 +35,19 @@ describe('cadastro e agendamento público', () => {
     expect(create).toContain('PUBLIC_BOOKING_TURNSTILE_UNCONFIGURED');
   });
 
+  it('endereço público editável mantém apelido e carteira estável', () => {
+    const migration = read('supabase/migrations/20260809008000_endereco_publico_editavel.sql');
+    const component = read('components/BarbershopSlugCorrection.tsx');
+    const share = read('api/public-booking/_share.ts');
+    expect(migration).toContain('create table public.barbershop_slug_aliases');
+    expect(migration).toContain('add column wallet_slug');
+    expect(migration).toContain('BARBERSHOP_SLUG_RESERVED');
+    expect(migration).toContain('grant select on table public.barbershop_slug_aliases to service_role');
+    expect(component).toContain('O endereço anterior continua abrindo');
+    expect(component).not.toContain('somente leitura');
+    expect(share).toContain('status: 308');
+  });
+
   it('textos visíveis de cadastro e público sem jargão interno', () => {
     const visibleSources = [
       'components/AuthScreen.tsx',

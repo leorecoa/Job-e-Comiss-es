@@ -14,6 +14,17 @@ export const BARBERSHOP_DESCRIPTION_MAX_LENGTH = 1000;
 
 export const BARBERSHOP_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
+/** Palavras que são rotas do sistema e nunca endereço de barbearia. */
+export const RESERVED_BARBERSHOP_SLUGS = new Set([
+  'admin', 'agendar', 'api', 'auth', 'book', 'cadastro',
+  'convite-parceiro', 'entrar', 'excluir-conta', 'onboarding',
+  'privacidade', 'selos', 'suporte', 'termos'
+]);
+
+export const isReservedBarbershopSlug = (value: string): boolean => (
+  RESERVED_BARBERSHOP_SLUGS.has(value.trim().toLowerCase())
+);
+
 export const BARBERSHOP_SLUG_ERROR =
   `O endereço do link precisa ter entre ${BARBERSHOP_SLUG_MIN_LENGTH} e ${BARBERSHOP_SLUG_MAX_LENGTH} caracteres, só com letras minúsculas, números e hífens. Exemplo: barbearia-do-ze.`;
 
@@ -31,6 +42,7 @@ export const isValidBarbershopSlug = (value: string): boolean => (
   value.length >= BARBERSHOP_SLUG_MIN_LENGTH
   && value.length <= BARBERSHOP_SLUG_MAX_LENGTH
   && BARBERSHOP_SLUG_PATTERN.test(value)
+  && !isReservedBarbershopSlug(value)
 );
 
 /** Endereço antigo fora da faixa atual: o link público não abre até corrigir. */

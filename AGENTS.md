@@ -30,8 +30,10 @@ O app inclui:
   leitura direta e RPCs; 078: histórico de passes aposentados da
   Google Wallet para inativar o passe antigo ao gerar link novo de
   selos; 079: exclusão da conta apaga a fidelidade do proprietário
-  no banco). Migrações novas somente com backup antes e aprovação
-  explícita, como as demais.
+  no banco). Migração 080 (endereço público editável com apelido permanente e
+  identidade estável da Google Wallet) preparada, ainda não aplicada:
+  produção somente com backup antes e aprovação explícita, como as
+  demais migrações novas.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
 - Cobrança recorrente com Asaas validada em produção em 2026-12-31

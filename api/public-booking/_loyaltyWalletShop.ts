@@ -9,6 +9,7 @@ const SYNC_TIMEOUT_MS = 8_000;
 export interface ShopIdentity {
   id: string;
   slug: string;
+  walletSlug: string;
   name: string;
   logoUrl: string | null;
   coverImageUrl: string | null;
@@ -60,9 +61,9 @@ export const readShopCards = async (
     }
     if (cards.length === 0) return null;
     const shopId = cards[0].barbershopId;
-    const [shopResponse, programResponse] = await Promise.all([
+    let [shopResponse, programResponse] = await Promise.all([
       fetch(
-        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,name,logo_url,cover_image_url,primary_color,address,google_reviews_url`,
+        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,wallet_slug,name,logo_url,cover_image_url,primary_color,address,google_reviews_url`,
         { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
       ),
       fetch(
@@ -70,6 +71,13 @@ export const readShopCards = async (
         { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
       ),
     ]);
+    if (!shopResponse.ok) {
+      // Antes da migração 080 não há identidade estável separada.
+      shopResponse = await fetch(
+        `${credentials.url}/rest/v1/barbershops?id=eq.${shopId}&select=slug,name,logo_url,cover_image_url,primary_color,address,google_reviews_url`,
+        { headers, signal: AbortSignal.timeout(SYNC_TIMEOUT_MS) }
+      );
+    }
     if (!shopResponse.ok || !programResponse.ok) return null;
     const shopRows: unknown = await shopResponse.json().catch(() => null);
     const programRows: unknown = await programResponse.json().catch(() => null);
@@ -82,6 +90,9 @@ export const readShopCards = async (
       shop: {
         id: shopId,
         slug: typeof shopRow.slug === 'string' ? shopRow.slug : '',
+        walletSlug: typeof shopRow.wallet_slug === 'string' && shopRow.wallet_slug
+          ? shopRow.wallet_slug
+          : (typeof shopRow.slug === 'string' ? shopRow.slug : ''),
         name: typeof shopRow.name === 'string' ? shopRow.name : '',
         logoUrl: typeof shopRow.logo_url === 'string' ? shopRow.logo_url : null,
         coverImageUrl: typeof shopRow.cover_image_url === 'string'

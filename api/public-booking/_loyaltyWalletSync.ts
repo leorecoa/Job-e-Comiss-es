@@ -279,7 +279,7 @@ export async function POST(request: Request): Promise<Response> {
     for (const { tokenHash } of shopCards.cards) {
       if (!shopCards.shop.programEnabled) {
         const objectId = walletObjectIdForSlug(
-          shopCards.shop.slug, tokenHash, walletCredentials.issuerId
+          shopCards.shop.walletSlug || shopCards.shop.slug, tokenHash, walletCredentials.issuerId
         );
         const status = await patchWalletObject(
           objectId,

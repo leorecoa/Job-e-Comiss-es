@@ -47,6 +47,7 @@ describe('controlled public barbershop projection', () => {
   });
   it('returns missing/inactive tenant as null and preserves unconfigured timezone', async () => {
     fetchMock.mockResolvedValueOnce(new Response('[]'))
+      .mockResolvedValueOnce(new Response('[]'))
       .mockResolvedValueOnce(new Response(JSON.stringify([{ ...shop, operational_timezone: null }])));
     expect(await (await GET(request())).json()).toEqual({ barbershop: null });
     expect((await (await GET(request())).json()).barbershop.operational_timezone).toBeNull();
