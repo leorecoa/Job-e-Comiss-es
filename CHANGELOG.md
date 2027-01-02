@@ -8,6 +8,8 @@ O formato segue uma versao simples inspirada em Keep a Changelog, com versoes ba
 
 ### Fixed
 
+- Comissão sem contagem dupla e CSV filtrado fiel ao filtro: pagamento de profissional com linha por identificador e linha legada por nome conta uma única vez, e exportar com filtro de profissional não reintroduz os demais profissionais nem seus pagamentos nos totais. Sem migração.
+
 - Histórico de fechamentos distingue pago de aguardando pagamento: o estado de cada mês fechado passa a vir do pago atual dos registros de pagamento (aguardando, parcialmente pago ou pago), com pago e pendente atuais na lista, na seção do retrato e em seção própria do CSV do mês fechado. Pagamento lançado depois do fechamento atualiza histórico e CSV sem reescrever o retrato gravado. Sem migração.
 
 - Página pública sem data passada e sem tela repetida: os cartões de demonstração mostram a data do dia do navegador ("HOJE · DD/MM", sem dia da semana) em vez da data fixa antiga, e o hero passa a trazer faixa compacta de três indicadores com números próprios e legenda de dados fictícios, mantendo o painel completo só na seção do painel do dono. Sem migração e sem mudança de regra; testes cobrem o formato da data, a ausência da data fixa e a não repetição dos números do painel.

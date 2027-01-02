@@ -5,6 +5,7 @@ import { OwnerCommissionPayments } from '../../components/OwnerCommissionPayment
 import type { CommissionRow } from '../../utils/commissions';
 import type { CommissionPayment } from '../../types';
 import { buildCommissionsCsv } from '../../utils/commissions';
+import { commissionPaymentTotals, summarizeCommissionPayments } from '../../utils/commissionPayments';
 import { buildMonthClosingCsv, buildMonthClosingSnapshot } from '../../utils/monthlyClosing';
 
 const row: CommissionRow = {
@@ -93,5 +94,22 @@ describe('painel de pagamento de comissão', () => {
     const closingCsv = buildMonthClosingCsv(snapshot, 'dezembro de 2026', { valesAvailable: true });
     expect(closingCsv).toContain('Histórico de pagamentos de comissão do período');
     expect(closingCsv).toContain('Primeira parte');
+  });
+
+  it('pagamento não conta duas vezes em linha por id e linha legada por nome', () => {
+    const legacyRow = { ...row, id: 'name:leo barber', balance: 100 };
+    const summaries = summarizeCommissionPayments([legacyRow, row], [payment]);
+    expect(summaries.get(row.id)?.paid).toBe(250);
+    expect(summaries.get(legacyRow.id)?.paid).toBe(0);
+    expect(commissionPaymentTotals(summaries).paid).toBe(250);
+  });
+
+  it('CSV filtrado não reintroduz profissional fora do filtro', () => {
+    const other = { ...payment, id: 'payment-2', barberId: 'barber-2', barberName: 'Gabriel', amountPaid: 90 };
+    const summary = { rows: [row], totals: { services: 10, base: 1000, effectiveRate: 50, commission: 500, vales: 100, balance: 400 } };
+    const csv = buildCommissionsCsv(summary, 'dezembro de 2026', [payment, other], { onlySummaryRows: true });
+    expect(csv).toContain('Leo Barber');
+    expect(csv).not.toContain('Gabriel');
+    expect(csv).not.toContain('90,00');
   });
 });

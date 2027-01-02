@@ -105,7 +105,7 @@ export const buildCommissionsCsv = (
   summary: CommissionsSummary,
   periodLabel: string,
   payments: CommissionPayment[] = [],
-  options: { valesAvailable?: boolean; paymentsAvailable?: boolean } = {}
+  options: { valesAvailable?: boolean; paymentsAvailable?: boolean; onlySummaryRows?: boolean } = {}
 ): string => {
   const paymentSummaries = summarizeCommissionPayments(summary.rows, payments);
   const header = ['Período', 'Profissional', 'Atendimentos', 'Base (R$)', 'Percentual efetivo (%)', 'Comissão calculada (R$)', 'Vales (R$)', 'Saldo (R$)', 'Pago (R$)', 'Pendente (R$)'];
@@ -124,14 +124,17 @@ export const buildCommissionsCsv = (
   // Pagamento sem linha de comissão entra como linha e nos totais.
   const rowIds = new Set(summary.rows.map((row) => row.id));
   Array.from(paymentSummaries.values())
-    .filter((entry) => !rowIds.has(entry.rowId))
+    .filter((entry) => !options.onlySummaryRows && !rowIds.has(entry.rowId))
     .forEach((entry) => {
       lines.push([
         periodLabel, entry.professional, 0, csvNumber(0), '', csvNumber(0),
         csvNumber(0), csvNumber(0), csvNumber(entry.paid), csvNumber(entry.pending)
       ].map(csvCell).join(';'));
     });
-  const { paid: totalPaid, pending: totalPending } = commissionPaymentTotals(paymentSummaries);
+  const totalsMap = options.onlySummaryRows
+    ? new Map(Array.from(paymentSummaries.entries()).filter(([rowId]) => rowIds.has(rowId)))
+    : paymentSummaries;
+  const { paid: totalPaid, pending: totalPending } = commissionPaymentTotals(totalsMap);
   const total = [
     periodLabel,
     'Total',
@@ -159,7 +162,7 @@ export const downloadCommissionsCsv = (
   periodMonth: string,
   periodLabel: string,
   payments: CommissionPayment[] = [],
-  options: { valesAvailable?: boolean; paymentsAvailable?: boolean } = {}
+  options: { valesAvailable?: boolean; paymentsAvailable?: boolean; onlySummaryRows?: boolean } = {}
 ): void => {
   const blob = new Blob([buildCommissionsCsv(summary, periodLabel, payments, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);

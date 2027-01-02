@@ -61,18 +61,27 @@ export const summarizeCommissionPayments = (
 
   const summaries = new Map<string, CommissionPaymentSummary>();
   const matchedBarberIds = new Set<string>();
-  rows.forEach((row) => {
+  const consumedPaymentIds = new Set<string>();
+  // Linhas com barber_id têm prioridade: o mesmo pagamento nunca conta
+  // na linha por id e de novo na linha legada por nome do profissional.
+  const orderedRows = [...rows].sort((a, b) => (
+    Number(b.id.startsWith('id:')) - Number(a.id.startsWith('id:'))
+  ));
+  orderedRows.forEach((row) => {
     const barberId = row.id.startsWith('id:') ? row.id.slice(3) : null;
     // Atendimento antigo sem barber_id entra pela chave de nome: o
-    // pagamento do profissional com o mesmo nome conta nessa linha.
-    const own = barberId
+    // pagamento do profissional com o mesmo nome conta nessa linha,
+    // somente se ainda não foi consumido pela linha por id.
+    const own = (barberId
       ? activeByBarber.get(barberId) ?? []
       : payments.filter((payment) => (
         payment.status === 'paid'
-        && !matchedBarberIds.has(payment.barberId)
         && normalizeName(payment.barberName) === normalizeName(row.professional)
-      ));
-    own.forEach((payment) => matchedBarberIds.add(payment.barberId));
+      ))).filter((payment) => !consumedPaymentIds.has(payment.id));
+    own.forEach((payment) => {
+      matchedBarberIds.add(payment.barberId);
+      consumedPaymentIds.add(payment.id);
+    });
     const paid = round2(own.reduce((sum, payment) => sum + payment.amountPaid, 0));
     const balance = round2(row.balance);
     summaries.set(row.id, {
