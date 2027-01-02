@@ -13,8 +13,8 @@ O app inclui:
   (conferência, não é registro de pagamento), registro de pagamento efetivo
   de comissões e relatórios PDF/CSV.
 - Supabase (PostgreSQL com RLS) como fonte confiável dos dados;
-  `localStorage` não é persistência de dado financeiro. Migrações 001–080
-  aplicadas em produção (001–079 em 2026-12-31 e 080 em 2027-01-02,
+  `localStorage` não é persistência de dado financeiro. Migrações 001–081
+  aplicadas em produção (001–079 em 2026-12-31 e 080–081 em 2027-01-02,
   com backup antes), não reaplicar (068: avaliações do Google, colunas novas com
   exibição desligada por padrão; 069: fidelidade por selos, programa
   desligado por padrão; 070: selos restritos à equipe ativa; 071–072:
@@ -33,11 +33,11 @@ O app inclui:
   selos; 079: exclusão da conta apaga a fidelidade do proprietário
   no banco; 080: endereço público editável pelo dono, com o endereço
   anterior como apelido permanente que redireciona para o atual e
-  identidade estável dos passes da Google Wallet). Migração 081
-  (validação completa do retrato do fechamento mensal: forma exata,
+  identidade estável dos passes da Google Wallet; 081: validação
+  completa do retrato do fechamento mensal, com forma exata,
   coerência interna, linhas por profissional, todos os totais e
-  históricos de pagamentos e vales contra os registros oficiais)
-  preparada, ainda não aplicada em produção. Migração nova em
+  históricos de pagamentos e vales contra os registros oficiais).
+  Migração nova em
   produção somente com backup antes e aprovação explícita.
 - Supabase Auth com papéis `owner`, `barber` e Super Admin, suporte
   administrativo e fila assistida de mensagens de WhatsApp.
